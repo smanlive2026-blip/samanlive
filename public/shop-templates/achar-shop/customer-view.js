@@ -1,4 +1,4 @@
-// LOCATION: public/shop-templates/achar-shop/customer-view.js - FULL - PRODUCT-FORM + COMMON PROFILE - V5 - CODE 12 FIX
+// LOCATION: public/shop-templates/achar-shop/customer-view.js - FULL - PRODUCT-FORM + COMMON PROFILE - V5 - CODE 12 FIX - V6 COMMON FIX
 // RULE: Customer = Dekhega + Cart me dalega + Common Checkout pe jayega. Yahan Accept / Packed ka button kabhi nahi hoga.
 // COMMON: WorldProductManager.getProducts = /api/world-products + cart-core + cart-count + api-core + shop-toggle/status + UNIFIED PROFILE + wishlist + reviews + share + common/checkout + common/customer-orders/my-orders + common/products/product-detail.html
 // PRODUCT-FORM: Product = WORLD MODEL se hi aayega. Seed / Achar API se nahi. Seed sirf Product Form ke Quick Add ke liye hai.
@@ -9,6 +9,8 @@
 // RULE V5: shopId SIRF URL se aayega. Is file me koi bhi browser storage use NAHI hoga. Cart sirf CartCore se, nahi toh RAM wali cart se.
 // CODE 12 FIX: Share + Cart Bar ka listener YAHAN NAHI hai - wo customer-view.html me hai, nahi toh double khulega. goCheckout() ab pehle Cart Drawer kholega.
 // FIX - SIRF 2 JAGAH: 1. Wishlist - window.Wishlist nahi hai, window.WishlistCore hai. 2. Minus - CartCore.remove galat tha, CartCore.updateQty sahi hai. Baaki sab waisa hi hai.
+// FIX V6 COMMON: Shop Closed pe Order KABHI NAHI RUKEGA - Pehle Add + Checkout dono rok raha tha, jo Common ke rule ke khilaaf tha.
+// FIX V6 COMMON: getBuyerId() me CartCore joda - Pehle sirf AuthCore se leta tha, Guest ka buyerId khaali jata tha.
 
 (function(){
   // Double load guard - agar ye file 2 baar load ho gayi toh Add 2 baar na chale
@@ -34,6 +36,11 @@
     try{ if(window.AuthCore && window.AuthCore.getUserId) return window.AuthCore.getUserId() || ''; }catch(e){}
     if(window.currentUser && window.currentUser._id) return window.currentUser._id;
     return '';
+  }
+  // FIX V6: BuyerId pehle CartCore se - Guest ka guest_XXX bhi aayega, nahi toh Profile / My Orders me Guest ka data nahi aata tha
+  function getBuyerId(){
+    try{ if(window.CartCore && window.CartCore.getBuyerId){ var b = window.CartCore.getBuyerId(); if(b) return b; } }catch(e){}
+    return getUserId();
   }
 
   var shopData = {};
@@ -130,7 +137,8 @@
         var box = $('shopStatusBox');
         var txt = $('shopStatusText');
         if(box) box.className = 'status ' + (shopOpen ? 'open' : 'closed');
-        if(txt) txt.textContent = shopOpen ? 'Shop Open - Order kar sakte ho' : 'Shop Closed - Abhi order nahi hoga';
+        // FIX V6: Band hai toh bhi Order rukega nahi - Sirf dikhane ke liye hai
+        if(txt) txt.textContent = shopOpen ? 'Shop Open - Order kar sakte ho' : 'Shop Closed - Order phir bhi jayega, dukaan wale ko Pending me dikhega';
         if(d.shopName && $('shopName')) $('shopName').textContent = d.shopName;
       }
     }catch(e){}
@@ -150,7 +158,7 @@
     // 1. Common Profile - asli Shop - UnifiedProfile V24 ko shopId deke bulayenge
     try{
       if (window.UnifiedProfile && window.UnifiedProfile.loadMyProfile) {
-        var prof = await window.UnifiedProfile.loadMyProfile({ shopId: shopId, role: 'shop_owner', userId: getUserId() });
+        var prof = await window.UnifiedProfile.loadMyProfile({ shopId: shopId, role: 'shop_owner', userId: getBuyerId() });
         if (prof && prof.success && (prof.shop || prof.user)) shop = prof.shop || prof.user;
       }
     }catch(e){}
@@ -158,7 +166,7 @@
     if (!shop) {
       try{
         var token = getToken();
-        var buyerId = getUserId();
+        var buyerId = getBuyerId();
         var res = await fetch(API + '/api/common/profile/me?buyerId=' + encodeURIComponent(buyerId) + '&role=shop_owner&shopId=' + encodeURIComponent(shopId), {
           headers: { 'Authorization': 'Bearer ' + token, 'x-buyer-id': buyerId }
         });
@@ -313,9 +321,8 @@
       var qty = cartQtyFor(id, size);
       var wishActive = wishHas(id);
       var btn = '';
-      if(!shopOpen){
-        btn = '<button class="add" disabled>🔴 Shop Closed</button>';
-      } else if(qty > 0){
+      // FIX V6: Shop Closed pe bhi Add chalega - Sirf dikhane ke liye Closed hai, Order rukega nahi
+      if(qty > 0){
         btn = '<div class="qtybox"><button onclick="acharMinus(\'' + id + '\',\'' + size + '\')">-</button><span>' + qty + '</span><button onclick="acharPlus(\'' + id + '\',\'' + size + '\')">+</button></div>';
       } else {
         btn = '<button class="add" onclick="acharAdd(\'' + id + '\',\'' + size + '\')">+ Add to Cart - ₹' + priceFor(p, size) + '</button>';
@@ -348,7 +355,7 @@
   };
 
   window.acharAdd = async function(id, size){
-    if(!shopOpen){ toast('Dukaan band hai'); return; }
+    // FIX V6: Shop Closed pe bhi Add chalega - Order kabhi nahi rukega, sirf dikhane ke liye Closed hai
     var p = allProducts.find(function(x){ return String(x._id || x.id) === String(id); });
     if(!p) return;
     var sz = size || selectedSize[id] || '500g';
@@ -382,10 +389,13 @@
   window.acharPlus = async function(id, size){ await window.acharAdd(id, size); };
   window.acharMinus = async function(id, size){
     var sz = size || selectedSize[id] || '500g';
+    var curQty = cartQtyFor(id, sz);
+    var newQty = Math.max(0, curQty - 1);
     try{
-      // FIX: CartCore.remove(id, 1, size) galat tha - remove(shopId, productId) poora item udata hai. Qty ke liye updateQty hai.
+      // FIX V6: updateQty ke 2 tareeke try karo - Ek fail hua toh dusra chalega, qty atki nahi rahegi
       if(window.CartCore && window.CartCore.updateQty){
-        await window.CartCore.updateQty(shopId, id, -1);
+        try { await window.CartCore.updateQty(shopId, id, -1); }
+        catch(e1){ try { await window.CartCore.updateQty(id, newQty); } catch(e2){ if(window.CartCore.remove) await window.CartCore.remove(shopId, id); } }
       } else if(window.CartCore && window.CartCore.remove){
         await window.CartCore.remove(shopId, id);
       } else {
@@ -416,7 +426,7 @@
     // CODE 12: cartBar / shareBtn / shareTopBtn ka listener YAHAN NAHI lagayenge - wo customer-view.html me hai.
     // Yahan lagaya toh Share 2 baar khulega, Cart 2 baar khulega. Sirf Orders / Call / WhatsApp yahan hai.
     var ob = $('ordersBtn'); if(ob) ob.addEventListener('click', function(){
-      location.href = '../common/customer-orders/my-orders.html?shopId=' + encodeURIComponent(shopId);
+      location.href = '../common/customer-orders/my-orders.html?shopId=' + encodeURIComponent(shopId) + '&buyerId=' + encodeURIComponent(getBuyerId());
     });
     var call = $('callBtn'); if(call) call.addEventListener('click', function(){
       if(!window.SHOP_PHONE) return toast('Shop ka number abhi set nahi hai');
@@ -431,7 +441,7 @@
   function goCheckout(){
     var cart = getCart();
     if(!cart.length){ toast('Cart khali hai'); return; }
-    if(!shopOpen){ toast('Dukaan band hai'); return; }
+    // FIX V6: Shop Closed pe bhi Checkout chalega - Order kabhi nahi rukega, sirf dikhane ke liye Closed hai
     // CODE 12: Pehle naya Cart Drawer kholo - Drawer me se Checkout dabane pe Checkout khulega
     if (window.openCartDrawer) { window.openCartDrawer(); return; }
     location.href = '../common/checkout/checkout.html?shopId=' + encodeURIComponent(shopId) + '&supplierId=' + encodeURIComponent(shopId) + '&supplierRole=shop_owner&shopType=' + SHOP_TYPE;

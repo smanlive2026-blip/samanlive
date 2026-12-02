@@ -1,10 +1,10 @@
-// LOCATION: public/shop-templates/achar-shop/dashboard.js - FULL - PRODUCT-FORM + COMMON PROFILE - V6 - CODE 12 FIX - V7 FINAL
+// LOCATION: public/shop-templates/achar-shop/dashboard.js - FULL - PRODUCT-FORM + COMMON PROFILE - V6 - CODE 12 FIX - V7 FINAL - V8 COMMON FIX
 // RULE: Product = WORLD MODEL. Order = Common Order. Profile = COMMON UNIFIED PROFILE (V24).
 // PRODUCT-FORM: Add / Edit / Quick Add = ../common/products/product-form.html - Dashboard me apna modal NAHI hoga
 // PROFILE: Photo = UnifiedProfile.handleFileInput() -> /api/common/profile/upload-avatar -> Cloudinary -> Shop model
 //          Details = PUT /api/common/profile/shop/{shopId} -> Shop model - Achar /settings pe KABHI NAHI
 //          3 ALAG PHOTO: shop_logo -> logo, shop_cover -> banner, shop_owner -> ownerPhotoUrl
-// COMMON: WorldProductManager = /api/world-products + /api/common/orders/list + /api/common/orders/:id/status + /api/common/checkout/:shopId/place + /api/common/shop-toggle + /api/common/profile/me + /api/common/profile/shop/:shopId
+// COMMON: WorldProductManager = /api/world-products + /api/common/checkout/orders/shop/:shopId + /api/common/checkout/order/:id/status + /api/common/checkout/:shopId/place + /api/common/shop-toggle/:shopId/status/toggle + /api/common/profile/me + /api/common/profile/shop/:shopId
 // READ RULE: price500 = p.price500 || p.extraData?.price500 || p.price | image = p.thumbnail || p.image || p.extraData?.thumbnail
 //            logo = shop.logo || shop.shopLogo | banner = shop.banner || shop.coverPhoto | ownerPhoto = shop.ownerPhotoUrl
 // RULE V5: shopId SIRF URL se aayega. Is file me koi bhi browser storage use NAHI hoga.
@@ -23,6 +23,10 @@
 // FIX V7 FINAL - CommonOrders HATAYA: CommonOrders.list({role...}) ko Server object samajh ke
 //   role=[Object Object] 400 deta tha, isliye Orders hamesha khaali dikhte the. Ab Orders + Status
 //   dono seedha fetch se jayenge, koi object URL me nahi jayega. Baaki sab kuch waisa hi hai.
+// FIX V8 COMMON: Orders List = GET /api/common/checkout/orders/shop/:shopId - Pehle /api/common/orders/list tha jo Server pe hai hi nahi.
+// FIX V8 COMMON: Order Status = PUT /api/common/checkout/order/:orderId/status - Pehle /orders/:id/status tha, ek 's' ka fark tha.
+// FIX V8 COMMON: rejected -> cancelled - Server pe rejected allowed hi nahi hai, bhejte hi 400 aata tha.
+// FIX V8 COMMON: Shop-Toggle = POST /api/common/shop-toggle/:shopId/status/toggle + /status/timing - Pehle /toggle tha jo galat tha.
 
 (function () {
   var params = new URLSearchParams(location.search);
@@ -298,7 +302,8 @@
     // Optimistic - pehle button badlo, fail hua toh wapas palat denge - dhokha nahi denge
     updateToggleUI(next);
     try {
-      var res = await fetch(API + '/api/common/shop-toggle/' + encodeURIComponent(shopId) + '/toggle', {
+      // FIX V8: Sahi route = /status/toggle - Pehle /toggle tha, Server pe hai hi nahi
+      var res = await fetch(API + '/api/common/shop-toggle/' + encodeURIComponent(shopId) + '/status/toggle', {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify({ isOpen: next, shopId: shopId, role: ROLE, userId: getUserId() })
@@ -534,16 +539,21 @@
   // ================= COMMON ORDERS =================
   function normalizeOrder(o) {
     var status = o.orderStatus || o.status || 'placed';
+    // FIX V8: Server pe rejected nahi hai - Purana order rejected me aaya toh cancelled dikhao, nahi toh filter / badge toot jayega
+    if (status === 'rejected') status = 'cancelled';
+    // FIX V8: deliveryAddress kabhi object aata hai, kabhi string - object ko string me badlo, nahi toh [object Object] dikhega
+    var addr = o.customerAddress || o.address || o.deliveryAddress || '';
+    if (addr && typeof addr === 'object') addr = addr.full || addr.fullAddress || ((addr.line1 || '') + (addr.city ? ', ' + addr.city : ''));
     return {
       _id: o._id || o.id || '',
       orderId: o.orderId || o.orderCode || o._id || '',
       orderCode: o.orderCode || o.orderId || '',
-      customerName: o.customerName || o.buyerName || o.customer && o.customer.name || 'Customer',
-      customerPhone: o.customerPhone || o.buyerPhone || o.customer && o.customer.phone || '',
-      customerAddress: o.customerAddress || o.address || o.deliveryAddress || '',
+      customerName: o.customerName || o.buyerName || (o.customer && o.customer.name) || o.deliveryAddress && o.deliveryAddress.name || 'Customer',
+      customerPhone: o.customerPhone || o.buyerPhone || (o.customer && o.customer.phone) || (o.deliveryAddress && o.deliveryAddress.phone) || '',
+      customerAddress: addr,
       items: o.items || o.products || [],
-      total: num(o.total || o.grandTotal || o.amount || 0),
-      payment: o.payment || o.paymentMethod || 'cod',
+      total: num(o.totalAmount || o.total || o.grandTotal || o.amount || 0),
+      payment: o.paymentMethod || o.paymentMode || o.payment || 'cod',
       orderStatus: status,
       status: status,
       createdAt: o.createdAt || new Date().toISOString()
@@ -552,9 +562,8 @@
 
   async function loadCommonOrders() {
     try {
-      // FIX V7: CommonOrders.list MAT bulao - wo {role...} object ko URL me daal ke role=[Object Object] 400 deta tha.
-      // Seedha fetch se jao, role + id dono string me.
-      var url = API + '/api/common/orders/list?role=shop_owner&id=' + encodeURIComponent(shopId) + '&shopId=' + encodeURIComponent(shopId) + '&limit=100';
+      // FIX V8: Sahi route = GET /api/common/checkout/orders/shop/:shopId - Pehle /api/common/orders/list tha jo Server pe hai hi nahi
+      var url = API + '/api/common/checkout/orders/shop/' + encodeURIComponent(shopId) + '?limit=100';
       var res = await fetch(url, { headers: getHeaders() });
       var data = await res.json().catch(function () { return {}; });
       // Server kabhi {orders: [...]} bhejta hai, kabhi seedha [...] - dono pakdo
@@ -651,18 +660,19 @@
 
   // ================= ORDER STATUS - COMMON =================
   async function changeOrderStatus(orderId, status) {
-    if ((status === 'cancelled' || status === 'rejected') && !confirm('Ye order ' + status + ' karein?')) return;
+    // FIX V8: rejected Server pe allowed nahi hai - Reject dabane pe cancelled jayega
+    var serverStatus = status === 'rejected' ? 'cancelled' : status;
+    if ((serverStatus === 'cancelled') && !confirm('Ye order ' + status + ' karein?')) return;
     try {
-      // FIX V7: CommonOrders.updateStatus MAT bulao - wahan bhi wahi object wala lafda tha.
-      // Seedha PUT /api/common/orders/:id/status pe jao.
-      var res = await fetch(API + '/api/common/orders/' + encodeURIComponent(orderId) + '/status', {
+      // FIX V8: Sahi route = PUT /api/common/checkout/order/:orderId/status - Pehle /api/common/orders/:id/status tha
+      var res = await fetch(API + '/api/common/checkout/order/' + encodeURIComponent(orderId) + '/status', {
         method: 'PUT',
         headers: getHeaders(),
-        body: JSON.stringify({ status: status, role: ROLE, userId: shopId, shopId: shopId })
+        body: JSON.stringify({ status: serverStatus, orderStatus: serverStatus, role: ROLE, userId: shopId, shopId: shopId })
       });
       var d = await res.json().catch(function () { return {}; });
-      if (!res.ok || !d.success) throw new Error((d && d.message) || 'Status fail - Common orders.routes.js check karo');
-      toast('Order ' + status + ' ho gaya');
+      if (!res.ok || !d.success) throw new Error((d && d.message) || 'Status fail - Common checkout.routes.js check karo');
+      toast('Order ' + serverStatus + ' ho gaya');
       await loadCommonOrders();
       renderAll();
     } catch (e) {
@@ -886,7 +896,8 @@
     try {
       // TIMING - V6 FIX: Sirf 1 jagah save hoga = Shop-Toggle. Achar /settings pe fallback MAT bhejo.
       // Pehle fail hone pe Achar pe chala jata tha, isliye 2 timing ban jati thi.
-      var res = await fetch(API + '/api/common/shop-toggle/' + encodeURIComponent(shopId) + '/timing', { method: 'POST', headers: getHeaders(), body: JSON.stringify({ open: open, close: close, role: ROLE, userId: shopId, shopId: shopId }) });
+      // FIX V8: Sahi route = /status/timing - Pehle /timing tha
+      var res = await fetch(API + '/api/common/shop-toggle/' + encodeURIComponent(shopId) + '/status/timing', { method: 'POST', headers: getHeaders(), body: JSON.stringify({ open: open, close: close, role: ROLE, userId: shopId, shopId: shopId }) });
       var d = await res.json().catch(function () { return {}; });
       if (!res.ok || (d.success === false)) throw new Error((d && d.message) || 'Timing save fail - shop-toggle V2 check karo');
       // Server se aayi timing hi sach hai - usi ko rakho
