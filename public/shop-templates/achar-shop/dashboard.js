@@ -1,4 +1,4 @@
-// LOCATION: public/shop-templates/achar-shop/dashboard.js - FULL - PRODUCT-FORM + COMMON PROFILE - V6 - CODE 12 FIX
+// LOCATION: public/shop-templates/achar-shop/dashboard.js - FULL - PRODUCT-FORM + COMMON PROFILE - V6 - CODE 12 FIX - V7 FINAL
 // RULE: Product = WORLD MODEL. Order = Common Order. Profile = COMMON UNIFIED PROFILE (V24).
 // PRODUCT-FORM: Add / Edit / Quick Add = ../common/products/product-form.html - Dashboard me apna modal NAHI hoga
 // PROFILE: Photo = UnifiedProfile.handleFileInput() -> /api/common/profile/upload-avatar -> Cloudinary -> Shop model
@@ -20,6 +20,9 @@
 //   4. Order KABHI NAHI RUKEGA. Shop Closed sirf dikhane ke liye hai. Checkout me koi guard MAT lagana.
 //      Band dukaan ka bhi order banega aur Dashboard pe Pending me dikhega.
 // CODE 12 FIX: Socket new-order pe showNewOrderPopup() chalega. Low-stock Loader wale component se sync hoga.
+// FIX V7 FINAL - CommonOrders HATAYA: CommonOrders.list({role...}) ko Server object samajh ke
+//   role=[Object Object] 400 deta tha, isliye Orders hamesha khaali dikhte the. Ab Orders + Status
+//   dono seedha fetch se jayenge, koi object URL me nahi jayega. Baaki sab kuch waisa hi hai.
 
 (function () {
   var params = new URLSearchParams(location.search);
@@ -549,15 +552,13 @@
 
   async function loadCommonOrders() {
     try {
-      if (window.CommonOrders && window.CommonOrders.list) {
-        var l1 = await window.CommonOrders.list({ role: ROLE, id: shopId, shopId: shopId, limit: 100 });
-        allOrders = (l1 || []).map(normalizeOrder);
-        return allOrders;
-      }
+      // FIX V7: CommonOrders.list MAT bulao - wo {role...} object ko URL me daal ke role=[Object Object] 400 deta tha.
+      // Seedha fetch se jao, role + id dono string me.
       var url = API + '/api/common/orders/list?role=shop_owner&id=' + encodeURIComponent(shopId) + '&shopId=' + encodeURIComponent(shopId) + '&limit=100';
       var res = await fetch(url, { headers: getHeaders() });
       var data = await res.json().catch(function () { return {}; });
-      var list = data.orders || data.data || [];
+      // Server kabhi {orders: [...]} bhejta hai, kabhi seedha [...] - dono pakdo
+      var list = Array.isArray(data) ? data : (data.orders || data.data || data.list || []);
       allOrders = list.map(normalizeOrder);
     } catch (e) {
       console.warn('[achar] common orders fail', e.message);
@@ -652,18 +653,15 @@
   async function changeOrderStatus(orderId, status) {
     if ((status === 'cancelled' || status === 'rejected') && !confirm('Ye order ' + status + ' karein?')) return;
     try {
-      if (window.CommonOrders && window.CommonOrders.updateStatus) {
-        var r1 = await window.CommonOrders.updateStatus(orderId, status, { role: ROLE, userId: shopId, shopId: shopId });
-        if (!r1 || r1.success === false) throw new Error('Status fail');
-      } else {
-        var res = await fetch(API + '/api/common/orders/' + encodeURIComponent(orderId) + '/status', {
-          method: 'PUT',
-          headers: getHeaders(),
-          body: JSON.stringify({ status: status, role: ROLE, userId: shopId, shopId: shopId })
-        });
-        var d = await res.json().catch(function () { return {}; });
-        if (!res.ok || !d.success) throw new Error((d && d.message) || 'Status fail - Common orders.routes.js check karo');
-      }
+      // FIX V7: CommonOrders.updateStatus MAT bulao - wahan bhi wahi object wala lafda tha.
+      // Seedha PUT /api/common/orders/:id/status pe jao.
+      var res = await fetch(API + '/api/common/orders/' + encodeURIComponent(orderId) + '/status', {
+        method: 'PUT',
+        headers: getHeaders(),
+        body: JSON.stringify({ status: status, role: ROLE, userId: shopId, shopId: shopId })
+      });
+      var d = await res.json().catch(function () { return {}; });
+      if (!res.ok || !d.success) throw new Error((d && d.message) || 'Status fail - Common orders.routes.js check karo');
       toast('Order ' + status + ' ho gaya');
       await loadCommonOrders();
       renderAll();

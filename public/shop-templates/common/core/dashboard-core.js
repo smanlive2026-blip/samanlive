@@ -1,327 +1,241 @@
-// LOCATION: public/shop-templates/common/core/dashboard-core.js - WORLD CLASS DASHBOARD CORE
-class DashboardCore {
-  constructor(){
-    this.shopId = new URLSearchParams(location.search).get('shopId') || this.getShopIdFromPath() || '';
-    this.shopData = null;
-    this.stats = null;
-    this.isLoading = false;
-    this.refreshInterval = null;
-    this.socket = null;
+// LOCATION: public/shop-templates/common/core/dashboard-core.js - FULL - SINGLE DASHBOARDCORE - V1 FINAL
+// RULE: Poore project me DashboardCore sirf YAHIN hoga. common/js/dashboard-core.js DELETE kar dena.
+// FIX 3 - Pehle ke 4 URL galat the, isliye stats hamesha 0 aata tha:
+//   /api/shops/:id -> /api/common/profile/me?role=shop_owner&shopId=XXX (Profile hi asli Shop hai)
+//   /api/common/orders/:shopId -> /api/common/orders/list?role=shop_owner&id=XXX (Server pe yahi route hai)
+//   /api/common/analytics/:shopId/stats -> /api/common/analytics/:shopId (Server pe /stats hai hi nahi)
+//   POST /api/common/shop-toggle/:shopId -> POST /api/common/shop-toggle/:shopId/toggle (Server pe yahi hai)
+//   /api/common/inventory/:shopId/low-stock - Ye pehle se sahi tha, isko haath nahi lagaya.
 
-    // Cache keys
-    this.CACHE_DURATION = 2 * 60 * 1000; // 2 mins
+(function () {
+  if (window.__SAMAN_DASHBOARDCORE_LOADED__) return;
+  window.__SAMAN_DASHBOARDCORE_LOADED__ = true;
 
-    this.init();
+  function getShopId() {
+    try {
+      var q = new URLSearchParams(location.search).get('shopId') || '';
+      if (q) return q;
+      if (window.SHOP_ID) return window.SHOP_ID;
+      if (window.shopId) return window.shopId;
+    } catch (e) {}
+    return '';
   }
-
-  getShopIdFromPath(){
-    // Try to get shopId from URL path like /shop/dashboard/:shopId
-    const match = location.pathname.match(/\/dashboard\/([^\/]+)/);
-    return match? match[1] : '';
+  function getToken() {
+    try { if (window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; } catch (e) {}
+    return window.USER_TOKEN || '';
   }
+  function getUserId() {
+    try { if (window.AuthCore && window.AuthCore.getUserId) return window.AuthCore.getUserId() || ''; } catch (e) {}
+    return window.USER_ID || '';
+  }
+  function getHeaders() {
+    var h = { 'Content-Type': 'application/json', 'x-shop-id': getShopId(), 'x-role': 'shop_owner' };
+    var t = getToken();
+    if (t) h['Authorization'] = 'Bearer ' + t;
+    if (getUserId()) h['x-buyer-id'] = getUserId();
+    return h;
+  }
+  function num(v) { var n = Number(v); return Number.isFinite(n) ? n : 0; }
 
-  async init(){
-    if(!this.shopId){
-      console.warn('DashboardCore: No shopId found');
-      this.showShopIdError();
-      return;
+  class DashboardCore {
+    constructor() {
+      this.shopId = getShopId();
+      this.shop = null;
+      this.orders = [];
+      this.analytics = null;
+      this.lowStock = [];
+      this.wallet = null;
+      this._busy = false;
     }
 
-    console.log(`DashboardCore init for shop: ${this.shopId}`);
-
-    // Load initial data
-    await this.loadDashboard();
-
-    // Setup auto refresh every 30 sec
-    this.startAutoRefresh();
-
-    // Setup socket for live orders
-    this.initSocket();
-
-    // Bind UI events
-    this.bindEvents();
-  }
-
-  showShopIdError(){
-    const container = document.getElementById('dashboardRoot') || document.body;
-    if(container && location.pathname.includes('dashboard')){
-      container.innerHTML = `
-        <div style="height:100vh;display:grid;place-items:center;font-family:Outfit,sans-serif;text-align:center;padding:20px">
-          <div style="background:#fff;padding:32px;border-radius:24px;box-shadow:0 20px 40px rgba(0,0,0,.08)">
-            <div style="font-size:48px">⚠️</div>
-            <h2 style="font-weight:900;margin:12px 0">Shop ID Missing</h2>
-            <p style="color:#64748b">Please open dashboard from My Shops</p>
-            <a href="/profile.html" style="display:inline-block;margin-top:16px;background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:800">My Shops</a>
-          </div>
-        </div>
-      `;
-    }
-  }
-
-  async loadDashboard(){
-    if(this.isLoading) return;
-    this.isLoading = true;
-
-    this.showLoader();
-
-    try{
-      // Parallel loading for speed
-      const [shopData, statsData] = await Promise.allSettled([
-        this.fetchShopData(),
-        this.fetchStats()
-      ]);
-
-      if(shopData.status === 'fulfilled'){
-        this.shopData = shopData.value;
-        this.renderShopInfo(this.shopData);
-      }
-
-      if(statsData.status === 'fulfilled'){
-        this.stats = statsData.value;
-        this.renderStats(this.stats);
-      }
-
-      // Load recent orders
-      this.loadRecentOrders();
-
-      // Load low stock
-      this.loadLowStock();
-
-      this.hideLoader();
-
-    }catch(e){
-      console.error('Dashboard load failed', e);
-      this.showError(e.message);
-      this.hideLoader();
-    }finally{
-      this.isLoading = false;
-    }
-  }
-
-  async fetchShopData(){
-    try{
-      if(!window.ApiCore) throw new Error('ApiCore missing');
-
-      // Try multiple endpoints
-      let data;
-      try{
-        data = await window.ApiCore.get(`/api/shops/${this.shopId}`);
-      }catch(e){
-        data = await window.ApiCore.get(`/api/shops/dairy/${this.shopId}`);
-      }
-
-      return data.shop || data.data || data;
-    }catch(e){
-      console.error('Fetch shop failed', e);
-      // Return mock for dev
-      return {
-        shopId: this.shopId,
-        shopName: 'My Shop',
-        name: 'My Shop',
-        products: [],
-        stats: { todayOrders: 0, todayRevenue: 0, lowStock: 0 }
-      };
-    }
-  }
-
-  async fetchStats(){
-    try{
-      const data = await window.ApiCore.get(`/api/common/analytics/${this.shopId}/stats`);
-      return data.stats || data;
-    }catch(e){
-      return {
-        todayOrders: 0,
-        todayRevenue: 0,
-        totalProducts: 0,
-        lowStock: 0,
-        monthlyRevenue: 0
-      };
-    }
-  }
-
-  async loadRecentOrders(){
-    const container = document.getElementById('recentOrders') || document.getElementById('liveOrdersList');
-    if(!container) return;
-
-    try{
-      const data = await window.ApiCore.get(`/api/common/orders/${this.shopId}?limit=5`);
-      const orders = data.orders || [];
-
-      if(orders.length === 0){
-        container.innerHTML = `<div style="text-align:center;padding:20px;color:#94a3b8;font-size:13px">No recent orders</div>`;
-        return;
-      }
-
-      container.innerHTML = orders.map(o=>`
-        <div style="background:#fff;border:1px solid #f1f5f9;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <div><b style="font-size:13px">#${o.orderId||o._id}</b><br><span style="font-size:11px;color:#64748b">${o.items?.length||1} items • ₹${o.total||0}</span></div>
-          <span style="background:${this.getStatusColor(o.status)};color:#fff;font-size:10px;font-weight:900;padding:4px 8px;border-radius:20px">${(o.status||'PLACED').toUpperCase()}</span>
-        </div>
-      `).join('');
-
-    }catch(e){
-      console.error('Recent orders failed', e);
-    }
-  }
-
-  async loadLowStock(){
-    const container = document.getElementById('lowStockList');
-    if(!container) return;
-
-    try{
-      const data = await window.ApiCore.get(`/api/common/inventory/${this.shopId}/low-stock`);
-      const products = data.products || [];
-
-      if(products.length === 0){
-        container.innerHTML = `<div style="text-align:center;padding:16px;color:#10b981;font-weight:800;font-size:13px">✅ All stocks OK</div>`;
-        return;
-      }
-
-      container.innerHTML = products.slice(0,5).map(p=>`
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f8fafc">
-          <span style="font-size:13px;font-weight:600">${p.name}</span>
-          <span style="background:#fee2e2;color:#991b1b;font-size:11px;font-weight:900;padding:2px 6px;border-radius:6px">${p.stock||0} left</span>
-        </div>
-      `).join('');
-
-    }catch(e){}
-  }
-
-  getStatusColor(status){
-    const map = {
-      placed:'#0ea5e9', confirmed:'#8b5cf6', preparing:'#f59e0b',
-      out_for_delivery:'#10b981', delivered:'#059669', cancelled:'#ef4444'
-    };
-    return map[status] || '#64748b';
-  }
-
-  renderShopInfo(shop){
-    const nameEls = document.querySelectorAll('#shopName, [data-shop-name]');
-    nameEls.forEach(el=> el.innerText = shop.shopName || shop.name || 'My Shop');
-
-    const logoEls = document.querySelectorAll('#shopLogo, [data-shop-logo]');
-    logoEls.forEach(el=> { if(shop.logo) el.src = shop.logo; });
-
-    // Update page title
-    if(shop.shopName) document.title = `${shop.shopName} - Dashboard`;
-  }
-
-  renderStats(stats){
-    // Update all stats elements
-    const mappings = {
-      todayOrders: ['todayOrders', 'today-orders', 'ordersToday'],
-      todayRevenue: ['todayRevenue', 'today-revenue', 'revenueToday'],
-      totalProducts: ['totalProducts', 'total-products', 'productsCount'],
-      lowStock: ['lowStock', 'low-stock']
-    };
-
-    Object.entries(mappings).forEach(([key, ids])=>{
-      ids.forEach(id=>{
-        const el = document.getElementById(id) || document.querySelector(`[data-stat="${key}"]`);
-        if(el){
-          const value = stats[key] || 0;
-          el.innerText = key.includes('Revenue')? `₹${value}` : value;
+    // ---------- 1. SHOP PROFILE - COMMON PROFILE SE ----------
+    async fetchShop() {
+      // FIX: Pehle /api/shops/:id mangta tha - wo Loader ke baad profile/me ban jata tha aur success nahi deta tha.
+      // Ab seedha Common Profile se - wahi asli Shop hai.
+      try {
+        var url = '/api/common/profile/me?buyerId=' + encodeURIComponent(getUserId()) + '&role=shop_owner&shopId=' + encodeURIComponent(this.shopId);
+        var res = await fetch(url, { headers: getHeaders() });
+        var data = await res.json().catch(function () { return {}; });
+        if (data && data.success && (data.shop || data.user)) {
+          this.shop = data.shop || data.user;
+          return this.shop;
         }
-      });
-    });
-  }
-
-  showLoader(){
-    const loader = document.getElementById('dashboardLoader');
-    if(loader) loader.style.display = 'grid';
-    if(window.Loader) window.Loader.show();
-  }
-
-  hideLoader(){
-    const loader = document.getElementById('dashboardLoader');
-    if(loader) loader.style.display = 'none';
-    if(window.Loader) window.Loader.hide();
-  }
-
-  showError(msg){
-    const container = document.getElementById('dashboardError');
-    if(container){
-      container.style.display = 'block';
-      container.innerText = msg;
-    }
-    if(window.Toast) window.Toast.show(msg, 'error');
-  }
-
-  startAutoRefresh(){
-    this.stopAutoRefresh();
-    this.refreshInterval = setInterval(()=> {
-      console.log('Auto refreshing dashboard...');
-      this.loadRecentOrders();
-      this.fetchStats().then(s=> this.renderStats(s));
-    }, 30000); // 30 sec
-  }
-
-  stopAutoRefresh(){
-    if(this.refreshInterval) clearInterval(this.refreshInterval);
-  }
-
-  initSocket(){
-    try{
-      if(typeof io === 'undefined') return;
-
-      this.socket = io('', { query:{ shopId: this.shopId } });
-
-      this.socket.on('new-order', (order)=>{
-        console.log('New order received', order);
-        if(window.Toast) window.Toast.show(`New order #${order.orderId} - ₹${order.total}`, 'success');
-
-        // Play sound
-        const audio = document.getElementById('newOrderSound') || new Audio('/shop-templates/common/orders/new-order-sound.mp3');
-        audio.play().catch(()=>{});
-
-        // Show popup
-        this.showNewOrderPopup(order);
-
-        // Refresh
-        this.loadRecentOrders();
-      });
-
-      this.socket.on('connect', ()=> console.log('Socket connected for shop', this.shopId));
-    }catch(e){
-      console.warn('Socket init failed', e);
-    }
-  }
-
-  showNewOrderPopup(order){
-    if(document.getElementById('newOrderPopup')) return;
-
-    const popup = document.createElement('div');
-    popup.id = 'newOrderPopup';
-    popup.style.cssText = `position:fixed;top:16px;right:16px;left:16px;max-width:400px;margin:auto;background:#0f172a;color:#fff;padding:16px;border-radius:16px;z-index:9999;box-shadow:0 20px 40px rgba(0,0,0,.3);animation:slideDown.4s;font-family:Outfit,sans-serif`;
-    popup.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:900">🔔 New Order!</b><button onclick="this.parentElement.parentElement.remove()" style="background:#1e293b;border:none;color:#fff;width:24px;height:24px;border-radius:50%">✕</button></div>
-      <div style="margin-top:8px;font-size:13px">Order #${order.orderId} • ₹${order.total} • ${order.items?.length||1} items</div>
-      <button onclick="window.location.href='/shop-templates/common/orders/order-detail.html?shopId=${this.shopId}&orderId=${order.orderId}'" style="margin-top:12px;width:100%;background:#fff;color:#0f172a;border:none;padding:10px;border-radius:10px;font-weight:900">View Order</button>
-      <style>@keyframes slideDown{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}</style>
-    `;
-    document.body.appendChild(popup);
-    setTimeout(()=> popup.remove(), 8000);
-  }
-
-  bindEvents(){
-    // Refresh button
-    document.getElementById('refreshDashboard')?.addEventListener('click', ()=> this.loadDashboard());
-
-    // Shop toggle
-    document.getElementById('shopToggle')?.addEventListener('change', async (e)=>{
-      try{
-        await window.ApiCore.post(`/api/common/shop-toggle/${this.shopId}`, { isOpen: e.target.checked });
-        window.Toast?.show(e.target.checked? 'Shop opened ✅' : 'Shop closed', 'success');
-      }catch(err){
-        window.Toast?.show('Failed to update shop status', 'error');
+        // Fallback - Profile na mile toh shop-toggle se naam le lo, khaali mat chhodo
+        try {
+          var r2 = await fetch('/api/common/shop-toggle/' + encodeURIComponent(this.shopId) + '/status', { headers: getHeaders() });
+          var d2 = await r2.json().catch(function () { return {}; });
+          if (d2 && d2.success) this.shop = { shopName: d2.shopName || '', isOpen: d2.isOpen };
+        } catch (e) {}
+        return this.shop;
+      } catch (e) {
+        console.warn('[DashboardCore] fetchShop fail', e.message);
+        return null;
       }
-    });
+    }
+
+    // ---------- 2. ORDERS - COMMON ORDERS LIST SE ----------
+    async fetchRecentOrders(limit) {
+      // FIX: Pehle /api/common/orders/:shopId mangta tha - server pe ye route hai hi nahi, hamesha 404 aata tha.
+      // Ab /api/common/orders/list?role=shop_owner&id=XXX - server pe yahi hai.
+      // CommonOrders.list(role, id) ko object MAT bhejna - wo role=[Object Object] 400 deta hai. Seedha fetch hai.
+      try {
+        var url = '/api/common/orders/list?role=shop_owner&id=' + encodeURIComponent(this.shopId) + '&shopId=' + encodeURIComponent(this.shopId) + '&limit=' + (limit || 5);
+        var res = await fetch(url, { headers: getHeaders() });
+        var data = await res.json().catch(function () { return {}; });
+        var list = Array.isArray(data) ? data : (data.orders || data.data || []);
+        this.orders = list || [];
+        return this.orders;
+      } catch (e) {
+        console.warn('[DashboardCore] fetchRecentOrders fail', e.message);
+        this.orders = [];
+        return [];
+      }
+    }
+
+    // ---------- 3. ANALYTICS - SAHI URL ----------
+    async fetchAnalytics(period) {
+      // FIX: Pehle /api/common/analytics/:shopId/stats mangta tha - server pe /stats hai hi nahi.
+      // Ab /api/common/analytics/:shopId?period=XXX - server pe yahi hai.
+      try {
+        var p = period || 'month';
+        var res = await fetch('/api/common/analytics/' + encodeURIComponent(this.shopId) + '?period=' + encodeURIComponent(p), { headers: getHeaders() });
+        var data = await res.json().catch(function () { return {}; });
+        this.analytics = data || null;
+        return this.analytics;
+      } catch (e) {
+        console.warn('[DashboardCore] fetchAnalytics fail', e.message);
+        return null;
+      }
+    }
+
+    // ---------- 4. LOW STOCK - YE PEHLE SE SAHI THA ----------
+    async fetchLowStock() {
+      try {
+        var res = await fetch('/api/common/inventory/' + encodeURIComponent(this.shopId) + '/low-stock', { headers: getHeaders() });
+        var data = await res.json().catch(function () { return {}; });
+        var list = Array.isArray(data) ? data : (data.products || data.data || data.lowStock || []);
+        this.lowStock = list || [];
+        return this.lowStock;
+      } catch (e) {
+        console.warn('[DashboardCore] fetchLowStock fail', e.message);
+        this.lowStock = [];
+        return [];
+      }
+    }
+
+    // ---------- 5. WALLET ----------
+    async fetchWallet() {
+      try {
+        // Wallet ka asli route - /api/common/wallet/:ownerType/:ownerId
+        var res = await fetch('/api/common/wallet/shop_owner/' + encodeURIComponent(this.shopId), { headers: getHeaders() });
+        var data = await res.json().catch(function () { return {}; });
+        this.wallet = data || null;
+        return this.wallet;
+      } catch (e) {
+        console.warn('[DashboardCore] fetchWallet fail', e.message);
+        return null;
+      }
+    }
+
+    // ---------- 6. SHOP TOGGLE - SAHI URL ----------
+    async toggleShop(isOpen) {
+      // FIX: Pehle POST /api/common/shop-toggle/:shopId karta tha - server pe ye route hai hi nahi.
+      // Ab POST /api/common/shop-toggle/:shopId/toggle - server pe yahi hai.
+      // NOTE: Achar dashboard ka apna toggle hai, wo isko use nahi karta - ye baaki dukaan ke liye hai.
+      // Yahan bhi double toggle nahi hoga - 1 hi POST jayega.
+      if (this._busy) return { success: false, message: 'Busy' };
+      this._busy = true;
+      try {
+        var res = await fetch('/api/common/shop-toggle/' + encodeURIComponent(this.shopId) + '/toggle', {
+          method: 'POST',
+          headers: getHeaders(),
+          body: JSON.stringify({ isOpen: !!isOpen, shopId: this.shopId, role: 'shop_owner', userId: getUserId() })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || (data.success === false)) throw new Error((data && data.message) || 'Toggle fail');
+        return data;
+      } catch (e) {
+        return { success: false, message: e.message };
+      } finally {
+        this._busy = false;
+      }
+    }
+
+    // ---------- 7. SAB EK SAATH ----------
+    async fetchStats(period) {
+      var shopP = this.fetchShop();
+      var ordersP = this.fetchRecentOrders(5);
+      var analyticsP = this.fetchAnalytics(period);
+      var lowP = this.fetchLowStock();
+      var walletP = this.fetchWallet();
+      try { await Promise.all([shopP, ordersP, analyticsP, lowP, walletP]); } catch (e) {}
+      // Stats - Cancelled / Rejected ko sale me mat gino - warna earning galat dikhegi
+      var valid = (this.orders || []).filter(function (o) { return o.orderStatus !== 'cancelled' && o.orderStatus !== 'rejected' && o.status !== 'cancelled' && o.status !== 'rejected'; });
+      var totalSale = valid.reduce(function (s, o) { return s + num(o.total || o.grandTotal || o.amount || 0); }, 0);
+      var today = new Date().toDateString();
+      var todayOrders = valid.filter(function (o) { return new Date(o.createdAt || Date.now()).toDateString() === today; });
+      var todaySale = todayOrders.reduce(function (s, o) { return s + num(o.total || o.grandTotal || o.amount || 0); }, 0);
+      return {
+        shop: this.shop,
+        orders: this.orders,
+        analytics: this.analytics,
+        lowStock: this.lowStock,
+        wallet: this.wallet,
+        totalOrders: (this.orders || []).length,
+        totalSale: totalSale,
+        todayOrders: todayOrders.length,
+        todaySale: todaySale,
+        lowStockCount: (this.lowStock || []).length,
+        isOpen: this.shop ? this.shop.isOpen !== false : true
+      };
+    }
+
+    // ---------- 8. RENDER - Agar page pe ye ID hain toh bhar do, nahi toh chup raho ----------
+    renderStats(s) {
+      if (!s) return;
+      try {
+        var set = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = String(val); };
+        set('totalOrders', s.totalOrders);
+        set('todaySale', s.todaySale);
+        set('todayOrdersLine', s.todayOrders + ' orders today');
+        set('walletTotal', s.totalSale);
+        set('lowStockLine', s.lowStockCount + ' low stock');
+        // Low stock list - agar page pe stockAlert hai toh wahan dikha do
+        var stockEl = document.getElementById('stockAlert');
+        if (stockEl) {
+          if (!s.lowStock || !s.lowStock.length) {
+            stockEl.innerHTML = '<div class="empty">Sab stock thik hai ✅</div>';
+          } else {
+            stockEl.innerHTML = s.lowStock.slice(0, 5).map(function (p) {
+              var n = p.name || p.productName || 'Product';
+              return '<div class="kv"><span>' + n + '</span><b style="color:#dc2626">' + num(p.stock) + '</b></div>';
+            }).join('');
+          }
+        }
+        // Recent orders - agar page pe homeOrders hai toh wahan dikha do
+        var homeEl = document.getElementById('homeOrders');
+        if (homeEl) {
+          if (!s.orders || !s.orders.length) {
+            homeEl.innerHTML = '<div class="empty">✅ Koi pending order nahi.</div>';
+          } else {
+            homeEl.innerHTML = s.orders.slice(0, 3).map(function (o) {
+              var oid = o.orderId || o.orderCode || o._id || '';
+              var cname = o.customerName || o.buyerName || 'Customer';
+              return '<div class="row"><div class="mid"><b>' + oid + ' - ' + cname + ' - ₹' + num(o.total || o.grandTotal || 0) + '</b></div></div>';
+            }).join('');
+          }
+        }
+      } catch (e) {}
+    }
+
+    async init() {
+      if (!this.shopId) return null;
+      var s = await this.fetchStats();
+      this.renderStats(s);
+      return s;
+    }
   }
 
-  // Public methods
-  refresh(){ return this.loadDashboard(); }
-  getShopId(){ return this.shopId; }
-  getShopData(){ return this.shopData; }
-}
-
-window.DashboardCore = new DashboardCore();
+  window.DashboardCore = new DashboardCore();
+  console.log('✅ DashboardCore loaded - SINGLE - Sahi API wala - shopId:', getShopId());
+})();

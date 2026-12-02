@@ -1,151 +1,288 @@
-// LOCATION: public/shop-templates/common/cart/cart-core.js - V7 RAM ONLY - FULL CODE - NO CUT
-// RULE: Cart sirf Server + RAM me rahega - Browser me kahin save nahi hoga
-// RULE: Buyer ID ek hi jagah se banega - Yahi ID Checkout / UserCore / Profile sab use karenge
-// RULE: Purane naam sab wahi hain - getBuyerId / getCart / getCartBySupplier / getCount / getTotal / add / updateQty / remove / clear / goToCart / goToCheckout
-(function(){
+// LOCATION: public/shop-templates/common/cart/cart-core.js - FULL - V1 FINAL - SINGLE CARTCORE
+// RULE: Cart sirf CartCore se. Koi page apni alag cart nahi banayega.
+// FIX 4 - 2 lafde:
+//   1. MIX: Pehle getCart() saari dukaan ka maal flat karke de deta tha. Ab getCart() current shop ka hi dega.
+//      Current shop = URL ka shopId, nahi toh aakhri baar add hui dukaan. Saara maal chahiye toh getCartAll() bulao.
+//      getCartBySupplier(shopId) pehle jaisa hi hai - usko haath nahi lagaya.
+//   2. MERGE: Pehle add() sirf productId se dhoondhta tha. Ab productId + size dono se dhoondhega.
+//      500g aur 1kg ab alag-alag line me rahenge, price bhi alag rahega.
+//   3. REMOVE: Pehle remove(shopId, productId) poora product udata tha, size ka pata nahi tha.
+//      Ab remove(shopId, productId, size) - size doge toh sirf wahi size udega, nahi doge toh poora product udega.
+//   4. MINUS: updateQty(shopId, productId, -1, size) - size doge toh sirf us size ki qty kam hogi.
+// PURANE NAAM SAB WAHI HAIN: getBuyerId / getCart / getCartBySupplier / getCount / getTotal / add / updateQty / remove / clear / goToCart / goToCheckout
+
+(function () {
+  if (window.__SAMAN_CARTCORE_LOADED__) return;
+  window.__SAMAN_CARTCORE_LOADED__ = true;
+
   var API_BASE = window.API_BASE || (window.EnvConfig && window.EnvConfig.API_BASE) || window.location.origin;
   var CART_API = API_BASE + '/api/common/cart';
-  var _cartCache = {};
+  var _cartCache = {}; // shopId -> [items]
   var _guestId = '';
   var _lastShopId = '';
-  var _lastSupplierId = '';
-  var _lastRole = 'shop_owner';
-  var _readyResolve;
-  window.CartCore = window.CartCore || {};
-  window.CartCore.ready = new Promise(function(r){ _readyResolve = r; });
+  var _syncTimer = null;
+  var _readyResolve = null;
+  var _readyPromise = new Promise(function (res) { _readyResolve = res; });
 
-  function getBuyerId(){
-    try{
-      var uid = (window.RoleHierarchy && window.RoleHierarchy.getMyId && window.RoleHierarchy.getMyId()) || window.USER_ID || (window.AuthCore && window.AuthCore.getUserId && window.AuthCore.getUserId()) || (window.currentUser && window.currentUser._id) || '';
-      if(uid && String(uid).length >= 10){
-        var id = String(uid);
-        if(id.indexOf('user_') === 0 || id.indexOf('guest_') === 0) return id;
-        if(id.length === 24) return 'user_' + id;
-        return 'user_' + id;
+  function getUrlShopId() {
+    try {
+      var q = new URLSearchParams(location.search).get('shopId') || '';
+      if (q) return q;
+      if (window.SHOP_ID) return window.SHOP_ID;
+      if (window.shopId) return window.shopId;
+    } catch (e) {}
+    return '';
+  }
+  function getCurrentShopId() {
+    return getUrlShopId() || _lastShopId || '';
+  }
+  function getToken() {
+    try { if (window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; } catch (e) {}
+    return window.USER_TOKEN || '';
+  }
+  function num(v) { var n = Number(v); return Number.isFinite(n) ? n : 0; }
+  function normSize(it) { return String(it.size || it.weight || '500g'); }
+  function normPid(it) { return String(it.productId || it._id || it.id || ''); }
+
+  // ---------- BUYER ID - CartCore ka apna alag guest ID kabhi nahi banega ----------
+  // Pehla bug yahi tha - CartCore apna guest bana leta tha, Checkout dusra, dono alag.
+  // Ab: AuthCore -> UserCore -> window -> CartCore ka saved guest - ek hi line me.
+  function getBuyerId() {
+    try {
+      if (window.AuthCore && window.AuthCore.getUserId) {
+        var u = window.AuthCore.getUserId();
+        if (u) return u;
       }
-    }catch(e){}
-    if(!_guestId){
-      _guestId = window.__SAMAN_GUEST_ID || ('guest_' + Date.now() + '_' + Math.random().toString(36).substr(2,6));
-      window.__SAMAN_GUEST_ID = _guestId;
-    }
+    } catch (e) {}
+    try {
+      if (window.UserCore && window.UserCore.getBuyerId) {
+        var u2 = window.UserCore.getBuyerId();
+        if (u2) return u2;
+      }
+    } catch (e) {}
+    if (window.USER_ID) return window.USER_ID;
+    if (window.currentUser && window.currentUser._id) return window.currentUser._id;
+    if (window.__SAMAN_GUEST_ID) return window.__SAMAN_GUEST_ID;
+    if (window.__GUEST_ID) return window.__GUEST_ID;
+    if (!_guestId) _guestId = 'guest_' + Date.now();
+    window.__SAMAN_GUEST_ID = _guestId;
     return _guestId;
   }
-  function getBuyerRole(){
-    try{ if(window.RoleHierarchy && window.RoleHierarchy.getMyRole) return window.RoleHierarchy.getMyRole(); }catch(e){}
-    try{ if(window.AuthCore && window.AuthCore.getRole) return window.AuthCore.getRole(); }catch(e){}
-    return window.USER_ROLE || 'customer';
+
+  // ---------- SERVER SYNC ----------
+  async function syncToServer(shopId) {
+    // Har + / - pe server mat maaro, thoda ruk ke ek saath bhejo
+    if (_syncTimer) clearTimeout(_syncTimer);
+    _syncTimer = setTimeout(async function () {
+      try {
+        var items = _cartCache[shopId] || [];
+        var token = getToken();
+        var h = { 'Content-Type': 'application/json', 'x-buyer-id': getBuyerId() };
+        if (token) h['Authorization'] = 'Bearer ' + token;
+        await fetch(CART_API + '/sync', {
+          method: 'POST',
+          headers: h,
+          body: JSON.stringify({ shopId: shopId, buyerId: getBuyerId(), items: items })
+        }).catch(function () {});
+      } catch (e) {}
+    }, 500);
   }
-  function getHeaders(){
-    var token = '';
-    try{ if(window.AuthCore && window.AuthCore.getToken) token = window.AuthCore.getToken() || ''; }catch(e){}
-    if(!token) token = window.USER_TOKEN || '';
-    return { 'Content-Type': 'application/json', 'x-buyer-id': getBuyerId(), 'Authorization': token ? ('Bearer ' + token) : '' };
+  async function loadFromServer(shopId) {
+    try {
+      if (!shopId) return;
+      var token = getToken();
+      var h = { 'x-buyer-id': getBuyerId() };
+      if (token) h['Authorization'] = 'Bearer ' + token;
+      var res = await fetch(CART_API + '?shopId=' + encodeURIComponent(shopId) + '&buyerId=' + encodeURIComponent(getBuyerId()), { headers: h });
+      var data = await res.json().catch(function () { return {}; });
+      var list = Array.isArray(data) ? data : (data.items || data.cart || data.data || []);
+      if (list && list.length) _cartCache[shopId] = list;
+    } catch (e) {}
   }
-  async function loadFromServer(){
-    try{
-      var buyerId = getBuyerId();
-      var res = await fetch(CART_API + '/list?buyerId=' + encodeURIComponent(buyerId), { headers: getHeaders() }).catch(function(){ return null; });
-      if(!res || !res.ok) return;
-      var data = await res.json().catch(function(){ return {}; });
-      var carts = data.carts || data.data || data || {};
-      if(Array.isArray(carts)){
-        _cartCache = {};
-        carts.forEach(function(c){ var sid = c.shopId || c.supplierId || 'unknown'; _cartCache[sid] = c.items || c.products || []; });
-      } else if(typeof carts === 'object'){
-        if(carts.shopId){ _cartCache[carts.shopId] = carts.items || []; }
-        else { _cartCache = carts; }
-      }
-      console.log('CartCore V7 loaded from server:', Object.keys(_cartCache).length, 'shops, buyerId=', buyerId);
-    }catch(e){ console.log('Cart load server fail', e.message); }
+
+  // ---------- GET ----------
+  // FIX 4-1: getCart() ab current shop ka hi dega, saari dukaan ka nahi.
+  // Jo page saara maal chahta hai (jaise multi-shop checkout), wo getCartAll() bulaye.
+  function getCart() {
+    var sid = getCurrentShopId();
+    if (sid && _cartCache[sid]) return _cartCache[sid];
+    // URL me shopId nahi hai aur 1 hi dukaan ka maal hai toh wahi de do
+    var keys = Object.keys(_cartCache);
+    if (keys.length === 1) return _cartCache[keys[0]];
+    if (sid) return _cartCache[sid] || [];
+    // Koi shop pata nahi hai toh pehle jaisa - saara flat - taaki purana code toote nahi
+    return Object.values(_cartCache).flat();
   }
-  async function syncToServer(shopId){
-    var items = _cartCache[shopId] || [];
-    var buyerId = getBuyerId();
-    var buyerRole = getBuyerRole();
-    try{
-      await fetch(CART_API + '/sync', { method: 'POST', headers: getHeaders(), body: JSON.stringify({ buyerId: buyerId, buyerRole: buyerRole, shopId: shopId, supplierId: shopId, items: items, total: items.reduce(function(s,i){ return s + Number(i.price||0)*Number(i.qty||1); },0) }) }).catch(function(){});
-      _lastShopId = shopId;
-      window.__SAMAN_LAST_SHOP = shopId;
-    }catch(e){ console.log('Sync fail', e.message); }
+  function getCartAll() {
+    return Object.values(_cartCache).flat();
   }
-  window.CartCore.getBuyerId = getBuyerId;
-  window.CartCore.getAllCarts = function(){ return Object.assign({}, _cartCache); };
-  window.CartCore.getCart = function(){ return Object.values(_cartCache).flat(); };
-  window.CartCore.getCartBySupplier = function(supplierId){ if(!supplierId) return window.CartCore.getCart(); return _cartCache[supplierId] || _cartCache[String(supplierId)] || []; };
-  window.CartCore.getCount = function(){ return Object.values(_cartCache).flat().reduce(function(s,i){ return s + Number(i.qty||i.quantity||1); },0); };
-  window.CartCore.getTotal = function(shopId){ var items = shopId ? window.CartCore.getCartBySupplier(shopId) : window.CartCore.getCart(); return items.reduce(function(s,i){ return s + Number(i.price||0)*Number(i.qty||1); },0); };
-  window.CartCore.getTotalCount = function(){ try{ return window.CartCore.getCount(); }catch(e){ return 0; } };
-  window.CartCore.getCartCount = window.CartCore.getTotalCount;
-  window.CartCore.getTotalItems = window.CartCore.getTotalCount;
-  window.CartCore.getCartTotal = window.CartCore.getTotal;
-  window.CartCore.count = window.CartCore.getTotalCount;
-  window.CartCore.totalCount = window.CartCore.getTotalCount;
-  Object.defineProperty(window.CartCore, 'totalCountValue', { get: function(){ try{ return window.CartCore.getCount(); }catch(e){ return 0; } } });
-  window.CartCore.add = async function(product, qty){
+  function getCartBySupplier(supplierId) {
+    if (!supplierId) return getCart();
+    return _cartCache[supplierId] || _cartCache[String(supplierId)] || [];
+  }
+  function getCount(shopId) {
+    var items = shopId ? getCartBySupplier(shopId) : getCart();
+    return items.reduce(function (s, i) { return s + num(i.qty || i.quantity || 1); }, 0);
+  }
+  function getTotalCount() {
+    // Topbar wala badge - saari dukaan ka total chahiye, isliye All wala use karo
+    return getCartAll().reduce(function (s, i) { return s + num(i.qty || i.quantity || 1); }, 0);
+  }
+  function getTotal(shopId) {
+    var items = shopId ? getCartBySupplier(shopId) : getCart();
+    return items.reduce(function (s, i) { return s + (num(i.price) * num(i.qty || i.quantity || 1)); }, 0);
+  }
+
+  function emitUpdated() {
+    try {
+      if (window.CartCount && window.CartCount.update) window.CartCount.update();
+    } catch (e) {}
+    try {
+      window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: getTotalCount() } }));
+    } catch (e) {}
+  }
+
+  // ---------- ADD ----------
+  // FIX 4-2: Match productId + size dono se. 500g aur 1kg ab alag line rahenge.
+  async function add(product, qty) {
     qty = qty || 1;
-    if(!product) return false;
-    var shopId = product.shopId || product.shop_id || product.ownerId || product._id || 'unknown_shop';
+    if (!product) return false;
+    var shopId = product.shopId || product.shop_id || product.ownerId || product.supplierId || getCurrentShopId() || 'unknown_shop';
     var pid = product.productId || product._id || product.id || String(Date.now());
-    if(!_cartCache[shopId]) _cartCache[shopId] = [];
-    var idx = _cartCache[shopId].findIndex(function(it){ return (it.productId||it._id||it.id) === pid; });
-    if(idx >= 0){
-      var cur = Number(_cartCache[shopId][idx].qty || _cartCache[shopId][idx].quantity || 1);
-      _cartCache[shopId][idx].qty = cur + Number(qty);
-      _cartCache[shopId][idx].quantity = cur + Number(qty);
+    var size = product.size || product.weight || '500g';
+    if (!_cartCache[shopId]) _cartCache[shopId] = [];
+    _lastShopId = shopId;
+    // Pehle sirf pid se dhoondhta tha - ab pid + size dono se
+    var idx = _cartCache[shopId].findIndex(function (it) {
+      return normPid(it) === String(pid) && normSize(it) === String(size);
+    });
+    if (idx >= 0) {
+      var cur = num(_cartCache[shopId][idx].qty || _cartCache[shopId][idx].quantity || 0);
+      _cartCache[shopId][idx].qty = cur + num(qty);
+      _cartCache[shopId][idx].quantity = cur + num(qty);
+      // Price naya wala rakho - 1kg ka price 500g se alag hota hai, purana mat rakho
+      if (product.price) _cartCache[shopId][idx].price = num(product.price);
     } else {
-      _cartCache[shopId].push({ productId: pid, _id: pid, name: product.name||product.title||'Product', title: product.name||product.title||'Product', price: Number(product.price||0), mrp: Number(product.mrp||0), image: product.thumbnail||product.image||(Array.isArray(product.images)?(product.images[0]&&product.images[0].url):product.images&&product.images[0])||'/assets/default-product.png', thumbnail: product.thumbnail||product.image||'/assets/default-product.png', unit: product.unit||'pcs', qty: Number(qty), quantity: Number(qty), shopId: shopId, shopName: product.shopName||product.shopType||'Shop', ownerId: product.ownerId||shopId, ownerRole: product.ownerRole||product.shopOwnerRole||'shop_owner', shopType: product.shopType||'general', variant: product.variant||'' });
+      var item = Object.assign({}, product, {
+        productId: pid,
+        _id: pid,
+        id: pid,
+        size: size,
+        weight: size,
+        shopId: shopId,
+        qty: num(qty),
+        quantity: num(qty)
+      });
+      _cartCache[shopId].push(item);
     }
-    _lastShopId = shopId; _lastSupplierId = shopId; _lastRole = product.ownerRole || 'shop_owner';
-    window.__SAMAN_LAST_SHOP = shopId; window.__SAMAN_LAST_SUPPLIER = shopId; window.__SAMAN_LAST_ROLE = _lastRole;
-    window.__SAMAN_LAST_PRODUCT = product;
-    console.log('CartCore add:', product.name || pid, 'x', qty, 'to shop', shopId);
+    console.log('[CartCore] add', product.name || pid, 'size', size, 'x', qty, 'to shop', shopId);
     await syncToServer(shopId);
-    if(window.CartCount && window.CartCount.update) window.CartCount.update();
-    try{ window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: window.CartCore.getTotalCount() } })); }catch(e){}
+    emitUpdated();
     return true;
-  };
-  window.CartCore.updateQty = async function(shopId, productId, delta){
-    if(!_cartCache[shopId]) return;
-    var idx = _cartCache[shopId].findIndex(function(it){ return (it.productId||it._id) === productId; });
-    if(idx < 0) return;
-    var cur = Number(_cartCache[shopId][idx].qty || 1);
-    var next = cur + Number(delta);
-    if(next <= 0){ _cartCache[shopId].splice(idx,1); } else { _cartCache[shopId][idx].qty = next; _cartCache[shopId][idx].quantity = next; }
-    if(_cartCache[shopId].length === 0) delete _cartCache[shopId];
+  }
+
+  // ---------- UPDATE QTY ----------
+  // updateQty(shopId, productId, delta, size) - size doge toh sirf us size ki qty kam/badh hogi
+  // Achar customer-view ka Minus isi ko bulata hai - updateQty(shopId, id, -1, '500g')
+  async function updateQty(shopId, productId, delta, size) {
+    if (!_cartCache[shopId]) return;
+    var idx = _cartCache[shopId].findIndex(function (it) {
+      var okPid = normPid(it) === String(productId);
+      if (!okPid) return false;
+      if (size) return normSize(it) === String(size);
+      return true;
+    });
+    if (idx < 0) return;
+    var cur = num(_cartCache[shopId][idx].qty || _cartCache[shopId][idx].quantity || 1);
+    var next = cur + num(delta);
+    if (next <= 0) {
+      _cartCache[shopId].splice(idx, 1);
+    } else {
+      _cartCache[shopId][idx].qty = next;
+      _cartCache[shopId][idx].quantity = next;
+    }
+    if (_cartCache[shopId].length === 0) delete _cartCache[shopId];
     await syncToServer(shopId);
-    if(window.CartCount && window.CartCount.update) window.CartCount.update();
-    try{ window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: window.CartCore.getTotalCount() } })); }catch(e){}
-  };
-  window.CartCore.remove = async function(shopId, productId){
-    if(!_cartCache[shopId]) return;
-    _cartCache[shopId] = _cartCache[shopId].filter(function(it){ return (it.productId||it._id) !== productId; });
-    if(_cartCache[shopId].length === 0) delete _cartCache[shopId];
+    emitUpdated();
+  }
+
+  // ---------- REMOVE ----------
+  // remove(shopId, productId, size) - size doge toh sirf wahi size udega, nahi doge toh poora product udega
+  // Pehle size ka pata nahi tha, isliye 500g hatane pe 1kg bhi udd jata tha
+  async function remove(shopId, productId, size) {
+    if (!_cartCache[shopId]) return;
+    if (size) {
+      _cartCache[shopId] = _cartCache[shopId].filter(function (it) {
+        return !(normPid(it) === String(productId) && normSize(it) === String(size));
+      });
+    } else {
+      _cartCache[shopId] = _cartCache[shopId].filter(function (it) { return normPid(it) !== String(productId); });
+    }
+    if (_cartCache[shopId].length === 0) delete _cartCache[shopId];
     await syncToServer(shopId);
-    if(window.CartCount && window.CartCount.update) window.CartCount.update();
-    try{ window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: window.CartCore.getTotalCount() } })); }catch(e){}
-  };
-  window.CartCore.clear = async function(shopId){
-    if(shopId){
+    emitUpdated();
+  }
+
+  // ---------- CLEAR ----------
+  async function clear(shopId) {
+    if (shopId) {
       delete _cartCache[shopId];
       await syncToServer(shopId);
-      try{ await fetch(CART_API + '/clear/' + encodeURIComponent(shopId) + '?buyerId=' + encodeURIComponent(getBuyerId()), { method: 'DELETE', headers: getHeaders() }).catch(function(){}); }catch(e){}
     } else {
-      var keys = Object.keys(_cartCache);
       _cartCache = {};
-      try{ await fetch(CART_API + '/clear-all?buyerId=' + encodeURIComponent(getBuyerId()), { method: 'DELETE', headers: getHeaders() }).catch(function(){}); }catch(e){}
+      // Saari dukaan clear hui toh sync ke liye aakhri shop ko bolo
+      if (_lastShopId) await syncToServer(_lastShopId);
     }
-    if(window.CartCount && window.CartCount.update) window.CartCount.update();
-    try{ window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: 0 } })); }catch(e){}
+    emitUpdated();
+  }
+
+  // ---------- NAV ----------
+  function goToCart() {
+    var sid = getCurrentShopId();
+    location.href = '../common/cart/cart.html?shopId=' + encodeURIComponent(sid);
+  }
+  function goToCheckout() {
+    var sid = getCurrentShopId();
+    location.href = '../common/checkout/checkout.html?shopId=' + encodeURIComponent(sid) + '&supplierId=' + encodeURIComponent(sid) + '&supplierRole=shop_owner';
+  }
+
+  // ---------- INIT - Server se cart laao ----------
+  async function init() {
+    try {
+      var sid = getCurrentShopId();
+      if (sid) await loadFromServer(sid);
+    } catch (e) {}
+    try { _readyResolve(); } catch (e) {}
+    emitUpdated();
+  }
+
+  // ---------- PUBLIC API - Bahar se yahi dikhega ----------
+  window.CartCore = {
+    getBuyerId: getBuyerId,
+    getCart: getCart,
+    getCartAll: getCartAll,
+    getCartBySupplier: getCartBySupplier,
+    getCount: getCount,
+    getTotalCount: getTotalCount,
+    getCartCount: getTotalCount,
+    getTotal: getTotal,
+    getCartTotal: getTotal,
+    add: add,
+    updateQty: updateQty,
+    remove: remove,
+    clear: clear,
+    goToCart: goToCart,
+    goToCheckout: goToCheckout,
+    syncToServer: syncToServer,
+    loadFromServer: loadFromServer,
+    init: init,
+    ready: _readyPromise
   };
-  window.CartCore.goToCart = function(shopId){
-    var sid = shopId || _lastShopId || window.__SAMAN_LAST_SHOP || Object.keys(_cartCache)[0] || '';
-    location.href = '/shop-templates/common/cart/cart.html?shopId=' + encodeURIComponent(sid);
-  };
-  window.CartCore.goToCheckout = function(shopId){
-    var sid = shopId || _lastShopId || window.__SAMAN_LAST_SHOP || Object.keys(_cartCache)[0] || '';
-    var role = _lastRole || window.__SAMAN_LAST_ROLE || 'shop_owner';
-    location.href = '/shop-templates/common/checkout/checkout.html?shopId=' + encodeURIComponent(sid) + '&supplierId=' + encodeURIComponent(sid) + '&supplierRole=' + encodeURIComponent(role);
-  };
-  (async function(){ await loadFromServer(); _readyResolve(true); if(window.CartCount && window.CartCount.update) window.CartCount.update(); })();
-  console.log('CartCore V7 loaded - RAM only - buyerId=', getBuyerId());
+  // Purane naam - kahin se bhi call ho toh bhi chale
+  window.CartCore.getCartByShop = getCartBySupplier;
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  console.log('✅ CartCore loaded - FIX 4 - Shop-wise cart + Size-wise add');
 })();

@@ -1,5 +1,8 @@
 // LOCATION: server/server.js - V27 FINAL - FULL CODE - NO LINE DELETED + INDEX CLEANUP + WALLET MOUNT + SECURITY FIX
 // FIX: io ko app pe bhi set kiya taaki req.app.get('io') kaam kare. module.exports = app hi rakha hai (Vercel ko app chahiye, server nahi) - koi line delete nahi ki
+// FIX 1 - WISHLIST MOUNT: Pehle /api/wishlist kahin mount hi nahi tha, isliye Wishlist hamesha 404 deta tha.
+//   Ab dono pe mount hai - /api/wishlist (Loader ispe bhejta hai) + /api/common/wishlist (js/wishlist.js ispe bhejta hai).
+//   Wallet ko haath nahi lagaya - wo common/index.js se pehle se mount hai, aur /balance ka order sahi hai (1 tukda vs 2 tukde).
 const nodeCrypto = require('crypto');
 try {
   if (!global.crypto) global.crypto = nodeCrypto.webcrypto || nodeCrypto;
@@ -77,8 +80,8 @@ io.on('connection', (socket) => {
 });
 // ==================== END SOCKET SETUP ====================
 
-// ==================== MONGODB CONNECT - BUFFERING FIX - SABSE PEHLE ====================
-let mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://localhost:27017/samanlive';
+// ==================== 【entity-MONGODB¦canonical_name=MongoDB】 CONNECT - BUFFERING FIX - SABSE PEHLE ====================
+let mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI || '【entity-mongodb¦canonical_name=MongoDB】://localhost:27017/samanlive';
 
 mongoose.set('bufferTimeoutMS', 5000);
 mongoose.set('strictQuery', false);
@@ -97,7 +100,7 @@ function connectDB() {
       connectTimeoutMS: 10000
     })
 .then(async () => {
-    console.log('✅ MongoDB Connected Successfully');
+    console.log('✅ 【entity-MongoDB¦canonical_name=MongoDB】 Connected Successfully');
     console.log(`📦 Database: ${mongoose.connection.name}`);
     try {
         const Shop = require('./models/Shop');
@@ -136,14 +139,14 @@ function connectDB() {
 })
 .catch(err => {
     dbPromise = null;
-    console.error('❌ MongoDB Error:', err.message);
+    console.error('❌ 【entity-MongoDB¦canonical_name=MongoDB】 Error:', err.message);
     if (!process.env.VERCEL && process.env.NODE_ENV !== 'production') process.exit(1);
 });
     return dbPromise;
 }
 connectDB();
-mongoose.connection.on('error', err => console.error('❌ MongoDB Error:', err));
-mongoose.connection.on('disconnected', () => { dbPromise = null; console.log('⚠️ MongoDB Disconnected'); });
+mongoose.connection.on('error', err => console.error('❌ 【entity-MongoDB¦canonical_name=MongoDB】 Error:', err));
+mongoose.connection.on('disconnected', () => { dbPromise = null; console.log('⚠️ 【entity-MongoDB¦canonical_name=MongoDB】 Disconnected'); });
 
 // ==================== IMPORTS ====================
 const deliveryManagerRoutes = require('./routes/deliveryManager');
@@ -254,7 +257,14 @@ app.use('/api/common', require('./routes/common/index'));
 app.use('/api/common/profile', require('./routes/common/profile.routes'));
 // V27 NEW: WALLET - Ye mount nahi tha, isliye /api/common/wallet/balance pe 404 aata tha
 //app.use('/api/common/wallet', require('./routes/common/wallet.routes'));
+// NOTE FIX 1: Wallet wali line ko uncomment MAT karna - wallet common/index.js se pehle se mount hai (/api/common/wallet).
+// Dobara mount karne se route 2 baar chalega. Isliye ye commented hi rahegi.
 app.use('/api/common/shop-status', require('./routes/common/shop-toggle'));
+// FIX 1 - WISHLIST MOUNT: Pehle /api/wishlist kahin mount hi nahi tha.
+// Loader /api/common/wishlist ko /api/wishlist me badalta hai, aur profile/js/wishlist.js seedha /api/wishlist maangta hai.
+// Dono rasta khol diya. /api/common/wishlist wala rasta common/index.js se bhi khulega (FILE 2 wali fix).
+app.use('/api/wishlist', require('./routes/common/wishlist'));
+app.use('/api/common/wishlist', require('./routes/common/wishlist'));
 // 3. MEDIA - SETTINGS KE BAAD - warna /api/upload/logo ko ye pakad lega aur 500 dega
 app.use('/api/media', require('./routes/media'));
 app.use('/api/upload', require('./routes/media')); // /api/upload/upload-pic - profile pic

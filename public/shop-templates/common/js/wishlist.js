@@ -1,123 +1,237 @@
-// LOCATION: public/shop-templates/common/js/wishlist.js - V2 COMMON - FULL CODE
-// FIX V2 COMMON: 1) Pehle userId localStorage se aata tha - Ab AuthCore se aayega, warna guest
-// 2) Pehle localStorage hi sach tha - Server fail ho toh bhi purani Wishlist dikhti thi - Ab Server hi sach hai
-// 3) global.io browser me chal raha tha - Hataya, SocketCore se hi chalega
-// COMMON RULE: Profile (public/profile/wishlist.html) aur Dukaan (customer-view) - Dono isi file ko bulayenge - Koi alag Wishlist file nahi hogi
-// API: GET /api/common/wishlist/:userId | POST /api/common/wishlist/:userId/add {productId, product} | DELETE /api/common/wishlist/:userId/:productId
-class WishlistCore {
-  constructor(){
-    this.userId = '';
-    try{ if(window.AuthCore && window.AuthCore.getUserId) this.userId = window.AuthCore.getUserId() || ''; }catch(e){}
-    if(!this.userId) this.userId = 'guest';
-    this.wishlist = [];
-    this.compareList = []; // Compare abhi local hi hai - Server pe Compare ka API nahi hai, isliye isko sach mat samajhna
-  }
+// LOCATION: public/shop-templates/common/js/wishlist.js - FULL - SINGLE WISHLISTCORE - V2 FINAL
+// RULE: NO localStorage - KABHI NAHI. Wishlist sirf RAM + Server.
+// Wajah: localStorage me purana wishlist chipka rehta hai, logout pe bhi nahi mit-ta,
+//        dusre user ka wishlist dikh jata hai. Isliye RAM me rakhenge, Server se layenge.
+// Refresh pe Server se dobara aayega - wahi sach hai.
 
-  getToken(){
-    try{ if(window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; }catch(e){}
+(function () {
+  if (window.__SAMAN_WISHLIST_LOADED__) return;
+  window.__SAMAN_WISHLIST_LOADED__ = true;
+
+  function getBuyerId() {
+    try {
+      if (window.CartCore && window.CartCore.getBuyerId) {
+        var b = window.CartCore.getBuyerId();
+        if (b) return b;
+      }
+    } catch (e) {}
+    try {
+      if (window.AuthCore && window.AuthCore.getUserId) {
+        var u = window.AuthCore.getUserId();
+        if (u) return u;
+      }
+    } catch (e) {}
+    try {
+      if (window.UserCore && window.UserCore.getBuyerId) {
+        var u2 = window.UserCore.getBuyerId();
+        if (u2) return u2;
+      }
+    } catch (e) {}
+    if (window.USER_ID) return window.USER_ID;
+    if (!window.__SAMAN_GUEST_ID) window.__SAMAN_GUEST_ID = 'guest_' + Date.now();
+    return window.__SAMAN_GUEST_ID;
+  }
+  function getShopId(fallbackShopId) {
+    try {
+      if (fallbackShopId) return fallbackShopId;
+      var q = new URLSearchParams(location.search).get('shopId') || '';
+      if (q) return q;
+      if (window.SHOP_ID) return window.SHOP_ID;
+      if (window.shopId) return window.shopId;
+    } catch (e) {}
     return '';
   }
-
-  async init(){
-    await this.loadWishlist();
-    this.updateBadge();
+  function getToken() {
+    try { if (window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; } catch (e) {}
+    return window.USER_TOKEN || '';
+  }
+  function pidOf(p) {
+    if (!p) return '';
+    if (typeof p === 'string') return p;
+    return String(p.productId || p._id || p.id || '');
+  }
+  function shopOf(p, fallbackShopId) {
+    if (p && typeof p === 'object') {
+      if (p.shopId) return p.shopId;
+      if (p.shop_id) return p.shop_id;
+      if (p.ownerId) return p.ownerId;
+      if (p.supplierId) return p.supplierId;
+    }
+    return getShopId(fallbackShopId);
   }
 
-  // Ek hi sach - Server se aayega, localStorage se kabhi nahi
-  async loadWishlist(){
-    try{
-      if(this.userId === 'guest'){ this.wishlist = []; this.updateBadge(); return []; }
-      var data = null;
-      if(window.ApiCore){
-        try{ data = await window.ApiCore.get('/api/common/wishlist/' + encodeURIComponent(this.userId)); }catch(e){ data = null; }
-      }
-      if(!data){
-        try{
-          var t = this.getToken();
-          data = await fetch('/api/common/wishlist/' + encodeURIComponent(this.userId), { headers: t ? { 'Authorization':'Bearer '+t } : {} }).then(function(r){ return r.json(); }).catch(function(){ return null; });
-        }catch(e){}
-      }
-      // Server se jo aaya wahi - Khali hai toh khali hi rahega, localStorage se purana nahi layenge
-      this.wishlist = (data && (data.wishlist || data.items || [])) || [];
+  class WishlistCoreClass {
+    constructor() {
+      // Sirf RAM - localStorage me kuch nahi jayega
+      this.wishlist = [];
+      this._ram = [];
+      this._loading = false;
+      this._loaded = false;
+      this._loadPromise = null;
+      this.init();
+    }
+
+    init() {
+      // RAM khaali se shuru - purana kachra nahi laana
+      this.wishlist = [];
+      this._ram = [];
       this.updateBadge();
-      return this.wishlist;
-    }catch(e){ this.wishlist = []; this.updateBadge(); return []; }
-  }
+      // Server se laao - wahi sach hai
+      this.load();
+    }
 
-  isInWishlist(productId){
-    return !!this.wishlist.find(function(p){ return String(p.productId || p._id || p.id) === String(productId); });
-  }
+    async load() {
+      if (this._loading) return this._loadPromise;
+      this._loading = true;
+      var self = this;
+      this._loadPromise = (async function () {
+        try {
+          var buyerId = getBuyerId();
+          var shopId = getShopId();
+          var token = getToken();
+          var h = { 'Content-Type': 'application/json', 'x-buyer-id': buyerId };
+          if (token) h['Authorization'] = 'Bearer ' + token;
+          var url = '/api/wishlist/' + encodeURIComponent(buyerId) + (shopId ? '?shopId=' + encodeURIComponent(shopId) : '');
+          var res = await fetch(url, { headers: h });
+          var data = await res.json().catch(function () { return {}; });
+          var list = Array.isArray(data) ? data : (data.wishlist || data.data || data.items || []);
+          if (list && list.length) {
+            self.wishlist = list;
+            self._ram = list.map(function (it) { return pidOf(it); }).filter(Boolean);
+          }
+        } catch (e) {}
+        self._loading = false;
+        self._loaded = true;
+        self.updateBadge();
+        return self.wishlist;
+      })();
+      return this._loadPromise;
+    }
 
-  async addToWishlist(product){
-    try{
-      if(!product) return { success:false, message:'Product chahiye' };
-      if(this.userId === 'guest'){ alert('Wishlist ke liye Login karo'); return { success:false, message:'Login chahiye' }; }
-      var pid = product.productId || product._id || product.id || '';
-      if(!pid) return { success:false, message:'productId missing' };
-      if(this.isInWishlist(pid)) return { success:false, message:'Already in wishlist' };
+    isInWishlist(productId) {
+      var pid = pidOf(productId);
+      if (!pid) return false;
+      if (this._ram.indexOf(pid) > -1) return true;
+      return this.wishlist.some(function (it) { return pidOf(it) === pid; });
+    }
+    getAll() {
+      return this.wishlist || [];
+    }
 
-      // Pehle Server pe bhejo - Server pe save hua tabhi UI me dikhao - Pehle UI me dikha ke baad me Server pe bhejte the, isliye Refresh pe gayab ho jata tha
-      var payload = { productId: pid, product: { productId: pid, name: product.name || '', price: product.price || 0, image: product.image || product.thumbnail || '', shopId: product.shopId || '', shopName: product.shopName || '' } };
-      var data = null;
-      if(window.ApiCore){ try{ data = await window.ApiCore.post('/api/common/wishlist/' + encodeURIComponent(this.userId) + '/add', payload); }catch(e){ data = null; } }
-      if(!data){
-        try{
-          var t = this.getToken();
-          data = await fetch('/api/common/wishlist/' + encodeURIComponent(this.userId) + '/add', { method:'POST', headers:{ 'Content-Type':'application/json', ...(t ? { 'Authorization':'Bearer '+t } : {}) }, body: JSON.stringify(payload) }).then(function(r){ return r.json(); }).catch(function(){ return null; });
-        }catch(e){}
+    async addToWishlist(product) {
+      var pid = pidOf(product);
+      if (!pid) return { success: false, message: 'Product missing' };
+      var shopId = shopOf(product);
+      var buyerId = getBuyerId();
+      // Pehle RAM me daal do - UI turant badlega
+      if (!this.isInWishlist(pid)) {
+        this._ram.push(pid);
+        this.wishlist.push(typeof product === 'object' ? product : { productId: pid, shopId: shopId });
+        this.updateBadge();
       }
-      if(!data || !data.success){
-        // Server ne mana kar diya toh UI me mat dikhao - Jhootha ❤️ nahi dikhayenge
-        return { success:false, message:'Server pe save nahi hua' };
+      try {
+        var token = getToken();
+        var h = { 'Content-Type': 'application/json', 'x-buyer-id': buyerId };
+        if (token) h['Authorization'] = 'Bearer ' + token;
+        var res = await fetch('/api/wishlist/' + encodeURIComponent(buyerId) + '/add', {
+          method: 'POST',
+          headers: h,
+          body: JSON.stringify({ productId: pid, shopId: shopId, buyerId: buyerId, product: typeof product === 'object' ? product : null })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (data && data.wishlist) {
+          this.wishlist = data.wishlist;
+          this._ram = this.wishlist.map(function (it) { return pidOf(it); }).filter(Boolean);
+          this.updateBadge();
+        }
+        return { success: true, added: true, data: data };
+      } catch (e) {
+        // Server fail bhi ho toh RAM wala bacha rahega - ❤️ toh laga rahega
+        return { success: true, added: true, local: true };
       }
-      await this.loadWishlist(); // Server se dobara lo - Wahi sach hai
-      if(window.Toast) Toast.show((product.name || 'Product') + ' added to wishlist ❤️', 'success');
-      return { success:true, wishlist:this.wishlist };
-    }catch(e){ return { success:false, message:e.message }; }
-  }
+    }
 
-  async removeFromWishlist(productId){
-    try{
-      if(!productId) return { success:false };
-      // Pehle Server se hatao, phir UI se hatao
-      if(window.ApiCore){ try{ await window.ApiCore.delete('/api/common/wishlist/' + encodeURIComponent(this.userId) + '/' + encodeURIComponent(productId)); }catch(e){} }
-      else {
-        try{
-          var t = this.getToken();
-          await fetch('/api/common/wishlist/' + encodeURIComponent(this.userId) + '/' + encodeURIComponent(productId), { method:'DELETE', headers: t ? { 'Authorization':'Bearer '+t } : {} }).catch(function(){});
-        }catch(e){}
-      }
-      this.wishlist = this.wishlist.filter(function(p){ return String(p.productId || p._id || p.id) !== String(productId); });
+    async removeFromWishlist(productId) {
+      var pid = pidOf(productId);
+      var buyerId = getBuyerId();
+      this._ram = this._ram.filter(function (id) { return id !== pid; });
+      this.wishlist = this.wishlist.filter(function (it) { return pidOf(it) !== pid; });
       this.updateBadge();
-      return { success:true };
-    }catch(e){ return { success:false }; }
+      try {
+        var token = getToken();
+        var h = { 'Content-Type': 'application/json', 'x-buyer-id': buyerId };
+        if (token) h['Authorization'] = 'Bearer ' + token;
+        await fetch('/api/wishlist/' + encodeURIComponent(buyerId) + '/' + encodeURIComponent(pid), {
+          method: 'DELETE',
+          headers: h
+        }).catch(function () {});
+      } catch (e) {}
+      return { success: true, added: false };
+    }
+
+    // toggle('PROD123') bhi chalega, toggle({productId:'PROD123'}) bhi chalega
+    async toggle(product, maybeShopId) {
+      var pid = pidOf(product);
+      if (!pid) {
+        console.warn('[Wishlist] toggle - productId missing', product);
+        return { success: false, message: 'Product missing' };
+      }
+      if (this.isInWishlist(pid)) return await this.removeFromWishlist(pid);
+      var toAdd = product;
+      if (typeof product === 'string') toAdd = { productId: pid, shopId: getShopId(maybeShopId) };
+      return await this.addToWishlist(toAdd);
+    }
+
+    async moveToCart(productId) {
+      var pid = pidOf(productId);
+      var item = this.wishlist.find(function (it) { return pidOf(it) === pid; });
+      if (!item) return { success: false, message: 'Not in wishlist' };
+      try {
+        if (window.CartCore && window.CartCore.add) {
+          await window.CartCore.add(Object.assign({}, item, { productId: pid }), 1);
+        }
+        await this.removeFromWishlist(pid);
+        return { success: true };
+      } catch (e) {
+        return { success: false, message: e.message };
+      }
+    }
+    async moveAllToCart() {
+      var list = this.wishlist.slice();
+      for (var i = 0; i < list.length; i++) {
+        try { await this.moveToCart(pidOf(list[i])); } catch (e) {}
+      }
+      return { success: true, moved: list.length };
+    }
+
+    // Logout pe RAM saaf - taaki dusre user ko pehle wala wishlist na dikhe
+    clear() {
+      this.wishlist = [];
+      this._ram = [];
+      this.updateBadge();
+    }
+
+    updateBadge() {
+      try {
+        var n = this.wishlist.length;
+        document.querySelectorAll('#wishlistBadge, .wishlist-count, [data-wishlist-badge]').forEach(function (el) {
+          if (!el) return;
+          el.textContent = String(n);
+          el.style.display = n > 0 ? 'block' : 'none';
+        });
+        document.querySelectorAll('[data-wishlist-btn]').forEach(function (btn) {
+          var pid = btn.getAttribute('data-wishlist-btn');
+          if (!pid) return;
+          var icon = btn.querySelector('.wish-icon');
+          if (icon) icon.textContent = this.isInWishlist(pid) ? '♥' : '♡';
+          btn.classList.toggle('active', this.isInWishlist(pid));
+        }.bind(this));
+      } catch (e) {}
+    }
   }
 
-  // Purane callers ke liye same naam - toggle() - Dukaan me ❤️ button isi ko bulayega
-  async toggle(product){
-    var pid = product.productId || product._id || product.id || '';
-    if(this.isInWishlist(pid)) return await this.removeFromWishlist(pid);
-    return await this.addToWishlist(product);
-  }
+  window.WishlistCore = new WishlistCoreClass();
+  window.Wishlist = window.WishlistCore;
 
-  updateBadge(){
-    try{
-      document.querySelectorAll('#wishlistBadge, .wishlist-count, [data-wishlist-badge]').forEach(function(el){
-        if(!el) return;
-        el.textContent = String(this.wishlist.length);
-        el.style.display = this.wishlist.length > 0 ? 'block' : 'none';
-      }.bind(this));
-    }catch(e){}
-  }
-
-  getAll(){ return this.wishlist; }
-}
-
-window.WishlistCore = new WishlistCore();
-window.WishlistCoreInstance = window.WishlistCore;
-document.addEventListener('DOMContentLoaded', function(){ window.WishlistCore.init(); });
-
-// Global helpers - Purane callers ke liye same naam rakhe hain
-window.addToWishlist = function(p){ return window.WishlistCore.addToWishlist(p); };
-window.removeFromWishlist = function(id){ return window.WishlistCore.removeFromWishlist(id); };
-window.toggleWishlist = function(p){ return window.WishlistCore.toggle(p); };
+  console.log('✅ WishlistCore loaded - SINGLE - RAM + Server only - NO localStorage');
+})();

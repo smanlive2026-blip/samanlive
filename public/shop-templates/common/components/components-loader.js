@@ -1,4 +1,4 @@
-// LOCATION: public/shop-templates/common/components/components-loader.js - V4 - CODE 12
+// LOCATION: public/shop-templates/common/components/components-loader.js - V5 - CODE 12 - FINAL FIXED
 // KAAM: Ek hi file - 28 HTML lagana + Header + Nav + Toast + Zoom + Route fix. Alag fix file kabhi nahi.
 // RULE 1: Kisi ek dukaan ka naam hardcode nahi hoga. Dukaan ka folder URL se aayega.
 // RULE 2: Component ke HTML ke andar wale galat fetch ko yahin theek karenge, alag route-fix file nahi banegi.
@@ -6,6 +6,22 @@
 // RULE 4: Dashboard me pehle se sidebar hai toh dobara sidebar mat lao. Double sidebar banega.
 // RULE 5: Product-card.js pehle se lagi hai toh dobara mat lao. Double load banega.
 // RULE 6: CODE 12 wali 11 nayi file - cart-drawer, mini-cart, saved-for-later, address-select, payment-select, rating-widget, new-order-popup, qr-share-modal, low-stock-alert, cancel-order, return-order - sirf isi list se load hongi. Purani cart/checkout/customer-orders/inventory/orders/share wali file ko haath mat lagana.
+// FIX 1: Dashboard wali list 2 baar mat likhna - dusri wali pehli ko uda deti thi, isliye new-order-popup kabhi load nahi hota tha.
+// FIX 2: fixUrl me /status ko mat chhedo - warna Accept / Packed wala PUT list ban jata tha.
+// FIX 3: fixData me orders/list ko array mat banao - dashboard.js ko {orders: [...]} chahiye.
+// FIX 4 - V5 FINAL: Dashboard pe Loader se dashboard-header / sidebar / skeleton-loader / toast / loader MAT lao.
+//        Dashboard ka apna sidebar + topbar + toast pehle se hai. Loader wala dashboard-header upar chipak ke
+//        Dashboard ko dhak deta tha, aur skeleton-loader kabhi hat-ta hi nahi tha kyunki dashboard.js
+//        products:loaded event kabhi bhejta hi nahi. Isliye upar wala hissa load hi nahi hota dikhta tha.
+//        Dashboard pe Loader se sirf wahi 3 cheez aayengi jo Dashboard me hai hi nahi:
+//        new-order-popup, low-stock-alert, qr-share-modal. Baaki sab Dashboard ka apna hai.
+// FIX 5 - V5 FINAL: fixData me profile/me ka data MAT kaato. Pehle banner / ownerPhoto / gallery /
+//        announcement / timing sab udd jaate the, sirf shopName + logo bachta tha. Ab poora data wapas jayega.
+// FIX 6 - WISHLIST SINGLE: Yahan apna WishlistCore MAT banao - wo sirf js/wishlist.js me hoga.
+//        Pehle yahan wala RAM wala tha, wahan wala poora tha - jo pehle load hota wahi jeet-ta tha, refresh pe heart udd jata tha.
+//        Ab yahan sirf js/wishlist.js load hogi. NO localStorage kahin bhi nahi.
+// FIX 7 - fixUrl ORDERS: /create aur /assign ko MAT chhedo - pehle dono list ban jate the, isliye Bulk Order + Delivery-Boy Assign kabhi chalta hi nahi tha.
+// FIX 8 - fixUrl OID LENGTH: oid.length < 20 wala check hata diya - ShopId 24 char ka hota hai, isliye pehle badi ShopId wali dukaan pe rewrite hota hi nahi tha.
 
 (function () {
   if (window.__SAMAN_LOADER_V3__) return;
@@ -92,12 +108,14 @@
       return '/api/common/profile/me?role=shop_owner&shopId=' + encodeURIComponent(shopId);
     }
     // 2. /api/common/orders/XXX?status=placed -> /api/common/orders/list?shopId=XXX&status=placed
-    if (u.indexOf('/api/common/orders/') > -1 && u.indexOf('/api/common/orders/list') === -1 && u.indexOf('/detail') === -1 && u.indexOf('/track') === -1 && u.indexOf('/cancel') === -1 && u.indexOf('/return') === -1) {
+    // FIX 2 + FIX 7: /status /cancel /return /detail /track /create /assign wale ko MAT chhedo - wo Order ka action hai, list nahi hai
+    if (u.indexOf('/api/common/orders/') > -1 && u.indexOf('/api/common/orders/list') === -1 && u.indexOf('/detail') === -1 && u.indexOf('/track') === -1 && u.indexOf('/cancel') === -1 && u.indexOf('/return') === -1 && u.indexOf('/status') === -1 && u.indexOf('/create') === -1 && u.indexOf('/assign') === -1) {
       try {
         var uu = new URL(u, window.location.origin);
         var parts = uu.pathname.split('/').filter(function (x) { return x !== ''; });
         var oid = parts[parts.length - 1];
-        if (oid && oid.length < 20 && oid !== 'orders') {
+        // FIX 8: length check hata diya - ShopId 24 char, OrderId 15-20 char, dono chalenge
+        if (oid && oid !== 'orders' && oid !== 'list' && oid !== 'create' && oid !== 'assign') {
           var st = uu.searchParams.get('status') || 'placed';
           return '/api/common/orders/list?shopId=' + encodeURIComponent(oid) + '&status=' + encodeURIComponent(st);
         }
@@ -128,31 +146,36 @@
   function fixData(url, data) {
     if (!data || typeof data !== 'object') return data;
     // Profile wala - kabhi { shop: {...} } kabhi { data: {...} } kabhi seedha {...}
+    // FIX 5: Poora data wapas do, kuch mat kaato. Pehle wala yahan banner / gallery / ownerPhoto kaat deta tha.
     if (url.indexOf('/api/common/profile/me') > -1) {
       var shop = data.shop || data.profile || data.data || data;
       if (shop && shop.shop) shop = shop.shop;
-      return {
-        shopName: shop.shopName || shop.name || shop.title || '',
-        name: shop.shopName || shop.name || shop.title || '',
-        logo: shop.logo || shop.shopLogo || shop.image || '',
-        shopLogo: shop.logo || shop.shopLogo || shop.image || '',
-        phone: shop.phone || shop.ownerPhone || '',
-        address: shop.address || shop.fullAddress || shop.area || '',
-        fullAddress: shop.address || shop.fullAddress || shop.area || '',
-        rating: shop.rating || shop.avgRating || '',
-        avgRating: shop.rating || shop.avgRating || '',
-        isOpen: shop.isOpen !== undefined ? shop.isOpen : (shop.status !== 'closed'),
-        status: shop.status || '',
-        shop: shop
-      };
+      var out = {};
+      // Server se jo aaya, waisa hi wapas - banner / gallery / ownerPhoto / announcement / timing mat kaato
+      for (var k in data) { out[k] = data[k]; }
+      out.shop = shop;
+      out.shopName = shop.shopName || shop.name || shop.title || '';
+      out.name = shop.shopName || shop.name || shop.title || '';
+      out.logo = shop.logo || shop.shopLogo || shop.image || '';
+      out.shopLogo = shop.logo || shop.shopLogo || shop.image || '';
+      out.phone = shop.phone || shop.ownerPhone || '';
+      out.address = shop.address || shop.fullAddress || shop.area || '';
+      out.fullAddress = shop.address || shop.fullAddress || shop.area || '';
+      out.rating = shop.rating || shop.avgRating || '';
+      out.avgRating = shop.rating || shop.avgRating || '';
+      out.isOpen = shop.isOpen !== undefined ? shop.isOpen : (shop.status !== 'closed');
+      out.status = shop.status || '';
+      return out;
     }
     if (url.indexOf('/shop-toggle/') > -1 && url.indexOf('/status') > -1) {
       var d = data.data || data;
       return { success: true, isOpen: d.isOpen !== undefined ? d.isOpen : (d.shop ? d.shop.isOpen : true), open: d.isOpen !== undefined ? d.isOpen : true, timing: d.timing || '', shop: d.shop || d };
     }
+    // FIX 3: orders/list ko array MAT banao - dashboard.js ko {orders: [...]} chahiye, warna usko [] milega
     if (url.indexOf('/api/common/orders/list') > -1) {
-      if (Array.isArray(data)) return data;
-      return data.orders || data.data || data.list || [];
+      if (Array.isArray(data)) return { success: true, orders: data, data: data, list: data };
+      if (data.orders || data.data || data.list) return data;
+      return data;
     }
     if (url.indexOf('/api/world-products/') > -1 && url.indexOf('?') === -1) {
       return data.product || data.data || data;
@@ -170,7 +193,7 @@
           return new Response(JSON.stringify({ shopName: '', name: '', logo: '', isOpen: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         if (fixedUrl.indexOf('/orders/list') > -1) {
-          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+          return new Response(JSON.stringify({ success: true, orders: [], data: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
       }
       var ct = '';
@@ -183,36 +206,18 @@
     });
   };
 
-  // ---- WishlistCore - jo hai hi nahi, usko yahin bana do, taaki product-card toote nahi ----
-  if (!window.WishlistCore) {
-    window.WishlistCore = {
-      toggle: async function (productId) {
-        var buyerId = '';
-        try { if (window.CartCore && window.CartCore.getBuyerId) buyerId = window.CartCore.getBuyerId() || ''; } catch (e) {}
-        if (!buyerId) buyerId = window.USER_ID || 'guest_' + Date.now();
-        var shopId = getShopId();
-        try {
-          var res = await origFetch('/api/wishlist/' + encodeURIComponent(buyerId) + '/toggle', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
-            body: JSON.stringify({ productId: productId, shopId: shopId, buyerId: buyerId })
-          });
-          var d = await res.json().catch(function () { return {}; });
-          return d;
-        } catch (e) {
-          if (!window.__SAMAN_WISH_RAM__) window.__SAMAN_WISH_RAM__ = [];
-          var idx = window.__SAMAN_WISH_RAM__.indexOf(productId);
-          var added = true;
-          if (idx > -1) { window.__SAMAN_WISH_RAM__.splice(idx, 1); added = false; }
-          else window.__SAMAN_WISH_RAM__.push(productId);
-          return { success: true, added: added };
-        }
-      },
-      isWished: function (productId) {
-        if (!window.__SAMAN_WISH_RAM__) return false;
-        return window.__SAMAN_WISH_RAM__.indexOf(productId) > -1;
-      }
-    };
-  }
+  // FIX 6 - WishlistCore yahan MAT banao - wo sirf js/wishlist.js me hoga. Yahan sirf file load kar do.
+  // Pehle yahan wala RAM wala tha, wahan wala poora tha - jo pehle load hota wahi jeet-ta tha.
+  (function loadWishlistCoreOnce() {
+    if (window.WishlistCore) return;
+    if (document.querySelector('script[src*="js/wishlist.js"]')) return;
+    try {
+      var _ws = document.createElement('script');
+      _ws.src = BASE.replace('/components/', '/js/wishlist.js');
+      _ws.async = false;
+      document.head.appendChild(_ws);
+    } catch (e) {}
+  })();
 
   // ---- HTML ko cheer ke dalo - style alag, html alag, script alag se chalao ----
   function injectHtml(html, mountEl) {
@@ -363,7 +368,8 @@
     if (!shopId) return;
     if (!document.getElementById('sidebar')) return;
     try {
-      var r1 = await origFetch('/api/common/orders/list?shopId=' + encodeURIComponent(shopId) + '&status=placed', { headers: getHeaders(), credentials: 'include' });
+      // Server ko role + id dono chahiye, warna 400 deta hai - isliye pura query bhejo
+      var r1 = await origFetch('/api/common/orders/list?role=shop_owner&id=' + encodeURIComponent(shopId) + '&shopId=' + encodeURIComponent(shopId) + '&status=placed&limit=100', { headers: getHeaders(), credentials: 'include' });
       var d1 = await r1.json().catch(function () { return []; });
       var arr = Array.isArray(d1) ? d1 : (d1.orders || d1.data || []);
       setText('sidebarOrdersCount', String(arr.length || 0));
@@ -499,10 +505,12 @@
     if (type === 'customer') {
       list = ['user-header', 'shop-header', 'bottom-nav', 'toast', 'loader', 'confirm-modal', 'empty-state', 'skeleton-loader', 'image-zoom', 'language-switcher', 'product-quick-view', 'user-footer', 'cart-drawer', 'mini-cart', 'saved-for-later', 'rating-widget', 'cancel-order', 'return-order', 'qr-share-modal'];
     } else if (type === 'dashboard') {
-      // Dashboard me sidebar pehle se hai toh Loader sidebar mat laayega - loadOne me guard hai
-      list = ['dashboard-header', 'sidebar', 'dashboard-footer', 'toast', 'loader', 'confirm-modal', 'empty-state', 'skeleton-loader', 'image-zoom', 'language-switcher', 'new-order-popup', 'low-stock-alert', 'qr-share-modal'];
+      // FIX 4 - V5 FINAL: Dashboard pe sirf 3 cheez. Baaki sab Dashboard ka apna hai.
+      // dashboard-header / sidebar / toast / loader / skeleton-loader YAHAN NAHI HAI.
+      list = ['new-order-popup', 'low-stock-alert', 'qr-share-modal'];
     } else {
-      list = ['toast', 'loader', 'confirm-modal', 'empty-state', 'skeleton-loader', 'image-zoom', 'language-switcher', 'cart-drawer', 'address-select', 'payment-select'];
+      // Common / Checkout / My-Orders wale page - yahan bhi Cart + Cancel / Return chahiye
+      list = ['toast', 'loader', 'confirm-modal', 'empty-state', 'skeleton-loader', 'image-zoom', 'language-switcher', 'cart-drawer', 'address-select', 'payment-select', 'cancel-order', 'return-order'];
     }
     for (var i = 0; i < list.length; i++) { try { await loadOne(list[i]); } catch (e) {} }
     try { await loadOneJs('product-card'); } catch (e) {}
@@ -511,6 +519,9 @@
     await loadSidebarCounts();
     // Cart count
     try { if (window.CartCore && window.CartCore.getCount) { var c = window.CartCore.getCount(); var badges = document.querySelectorAll('[data-cart-count]'); for (var b = 0; b < badges.length; b++) { badges[b].textContent = String(c); badges[b].style.display = c > 0 ? 'inline' : 'none'; } } } catch (e) {}
+    // FIX 4 - V5 FINAL: Purana cached skeleton / loader chipka ho toh yahan hat jayega
+    try { var _sk = document.getElementById('skeletonLoader'); if (_sk) _sk.style.display = 'none'; } catch (e) {}
+    try { var _gl = document.getElementById('globalLoader'); if (_gl) _gl.style.display = 'none'; } catch (e) {}
     document.dispatchEvent(new CustomEvent('saman:components-ready'));
     window.__SAMAN_COMPONENTS_READY__ = true;
   }

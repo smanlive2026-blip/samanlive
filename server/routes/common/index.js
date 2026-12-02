@@ -1,5 +1,7 @@
 // LOCATION: server/routes/common/index.js - V20 FINAL - V18 SAME + PUBLIC/SERVER ONLY - NO SKIP
 // FIX: Router.use() Object wala crash fix - sirf function router hi mount hoga, Object kabhi nahi - koi line delete nahi ki
+// FIX 1 - WISHLIST: ALLOWED me 'wishlist.routes.js' likha tha, par file ka naam 'wishlist.js' hai. Isliye safeLoad ko file hi nahi milti thi,
+//   aur wishlist pe generic 404 fallback lag jata tha. Ab sahi naam hai, asli wishlist.js load hoga.
 const express = require('express');
 const router = express.Router();
 const fs = require('fs');
@@ -8,7 +10,7 @@ const path = require('path');
 const ALLOWED_ROUTE_FILES = [
   'common-core.routes.js','auth.js','shop-toggle.js','upload.js','code-export.routes.js',
   'cart.routes.js','checkout.routes.js','customer-orders.routes.js',
-  'wishlist.routes.js','reviews.routes.js','track.js','share.routes.js','legal.routes.js',
+  'wishlist.js','reviews.routes.js','track.js','share.routes.js','legal.routes.js',
   'orders.routes.js','inventory.routes.js','banner.routes.js','delivery.routes.js',
   'analytics.routes.js','finance.routes.js','wallet.routes.js','marketing.routes.js',
   'notifications.routes.js','profile.routes.js','settings.routes.js','staff.routes.js',
@@ -116,7 +118,7 @@ function getInlineFallback(fileName){
         res.setHeader('Content-Type','text/plain');
         res.setHeader('Content-Disposition',`attachment; filename="full-project-${Date.now()}.txt"`);
         res.send(combined);
-      }catch(e){ res.status(500).json({ success:false }); }
+      }catch(e){ res.status(500).json({ success:false, message:e.message }); }
     });
     return r;
   }
@@ -226,7 +228,7 @@ function getInlineFallback(fileName){
         order.returnRequest={ items:req.body.items||[], reason:req.body.reason||'', comments:req.body.comments||'', images:(req.body.images||[]).slice(0,4), status:'pending', createdAt:new Date() };
         order.status='returned'; await order.save();
         res.json({ success:true, order });
-      }catch(e){ res.status(500).json({ success:false, message:e.message }); }
+      }catch(e){ res.status(500).json({ success:false }); }
     });
     r.get('/:orderId', async (req,res)=>{
       try{
@@ -275,7 +277,7 @@ ALLOWED_ROUTE_FILES.forEach(file=>{
       router.use(mountPath, loaded);
     } else {
       const fb = getInlineFallback(file);
-      if(fb) router.use(mountPath, fb);
+      if(fb) router.use(fb);
       console.log(`⚠️ ${file} - function router nahi mila, inline fallback lagaya (skip nahi kiya)`);
     }
   }catch(e){ console.log(`⚠️ Skip ${file}: ${e.message}`); }

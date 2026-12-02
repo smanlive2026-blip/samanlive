@@ -8,6 +8,7 @@
 // HTML: customer-view.html me isko <script src="customer-view.js"></script> se load karna hai - INLINE ME DOBARA MAT LIKHNA
 // RULE V5: shopId SIRF URL se aayega. Is file me koi bhi browser storage use NAHI hoga. Cart sirf CartCore se, nahi toh RAM wali cart se.
 // CODE 12 FIX: Share + Cart Bar ka listener YAHAN NAHI hai - wo customer-view.html me hai, nahi toh double khulega. goCheckout() ab pehle Cart Drawer kholega.
+// FIX - SIRF 2 JAGAH: 1. Wishlist - window.Wishlist nahi hai, window.WishlistCore hai. 2. Minus - CartCore.remove galat tha, CartCore.updateQty sahi hai. Baaki sab waisa hi hai.
 
 (function(){
   // Double load guard - agar ye file 2 baar load ho gayi toh Add 2 baar na chale
@@ -100,6 +101,17 @@
       isActive: p.isActive !== false,
       shopId: p.shopId || shopId, shopType: p.shopType || SHOP_TYPE
     };
+  }
+
+  // Wishlist ka asli naam - window.Wishlist nahi, window.WishlistCore hai
+  function wishHas(id){
+    try{
+      if (window.WishlistCore && window.WishlistCore.isInWishlist) return !!window.WishlistCore.isInWishlist(id);
+      if (window.WishlistCore && Array.isArray(window.WishlistCore.wishlist)) {
+        return window.WishlistCore.wishlist.some(function(x){ return String(x.productId || x._id || x.id || x) === String(id); });
+      }
+    }catch(e){}
+    return false;
   }
 
   // ---------- SHOP + STATUS - COMMON ----------
@@ -299,8 +311,7 @@
       var price1kg = num(p.price1kg || 0);
       var size = selectedSize[id] || '500g';
       var qty = cartQtyFor(id, size);
-      var wishActive = false;
-      try{ if (window.Wishlist && window.Wishlist.has) wishActive = window.Wishlist.has(id); }catch(e){}
+      var wishActive = wishHas(id);
       var btn = '';
       if(!shopOpen){
         btn = '<button class="add" disabled>🔴 Shop Closed</button>';
@@ -323,6 +334,14 @@
   };
   window.acharWish = async function(id){
     try{
+      // FIX: window.Wishlist nahi hai - WishlistCore hai, uska toggle(product) object leta hai
+      var p = allProducts.find(function(x){ return String(x._id || x.id) === String(id); });
+      if (window.WishlistCore && window.WishlistCore.toggle) {
+        await window.WishlistCore.toggle(p || { productId: id, _id: id, id: id, shopId: shopId });
+        toast('Wishlist update ho gayi');
+        renderProducts();
+        return;
+      }
       if (window.Wishlist && window.Wishlist.toggle) { await window.Wishlist.toggle(id, shopId); toast('Wishlist update ho gayi'); renderProducts(); return; }
     }catch(e){}
     toast('Wishlist abhi is shop me nahi hai');
@@ -364,8 +383,11 @@
   window.acharMinus = async function(id, size){
     var sz = size || selectedSize[id] || '500g';
     try{
-      if(window.CartCore && window.CartCore.remove){
-        await window.CartCore.remove(id, 1, sz);
+      // FIX: CartCore.remove(id, 1, size) galat tha - remove(shopId, productId) poora item udata hai. Qty ke liye updateQty hai.
+      if(window.CartCore && window.CartCore.updateQty){
+        await window.CartCore.updateQty(shopId, id, -1);
+      } else if(window.CartCore && window.CartCore.remove){
+        await window.CartCore.remove(shopId, id);
       } else {
         var c = getCart();
         var f = c.find(function(x){ return String(x._id || x.id || x.productId) === String(id) && String(x.size || '500g') === String(sz); });
