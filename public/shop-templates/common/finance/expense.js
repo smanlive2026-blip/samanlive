@@ -1,17 +1,35 @@
-// LOCATION: public/shop-templates/common/finance/expense.js - V1 FINAL - NO DEMO, NO LOCALSTORAGE
+// LOCATION: public/shop-templates/common/finance/expense.js - V2 FINAL - NO DEMO, NO LOCALSTORAGE
 // RULE 1: Demo seed kabhi nahi. Nahi hai toh "No expense yet" + 0.
 // RULE 2: localStorage me paisa kabhi save nahi hoga. Sirf Server.
 // RULE 3: Add / Delete sab /api/common/finance/:shopId/expense se.
 // FLOW: Add -> POST finance/expense -> Server FinanceTransaction -> List reload
+// FIX V2: shopId SIRF URL se - localStorage se purani dukaan ka kharcha kabhi nahi khulega.
+// FIX V2: Direct fetch me bhi Auth header jayega - Pehle koi header hi nahi tha.
 
 class ExpenseCore {
   constructor() {
-    this.shopId = new URLSearchParams(location.search).get('shopId') || localStorage.getItem('shopId') || '';
+    // FIX V2: shopId SIRF URL se - URL me nahi hai toh khaali rahega, galat dukaan ka kharcha kabhi nahi khulega
+    this.shopId = new URLSearchParams(location.search).get('shopId') || window.SHOP_ID || '';
     this.expenses = [];
     this.categories = ['stock', 'rent', 'delivery', 'salary', 'utility', 'marketing', 'maintenance', 'other'];
     this.filter = 'all';
     this.sortBy = 'date_desc';
     this.searchQuery = '';
+  }
+
+  // FIX V2: Token AuthCore se, BuyerId pehle CartCore se - Baaki sab file se match karega
+  getToken(){
+    try { if (window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; } catch (e) {}
+    return window.USER_TOKEN || '';
+  }
+  getUserId(){
+    try { if (window.CartCore && window.CartCore.getBuyerId) { var b = window.CartCore.getBuyerId(); if (b) return b; } } catch (e) {}
+    try { if (window.AuthCore && window.AuthCore.getUserId) return window.AuthCore.getUserId() || ''; } catch (e) {}
+    if (window.currentUser && window.currentUser._id) return window.currentUser._id;
+    return '';
+  }
+  getHeaders(){
+    return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + this.getToken(), 'x-buyer-id': this.getUserId() };
   }
 
   async init() {
@@ -24,14 +42,17 @@ class ExpenseCore {
   async loadExpenses() {
     try {
       if (window.Loader) Loader.show('Loading expenses...');
-      if (!this.shopId) { this.expenses = []; this.render(); return; }
+      if (!this.shopId) {
+        if (window.Toast) Toast.show('Shop not found - URL me ?shopId=XXX hona chahiye. Dashboard se dobara kholo.', 'error');
+        this.expenses = []; this.render(); return;
+      }
 
       // ApiCore ho toh wahi, nahi ho toh seedha fetch
       let data = null;
       if (window.ApiCore && window.ApiCore.get) {
         data = await window.ApiCore.get(`/api/common/finance/${this.shopId}/expense`);
       } else {
-        const r = await fetch(`/api/common/finance/${this.shopId}/expense`);
+        const r = await fetch(`/api/common/finance/${this.shopId}/expense`, { headers: this.getHeaders() });
         data = await r.json();
       }
       // Backend se aaya toh wahi, nahi aaya toh [] - Demo kabhi nahi
@@ -63,6 +84,11 @@ class ExpenseCore {
       if (window.Toast) Toast.show('Title aur Amount sahi daalo', 'error');
       return;
     }
+    // FIX V2: shopId nahi hai toh Server pe kharcha jayega hi nahi - Pehle hi rok do
+    if (!this.shopId) {
+      if (window.Toast) Toast.show('Shop not found - URL me ?shopId=XXX hona chahiye', 'error');
+      return;
+    }
 
     try {
       const body = {
@@ -76,7 +102,7 @@ class ExpenseCore {
       if (window.ApiCore && window.ApiCore.post) {
         await window.ApiCore.post(`/api/common/finance/${this.shopId}/expense`, body);
       } else {
-        await fetch(`/api/common/finance/${this.shopId}/expense`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        await fetch(`/api/common/finance/${this.shopId}/expense`, { method: 'POST', headers: this.getHeaders(), body: JSON.stringify(body) });
       }
       if (window.Toast) Toast.show('Expense add ho gaya', 'success');
       // Form clear
@@ -100,7 +126,7 @@ class ExpenseCore {
       if (window.ApiCore && window.ApiCore.delete) {
         await window.ApiCore.delete(`/api/common/finance/${this.shopId}/expense/${id}`);
       } else {
-        await fetch(`/api/common/finance/${this.shopId}/expense/${id}`, { method: 'DELETE' });
+        await fetch(`/api/common/finance/${this.shopId}/expense/${id}`, { method: 'DELETE', headers: this.getHeaders() });
       }
       this.expenses = this.expenses.filter(e => (e._id || e.id) !== id);
       this.render();

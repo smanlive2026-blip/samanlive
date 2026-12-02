@@ -1,8 +1,10 @@
-// LOCATION: server/routes/common/checkout.routes.js - V7 WORLD CLASS - SUPPLIER ROLE FIXED - GUEST + WALLET + COMMISSION + SOCKET
+// LOCATION: server/routes/common/checkout.routes.js - V8 WORLD CLASS - SUPPLIER ROLE FIXED - GUEST + WALLET + COMMISSION + SOCKET
 // FIX 12: Order delivered hote hi Wallet credit hoga - Pehle Wallet me paisa aata hi nahi tha, kyunki credit wala code hi nahi tha.
 // FIX 12: Double credit nahi hoga - Pehle check karega is order pe pehle credit hua ya nahi.
-const 【entity-express¦canonical_name=express】 = require('【entity-express¦canonical_name=express】');
-const router = 【entity-express¦canonical_name=express】.Router();
+// FIX 3: place me deliveryBoyId + deliveryCharge save hoga - Pehle save hi nahi hota tha, isliye Delivery Boy ko paisa kabhi nahi jata tha.
+// FIX 4: Area Manager ka commission sahi User ID pe jayega - Pehle Area ID pe ja raha tha, jo galat khata tha.
+const express = require('express');
+const router = express.Router();
 const Order = require('../../models/Order');
 const User = require('../../models/User');
 const WorldProduct = require('../../models/WorldProduct');
@@ -54,7 +56,7 @@ function normalizePaymentMethod(pm){
   return 'COD';
 }
 
-// FIX 12: Delivered hote hi Wallet credit - Shop + Area Manager + Delivery Boy - Double kabhi nahi
+// FIX 12 + FIX 4: Delivered hote hi Wallet credit - Shop + Area Manager + Delivery Boy - Double kabhi nahi
 async function creditWalletOnDelivered(order){
   try {
     var orderKey = String(order._id || order.orderId || '');
@@ -90,25 +92,47 @@ async function creditWalletOnDelivered(order){
       }
     }
 
-    // 2. Area Manager ko commission - Agar areaId hai toh, nahi toh kuch nahi
+    // 2. Area Manager ko commission - FIX 4: Area ID pe nahi, Manager ke User ID pe
     if (commission > 0 && areaIdStr) {
       var alreadyAM = await WalletTransaction.findOne({ orderId: orderKey, ownerType: 'area_manager', reason: 'commission' }).lean();
       if (!alreadyAM) {
-        await WalletTransaction.addTransaction({
-          ownerType: 'area_manager',
-          ownerId: areaIdStr,
-          type: 'credit',
-          amount: commission,
-          reason: 'commission',
-          title: 'Commission',
-          description: 'Order ' + orderLabel + ' commission - +Rs.' + commission,
-          orderId: orderKey,
-          paymentMethod: pm,
-          shopId: shopIdStr,
-          areaId: areaIdStr,
-          createdBy: 'system',
-          createdByRole: 'system'
-        });
+        // Area ID se Manager ka User ID nikalo - Area ID khud Manager nahi hota
+        var managerUserId = '';
+        try {
+          // 1. AreaManager Model hai toh usse nikalo
+          var AreaManager = null;
+          try { AreaManager = require('../../models/AreaManager'); } catch (e) { AreaManager = null; }
+          if (AreaManager) {
+            var am = await AreaManager.findOne({ $or: [{ areaId: areaIdStr }, { _id: areaIdStr }] }).lean().catch(()=>null);
+            if (am) managerUserId = String(am.userId || am.managerId || am._id || '');
+          }
+          // 2. AreaManager nahi mila toh User me dhoondo - jiska areaId ye hai aur role area_manager hai
+          if (!managerUserId) {
+            var mu = await User.findOne({ $or: [{ areaId: areaIdStr }, { buyerAreaId: areaIdStr }], role: 'area_manager' }).lean().catch(()=>null);
+            if (mu) managerUserId = String(mu._id || '');
+          }
+          // 3. Dono me nahi mila toh Area ID pe paisa mat bhejo - Galat khate me jayega
+        } catch (e) { managerUserId = ''; }
+
+        if (managerUserId) {
+          await WalletTransaction.addTransaction({
+            ownerType: 'area_manager',
+            ownerId: managerUserId, // SAHI - Ab Manager ke User ID pe jayega
+            type: 'credit',
+            amount: commission,
+            reason: 'commission',
+            title: 'Commission',
+            description: 'Order ' + orderLabel + ' commission - +Rs.' + commission,
+            orderId: orderKey,
+            paymentMethod: pm,
+            shopId: shopIdStr,
+            areaId: areaIdStr,
+            createdBy: 'system',
+            createdByRole: 'system'
+          });
+        } else {
+          console.log('[Wallet] Area Manager nahi mila, commission credit nahi hua - areaId:', areaIdStr);
+        }
       }
     }
 
@@ -154,7 +178,9 @@ router.post('/:shopId/place', async (req, res) => {
       items, total, totalAmount, subtotal,
       commissionAmount, addressId, addressText, deliveryAddress,
       paymentMethod, paymentMode, isBulkOrder,
-      gstInvoiceNeeded, gstNumber
+      gstInvoiceNeeded, gstNumber,
+      // FIX 3: Delivery Boy ka data bhi nikal lo - Pehle nikalte hi nahi the
+      deliveryBoyId, deliveryCharge, deliveryFee
     } = req.body;
 
     // ---- VALIDATION: items ----
@@ -289,6 +315,10 @@ router.post('/:shopId/place', async (req, res) => {
       paymentStatus: (paymentMode==='cod' || paymentMethod==='cod') ? 'pending' : 'pending',
       gstInvoiceNeeded: !!gstInvoiceNeeded,
       gstNumber: gstNumber || null,
+      // FIX 3: Delivery Boy ka field Order me save hoga, tabhi delivered pe credit hoga
+      deliveryBoyId: deliveryBoyId || null,
+      deliveryCharge: Number(deliveryCharge || deliveryFee || 0) || 0,
+      deliveryFee: Number(deliveryFee || deliveryCharge || 0) || 0,
       trackingId: 'TRK' + Date.now()
     };
 

@@ -1,5 +1,8 @@
 // LOCATION: server/routes/common/settings.routes.js
 // WORLD CLASS SETTINGS ROUTE - FULL 600+ LINES - SHOP OWNER ONLY - PRODUCTION READY
+// FIX 5: RAM wala Toggle DELETE kiya - Pehle ye Map me shopOpen badalta tha, restart pe ud jata tha, isliye 2 sach ban gaye the.
+// FIX 5: Toggle ka ek hi malik hai - POST /api/common/shop-toggle/:shopId/status/toggle - Shop Model se, restart pe bhi rahega.
+// FIX 5: Purani file ispe aayi toh 410 + sahi route ka naam aayega, chupchaap 404 nahi marega.
 const express = require('express');
 const router = express.Router();
 
@@ -202,51 +205,16 @@ router.get('/:shopId/status', async (req,res)=>{
   }catch(e){ res.status(500).json({ success:false, error:e.message }); }
 });
 
-// POST /api/common/settings/:shopId/status/toggle
+// FIX 5: POST /api/common/settings/:shopId/status/toggle - DELETED - RAM wala Toggle yahan se hat gaya
+// Toggle ka ek hi malik hai: POST /api/common/shop-toggle/:shopId/status/toggle - Shop Model se, restart pe bhi rahega
+// Purani file ispe aayi toh 410 + sahi route ka naam milega, chupchaap 404 nahi marega, aur RAM me kuch save nahi hoga
 router.post('/:shopId/status/toggle', async (req,res)=>{
-  try{
-    const { shopId } = req.params;
-    const { isOpen, reason, status } = req.body;
-
-    let settings = getSettings(shopId);
-    const finalIsOpen = isOpen!==undefined? isOpen : status==='open';
-
-    settings.shopOpen = finalIsOpen;
-    settings.isOpen = finalIsOpen;
-    settings.updatedAt = new Date().toISOString();
-
-    settingsMemory.set(shopId, settings);
-
-    // Add to history
-    const history = getStatusHistory(shopId);
-    history.unshift({
-      _id:'h'+Date.now(),
-      shopId,
-      status:finalIsOpen?'open':'closed',
-      time:new Date().toISOString(),
-      by:'owner',
-      reason:reason||''
-    });
-
-    // Keep only last 50
-    if(history.length>50) history.splice(50);
-    statusHistoryMemory.set(shopId, history);
-
-    if(global.io){
-      global.io.to(`shop:${shopId}`).emit('shop-status-toggled', { isOpen:finalIsOpen, shopId });
-      global.io.emit('shop-status-changed', { shopId, isOpen:finalIsOpen, status:finalIsOpen?'open':'closed' });
-    }
-
-    res.json({
-      success:true,
-      message:`Shop ${finalIsOpen?'opened 🟢':'closed 🔴'}`,
-      isOpen:finalIsOpen,
-      status:finalIsOpen?'open':'closed',
-      settings,
-      history:history.slice(0,10)
-    });
-
-  }catch(e){ res.status(500).json({ success:false, error:e.message }); }
+  return res.status(410).json({
+    success: false,
+    message: 'Toggle moved - Ab /api/common/shop-toggle/:shopId/status/toggle pe jao. Ye RAM wala toggle delete ho gaya hai.',
+    useInstead: `/api/common/shop-toggle/${req.params.shopId}/status/toggle`,
+    correctRoute: 'POST /api/common/shop-toggle/:shopId/status/toggle'
+  });
 });
 
 // POST /api/common/settings/:shopId/status/busy

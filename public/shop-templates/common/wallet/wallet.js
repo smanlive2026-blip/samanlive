@@ -1,10 +1,12 @@
-// LOCATION: public/shop-templates/common/wallet/wallet.js - V3 FINAL - UNIFIED - WORLD CLASS
+// LOCATION: public/shop-templates/common/wallet/wallet.js - V4 FINAL - UNIFIED - WORLD CLASS
 // RULE 1: Balance Server se hi aayega, Server pe hi save hoga. Browser storage / localStorage KABHI nahi.
 // RULE 2: shopId / userId SIRF URL se aayega. URL me nahi hai toh galat wallet kabhi nahi kholega.
 // RULE 3: Balance browser me KABHI + / - nahi karenge. Balance Server hi badlayega.
 // RULE 4: Fake balance / Fake transaction KABHI nahi. Server se nahi mila toh 0 + "No transactions yet".
 // RULE 5: Bank / UPI KABHI hardcode nahi. User jo dalega wahi jayega.
 // FLOW: URL se role + id -> GET /api/common/wallet/:ownerType/:ownerId -> Render -> Withdraw -> POST payout -> Reload
+// FIX V4: getToken() se localStorage hataya - Pehle comment me KABHI nahi likha tha, par code me wahi tha.
+// FIX V4: getHeaders() me x-buyer-id joda - CartCore se pehle, phir AuthCore se.
 
 class WalletCore {
   constructor() {
@@ -75,14 +77,23 @@ class WalletCore {
   }
 
   // ===== TOKEN =====
+  // FIX V4: Token sirf AuthCore se - localStorage KABHI NAHI
   getToken() {
     try { if (window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; } catch (e) {}
-    try { return localStorage.getItem('TOKEN') || localStorage.getItem('token') || ''; } catch (e) { return ''; }
+    return window.USER_TOKEN || '';
+  }
+  // FIX V4: BuyerId pehle CartCore se, phir AuthCore se - Baaki sab file se match karega
+  getUserId(){
+    try { if (window.CartCore && window.CartCore.getBuyerId) { var b = window.CartCore.getBuyerId(); if (b) return b; } } catch (e) {}
+    try { if (window.AuthCore && window.AuthCore.getUserId) return window.AuthCore.getUserId() || ''; } catch (e) {}
+    if (window.currentUser && window.currentUser._id) return window.currentUser._id;
+    return this.userId || '';
   }
   getHeaders() {
     const h = { 'Content-Type': 'application/json' };
     const t = this.getToken();
     if (t) h['Authorization'] = 'Bearer ' + t;
+    h['x-buyer-id'] = this.getUserId();
     return h;
   }
   num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
