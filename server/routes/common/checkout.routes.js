@@ -1,9 +1,12 @@
-// LOCATION: server/routes/common/checkout.routes.js - V6 WORLD CLASS - SUPPLIER ROLE FIXED - GUEST + WALLET + COMMISSION + SOCKET
-const express = require('express');
-const router = express.Router();
+// LOCATION: server/routes/common/checkout.routes.js - V7 WORLD CLASS - SUPPLIER ROLE FIXED - GUEST + WALLET + COMMISSION + SOCKET
+// FIX 12: Order delivered hote hi Wallet credit hoga - Pehle Wallet me paisa aata hi nahi tha, kyunki credit wala code hi nahi tha.
+// FIX 12: Double credit nahi hoga - Pehle check karega is order pe pehle credit hua ya nahi.
+const 【entity-express¦canonical_name=express】 = require('【entity-express¦canonical_name=express】');
+const router = 【entity-express¦canonical_name=express】.Router();
 const Order = require('../../models/Order');
 const User = require('../../models/User');
 const WorldProduct = require('../../models/WorldProduct');
+const WalletTransaction = require('../../models/WalletTransaction');
 
 // ========== HELPERS ==========
 async function getUserByBuyerId(buyerId){
@@ -38,6 +41,107 @@ function normalizeBuyerRole(role){
   role = String(role).toLowerCase().trim();
   if(!allowed.includes(role)) return 'customer';
   return role;
+}
+
+// FIX 12: Model me paymentMethod enum hai - wallet / COD / UPI / card / bank / cash - cod / upi nahi chalega
+function normalizePaymentMethod(pm){
+  var m = String(pm || 'COD').toLowerCase().trim();
+  if (m === 'cod' || m === 'cash_on_delivery' || m === 'cash') return 'COD';
+  if (m === 'upi') return 'UPI';
+  if (m === 'card') return 'card';
+  if (m === 'bank') return 'bank';
+  if (m === 'wallet') return 'wallet';
+  return 'COD';
+}
+
+// FIX 12: Delivered hote hi Wallet credit - Shop + Area Manager + Delivery Boy - Double kabhi nahi
+async function creditWalletOnDelivered(order){
+  try {
+    var orderKey = String(order._id || order.orderId || '');
+    var orderLabel = order.orderId || orderKey;
+    var total = Number(order.totalAmount || order.total || 0) || 0;
+    var commission = Number(order.commissionAmount || 0) || 0;
+    var shopEarning = Number(order.supplierEarning || 0);
+    if (!shopEarning && total > 0) shopEarning = total - commission;
+    if (shopEarning < 0) shopEarning = 0;
+    var pm = normalizePaymentMethod(order.paymentMode || order.paymentMethod);
+    var shopIdStr = String(order.shopId || order.supplierShopId || order.supplierId || '');
+    var areaIdStr = String(order.areaId || order.buyerAreaId || '');
+
+    // 1. Shop ko earning - total - commission
+    if (shopEarning > 0 && shopIdStr) {
+      var alreadyShop = await WalletTransaction.findOne({ orderId: orderKey, ownerType: 'shop', reason: 'order_earning' }).lean();
+      if (!alreadyShop) {
+        await WalletTransaction.addTransaction({
+          ownerType: 'shop',
+          ownerId: shopIdStr,
+          type: 'credit',
+          amount: shopEarning,
+          reason: 'order_earning',
+          title: 'Order Earning',
+          description: 'Order ' + orderLabel + ' delivered - +Rs.' + shopEarning,
+          orderId: orderKey,
+          paymentMethod: pm,
+          shopId: shopIdStr,
+          areaId: areaIdStr,
+          createdBy: 'system',
+          createdByRole: 'system'
+        });
+      }
+    }
+
+    // 2. Area Manager ko commission - Agar areaId hai toh, nahi toh kuch nahi
+    if (commission > 0 && areaIdStr) {
+      var alreadyAM = await WalletTransaction.findOne({ orderId: orderKey, ownerType: 'area_manager', reason: 'commission' }).lean();
+      if (!alreadyAM) {
+        await WalletTransaction.addTransaction({
+          ownerType: 'area_manager',
+          ownerId: areaIdStr,
+          type: 'credit',
+          amount: commission,
+          reason: 'commission',
+          title: 'Commission',
+          description: 'Order ' + orderLabel + ' commission - +Rs.' + commission,
+          orderId: orderKey,
+          paymentMethod: pm,
+          shopId: shopIdStr,
+          areaId: areaIdStr,
+          createdBy: 'system',
+          createdByRole: 'system'
+        });
+      }
+    }
+
+    // 3. Delivery Boy ko delivery earning - Agar deliveryBoyId + deliveryCharge hai toh
+    var deliveryBoyId = String(order.deliveryBoyId || order.deliveryBoy || order.assignedDeliveryBoyId || '');
+    var deliveryCharge = Number(order.deliveryCharge || order.deliveryFee || 0) || 0;
+    if (deliveryBoyId && deliveryCharge > 0) {
+      var boyEarning = Math.round(deliveryCharge * 0.8);
+      if (boyEarning > 0) {
+        var alreadyBoy = await WalletTransaction.findOne({ orderId: orderKey, ownerType: 'delivery_boy', reason: 'delivery_earning' }).lean();
+        if (!alreadyBoy) {
+          await WalletTransaction.addTransaction({
+            ownerType: 'delivery_boy',
+            ownerId: deliveryBoyId,
+            type: 'credit',
+            amount: boyEarning,
+            reason: 'delivery_earning',
+            title: 'Delivery Earning',
+            description: 'Order ' + orderLabel + ' delivery - +Rs.' + boyEarning,
+            orderId: orderKey,
+            paymentMethod: pm,
+            shopId: shopIdStr,
+            areaId: areaIdStr,
+            createdBy: 'system',
+            createdByRole: 'system'
+          });
+        }
+      }
+    }
+  } catch (e) {
+    // Wallet fail hone pe Order fail nahi hoga - Order delivered hi rahega
+    console.log('[Wallet] delivered credit fail - Order toh delivered hai, Wallet baad me sync hoga:', e.message);
+  }
 }
 
 // ========== PLACE ORDER - MAIN ==========
@@ -307,6 +411,13 @@ router.put('/order/:orderId/status', async (req, res) => {
       { new: true }
     );
     if(!order) return res.status(404).json({ success: false, message: 'Order not found' });
+
+    // FIX 12: Delivered hote hi Wallet credit hoga - Pehle Wallet me paisa aata hi nahi tha
+    // Pehle wali status delivered thi toh dobara credit nahi hoga - already check andar hai
+    if (finalStatus === 'delivered') {
+      await creditWalletOnDelivered(order);
+    }
+
     if(global.io){
       global.io.to(`shop:${order.shopId}`).emit('order-status-updated', order);
       global.io.to(`user:${order.buyerId}`).emit('order-status-updated', order);

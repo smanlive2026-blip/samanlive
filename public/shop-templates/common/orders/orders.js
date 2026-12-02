@@ -1,20 +1,35 @@
-// LOCATION: public/shop-templates/common/orders/orders.js - COMMON - V1 FINAL - Sab Dashboard Isi Ko Bulayenge
+// LOCATION: public/shop-templates/common/orders/orders.js - COMMON - V2 FIXED - Sab Dashboard Isi Ko Bulayenge
 // RULE: Isme koi dashboard ka design nahi hoga, sirf function hoga.
 // Kirana / Dairy / Patanjali / Sports - Sabka dashboard isi ko bulayega.
 // ROLE WISE: Jo jiska kaam hai, wahi API call hogi. Koi dusre ka order nahi dekh payega.
+// FIX 8: getHeaders me localStorage MAT use karo - AuthCore se token lo, nahi toh window se.
+// FIX 8: cancel() add kiya - /cancel route Server pe hai hi nahi, isliye status pe PUT karega.
 
 (function () {
   // ===== BASE URL - Har jagah se chalega =====
   const API_BASE = window.API_BASE || window.EnvConfig?.API_BASE || window.location.origin;
 
   // ===== HELPER - Token + BuyerId =====
+  // FIX 8: BuyerId CartCore se - Checkout ne isi se order kiya tha
+  function getBuyerId() {
+    try { if (window.CartCore && window.CartCore.getBuyerId) { var b = window.CartCore.getBuyerId(); if (b) return b; } } catch (e) {}
+    try { if (window.UserCore && window.UserCore.getBuyerId) { var u = window.UserCore.getBuyerId(); if (u) return u; } } catch (e) {}
+    try { if (window.AuthCore && window.AuthCore.getUserId) { var a = window.AuthCore.getUserId(); if (a) return a; } } catch (e) {}
+    if (window.USER_ID) return window.USER_ID;
+    if (window.__SAMAN_GUEST_ID) return window.__SAMAN_GUEST_ID;
+    return '';
+  }
   function getHeaders() {
-    const token = (window.AuthCore && window.AuthCore.getToken && window.AuthCore.getToken()) ||
-      localStorage.getItem('TOKEN') || localStorage.getItem('token') || localStorage.getItem('userToken') || '';
-    return {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    var token = '';
+    try { if (window.AuthCore && window.AuthCore.getToken) token = window.AuthCore.getToken() || ''; } catch (e) {}
+    if (!token) token = window.USER_TOKEN || '';
+    var h = {
+      'Content-Type': 'application/json'
     };
+    if (token) h['Authorization'] = 'Bearer ' + token;
+    var buyerId = getBuyerId();
+    if (buyerId) h['x-buyer-id'] = buyerId;
+    return h;
   }
 
   // ===== 1. LIST - Har Role Ko Uska Hissa Hi Milega =====
@@ -47,6 +62,9 @@
   // ===== 3. ORDER BANANA - Customer / Bulk Wala =====
   // CommonOrders.create({ buyerId, buyerRole, supplierId, supplierRole, items, totalAmount, deliveryAddress, paymentMode })
   async function create(payload) {
+    payload = payload || {};
+    // BuyerId khaali aaye toh CartCore se bhar do - khaali order Server reject kar dega
+    if (!payload.buyerId) payload.buyerId = getBuyerId();
     const res = await fetch(`${API_BASE}/api/common/orders/create`, {
       method: 'POST',
       headers: getHeaders(),
@@ -67,6 +85,13 @@
       body: JSON.stringify({ role, userId, newStatus })
     });
     return await res.json();
+  }
+
+  // ===== 4B. CANCEL - Customer Ke Liye =====
+  // FIX 8: /cancel route Server pe hai hi nahi, isliye status wala hi use karo
+  // CommonOrders.cancel('ORD123', 'BUYER_ID')
+  async function cancel(orderId, userId) {
+    return await changeStatus(orderId, 'customer', userId || getBuyerId(), 'cancelled');
   }
 
   // ===== 5. AREA MANAGER - DELIVERY BOY ASSIGN =====
@@ -98,10 +123,13 @@
     detail,
     create,
     changeStatus,
+    cancel,
     assign,
     track,
     count
   };
+  // Purana naam bhi chalega - kahin CommonOrders.cancelOrder likha ho toh bhi na toote
+  window.CommonOrders.cancelOrder = cancel;
 
   console.log('✅ CommonOrders loaded - Common Function Ready');
 })();

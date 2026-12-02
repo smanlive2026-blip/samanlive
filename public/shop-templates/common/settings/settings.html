@@ -1,12 +1,14 @@
-<!-- LOCATION: public/shop-templates/common/settings/settings.html - V27 - UNIFIED - FULL CODE -->
+<!-- LOCATION: public/shop-templates/common/settings/settings.html - V28 - UNIFIED - FULL CODE -->
 <!-- WORLD CLASS SHOP SETTINGS MAIN - FULL -->
 <!-- RULE: Settings = Server se hi aayega. Is file me koi bhi browser storage use NAHI hoga. -->
 <!-- RULE 2: shopId SIRF URL se aayega. URL me nahi hai toh galat shop ki setting kabhi nahi kholega. -->
 <!-- RULE 3: Logout kabhi browser storage ko haath lagake nahi hoga, sirf AuthCore se hoga. -->
-<!-- FLOW: Load -> GET /api/shops/:shopId + GET /api/common/shop-toggle/:shopId/status + GET /api/common/profile/:shopId/verification -> Fill -->
+<!-- FLOW: Load -> GET /api/common/profile/me + GET /api/common/shop-toggle/:shopId/status + GET /api/location/shop/:shopId -> Fill -->
 <!-- FIX V26 - OPEN/CLOSE SINGLE SOURCE OF TRUTH: Status GET /api/common/shop-toggle/:shopId/status se aayega - Shop Model ka isOpen hi sach hai. -->
 <!-- FIX V26 - [object Object] BUG: shop.address Object hai, isliye address.city nikal ke dikhayenge, seedha Object print nahi karenge. -->
 <!-- FIX V26 - FINANCE LINK: ../finance/wallet.html nahi tha, ab ../wallet/wallet.html pe jayega. -->
+<!-- FIX V28 - SHOP API: /api/shops/:shopId MAT bulao - Loader usko profile/me me badal deta hai, dukaan ka data aata hi nahi. Seedha profile/me bulao. -->
+<!-- FIX V28 - VERIFICATION: /api/common/profile/:shopId/verification MAT bulao - Server pe ye route hai hi nahi, hamesha fail hota tha. -->
 <!-- FIX V27 - LOCATION CIRCLE - STEP 3: -->
 <!--   Har Dashboard me alag-alag Location ka button lagane ki zarurat nahi hai. Settings Common hai, sab dukaan ka Settings ek hi file se khulta hai. -->
 <!--   Isliye Settings me hi Location ka button laga diya - Dabate hi ../profile/shop-location.html?shopId=XXX khulega. -->
@@ -199,7 +201,9 @@ class SettingsMainPage {
     try{ if(window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; }catch(e){}
     return window.USER_TOKEN || '';
   }
+  // FIX V28: BuyerId pehle CartCore se, phir AuthCore se - Baaki sab file se match karega
   getUserId(){
+    try{ if(window.CartCore && window.CartCore.getBuyerId){ var b = window.CartCore.getBuyerId(); if(b) return b; } }catch(e){}
     try{ if(window.AuthCore && window.AuthCore.getUserId) return window.AuthCore.getUserId() || ''; }catch(e){}
     if(window.currentUser && window.currentUser._id) return window.currentUser._id;
     return '';
@@ -265,16 +269,18 @@ class SettingsMainPage {
         return;
       }
 
+      // FIX V28: Shop ka naam profile/me se - /api/shops/:shopId MAT bulao, Loader usko badal deta hai
       let shop = null;
-      if(window.ApiCore){
-        try{ const d = await window.ApiCore.get(`/api/shops/${this.shopId}`); shop = d.shop || d || null; }catch(e){ shop = null; }
-      }
-      if(!shop){
-        try{
-          const res = await fetch(`/api/shops/${this.shopId}`, { headers: this.getHeaders() }).then(r=>r.json()).catch(()=>null);
-          if(res) shop = res.shop || res;
-        }catch(e){}
-      }
+      try{
+        let d = null;
+        if (window.ApiCore) { try { d = await window.ApiCore.get(`/api/common/profile/me?role=shop_owner&shopId=${encodeURIComponent(this.shopId)}`); } catch (e) { d = null; } }
+        if (!d) {
+          const res = await fetch(`/api/common/profile/me?role=shop_owner&shopId=${encodeURIComponent(this.shopId)}`, { headers: this.getHeaders() }).then(r=>r.json()).catch(()=>null);
+          if (res) d = res;
+        }
+        if (d) shop = d.shop || d.data || d.profile || d || null;
+      }catch(e){ shop = null; }
+
       let isOpen = true;
       try{
         let sData = null;
@@ -302,13 +308,16 @@ class SettingsMainPage {
         }
       }catch(e){}
 
+      // FIX V28: Verification ka alag API MAT mango - Server pe route hai hi nahi.
+      // Verification ka status Shop ke object me hoga toh wahi dikhao, nahi toh Pending hi rahega.
+      // Asli Verification ka kaam shop-verification.html karega, ye page nahi.
       let verificationStatus = 'pending';
-      try{
-        let vData = null;
-        if(window.ApiCore){ try{ vData = await window.ApiCore.get(`/api/common/profile/${this.shopId}/verification`); }catch(e){} }
-        if(!vData){ const r = await fetch(`/api/common/profile/${this.shopId}/verification`, { headers: this.getHeaders() }).then(x=>x.json()).catch(()=>null); vData = r; }
-        if(vData) verificationStatus = vData.status || vData.verification?.status || 'pending';
-      }catch(e){}
+      if (shop) {
+        var vs = shop.verificationStatus || shop.verification || shop.kycStatus || '';
+        if (typeof vs === 'string' && vs) verificationStatus = vs;
+        else if (vs && typeof vs === 'object' && vs.status) verificationStatus = vs.status;
+        else if (shop.isVerified === true) verificationStatus = 'verified';
+      }
 
       this.shop = shop || { name:'My Shop', category:'General', city:'Surat', phone:'', logo:'' };
 

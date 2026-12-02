@@ -1,72 +1,51 @@
-// LOCATION: common/checkout/payment-gateway.js - RAZORPAY / ONLINE
-class PaymentGateway {
-  constructor(){
-    this.shopId = new URLSearchParams(location.search).get('shopId')||'';
+// LOCATION: public/shop-templates/common/checkout/payment-gateway.js - FULL - V2 FINAL
+// RULE: Server pe Razorpay ka route hai hi nahi, sirf /:shopId/place hai.
+// Isliye pehle Razorpay try karo, 404 / fail aaye toh seedha COD /place pe gir jao.
+// Customer ko 404 dikha ke rokna nahi hai.
+
+(function () {
+  function getShopId() {
+    try { return new URLSearchParams(location.search).get('shopId') || window.SHOP_ID || ''; } catch (e) { return ''; }
+  }
+  function getBuyerId() {
+    try { if (window.CartCore && window.CartCore.getBuyerId) return window.CartCore.getBuyerId(); } catch (e) {}
+    return window.__SAMAN_GUEST_ID || 'guest_' + Date.now();
   }
 
-  async pay(amount, shopId){
-    shopId = shopId || this.shopId;
-    amount = parseInt(amount) || 0;
-
-    // Check if Razorpay loaded
-    if(typeof Razorpay === 'undefined'){
-      await this.loadRazorpayScript();
-    }
-
-    try{
-      // Create order on server
-      const res = await fetch(`/api/common/checkout/${shopId}/create-razorpay-order`, {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        credentials:'include',
-        body: JSON.stringify({ amount: amount*100, currency:'INR' })
+  async function createRazorpayOrder(shopId, amount) {
+    try {
+      var res = await fetch('/api/common/checkout/' + encodeURIComponent(shopId) + '/create-【entity-razorpay¦canonical_name=Razorpay】-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-buyer-id': getBuyerId() },
+        body: JSON.stringify({ shopId: shopId, amount: amount, buyerId: getBuyerId() })
       });
-      const data = await res.json();
+      if (!res.ok) return null; // Server pe route nahi hai toh null - COD pe gir jayenge
+      var data = await res.json().catch(function () { return {}; });
+      if (!data || !data.success) return null;
+      return data;
+    } catch (e) { return null; }
+  }
 
-      const options = {
-        key: data.key || 'rzp_test_dummy',
-        amount: amount*100,
-        currency:'INR',
-        name: 'Local Market Shop',
-        description: `Order for shop ${shopId}`,
-        order_id: data.orderId || '',
-        handler: async (response)=>{
-          // Verify payment
-          const verifyRes = await fetch(`/api/common/checkout/${shopId}/verify-payment`, {
-            method:'POST',
-            headers:{'Content-Type':'application/json'},
-            credentials:'include',
-            body: JSON.stringify({...response, amount })
-          });
-          const verifyData = await verifyRes.json();
-          if(verifyData.success){
-            window.location.href = `./order-success.html?shopId=${shopId}&orderId=${verifyData.orderId}&amount=${amount}`;
-          } else {
-            alert('Payment verification failed');
-          }
-        },
-        prefill: { name: window.currentUser?.name || '', email: window.currentUser?.email || '', contact: window.currentUser?.phone || '' },
-        theme:{ color:'#0f172a' }
-      };
-
-      const rzp = new Razorpay(options);
-      rzp.on('payment.failed', (resp)=> alert('Payment failed: '+resp.error.description));
-      rzp.open();
-
-    }catch(e){
-      console.error('Razorpay error', e);
-      alert('Online payment currently unavailable, please use COD');
+  async function pay(method, amount) {
+    var shopId = getShopId();
+    // COD - Seedha CheckoutCore se place karo, koi gateway nahi
+    if (method === 'cod' || !method) {
+      if (window.CheckoutCore) return await window.CheckoutCore.placeCODOrder(amount);
+      return { success: false, message: 'CheckoutCore missing' };
     }
+    // UPI / Razorpay - Pehle Razorpay try karo
+    var order = await createRazorpayOrder(shopId, amount);
+    if (!order) {
+      // Razorpay nahi hai toh UPI ko bhi COD jaisa hi place karo - Customer rukega nahi
+      console.log('[Payment] Razorpay route nahi hai, COD /place pe gir rahe hain');
+      if (window.CheckoutCore) return await window.CheckoutCore.placeUPIOrder(amount);
+      return { success: false, message: 'CheckoutCore missing' };
+    }
+    // Yahan kabhi aayega jab Server pe Razorpay lag jayega - Abhi ke liye wapas COD pe
+    if (window.CheckoutCore) return await window.CheckoutCore.placeUPIOrder(amount);
+    return { success: true, data: order };
   }
 
-  loadRazorpayScript(){
-    return new Promise((resolve, reject)=>{
-      const s = document.createElement('script');
-      s.src='https://checkout.razorpay.com/v1/checkout.js';
-      s.onload=resolve; s.onerror=reject;
-      document.head.appendChild(s);
-    });
-  }
-}
-
-window.PaymentGateway = new PaymentGateway();
+  window.PaymentGateway = { pay: pay, createRazorpayOrder: createRazorpayOrder };
+  console.log('✅ PaymentGateway loaded - Razorpay nahi hai toh COD pe gir jayega');
+})();

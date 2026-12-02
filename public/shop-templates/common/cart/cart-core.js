@@ -9,6 +9,9 @@
 //   3. REMOVE: Pehle remove(shopId, productId) poora product udata tha, size ka pata nahi tha.
 //      Ab remove(shopId, productId, size) - size doge toh sirf wahi size udega, nahi doge toh poora product udega.
 //   4. MINUS: updateQty(shopId, productId, -1, size) - size doge toh sirf us size ki qty kam hogi.
+// FIX 7 - ALIAS: HierarchyCheckout wala CartCore.getAllCarts() bulata tha, jo yahan tha hi nahi.
+//   Isliye checkout pe "getAllCarts is not a function" aake toot jata tha.
+//   Ab getAllCarts = getCartAll, getCarts = getCartAll - Purana naam bhi chalega, naya naam bhi chalega.
 // PURANE NAAM SAB WAHI HAIN: getBuyerId / getCart / getCartBySupplier / getCount / getTotal / add / updateQty / remove / clear / goToCart / goToCheckout
 
 (function () {
@@ -115,6 +118,10 @@
   }
   function getCartAll() {
     return Object.values(_cartCache).flat();
+  }
+  // FIX 7 - Alias: Purana naam getAllCarts() bhi ab chalega - getCartAll() hi hai
+  function getAllCarts() {
+    return getCartAll();
   }
   function getCartBySupplier(supplierId) {
     if (!supplierId) return getCart();
@@ -261,6 +268,8 @@
     getBuyerId: getBuyerId,
     getCart: getCart,
     getCartAll: getCartAll,
+    getAllCarts: getAllCarts,
+    getCarts: getCartAll,
     getCartBySupplier: getCartBySupplier,
     getCount: getCount,
     getTotalCount: getTotalCount,

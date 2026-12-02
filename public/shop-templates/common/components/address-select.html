@@ -1,8 +1,10 @@
-<!-- LOCATION: public/shop-templates/common/components/address-select.html - V1 NEW - CODE 12 - FILE 4/11 -->
+<!-- LOCATION: public/shop-templates/common/components/address-select.html - V2 COMMON FIXED - CODE 12 - FILE 4/11 -->
 <!-- KAAM: Checkout me Address chunna. Page nahi hai, component hai. -->
-<!-- RULE 1: Apna alag address list kabhi nahi banayega. Address ka kaam sirf /api/common/profile/address wala karega. -->
+<!-- RULE 1: Apna alag address list kabhi nahi banayega. Address ka kaam sirf /api/user/addresses wala karega. -->
 <!-- RULE 2: Agar address nahi hai toh "Koi address nahi hai" dikhega, fake address kabhi nahi dikhega. -->
-<!-- RULE 3: Chunna hua address Checkout ko batayega - window.__SAMAN_SELECTED_ADDRESS__ me rakhega. -->
+<!-- RULE 3: Chunna hua address Checkout ko batayega - window.__SAMAN_SELECTED_ADDRESS me rakhega. -->
+<!-- FIX 7: /api/common/profile/address MAT bulao - Server pe ye route hai hi nahi, isliye 404 aata tha. -->
+<!-- FIX 7: CheckoutCore single-underscore wala __SAMAN_SELECTED_ADDRESS dhoondhta hai, double wala nahi. Isliye dono me set karo. -->
 
 <div id="addressSelectBox" class="address-select-box">
   <div class="address-select-head">
@@ -73,8 +75,13 @@
     try { if (window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; } catch (e) {}
     return window.USER_TOKEN || '';
   }
+  // FIX 7: BuyerId pehle CartCore se - AuthCore khaali de deta tha toh address khaali aata tha
   function getUserId() {
-    try { if (window.AuthCore && window.AuthCore.getUserId) return window.AuthCore.getUserId() || ''; } catch (e) {}
+    try { if (window.CartCore && window.CartCore.getBuyerId) { var b = window.CartCore.getBuyerId(); if (b) return b; } } catch (e) {}
+    try { if (window.AuthCore && window.AuthCore.getUserId) { var u = window.AuthCore.getUserId(); if (u) return u; } } catch (e) {}
+    try { if (window.UserCore && window.UserCore.getBuyerId) { var u2 = window.UserCore.getBuyerId(); if (u2) return u2; } } catch (e) {}
+    if (window.USER_ID) return window.USER_ID;
+    if (window.__SAMAN_GUEST_ID) return window.__SAMAN_GUEST_ID;
     return '';
   }
   function esc(s) {
@@ -88,6 +95,22 @@
     if (window.SamanComponents && window.SamanComponents.toast) { window.SamanComponents.toast(m, 'success'); return; }
     alert(m);
   }
+  // FIX 7: Dono jagah set karo - CheckoutCore single wala dhoondhta hai, ye component double wala rakhta tha
+  function setSelected(a) {
+    window.__SAMAN_SELECTED_ADDRESS__ = a;
+    window.__SAMAN_SELECTED_ADDRESS = a;
+    if (a) {
+      window.__SAMAN_SELECTED_ADDRESS_ID = a._id || a.id || '';
+      var txt = a.full || a.fullAddress || a.address || a.street || '';
+      if (txt) window.__SAMAN_SELECTED_ADDRESS_TEXT = txt;
+    } else {
+      window.__SAMAN_SELECTED_ADDRESS_ID = '';
+      window.__SAMAN_SELECTED_ADDRESS_TEXT = '';
+    }
+    // CheckoutCore ko bhi bata do, agar uska setter hai toh
+    try { if (window.CheckoutCore && window.CheckoutCore.setSelectedAddress) window.CheckoutCore.setSelectedAddress(a); } catch (e) {}
+    document.dispatchEvent(new CustomEvent('saman:address-changed', { detail: a }));
+  }
 
   async function load() {
     var list = document.getElementById('addressSelectList');
@@ -98,8 +121,11 @@
     try {
       var token = getToken();
       var buyerId = getUserId();
-      var res = await fetch('/api/common/profile/address?buyerId=' + encodeURIComponent(buyerId) + '&shopId=' + encodeURIComponent(getShopId()), {
-        headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+      // FIX 7: Sahi API - /api/user/addresses - Profile + Checkout dono yahi use karte hain
+      var headers = { 'Content-Type': 'application/json', 'x-buyer-id': buyerId };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      var res = await fetch('/api/user/addresses?buyerId=' + encodeURIComponent(buyerId), {
+        headers: headers,
         credentials: 'include'
       });
       var d = await res.json().catch(function () { return {}; });
@@ -111,8 +137,7 @@
     if (!addresses.length) {
       list.innerHTML = '';
       empty.style.display = 'flex';
-      window.__SAMAN_SELECTED_ADDRESS__ = null;
-      document.dispatchEvent(new CustomEvent('saman:address-changed', { detail: null }));
+      setSelected(null);
       return;
     }
     empty.style.display = 'none';
@@ -122,7 +147,7 @@
     if (!selectedId) {
       var def = addresses.find(function (a) { return a.isDefault || a.default; }) || addresses[0];
       selectedId = def._id || def.id;
-      window.__SAMAN_SELECTED_ADDRESS__ = def;
+      setSelected(def);
     }
     addresses.forEach(function (a) {
       var id = a._id || a.id;
@@ -141,11 +166,10 @@
         (phone ? '<span>📞 ' + esc(phone) + '</span>' : '') +
         ((a.isDefault || a.default) ? '<span class="address-select-default">Default</span>' : '');
       card.onclick = function () {
-        window.__SAMAN_SELECTED_ADDRESS__ = a;
+        setSelected(a);
         var cards = list.querySelectorAll('.address-select-card');
         for (var i = 0; i < cards.length; i++) cards[i].classList.remove('selected');
         card.classList.add('selected');
-        document.dispatchEvent(new CustomEvent('saman:address-changed', { detail: a }));
       };
       list.appendChild(card);
     });
@@ -171,11 +195,14 @@
     try {
       var token = getToken();
       var buyerId = getUserId();
-      var res = await fetch('/api/common/profile/address?buyerId=' + encodeURIComponent(buyerId) + '&shopId=' + encodeURIComponent(getShopId()), {
+      // FIX 7: Save bhi usi API pe - /api/user/addresses
+      var headers2 = { 'Content-Type': 'application/json', 'x-buyer-id': buyerId };
+      if (token) headers2['Authorization'] = 'Bearer ' + token;
+      var res = await fetch('/api/user/addresses', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
+        headers: headers2,
         credentials: 'include',
-        body: JSON.stringify({ label: name, name: name, phone: phone, mobile: phone, address: full, fullAddress: full, city: city, pincode: pin, pin: pin })
+        body: JSON.stringify({ buyerId: buyerId, label: name, name: name, phone: phone, mobile: phone, address: full, fullAddress: full, city: city, pincode: pin, pin: pin })
       });
       var d = await res.json().catch(function () { return {}; });
       if (!res.ok) throw new Error(d.message || 'Save nahi hua');

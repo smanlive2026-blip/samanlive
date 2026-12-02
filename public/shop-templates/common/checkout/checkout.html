@@ -1,10 +1,13 @@
-<!-- LOCATION: public/shop-templates/common/checkout/checkout.html - V4 DAIRY FIXED -->
+<!-- LOCATION: public/shop-templates/common/checkout/checkout.html - V5 COMMON FIXED -->
+<!-- RULE: Ye common file hai, kisi ek dukaan ki nahi hai. Dairy / Achar / Kirana - sab isi se chalega. -->
+<!-- FIX 7: HierarchyCheckout MAT lao - wo localStorage + getAllCarts() wala galat engine tha. -->
+<!-- Ab sirf CheckoutCore chalega - Buyer CartCore se, Items getCartBySupplier se, Order /place pe. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Checkout - Dairy Shop</title>
+<title>Checkout</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap">
 <style>
 *{font-family:'Outfit',sans-serif;box-sizing:border-box}
@@ -40,7 +43,7 @@ body{margin:0;background:#f8fafc;padding:12px}
 <div class="card">
   <h3 style="margin:0 0 8px 0">Delivery Address</h3>
   <div id="address-list">Loading addresses...</div>
-  <button onclick="HierarchyCheckout.addNewAddress()" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:1px dashed #94a3b8;background:#fff;width:100%">+ Add New Address</button>
+  <button id="add-address-btn" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:1px dashed #94a3b8;background:#fff;width:100%">+ Add New Address</button>
 </div>
 
 <div class="card" id="gst-section" style="display:none">
@@ -59,6 +62,173 @@ body{margin:0;background:#f8fafc;padding:12px}
 
 <button id="place-order-btn" style="width:100%;padding:16px;background:#000;color:#fff;border-radius:12px;margin-top:12px;font-weight:800;font-size:16px;border:0">Place Order</button>
 
-<script src="./hierarchy-checkout.js"></script>
+<!-- FIX 7: HierarchyCheckout YAHAN NAHI HAI. Sirf ye 3 chalengi. -->
+<script src="./checkout.js"></script>
+<script src="./address-select.js"></script>
+<script src="./payment-gateway.js"></script>
+<script>
+// ---- Checkout Page Logic - Sirf CheckoutCore se, apna alag engine nahi ----
+(function () {
+  function getShopId() {
+    try { return new URLSearchParams(location.search).get('shopId') || ''; } catch (e) { return ''; }
+  }
+  function getBuyerId() {
+    try { if (window.CartCore && window.CartCore.getBuyerId) return window.CartCore.getBuyerId(); } catch (e) {}
+    return window.__SAMAN_GUEST_ID || 'guest_' + Date.now();
+  }
+  function fmt(n) { return '₹' + Number(n || 0).toFixed(0); }
+
+  // 1. Shop ka naam - profile/me se, /api/shops/ se nahi
+  async function loadShop() {
+    var shopId = getShopId();
+    if (!shopId) return;
+    try {
+      var res = await fetch('/api/common/profile/me?role=shop_owner&shopId=' + encodeURIComponent(shopId));
+      var data = await res.json().catch(function () { return {}; });
+      var shop = data.shop || data.data || data || {};
+      var name = shop.shopName || shop.name || shop.title || 'Shop';
+      var el = document.getElementById('checkout-supplier-name');
+      if (el) el.textContent = name;
+      var roleEl = document.getElementById('checkout-supplier-role');
+      if (roleEl) roleEl.textContent = 'Shop ID: ' + shopId;
+    } catch (e) {}
+  }
+
+  // 2. Items - CartCore.getCartBySupplier se, apni alag cart nahi
+  function renderItems() {
+    var shopId = getShopId();
+    var items = [];
+    try {
+      if (window.CartCore) {
+        items = window.CartCore.getCartBySupplier(shopId) || [];
+        if (!items.length) items = window.CartCore.getCart() || [];
+      }
+    } catch (e) {}
+    var box = document.getElementById('checkout-items');
+    if (!items.length) {
+      if (box) box.textContent = 'Cart khali hai - pehle saman add karo';
+      var btn = document.getElementById('place-order-btn');
+      if (btn) btn.disabled = true;
+      return [];
+    }
+    var subtotal = 0;
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var qty = Number(it.qty || it.quantity || 1);
+      var price = Number(it.price || 0);
+      subtotal += price * qty;
+      var img = it.image || it.img || it.productImage || '';
+      var name = it.name || it.title || it.productName || 'Product';
+      var size = it.size || it.weight || '';
+      html += '<div class="item">'
+        + (img ? '<img src="' + img + '">' : '')
+        + '<div style="flex:1"><div style="font-weight:600">' + name + '</div>'
+        + '<div style="font-size:12px;color:#64748b">' + size + ' x ' + qty + '</div></div>'
+        + '<div style="font-weight:700">' + fmt(price * qty) + '</div></div>';
+    }
+    if (box) box.innerHTML = html;
+    var commission = Math.round(subtotal * 0.05);
+    var total = subtotal + commission;
+    var st = document.getElementById('checkout-subtotal');
+    if (st) st.textContent = fmt(subtotal);
+    var cm = document.getElementById('checkout-commission');
+    if (cm) cm.textContent = fmt(commission);
+    var tt = document.getElementById('checkout-total');
+    if (tt) tt.textContent = fmt(total);
+    // GST section - Business order hai toh dikhao
+    var buyerRole = '';
+    try { if (window.RoleHierarchy && window.RoleHierarchy.getMyRole) buyerRole = window.RoleHierarchy.getMyRole(); } catch (e) {}
+    if (buyerRole && buyerRole !== 'customer' && buyerRole !== 'guest') {
+      var gst = document.getElementById('gst-section');
+      if (gst) gst.style.display = 'block';
+    }
+    return items;
+  }
+
+  // 3. Address - /api/user/addresses se, profile/address wale galat route se nahi
+  async function loadAddresses() {
+    var box = document.getElementById('address-list');
+    try {
+      var buyerId = getBuyerId();
+      var res = await fetch('/api/user/addresses?buyerId=' + encodeURIComponent(buyerId));
+      var data = await res.json().catch(function () { return {}; });
+      var list = Array.isArray(data) ? data : (data.addresses || data.data || data.list || []);
+      if (!list.length) {
+        if (box) box.innerHTML = '<div style="font-size:13px;color:#64748b">Koi address nahi hai - Add New Address dabao</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i];
+        var txt = a.full || a.line1 || ((a.address || '') + ' ' + (a.city || ''));
+        var name = a.name || a.receiverName || a.fullName || 'Address';
+        html += '<div class="addr" data-idx="' + i + '"><div style="font-weight:600">' + name + '</div><div style="font-size:13px;color:#475569">' + txt + '</div></div>';
+      }
+      if (box) box.innerHTML = html;
+      var divs = box.querySelectorAll('.addr');
+      for (var j = 0; j < divs.length; j++) {
+        divs[j].onclick = (function (idx, el) {
+          return function () {
+            for (var k = 0; k < divs.length; k++) divs[k].classList.remove('active');
+            el.classList.add('active');
+            var addr = list[idx];
+            if (window.CheckoutCore && window.CheckoutCore.setSelectedAddress) window.CheckoutCore.setSelectedAddress(addr);
+            else { window.__SAMAN_SELECTED_ADDRESS = addr; window.__SAMAN_SELECTED_ADDRESS_ID = addr._id || addr.id || ''; }
+          };
+        })(j, divs[j]);
+      }
+      // Pehla address apne aap select
+      if (divs.length) divs[0].click();
+    } catch (e) {
+      if (box) box.innerHTML = '<div style="font-size:13px;color:#64748b">Address load nahi hua</div>';
+    }
+  }
+
+  // 4. Add New Address - Profile wale page pe bhejo, yahin form mat banao
+  var addBtn = document.getElementById('add-address-btn');
+  if (addBtn) addBtn.onclick = function () {
+    var shopId = getShopId();
+    location.href = '/profile/addresses.html?shopId=' + encodeURIComponent(shopId);
+  };
+
+  // 5. GST toggle
+  var gstCheck = document.getElementById('gst-needed');
+  if (gstCheck) gstCheck.onchange = function () {
+    var inp = document.getElementById('gst-number');
+    if (inp) inp.style.display = gstCheck.checked ? 'block' : 'none';
+  };
+
+  // 6. Place Order - PaymentGateway se, Hierarchy se nahi
+  var placeBtn = document.getElementById('place-order-btn');
+  if (placeBtn) placeBtn.onclick = async function () {
+    var method = 'cod';
+    var radios = document.querySelectorAll('input[name="paymentMode"]:checked');
+    if (radios.length) method = radios[0].value;
+    placeBtn.disabled = true;
+    placeBtn.textContent = 'Placing Order...';
+    try {
+      var items = renderItems();
+      var total = 0;
+      for (var i = 0; i < items.length; i++) total += Number(items[i].price || 0) * Number(items[i].qty || items[i].quantity || 1);
+      total = total + Math.round(total * 0.05);
+      if (window.PaymentGateway) {
+        await window.PaymentGateway.pay(method, total);
+      } else if (window.CheckoutCore) {
+        await window.CheckoutCore.placeOrder({ paymentMethod: method, amount: total });
+      }
+    } catch (e) {
+      alert('Order fail: ' + e.message);
+    }
+    placeBtn.disabled = false;
+    placeBtn.textContent = 'Place Order';
+  };
+
+  document.addEventListener('cart:updated', renderItems);
+  loadShop();
+  renderItems();
+  loadAddresses();
+})();
+</script>
 </body>
 </html>

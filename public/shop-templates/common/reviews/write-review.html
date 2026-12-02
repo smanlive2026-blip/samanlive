@@ -1,5 +1,7 @@
-<!-- LOCATION: public/shop-templates/common/reviews/write-review.html -->
+<!-- LOCATION: public/shop-templates/common/reviews/write-review.html - V2 COMMON FIXED -->
 <!-- WORLD CLASS WRITE REVIEW - FULL 500+ LINES -->
+<!-- FIX 9: Review sirf Server pe jayega. localStorage me Review kabhi save nahi hoga. -->
+<!-- FIX 9: BuyerId CartCore se. userId = 'guest' kabhi nahi bhejega. -->
 <div id="writeReviewRoot" class="write-review-root">
   <div class="wr-header">
     <button id="wrBack" class="back-btn">‹</button>
@@ -137,9 +139,27 @@ class WriteReviewPage {
     this.shopId = new URLSearchParams(location.search).get('shopId')||'';
     this.productId = new URLSearchParams(location.search).get('productId')||'';
     this.orderId = new URLSearchParams(location.search).get('orderId')||'';
+    // FIX 9: Naam URL se aaye toh dikha do, nahi toh default hi rahega - localStorage se fake naam mat uthao
+    this.productName = new URLSearchParams(location.search).get('productName') || '';
+    this.shopName = new URLSearchParams(location.search).get('shopName') || '';
     this.rating = 0;
     this.photos = [];
     this.selectedTags = [];
+  }
+
+  // FIX 9: BuyerId CartCore se - Checkout ne isi se order kiya tha
+  getBuyerId(){
+    try { if (window.CartCore && window.CartCore.getBuyerId) { var b = window.CartCore.getBuyerId(); if (b) return b; } } catch (e) {}
+    try { if (window.UserCore && window.UserCore.getBuyerId) { var u = window.UserCore.getBuyerId(); if (u) return u; } } catch (e) {}
+    try { if (window.AuthCore && window.AuthCore.getUserId) { var a = window.AuthCore.getUserId(); if (a) return a; } } catch (e) {}
+    if (window.USER_ID) return window.USER_ID;
+    if (window.__SAMAN_GUEST_ID) return window.__SAMAN_GUEST_ID;
+    return '';
+  }
+  getUserName(){
+    if (window.USER_NAME) return window.USER_NAME;
+    if (window.currentUser && window.currentUser.name) return window.currentUser.name;
+    return 'Customer';
   }
 
   async init(){
@@ -149,21 +169,21 @@ class WriteReviewPage {
 
   async loadProduct(){
     try{
-      const productData = JSON.parse(localStorage.getItem(`product_${this.productId}`)||'{}');
-      if(productData.name){
-        document.getElementById('wrProductName').innerText = productData.name;
-        document.getElementById('wrProductImage').src = productData.image||'https://via.placeholder.com/80?text=Product';
+      // FIX 9: Product / Shop localStorage se MAT uthao. URL se naam aaya ho toh wahi dikhao.
+      if (this.productName) {
+        document.getElementById('wrProductName').innerText = this.productName;
       }
-
-      const shopData = JSON.parse(localStorage.getItem(`shop_${this.shopId}`)||'{}');
-      if(shopData.name){
-        document.getElementById('wrProductShop').innerText = `${shopData.name} • ${shopData.address||''}`;
+      if (this.shopName) {
+        document.getElementById('wrProductShop').innerText = this.shopName;
       }
-
-      if(this.orderId){
-        document.getElementById('wrProductOrder').innerText = `Order #${this.orderId} • Delivered 2 days ago`;
+      if (this.orderId) {
+        document.getElementById('wrProductOrder').innerText = 'Order #' + this.orderId;
+      } else {
+        document.getElementById('wrProductOrder').innerText = '';
       }
-
+      // Product ki image URL se aayi ho toh dikhao, nahi toh placeholder hi rahega
+      var img = new URLSearchParams(location.search).get('productImage') || '';
+      if (img) document.getElementById('wrProductImage').src = img;
     }catch(e){}
   }
 
@@ -298,6 +318,12 @@ class WriteReviewPage {
         return;
       }
 
+      var buyerId = this.getBuyerId();
+      if (!buyerId) {
+        if (window.Toast) Toast.show('Pehle Cart kholo ya Login karo', 'warning');
+        return;
+      }
+
       if(window.Loader) Loader.show('Submitting review...');
 
       const reviewData = {
@@ -309,30 +335,35 @@ class WriteReviewPage {
         tags:this.selectedTags,
         photos:this.photos.map(p=> p.dataUrl),
         anonymous:document.getElementById('wrAnonymous').checked,
-        userName:document.getElementById('wrAnonymous').checked?'Anonymous': (localStorage.getItem('userName')||'Customer'),
-        userId:localStorage.getItem('userId')||'guest',
+        // FIX 9: Naam window se, ID CartCore se - localStorage se kabhi nahi
+        userName:document.getElementById('wrAnonymous').checked?'Anonymous': this.getUserName(),
+        userId:buyerId,
+        buyerId:buyerId,
         createdAt:new Date().toISOString()
       };
 
-      if(window.ApiCore){
-        const result = await window.ApiCore.post(`/api/common/reviews/${this.shopId}/write`, reviewData);
-
-        if(result.success){
-          if(window.Toast) Toast.show('Review submitted successfully! 🎉 Thank you ❤️', 'success');
-          setTimeout(()=> window.location.href=`/shop-templates/common/reviews/reviews.html?shopId=${this.shopId}&productId=${this.productId}`, 1000);
+      // FIX 9: Review sirf Server pe jayega. ApiCore na ho toh fetch se jayega, localStorage me kabhi nahi.
+      var result = null;
+      try {
+        if (window.ApiCore && window.ApiCore.post) {
+          result = await window.ApiCore.post(`/api/common/reviews/${this.shopId}/write`, reviewData);
         } else {
-          if(window.Toast) Toast.show(result.message||'Failed to submit', 'error');
+          var token = '';
+          try { if (window.AuthCore && window.AuthCore.getToken) token = window.AuthCore.getToken() || ''; } catch (e) {}
+          var headers = { 'Content-Type': 'application/json', 'x-buyer-id': buyerId };
+          if (token) headers['Authorization'] = 'Bearer ' + token;
+          var res = await fetch(`/api/common/reviews/${this.shopId}/write`, { method: 'POST', headers: headers, body: JSON.stringify(reviewData) });
+          result = await res.json().catch(function () { return {}; });
         }
+      } catch (e) { result = { success: false, message: e.message }; }
 
-      } else {
-        // Local save
-        const reviews = JSON.parse(localStorage.getItem(`reviews_${this.shopId}_${this.productId}`)||'[]');
-        reviews.unshift({ _id:'r'+Date.now(),...reviewData, helpful:0, verified:true });
-        localStorage.setItem(`reviews_${this.shopId}_${this.productId}`, JSON.stringify(reviews));
-        localStorage.setItem(`reviews_${this.shopId}`, JSON.stringify(reviews));
-
-        if(window.Toast) Toast.show('Review submitted! 🎉 (Local) Thank you ❤️', 'success');
+      if (result && result.success) {
+        if (window.Toast) Toast.show('Review submitted successfully! 🎉 Thank you ❤️', 'success');
+        // Server se wapas load karo, localStorage me save MAT karo
+        try { if (window.ReviewsCore) await window.ReviewsCore.load(this.shopId, this.productId); } catch (e) {}
         setTimeout(()=> window.location.href=`/shop-templates/common/reviews/reviews.html?shopId=${this.shopId}&productId=${this.productId}`, 1000);
+      } else {
+        if (window.Toast) Toast.show((result && result.message) || 'Failed to submit', 'error');
       }
 
     }catch(e){
