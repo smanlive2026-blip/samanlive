@@ -1,4 +1,4 @@
-<!-- LOCATION: public/shop-templates/achar-shop/customer-view.html - FULL - PRODUCT-FORM + COMMON PROFILE - V6 - CODE 12 FIX -->
+<!-- LOCATION: public/shop-templates/achar-shop/customer-view.html - FULL - PRODUCT-FORM + COMMON PROFILE - V7 - COMMON FOOTER FIX -->
 <!-- RULE: Customer = Dekhega + Cart me dalega + Common Checkout pe jayega. Yahan Accept / Packed ka button kabhi nahi hoga. -->
 <!-- COMMON: api-core + auth-core + storage-core + socket-core + WORLD PRODUCT-MANAGER + UNIFIED PROFILE + cart-core + cart-count + shop-toggle/status + wishlist + reviews + share + common/checkout + common/customer-orders/my-orders + product-detail -->
 <!-- PRODUCT-FORM: Product = WORLD MODEL se aayega - /api/world-products?shopType=achar-shop - Achar API se nahi -->
@@ -7,6 +7,7 @@
 <!-- FIX V5 NO BROWSER STORAGE: shopId SIRF URL se aayega. Browser storage me shopId kabhi save / load NAHI hoga. -->
 <!-- FIX V6 VISITOR TRACKING ON: Customer ne shop kholi toh 1 Visit jayega - POST /api/common/analytics/:shopId/track - Ek tab me 1 hi baar, refresh pe dobara nahi. -->
 <!-- CODE 12 FIX: location.js + shop-banner-ext.js hatayi - dono Loader se takrati thi. Share = openQrShare(), Cart Bar = openCartDrawer(). -->
+<!-- FIX V7 COMMON FOOTER: Achar wala nakli .foot footer DELETE. Real footer = Common wala user-footer.html hi aayega. Loader footer ko kahi bhi daale, neeche wala script usko #commonFooterSlot me le aayega. Footer kabhi upar nahi aayega. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -70,8 +71,8 @@ a{color:inherit;text-decoration:none}
 .cartbar b{font-size:14px}
 .cartbar span{font-size:12px;opacity:.8}
 .cartbar .go{margin-left:auto;background:#fff;color:#0f172a;padding:8px 14px;border-radius:999px;font-weight:900;font-size:12px}
-.foot{margin:16px 12px 0;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:14px;font-size:12px;color:#64748b;font-weight:600;line-height:1.6}
-.foot b{color:#0f172a;font-size:13px}
+#commonFooterSlot{margin-top:8px;padding-bottom:90px}
+#commonFooterSlot .user-footer{margin-top:0}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:12px;font-weight:700;z-index:200;display:none;max-width:92vw;text-align:center}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}.banner{min-height:190px}}
 </style>
@@ -118,11 +119,8 @@ a{color:inherit;text-decoration:none}
 <div class="chips" id="catChips"></div>
 <div class="grid" id="productGrid"><div class="empty">Maal load ho raha hai...</div></div>
 
-<div class="foot">
-<b id="footerShopName">Maa Ke Haath Ka Achar</b><br>
-<span id="footerShopAddress">Ghar ka bana hua shuddh achar. Order Common Checkout se jayega, dukaan wale ko turant dikhega.</span><br>
-COD available • Free Delivery • SamanLive
-</div>
+<!-- COMMON FOOTER SLOT - V7: Real footer = Common wala user-footer.html hi yahan aayega. Achar wala .foot DELETE kar diya. -->
+<div id="commonFooterSlot"></div>
 
 <div class="cartbar" id="cartBar" style="display:none">
 <div><b id="cartBarText">0 item</b><br><span id="cartBarTotal">₹0</span></div>
@@ -163,25 +161,18 @@ COD available • Free Delivery • SamanLive
 <script>
 (function(){
   var p = new URLSearchParams(location.search);
-  // shopId SIRF URL se - kahi aur se NAHI. V4 me yahan browser storage se uthata tha, wahi dhokha tha.
   var shopId = p.get('shopId') || p.get('id') || '';
   window.SHOP_ID = shopId;
   window.shopId = shopId;
   window.SHOP_TYPE = 'achar-shop';
   window.USER_ROLE = 'customer';
   window.API_BASE = window.API_BASE || location.origin;
-  // NO SAVE - shopId ko browser storage me kabhi save NAHI karenge. Sirf RAM me rakhenge.
-  // WORLD PRODUCT MANAGER ko shopId + shopType de do
-  // Product Manager apne constructor me URL se shopId leta hai, par Customer ke URL me type nahi hota
-  // Isliye yahan set karna zaroori hai, warna wo kirana (default) ka maal mangega
   try{
     if (window.WorldProductManager) { window.WorldProductManager.shopId = shopId; window.WorldProductManager.shopType = 'achar-shop'; }
     if (window.ProductManager) { window.ProductManager.shopId = shopId; window.ProductManager.shopType = 'achar-shop'; }
   }catch(e){}
-  // Cart ko shopId de do - warna Cart dusri dukaan ka maal dikhayega
   try{ if (window.CartCore) window.CartCore.shopId = shopId; }catch(e){}
   try{ if (window.CartCount) window.CartCount.shopId = shopId; }catch(e){}
-  // CODE 12: QR Share wale component ko link + naam de do - Loader ne qr-share-modal.html load kiya hoga
   window.__SAMAN_SHOP_LINK__ = location.origin + '/shop-templates/achar-shop/customer-view.html?shopId=' + encodeURIComponent(shopId);
   window.__SAMAN_SHOP_NAME__ = document.getElementById('shopName') ? document.getElementById('shopName').textContent : 'Maa Ke Haath Ka Achar';
   window.SHOP_SHARE_URL = window.__SAMAN_SHOP_LINK__;
@@ -221,7 +212,6 @@ COD available • Free Delivery • SamanLive
     return (el && el.textContent) || window.__SAMAN_SHOP_NAME__ || 'Maa Ke Haath Ka Achar';
   }
   function doShare(){
-    // Pehle naya QR modal, nahi khula toh purana ShareCore, uske baad navigator.share
     if (window.openQrShare) { window.openQrShare(getShareName(), getShareUrl()); return; }
     try{
       if (window.ShareCore && window.ShareCore.share) return window.ShareCore.share({ title: getShareName(), text: 'Ghar ka bana shuddh achar - order karo', url: getShareUrl() });
@@ -230,7 +220,6 @@ COD available • Free Delivery • SamanLive
     else { navigator.clipboard.writeText(getShareUrl()).then(function(){ alert('Link copy ho gaya'); }); }
   }
   function doCart(){
-    // Pehle naya Cart Drawer, nahi khula toh purana Cart page
     if (window.openCartDrawer) { window.openCartDrawer(); return; }
     if (window.openMiniCart) { window.openMiniCart(); return; }
     location.href = '../common/cart/cart.html?shopId=' + encodeURIComponent(window.SHOP_ID || '');
@@ -241,6 +230,35 @@ COD available • Free Delivery • SamanLive
     var cb = document.getElementById('cartBar'); if (cb) cb.addEventListener('click', doCart);
     var cbb = document.getElementById('cartBarBtn'); if (cbb) cbb.addEventListener('click', function(e){ e.stopPropagation(); doCart(); });
   });
+})();
+</script>
+
+<!-- V7 COMMON FOOTER FIX: Loader footer ko kahi bhi daale, isko utha ke #commonFooterSlot me daal do. Duplicate footer kabhi nahi banega. -->
+<script>
+(function(){
+  function moveFooterToSlot(){
+    try{
+      var slot = document.getElementById('commonFooterSlot');
+      var foot = document.getElementById('userFooter');
+      if(!slot || !foot) return false;
+      if(foot.parentNode !== slot){
+        slot.appendChild(foot);
+      }
+      return true;
+    }catch(e){ return false; }
+  }
+  document.addEventListener('saman:components-ready', function(){ moveFooterToSlot(); setTimeout(moveFooterToSlot, 300); });
+  document.addEventListener('DOMContentLoaded', function(){
+    var tries = 0;
+    var t = setInterval(function(){
+      tries++;
+      if(moveFooterToSlot() || tries > 20){ clearInterval(t); }
+    }, 300);
+  });
+  try{
+    var obs = new MutationObserver(function(){ moveFooterToSlot(); });
+    obs.observe(document.body, { childList: true, subtree: false });
+  }catch(e){}
 })();
 </script>
 
