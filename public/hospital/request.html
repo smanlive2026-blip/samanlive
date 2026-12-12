@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SehatLive - Request Bhejo</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Outfit',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#f1f5f9;margin:0;color:#0f172a}
+a{text-decoration:none;color:inherit}
+.wrap{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:24px}
+.hero{background:linear-gradient(135deg,#065f46,#059669);color:#fff;padding:14px 16px 22px;border-radius:0 0 24px 24px}
+.hero-top{display:flex;align-items:center;gap:10px}
+.back{width:38px;height:38px;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:12px;font-size:22px;font-weight:900}
+.hero b{font-size:17px;font-weight:900;display:block}
+.hero span{font-size:11px;opacity:.8;font-weight:600}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;margin:14px 16px 0;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.06)}
+.type-badge{display:inline-block;background:#dcfce7;color:#166534;font-size:11px;font-weight:900;padding:6px 11px;border-radius:999px}
+.card h2{margin:10px 0 4px;font-size:18px;font-weight:900}
+.card p{margin:0;font-size:12px;color:#64748b;font-weight:600;line-height:1.5}
+label{display:block;font-size:11px;font-weight:900;color:#475569;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{width:100%;padding:13px 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;font-weight:600;outline:none;background:#f8fafc}
+input:focus,select:focus,textarea:focus{border-color:#059669;background:#fff}
+.btn{width:100%;margin-top:18px;padding:15px;border:0;border-radius:14px;background:#059669;color:#fff;font-size:15px;font-weight:900}
+.btn:disabled{opacity:.6}
+.hint{margin:12px 16px 0;padding:11px;border-radius:12px;font-size:12px;font-weight:700;line-height:1.5;display:none;text-align:center}
+.hint.bad{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.hint.good{display:block;background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+.my-req{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:13px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.my-req b{font-size:13px;display:block}
+.my-req span{font-size:11px;color:#64748b;font-weight:700}
+.st{font-size:10px;font-weight:900;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.st.pending{background:#fef9c3;color:#854d0e}
+.st.approved{background:#dcfce7;color:#166534}
+.st.rejected{background:#fee2e2;color:#991b1b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-top">
+      <button class="back" onclick="location.href='/profile/'">‹</button>
+      <div style="flex:1"><b id="heroTitle">SehatLive - Request</b><span id="heroSub">Admin ko Request jayegi - Approve ke baad Dashboard khulega</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="type-badge" id="typeBadge">🏥 HOSPITAL</span>
+    <h2 id="formTitle">Hospital Bano</h2>
+    <p id="formSub">Apna Hospital jodo - Ye Request sirf Hospital wali hai, koi Common Request nahi hai.</p>
+
+    <div id="formFields"></div>
+
+    <label>Apna Naam *</label>
+    <input id="fName" placeholder="Jaise - Ramesh Sharma">
+    <label>Phone *</label>
+    <input id="fPhone" placeholder="10 digit phone" inputmode="numeric" maxlength="10">
+    <label>City *</label>
+    <input id="fCity" placeholder="Jaise - Ankleshwar">
+    <label>Area / Mohalla</label>
+    <input id="fArea" placeholder="Jaise - Station Road">
+
+    <div id="extraFields"></div>
+
+    <label>Message (Optional)</label>
+    <textarea id="fMsg" rows="2" placeholder="Kuch batana hai toh likh do..."></textarea>
+
+    <button class="btn" id="submitBtn" onclick="submitReq()">✅ Request Bhejo - Admin ko</button>
+    <div id="msgBox" class="hint"></div>
+  </div>
+
+  <div class="card" id="myReqCard" style="display:none">
+    <h2 style="margin:0;font-size:15px">📋 Meri Request - Is Type Ki</h2>
+    <p style="margin:6px 0 0">Sirf isi Type ki Request dikhegi - Dusre Type ki yahan nahi dikhegi.</p>
+    <div id="myReqList"></div>
+  </div>
+</div>
+
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<script>
+// LOCATION: public/hospital/request.html - NAYA - ALAG-ALAG REQUEST - KOI COMMON REQUEST NAHI HAI
+// RULE: ?type= se pata chalega kya banna hai - Uske hisaab se Form + API badlega
+// RULE: Admin Request NAHI bhejega - Sirf Hospital / Doctor / Ambulance wala bhejega - Admin sirf Approve karega
+
+var TYPE_CONFIG = {
+  hospital:   { icon:'🏥', title:'Hospital Bano', sub:'Apna Hospital jodo - Ye Request sirf Hospital wali hai.', url:'/api/hospital/request', kind:'hospital', extraLabel:'Hospital Ka Naam *', extraPh:'Jaise - Sharma Hospital' },
+  clinic:     { icon:'🩺', title:'Clinic Bano', sub:'Apni Clinic jodo - Ye Request sirf Clinic wali hai.', url:'/api/hospital/request', kind:'clinic', extraLabel:'Clinic Ka Naam *', extraPh:'Jaise - Sharma Clinic' },
+  pharmacy:   { icon:'💊', title:'Pharmacy / Medical Bano', sub:'Apni Dawai Dukaan jodo - Ye Request sirf Pharmacy wali hai.', url:'/api/hospital/request', kind:'pharmacy', extraLabel:'Pharmacy Ka Naam *', extraPh:'Jaise - Sharma Medical' },
+  lab:        { icon:'🧪', title:'Lab Bano', sub:'Apna Lab jodo - Ye Request sirf Lab wali hai.', url:'/api/hospital/labs/request', kind:'lab', extraLabel:'Lab Ka Naam *', extraPh:'Jaise - Sharma Lab' },
+  doctor:     { icon:'👨‍⚕️', title:'Doctor Bano', sub:'Doctor ke roop me judo - Ye Request sirf Doctor wali hai.', url:'/api/hospital/request', kind:'doctor', extraLabel:'Specialization *', extraPh:'Jaise - General / Child / Skin' },
+  ambulance:  { icon:'🚑', title:'Ambulance Driver Bano', sub:'Apni Ambulance jodo - Ye Request sirf Ambulance wali hai.', url:'/api/hospital/ambulance/request', kind:'ambulance', extraLabel:'Gaadi Number *', extraPh:'Jaise - GJ16AB1234' },
+  blood_bank: { icon:'🩸', title:'Blood Bank Bano', sub:'Apna Blood Bank jodo - Ye Request sirf Blood Bank wali hai.', url:'/api/hospital/request', kind:'blood_bank', extraLabel:'Blood Bank Ka Naam *', extraPh:'Jaise - Sharma Blood Bank' },
+};
+
+function getType(){
+  try{
+    var t = new URLSearchParams(location.search).get('type') || 'hospital';
+    t = String(t).toLowerCase().trim();
+    if(!TYPE_CONFIG[t]) t = 'hospital';
+    return t;
+  }catch(e){ return 'hospital'; }
+}
+var CURRENT_TYPE = getType();
+var CFG = TYPE_CONFIG[CURRENT_TYPE];
+
+function showMsg(msg, good){
+  var b = document.getElementById('msgBox');
+  b.textContent = msg; b.className = 'hint ' + (good ? 'good' : 'bad');
+}
+
+function renderForm(){
+  document.getElementById('heroTitle').innerText = CFG.icon + ' ' + CFG.title;
+  document.getElementById('typeBadge').innerText = CFG.icon + ' ' + CURRENT_TYPE.toUpperCase();
+  document.getElementById('formTitle').innerText = CFG.title;
+  document.getElementById('formSub').innerText = CFG.sub;
+  document.getElementById('submitBtn').innerText = '✅ ' + CFG.title + ' - Request Bhejo';
+
+  var extra = '';
+  if(CURRENT_TYPE === 'doctor'){
+    extra = '<label>Doctor Ka Naam *</label><input id="fExtra2" placeholder="Jaise - Dr. Ramesh Sharma">';
+  }
+  if(CURRENT_TYPE === 'ambulance'){
+    extra = '<label>Ambulance Type</label><select id="fAmbType"><option value="Normal">Normal</option><option value="ICU">ICU</option><option value="Oxygen">Oxygen</option></select>';
+  }
+  if(CURRENT_TYPE === 'hospital' || CURRENT_TYPE === 'clinic' || CURRENT_TYPE === 'pharmacy' || CURRENT_TYPE === 'lab' || CURRENT_TYPE === 'blood_bank'){
+    extra = '<label>Address</label><input id="fAddr" placeholder="Pura Address">';
+  }
+  document.getElementById('extraFields').innerHTML = extra;
+
+  var fieldHtml = '<label>' + CFG.extraLabel + '</label><input id="fExtra" placeholder="' + CFG.extraPh + '">';
+  document.getElementById('formFields').innerHTML = fieldHtml;
+
+  // Agar Login hai toh Naam + Phone pehle se bhar do
+  try{
+    var u = (window.AuthCore && window.AuthCore.getUser) ? window.AuthCore.getUser() : null;
+    if(u){
+      if(u.name) document.getElementById('fName').value = u.name;
+      if(u.phone) document.getElementById('fPhone').value = String(u.phone).slice(-10);
+    }
+  }catch(e){}
+}
+
+async function loadMyReq(){
+  try{
+    var headers = {};
+    try{ if(window.AuthCore && window.AuthCore.getHeaders) headers = window.AuthCore.getHeaders(); }catch(e){}
+    if(!headers.Authorization){
+      var t = localStorage.getItem('token') || '';
+      if(t) headers = { 'Authorization':'Bearer ' + t, 'Content-Type':'application/json' };
+    }
+    if(!headers.Authorization) return;
+    var res = await fetch('/api/auth/me', { headers: headers });
+    var data = await res.json().catch(function(){ return null; });
+    if(!data || !data.business || !data.business.requests) return;
+    // Sirf isi Type ki Request dikhao - Dusre Type ki yahan nahi dikhani hai
+    var list = data.business.requests.filter(function(r){
+      var role = String(r.role || '').toLowerCase();
+      if(CURRENT_TYPE === 'blood_bank') return role.indexOf('blood') !== -1;
+      return role === CURRENT_TYPE || role === CURRENT_TYPE + '_requested' || (CURRENT_TYPE === 'hospital' && role === 'hospital');
+    });
+    if(!list.length) return;
+    document.getElementById('myReqCard').style.display = 'block';
+    document.getElementById('myReqList').innerHTML = list.map(function(r){
+      var st = String(r.status || 'pending').toLowerCase();
+      return '<div class="my-req"><div><b>' + (CFG.title) + '</b><span>' + (r.city || '') + ' • ' + r._id + '</span></div><span class="st ' + st + '">' + st.toUpperCase() + '</span></div>';
+    }).join('');
+  }catch(e){}
+}
+
+async function submitReq(){
+  var extra = document.getElementById('fExtra').value.trim();
+  var name = document.getElementById('fName').value.trim();
+  var phone = String(document.getElementById('fPhone').value || '').replace(/\D/g,'').slice(-10);
+  var city = document.getElementById('fCity').value.trim();
+  var area = document.getElementById('fArea').value.trim();
+  var msg = document.getElementById('fMsg').value.trim();
+  if(!extra){ showMsg('❌ ' + CFG.extraLabel + ' dalo', false); return; }
+  if(!name){ showMsg('❌ Apna Naam dalo', false); return; }
+  if(!phone || phone.length !== 10){ showMsg('❌ Valid 10 digit Phone dalo', false); return; }
+  if(!city){ showMsg('❌ City dalo', false); return; }
+
+  var btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.innerText = '⏳ Bhej rahe hain...';
+
+  // HAR TYPE KI ALAG BODY - KOI COMMON BODY NAHI HAI
+  var body = {};
+  var url = CFG.url;
+  if(CURRENT_TYPE === 'lab'){
+    body = { name: extra, ownerName: name, ownerPhone: phone, city: city, area: area, address: (document.getElementById('fAddr') ? document.getElementById('fAddr').value.trim() : ''), phone: phone };
+  } else if(CURRENT_TYPE === 'ambulance'){
+    var ambType = document.getElementById('fAmbType') ? document.getElementById('fAmbType').value : 'Normal';
+    body = { vehicleNo: extra, driverName: name, driverPhone: phone, type: ambType, city: city, area: area };
+  } else if(CURRENT_TYPE === 'doctor'){
+    var docName = document.getElementById('fExtra2') ? document.getElementById('fExtra2').value.trim() : name;
+    if(!docName){ showMsg('❌ Doctor Ka Naam dalo', false); btn.disabled = false; btn.innerText = '✅ ' + CFG.title + ' - Request Bhejo'; return; }
+    body = { name: docName, kind: 'doctor', ownerName: name, ownerPhone: phone, city: city, area: area, address: '', phone: phone, message: msg + ' | Specialization: ' + extra };
+  } else {
+    body = { name: extra, kind: CFG.kind, ownerName: name, ownerPhone: phone, city: city, area: area, address: (document.getElementById('fAddr') ? document.getElementById('fAddr').value.trim() : ''), phone: phone, message: msg };
+  }
+
+  try{
+    var headers = {};
+    try{ if(window.AuthCore && window.AuthCore.getHeaders) headers = window.AuthCore.getHeaders(); }catch(e){}
+    if(!headers.Authorization){
+      var t2 = localStorage.getItem('token') || '';
+      if(t2) headers = { 'Authorization':'Bearer ' + t2, 'Content-Type':'application/json' };
+    }
+    if(!headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    var res = await fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body) });
+    var data = await res.json().catch(function(){ return {}; });
+    if(data.success){
+      showMsg('✅ ' + CFG.title + ' wali Request chali gayi - Admin Approve karega, phir Dashboard khulega', true);
+      loadMyReq();
+    } else {
+      showMsg('❌ ' + (data.error || data.message || 'Request fail ho gayi'), false);
+    }
+  }catch(e){
+    showMsg('❌ Server error - ' + e.message, false);
+  }
+  btn.disabled = false; btn.innerText = '✅ ' + CFG.title + ' - Request Bhejo';
+}
+
+renderForm();
+loadMyReq();
+</script>
+</body>
+</html>

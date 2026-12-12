@@ -180,6 +180,14 @@ app.use('/api/product-manager', productManagerRoutes);
 app.use('/api/executive', executiveRoutes);
 app.use('/api/product-pool', productPoolRoutes);
 app.use('/api/area-demand', areaDemandRoutes);
+// SEHATLIVE - NAYA
+app.use('/api/hospital', require('./routes/hospital/hospitals'));
+app.use('/api/hospital/appointment', require('./routes/hospital/appointments'));
+app.use('/api/hospital/pharmacy', require('./routes/hospital/pharmacy'));
+app.use('/api/hospital/labs', require('./routes/hospital/labs'));
+app.use('/api/hospital/ambulance', require('./routes/hospital/ambulance'));
+app.use('/api/hospital/blood', require('./routes/hospital/blood'));
+app.use('/api/hospital/admin', require('./routes/hospital/admin'));
 
 app.use('/api/world-products', async (req,res,next)=>{
   try{

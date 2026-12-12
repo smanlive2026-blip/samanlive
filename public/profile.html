@@ -41,6 +41,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .option-icon.pink{background:#fdf2f8}
 .option-icon.orange{background:#fff7ed}
 .option-icon.purple{background:#f5f3ff}
+.option-icon.sehat{background:#dcfce7}
 .option-text{flex:1;min-width:0}
 .option-text h3{font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .option-text p{font-size:11px;color:#64748b;font-weight:600;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -93,7 +94,21 @@ button{font-family:inherit;cursor:pointer;border:0}
 
     <div class="opt-section">💼 Business</div>
     <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Area Manager / Product Manager / Executive bano - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
-  
+
+    <!-- SEHATLIVE - NAYA - COMMON CARD HATA DIYA - HAR EK KA ALAG CARD HAI - Jisko jo banna hai wo usi pe click karega, usi ki Request jayegi -->
+    <div class="opt-section">🏥 SehatLive - Bano - Jisko Jo Banna Hai Wahi Card Dabao</div>
+    <a href="/hospital/request.html?type=hospital" class="option-card"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3>Hospital Bano</h3><p>Apna Hospital jodo - Hospital wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/hospital/request.html?type=clinic" class="option-card"><div class="option-left"><div class="option-icon sehat">🩺</div><div class="option-text"><h3>Clinic Bano</h3><p>Apni Clinic jodo - Clinic wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/hospital/request.html?type=pharmacy" class="option-card"><div class="option-left"><div class="option-icon sehat">💊</div><div class="option-text"><h3>Pharmacy / Medical Bano</h3><p>Apni Dawai Dukaan jodo - Pharmacy wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/hospital/request.html?type=lab" class="option-card"><div class="option-left"><div class="option-icon sehat">🧪</div><div class="option-text"><h3>Lab Bano</h3><p>Apna Lab jodo - Lab wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/hospital/request.html?type=doctor" class="option-card"><div class="option-left"><div class="option-icon sehat">👨‍⚕️</div><div class="option-text"><h3>Doctor Bano</h3><p>Doctor ke roop me judo - Doctor wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/hospital/request.html?type=ambulance" class="option-card"><div class="option-left"><div class="option-icon sehat">🚑</div><div class="option-text"><h3>Ambulance Driver Bano</h3><p>Apni Ambulance jodo - Ambulance wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/hospital/request.html?type=blood_bank" class="option-card"><div class="option-left"><div class="option-icon sehat">🩸</div><div class="option-text"><h3>Blood Bank Bano</h3><p>Apna Blood Bank jodo - Blood Bank wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
+
+    <!-- SEHATLIVE - MERA SEHATLIVE - SIRF APPROVE WALE KO DIKHEGA - Shuru me chhupa hoga, JS se dikhega -->
+    <a href="/hospital/dashboard/hospital-dashboard.html" class="option-card" id="mySehatCard" style="display:none"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3 id="mySehatTitle">Mera SehatLive</h3><p id="mySehatSub">Mera Hospital / Clinic Dashboard kholo</p></div></div><div class="option-arrow">›</div></a>
+    <!-- SEHATLIVE - MERI SEHAT - HAMESHA DIKHEGA - Appointment + Dawai Order dekhne ke liye -->
+    <a href="/hospital/my.html" class="option-card"><div class="option-left"><div class="option-icon sehat">📋</div><div class="option-text"><h3>Meri Sehat</h3><p>Meri Appointment, Dawai Order - SehatLive me dekho</p></div></div><div class="option-arrow">›</div></a>
 
     <div class="opt-section">📦 Orders &amp; Savings</div>
     <a href="/profile/orders.html" class="option-card"><div class="option-left"><div class="option-icon orange">📦</div><div class="option-text"><h3>My Orders</h3><p>Common Checkout wale hi Orders dikhenge</p></div></div><span class="option-badge" id="orderBadge" style="display:none">0</span><div class="option-arrow">›</div></a>
@@ -116,8 +131,6 @@ button{font-family:inherit;cursor:pointer;border:0}
 <script src="/assets/js/app.js"></script>
 <script>
 (function(){
-  // FIX: Token / ID ab isi page me Cookie se bhi padhenge - AuthCore V7 ho ya V8, farak nahi padega
-  // Pehle ye sirf RAM me dhoondhta tha, Page badalte hi RAM khaali, isliye turant Home bhej deta tha
   function _getCookie(name){
     try{
       var parts = document.cookie.split(';');
@@ -176,18 +189,54 @@ button{font-family:inherit;cursor:pointer;border:0}
     if(badge && orders > 0){ badge.style.display = 'inline-block'; badge.innerText = orders; }
     if(user.isVerified) document.getElementById('profVerified').style.display = 'inline-block';
   }
+  function showSehatCard(business){
+    try{
+      var card = document.getElementById('mySehatCard');
+      if(!card) return;
+      if(!business) return;
+      var list = [];
+      if(business.hospitals) list = list.concat(business.hospitals);
+      if(business.clinics) list = list.concat(business.clinics);
+      if(business.labs) list = list.concat(business.labs);
+      if(business.pharmacies) list = list.concat(business.pharmacies);
+      if(!list.length) return;
+      var first = list[0] || {};
+      var hid = first._id || first.hospitalId || first.shopId || '';
+      var hname = first.name || first.shopName || first.hospitalName || 'Mera SehatLive';
+      var title = document.getElementById('mySehatTitle');
+      var sub = document.getElementById('mySehatSub');
+      if(title) title.innerText = hname + ' - Dashboard';
+      if(sub) sub.innerText = 'Mera Hospital / Clinic Dashboard kholo - ' + hname;
+      if(hid) card.href = '/hospital/dashboard/hospital-dashboard.html?hospitalId=' + hid;
+      else card.href = '/hospital/dashboard/hospital-dashboard.html';
+      card.style.display = 'flex';
+    }catch(e){}
+  }
+  async function loadSehatBusiness(token){
+    try{
+      var b = null;
+      try{ if(window.AuthCore && window.AuthCore.getBusiness) b = window.AuthCore.getBusiness(); }catch(e){}
+      if(b && (b.hospitals || b.clinics || b.labs || b.pharmacies)){ showSehatCard(b); return; }
+      if(!token) return;
+      var res = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
+      var data = await res.json().catch(function(){ return null; });
+      if(data && data.business){
+        try{ if(window.AuthCore && window.AuthCore.setBusiness) window.AuthCore.setBusiness(data.business); }catch(e){}
+        showSehatCard(data.business);
+      }
+    }catch(e){}
+  }
   window.addEventListener('DOMContentLoaded', async function(){
     var token = getToken();
-    // FIX: Token nahi hai toh turant Home mat bhejo - Pehle Page pe hi batao, loop khatam
     if(!token){
       document.getElementById('userName').innerText = 'Login nahi hua';
       document.getElementById('userPhone').innerText = 'Home jaake Login karo';
       showHint('❌ Login nahi mila - Home jaake dobara Login karo, phir Profile khulega', false);
       return;
     }
-    // Token mil gaya toh Cookie me pakka kar do, taaki agli baar bhi mile
     _setCookie('SL_TOKEN', token, 7);
     if(getUserId()) _setCookie('SL_UID', getUserId(), 7);
+    loadSehatBusiness(token);
     try{
       var user = null;
       if(window.UnifiedProfile && window.UnifiedProfile.loadMyProfile){
@@ -199,7 +248,6 @@ button{font-family:inherit;cursor:pointer;border:0}
       if(!user){
         var res = await fetch('/api/common/profile/me?role=customer&buyerId=' + encodeURIComponent(getUserId()), { headers: { 'Authorization': 'Bearer ' + token, 'x-buyer-id': getUserId() } });
         if(res.status === 401){
-          // FIX: 401 pe logout() mat bulao - Wo Cookie saaf karke Home bhej deta tha, loop ban jata tha
           document.getElementById('userName').innerText = 'Customer';
           showHint('❌ Session khatam ho gaya - Home jaake dobara Login karo', false);
           return;
@@ -211,6 +259,7 @@ button{font-family:inherit;cursor:pointer;border:0}
         var res2 = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
         var data2 = await res2.json().catch(function(){ return null; });
         if(data2 && data2.user) user = data2.user;
+        if(data2 && data2.business) showSehatCard(data2.business);
       }
       if(user){
         window.currentUser = user;

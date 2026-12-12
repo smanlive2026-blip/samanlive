@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SehatLive Admin - Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#f0fdf4;padding-bottom:80px}
+.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top b{font-size:17px}.top span{font-size:11px;color:#16a34a;font-weight:800}
+.stats{margin:12px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;text-align:center;cursor:pointer}
+.stat b{font-size:18px}.stat span{font-size:11px;color:#64748b;font-weight:700;display:block;margin-top:2px}
+.stat.pending b{color:#d97706}
+.tabs{margin:0 14px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tabs button{white-space:nowrap;border:1px solid #dcfce7;background:#fff;padding:8px 14px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
+.tabs button.sel{background:#16a34a;color:#fff;border-color:#16a34a}
+.list{margin:12px 14px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+.card b{font-size:14px}.card span{font-size:12px;color:#64748b}
+.badge{font-size:11px;font-weight:900;padding:4px 8px;border-radius:999px}
+.badge.pending{background:#fef9c3;color:#854d0e}
+.badge.approved{background:#dcfce7;color:#166534}
+.badge.rejected,.badge.blocked{background:#fee2e2;color:#991b1b}
+.btns{margin-top:10px;display:flex;gap:8px}
+.btns button{flex:1;border:none;padding:10px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
+.btns .ok{background:#16a34a;color:#fff}
+.btns .no{background:#fee2e2;color:#991b1b}
+.btns .block{background:#334155;color:#fff}
+</style></head>
+<body>
+<div class="top"><div style="width:40px;height:40px;background:#16a34a;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:900" onclick="location.href='/hospital/'">+</div><div><b>SehatLive Admin</b><br><span>Sab Control Yahi Se</span></div><button onclick="doLogout()" style="margin-left:auto;border:1px solid #e2e8f0;background:#fff;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer">Logout</button></div>
+
+<div class="stats" id="stats"><p style="padding:10px;color:#64748b">Loading...</p></div>
+<div class="tabs" id="tabs"></div>
+<div class="list" id="list"><p style="padding:10px;color:#64748b">Loading...</p></div>
+
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<script>
+const TYPES = [
+  { id:'hospital', label:'🏥 Hospital' },
+  { id:'doctor', label:'👨‍⚕️ Doctor' },
+  { id:'lab', label:'🧪 Lab' },
+  { id:'ambulance', label:'🚑 Ambulance' },
+  { id:'blood', label:'🩸 Blood Bank' },
+  { id:'medicine', label:'💊 Dawai' },
+];
+let sel = 'hospital';
+document.getElementById('tabs').innerHTML = TYPES.map(t => `<button class="${sel===t.id?'sel':''}" onclick="pick('${t.id}')">${t.label}</button>`).join('');
+function pick(id){ sel = id; document.getElementById('tabs').innerHTML = TYPES.map(t => `<button class="${sel===t.id?'sel':''}" onclick="pick('${t.id}')">${t.label}</button>`).join(''); loadReq(); }
+
+async function loadStats(){
+  try{
+    const res = await fetch('/api/hospital/admin/stats', { headers: window.AuthCore.getHeaders() });
+    const data = await res.json();
+    if(!data.success){ document.getElementById('stats').innerHTML = '<p style="padding:10px;color:#991b1b">' + (data.error || 'Admin nahi ho') + '</p>'; return; }
+    const s = data.stats;
+    document.getElementById('stats').innerHTML = `
+      <div class="stat pending" onclick="pick('hospital')"><b>${s.hospitals.pending}</b><span>Hospital Pending</span></div>
+      <div class="stat pending" onclick="pick('doctor')"><b>${s.doctors.pending}</b><span>Doctor Pending</span></div>
+      <div class="stat pending" onclick="pick('lab')"><b>${s.labs.pending}</b><span>Lab Pending</span></div>
+      <div class="stat"><b>${s.hospitals.total}</b><span>Total Hospital</span></div>
+      <div class="stat"><b>${s.appointments.total}</b><span>Total Appointment</span></div>
+      <div class="stat"><b>${s.pharmacyOrders.total}</b><span>Total Dawai Order</span></div>
+      <div class="stat"><b>${s.labBookings.total}</b><span>Total Test Booking</span></div>
+      <div class="stat pending"><b>${s.bloodRequests.pending}</b><span>Blood Pending</span></div>
+      <div class="stat"><b>${s.ambulances.total}</b><span>Total Ambulance</span></div>`;
+  }catch(e){ document.getElementById('stats').innerHTML = '<p style="padding:10px;color:#64748b">Server se connect nahi ho raha.</p>'; }
+}
+async function loadReq(){
+  const box = document.getElementById('list');
+  box.innerHTML = '<p style="padding:10px;color:#64748b">Loading...</p>';
+  try{
+    const res = await fetch('/api/hospital/admin/requests?type=' + sel, { headers: window.AuthCore.getHeaders() });
+    const data = await res.json();
+    if(!data.success){ box.innerHTML = '<p style="padding:10px;color:#991b1b">' + (data.error || 'Admin nahi ho') + '</p>'; return; }
+    const keyMap = { hospital:'hospitals', doctor:'doctors', lab:'labs', ambulance:'ambulances', blood:'bloodBanks', medicine:'medicines' };
+    const arr = data[keyMap[sel]] || [];
+    if(!arr.length){ box.innerHTML = '<p style="padding:14px;color:#64748b;font-size:13px">Is Type me koi Pending Request nahi hai. Sab Approve ho gaya hai.</p>'; return; }
+    box.innerHTML = arr.map(it => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:10px"><div><b>${it.name || it.vehicleNo || ''}</b><br><span>${it.ownerName || it.driverName || ''} • 📞 ${it.ownerPhone || it.driverPhone || it.phone || ''} • 📍 ${it.area || ''} • ${it.city || ''}</span></div><span class="badge ${it.status}">${it.status}</span></div>
+        <div style="margin-top:6px;font-size:12px;color:#64748b">${it.address || ''} ${it.company ? ' • ' + it.company : ''} ${it.specialization ? ' • ' + it.specialization : ''} ${it.power ? ' • ' + it.power : ''}</div>
+        <div class="btns"><button class="ok" onclick="doAction('approve','${sel}','${it._id}')">✅ Approve Karo</button><button class="no" onclick="doAction('reject','${sel}','${it._id}')">❌ Reject Karo</button><button class="block" onclick="doAction('block','${sel}','${it._id}')">🚫 Block Karo</button></div>
+      </div>`).join('');
+  }catch(e){ box.innerHTML = '<p style="padding:10px;color:#64748b">Server se connect nahi ho raha.</p>'; }
+}
+async function doAction(action, type, id){
+  let reason = '';
+  if(action === 'reject'){ reason = prompt('Reject ki wajah likho:') || ''; if(!reason){ alert('Wajah likhna zaroori hai'); return; } }
+  if(!confirm(action + ' karna hai?')) return;
+  try{
+    const res = await fetch('/api/hospital/admin/' + action, { method:'POST', headers: window.AuthCore.getHeaders(), body: JSON.stringify({ type, id, reason }) });
+    const data = await res.json();
+    if(data.success){ alert('✅ Ho gaya - ' + action); loadStats(); loadReq(); }
+    else alert('Fail: ' + (data.error || 'Unknown'));
+  }catch(e){ alert('Error: ' + e.message); }
+}
+function doLogout(){ window.AuthCore.logout(); location.href = '/'; }
+
+async function init(){
+  if(!window.AuthCore || !window.AuthCore.getToken()){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname); return; }
+  // FIX: Frontend pe Role check HATA diya - Sirf Login check hai - Role check Backend karega - Phone se
+  // Pehle yahan role !== 'admin' bol ke rok deta tha, isliye Request kabhi dikhti hi nahi thi
+  loadStats(); loadReq();
+}
+init();
+</script>
+</body></html>

@@ -19,7 +19,7 @@
 <div class="content">
   <div class="home-header">
     <h2>🏠 SAMANLIVE Admin Home</h2>
-    <p>13 main section — kisi pe bhi click karo, wahi page yahi khul jayega</p>
+    <p>13 main section + SehatLive — kisi pe bhi click karo, wahi page yahi khul jayega</p>
   </div>
 
   <div class="home-grid">
@@ -48,14 +48,19 @@
     <div class="home-card" style="--c:#a855f7" onclick="Launcher.loadPage('coupons', document.querySelector('[data-page=&quot;coupons&quot;]'))"><b>MARKETING</b><div class="ic">🎟️</div><h3>Coupons</h3><p>Offer, coupon, referral</p></div>
 
     <div class="home-card" style="--c:#64748b" onclick="Launcher.loadPage('settings', document.querySelector('[data-page=&quot;settings&quot;]'))"><b>SYSTEM</b><div class="ic">⚙️</div><h3>Settings</h3><p>Panel setting, API, system</p></div>
+
+    <!-- SEHATLIVE - NAYA - Full Launcher Home me bhi - Yahi se sab dekhega tu -->
+    <div class="home-card" style="--c:#16a34a" onclick="window.open('/hospital/admin/dashboard.html','_blank')"><b>SEHATLIVE</b><div class="ic">🏥</div><h3>SehatLive Admin</h3><p>Hospital, Clinic, Lab Approve karo - Request dekho</p></div>
+
+    <div class="home-card" style="--c:#0d9488" onclick="window.open('/hospital/','_blank')"><b>SEHATLIVE</b><div class="ic">🏥</div><h3>SehatLive App</h3><p>Hospital App kaisa dikhega - Live dekho</p></div>
   </div>
 
-  <div class="home-note">💡 Upar left me search hai — <b>Ctrl + K</b> dabake koi bhi file turant khoj sakta hai. History dekhne ke liye neeche <b>📜 History</b> button hai.</div>
+  <div class="home-note">💡 Upar left me search hai — <b>Ctrl + K</b> dabake koi bhi file turant khoj sakta hai. History dekhne ke liye neeche <b>📜 History</b> button hai. SehatLive wala <b>🏥 SehatLive Admin</b> se Hospital ki Request Approve hogi.</div>
 </div>
 
 <script>
 (function(){
   if (window.__slDashTimer) { clearInterval(window.__slDashTimer); window.__slDashTimer = null; }
-  console.log('✅ Admin Home loaded - 13 BTN MAIN');
+  console.log('✅ Admin Home loaded - 13 BTN MAIN + SEHATLIVE');
 })();
 </script>

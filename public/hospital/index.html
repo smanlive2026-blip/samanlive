@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SehatLive - Hospital, Clinic, Lab, Dawai - Sab Ek Jagah</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#f0fdf4;padding-bottom:80px}
+.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.logo{width:40px;height:40px;background:#16a34a;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:900}
+.logo-text b{font-size:17px;letter-spacing:.3px}
+.logo-text span{font-size:11px;color:#16a34a;font-weight:800}
+.search{margin:12px 14px;background:#fff;border:1px solid #dcfce7;border-radius:14px;padding:12px;display:flex;gap:8px;align-items:center}
+.search input{border:none;outline:none;flex:1;font-size:14px;font-weight:600}
+.search button{background:#16a34a;color:#fff;border:none;padding:9px 14px;border-radius:10px;font-weight:900;cursor:pointer}
+.hero{margin:12px 14px;background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff;border-radius:18px;padding:18px}
+.hero h1{font-size:22px;line-height:1.25}
+.hero p{font-size:12px;opacity:.9;margin-top:6px;line-height:1.5}
+.hero button{margin-top:12px;background:#fff;color:#166534;border:none;padding:10px 16px;border-radius:10px;font-weight:900;cursor:pointer}
+.grid{margin:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;cursor:pointer;text-align:left}
+.card .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px}
+.card h3{font-size:15px;margin:10px 0 4px}
+.card p{font-size:12px;color:#64748b;line-height:1.5}
+.card .earn{margin-top:10px;font-size:11px;font-weight:900;color:#166534;background:#dcfce7;display:inline-block;padding:5px 9px;border-radius:999px}
+.section{margin:18px 14px 0}
+.section h2{font-size:16px;font-weight:900}
+.section p{font-size:11px;color:#64748b;font-weight:600;margin-top:2px}
+.list{margin:12px 14px;display:flex;flex-direction:column;gap:10px}
+.item{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer}
+.item img{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#dcfce7}
+.item b{font-size:14px}
+.item span{font-size:12px;color:#64748b}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:10}
+.bottom button{border:none;background:none;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:#334155}
+.bottom button.active{color:#16a34a}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">+</div>
+  <div class="logo-text"><b>SehatLive</b><br><span>Hospital • Clinic • Lab • Dawai</span></div>
+  <div style="margin-left:auto;font-size:22px;cursor:pointer" onclick="location.href='/profile.html'">👤</div>
+</div>
+
+<div class="search">
+  <span>🔍</span>
+  <input id="q" placeholder="Hospital, Clinic, Doctor, Dawai dhundho...">
+  <button onclick="doSearch()">Search</button>
+</div>
+
+<div class="hero">
+  <h1>Sehat ka sab kuch,<br>Ek hi jagah.</h1>
+  <p>Hospital, Clinic, Lab, Doctor, Dawai - Sab SehatLive pe. Appointment book karo, Dawai order karo.</p>
+  <button onclick="location.href='/hospital/book.html'">📅 Appointment Book Karo</button>
+</div>
+
+<div class="grid" id="serviceGrid"></div>
+
+<div class="section"><h2>🏥 Nearby Hospital / Clinic</h2><p>Tere Circle me aane wale - Jitni door hai, utna hi dikhega</p></div>
+<div class="list" id="nearbyList"><p style="padding:10px;color:#64748b;font-size:13px">Loading...</p></div>
+
+<div class="bottom">
+  <button class="active" onclick="location.href='/hospital/'"><span>🏠</span>Home</button>
+  <button onclick="location.href='/hospital/search.html'"><span>🔍</span>Search</button>
+  <button onclick="location.href='/hospital/book.html'"><span>📅</span>Book</button>
+  <button onclick="location.href='/hospital/my.html'"><span>📋</span>Meri Sehat</button>
+</div>
+
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<script>
+const SERVICES = [
+  { id:'hospital', icon:'🏥', color:'#dcfce7', title:'Hospital', desc:'Bade Hospital - ICU, OT, Emergency', tag:'🏥 Sab Hospital Dekho', link:'/hospital/search.html?type=hospital' },
+  { id:'clinic', icon:'🩺', color:'#dbeafe', title:'Clinic', desc:'Gali-mohalle wali Clinic - Fees + Time', tag:'🩺 Sab Clinic Dekho', link:'/hospital/search.html?type=clinic' },
+  { id:'doctor', icon:'👨‍⚕️', color:'#fef3c7', title:'Doctor', desc:'General, Child, Skin, Heart - Sab Doctor', tag:'👨‍⚕️ Doctor Dekho', link:'/hospital/search.html?type=doctor' },
+  { id:'lab', icon:'🧪', color:'#f3e8ff', title:'Lab + Test', desc:'Blood Test, X-Ray, MRI, CT Scan', tag:'🧪 Test Book Karo', link:'/hospital/search.html?type=lab' },
+  { id:'pharmacy', icon:'💊', color:'#ffe4e6', title:'Dawai / Pharmacy', desc:'Dawai Search karo, Ghar pe mangwao', tag:'💊 Dawai Order Karo', link:'/hospital/pharmacy.html' },
+  { id:'ambulance', icon:'🚑', color:'#ffedd5', title:'Ambulance', desc:'Normal + ICU Ambulance - Turant Book', tag:'🚑 Ambulance Book Karo', link:'/hospital/ambulance.html' },
+  { id:'blood', icon:'🩸', color:'#fee2e2', title:'Blood Bank', desc:'A+, B+, O+, O- - Blood Dhundho', tag:'🩸 Blood Dhundho', link:'/hospital/blood.html' },
+  { id:'diagnostics', icon:'🔬', color:'#ccfbf1', title:'Diagnostics', desc:'Ultrasound, ECG, Sugar, BP - Sab Test', tag:'🔬 Test Dekho', link:'/hospital/search.html?type=diagnostics' },
+];
+document.getElementById('serviceGrid').innerHTML = SERVICES.map(s => `
+  <button class="card" onclick="location.href='${s.link}'">
+    <div class="ic" style="background:${s.color}">${s.icon}</div>
+    <h3>${s.title}</h3><p>${s.desc}</p><span class="earn">${s.tag}</span>
+  </button>`).join('');
+
+function doSearch(){
+  const q = document.getElementById('q').value.trim();
+  location.href = '/hospital/search.html?q=' + encodeURIComponent(q);
+}
+document.getElementById('q').addEventListener('keydown', e => { if(e.key === 'Enter') doSearch(); });
+
+async function loadNearby(){
+  try{
+    const res = await fetch('/api/hospital/list?limit=10');
+    const data = await res.json();
+    const arr = data.hospitals || data.data || [];
+    if(!arr.length){
+      document.getElementById('nearbyList').innerHTML = '<p style="padding:10px;color:#64748b;font-size:13px">Abhi koi Hospital / Clinic joda nahi gaya hai. Admin se jodwao, phir yahan dikhega.</p>';
+      return;
+    }
+    document.getElementById('nearbyList').innerHTML = arr.map(h => `
+      <div class="item" onclick="location.href='/hospital/detail.html?id=${h._id}&type=${h.kind || 'hospital'}'">
+        <img src="${h.photo || '/assets/images/sehatlive-logo.png'}">
+        <div><b>${h.name || ''}</b><br><span>${h.area || ''} • ${h.city || ''} • ${h.type || h.kind || ''}</span><br><span>⭐ ${h.rating || 'New'} • 📞 ${h.phone || ''}</span></div>
+        <div style="margin-left:auto">›</div>
+      </div>`).join('');
+  }catch(e){
+    document.getElementById('nearbyList').innerHTML = '<p style="padding:10px;color:#64748b">Server se connect nahi ho raha - /api/hospital/list check karo</p>';
+  }
+}
+loadNearby();
+</script>
+</body>
+</html>

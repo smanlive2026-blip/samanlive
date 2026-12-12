@@ -1,4 +1,4 @@
-// LOCATION: public/admin-panel/assets/launcher-master.js - MASTER LAUNCHER - SIMPLE + CONNECTION MAP ADDED + PM SYSTEM V14 - NO OLD LOGIC BROKEN
+// LOCATION: public/admin-panel/assets/launcher-master.js - MASTER LAUNCHER - SIMPLE + CONNECTION MAP ADDED + PM SYSTEM V14 + SEHATLIVE V1 - NO OLD LOGIC BROKEN
 const files = [
  {id:"index", name:"index.html", icon:"🏠", tag:"13 BTN MAIN"},
  {id:"dashboard", name:"dashboard.html", icon:"📊", tag:"ANALYTICS v99"},
@@ -23,6 +23,11 @@ const files = [
  {id:"coupons", name:"coupons.html", icon:"🎟️", tag:"COUPONS"},
  {id:"reports", name:"reports.html", icon:"📑", tag:"REPORTS"},
  {id:"settings", name:"settings.html", icon:"⚙️", tag:"SETTINGS"},
+ // SEHATLIVE - NAYA - V1 - Full Launcher me hi SehatLive Admin ka link - Yahi se sab dekhega tu
+ // RULE: Ye admin-panel ke andar nahi hai, ye /hospital/admin/ me hai - isliye iska external: true hai, loadMasterPage isko alag se kholega
+ {id:"sehat-admin", name:"SehatLive Admin", icon:"🏥", tag:"SEHATLIVE - HOSPITAL APPROVE", external:"/hospital/admin/dashboard.html"},
+ {id:"sehat-home", name:"SehatLive Home", icon:"🏥", tag:"SEHATLIVE - APP DEKHO", external:"/hospital/"},
+ {id:"sehat-business", name:"SehatLive Business", icon:"💼", tag:"SEHATLIVE - JOIN REQUEST", external:"/hospital/business.html"},
 ];
 
 function renderNav(list){
@@ -40,6 +45,17 @@ async function loadMasterPage(pageName, btnElement){
  if(btnElement) btnElement.classList.add('active');
  
  const container = document.getElementById('mainContainer');
+
+ // SEHATLIVE - External Page hai toh Launcher ke andar iframe me kholo - Page ka logic tutega nahi
+ const file = files.find(f => f.id === pageName);
+ if(file && file.external){
+   container.innerHTML = `<iframe src="${file.external}" style="width:100%;height:calc(100vh - 70px);border:none;background:#fff;border-radius:12px"></iframe>`;
+   document.getElementById('lastLoad').innerText = pageName + " @ " + new Date().toLocaleTimeString();
+   document.getElementById('breadcrumb').innerText = '🏥 / ' + file.external;
+   console.log('✅ SEHATLIVE LOADED: ' + file.external);
+   return;
+ }
+
  container.innerHTML = `<div style="text-align:center;padding:60px;color:#64748b">🔄 Loading ${pageName}.html?v=99...</div>`;
 
  try{

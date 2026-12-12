@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab + Test - SehatLive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#f0fdf4;padding-bottom:90px}
+.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top b{font-size:17px}.top span{font-size:11px;color:#16a34a;font-weight:800}
+.search{margin:12px 14px;background:#fff;border:1px solid #dcfce7;border-radius:14px;padding:12px;display:flex;gap:8px}
+.search input{border:none;outline:none;flex:1;font-size:14px;font-weight:600}
+.search button{background:#16a34a;color:#fff;border:none;padding:9px 14px;border-radius:10px;font-weight:900;cursor:pointer}
+.chips{margin:0 14px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips button{white-space:nowrap;border:1px solid #dcfce7;background:#fff;padding:8px 14px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
+.chips button.sel{background:#16a34a;color:#fff;border-color:#16a34a}
+.list{margin:12px 14px;display:flex;flex-direction:column;gap:10px}
+.item{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center}
+.item b{font-size:14px}.item span{font-size:12px;color:#64748b}
+.book{margin-left:auto;background:#16a34a;color:#fff;border:none;padding:9px 14px;border-radius:10px;font-weight:900;cursor:pointer;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:99}
+.modal .box{background:#fff;width:100%;max-width:380px;border-radius:20px;padding:20px;max-height:90vh;overflow:auto}
+.modal label{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase}
+.modal input,.modal select{width:100%;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:6px 0 12px;font-weight:600;box-sizing:border-box}
+.modal button{width:100%;background:#16a34a;color:#fff;border:none;padding:14px;border-radius:12px;font-weight:900;cursor:pointer}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bottom button{border:none;background:none;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:#334155}
+.bottom button.active{color:#16a34a}
+</style></head>
+<body>
+<div class="top"><div style="width:40px;height:40px;background:#16a34a;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:900" onclick="location.href='/hospital/'">+</div><div><b>SehatLive</b><br><span>Lab + Test Book Karo</span></div></div>
+<div class="search"><span>🔍</span><input id="q" placeholder="Test dhundho - Blood, Sugar, X-Ray, MRI..."><button onclick="load()">Search</button></div>
+<div class="chips" id="chips"></div>
+<div class="list" id="list"><p style="padding:10px;color:#64748b">Loading...</p></div>
+
+<div class="modal" id="bookModal"><div class="box">
+<div style="display:flex;justify-content:space-between;align-items:center"><b id="bookTitle">Test Book Karo</b><button onclick="closeModal()" style="width:32px;height:32px;border:none;background:#f1f5f9;border-radius:50%;font-weight:900;cursor:pointer">✕</button></div>
+<div style="margin-top:12px">
+<label>Patient Naam *</label><input id="pName" placeholder="Jaise - Ramesh Kumar">
+<label>Patient Phone *</label><input id="pPhone" placeholder="93162XXXXX" maxlength="10" inputmode="numeric">
+<label>Age</label><input id="pAge" placeholder="32" inputmode="numeric">
+<label>Gender</label><select id="pGender"><option value="">Chuno</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+<label>Date *</label><input id="pDate" type="date">
+<label>Time *</label><select id="pTime"><option>08:00</option><option>09:00</option><option>10:00</option><option>11:00</option><option>12:00</option><option>16:00</option><option>17:00</option><option>18:00</option></select>
+<label>Kahan karwana hai?</label><select id="pType"><option value="lab">Lab pe jaake</option><option value="home">Ghar pe Sample dena hai</option></select>
+<label id="addrLabel" style="display:none">Ghar ka Address *</label><input id="pAddr" placeholder="Ghar ka address" style="display:none">
+<button onclick="doBook()">✅ Test Book Karo</button>
+</div>
+</div></div>
+
+<div class="bottom">
+<button onclick="location.href='/hospital/'"><span>🏠</span>Home</button>
+<button onclick="location.href='/hospital/search.html'"><span>🔍</span>Search</button>
+<button onclick="location.href='/hospital/book.html'"><span>📅</span>Book</button>
+<button onclick="location.href='/hospital/my.html'"><span>📋</span>Meri Sehat</button>
+</div>
+
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<script>
+const CATS = [
+  { id:'', label:'Sab Test' },
+  { id:'Blood', label:'🩸 Blood' },
+  { id:'Sugar', label:'🍬 Sugar' },
+  { id:'X-Ray', label:'🦴 X-Ray' },
+  { id:'MRI', label:'🧠 MRI' },
+  { id:'CT Scan', label:'🩻 CT Scan' },
+  { id:'Ultrasound', label:'🤰 Ultrasound' },
+  { id:'ECG', label:'❤️ ECG' },
+];
+let sel = '';
+let tests = [];
+let selTest = null;
+document.getElementById('chips').innerHTML = CATS.map(c => `<button class="${sel===c.id?'sel':''}" onclick="pick('${c.id}')">${c.label}</button>`).join('');
+function pick(id){ sel = id; document.getElementById('chips').innerHTML = CATS.map(c => `<button class="${sel===c.id?'sel':''}" onclick="pick('${c.id}')">${c.label}</button>`).join(''); load(); }
+document.getElementById('q').addEventListener('keydown', e => { if(e.key === 'Enter') load(); });
+document.getElementById('pDate').min = new Date().toISOString().split('T')[0];
+document.getElementById('pDate').value = new Date().toISOString().split('T')[0];
+document.getElementById('pType').addEventListener('change', e => {
+  const isHome = e.target.value === 'home';
+  document.getElementById('addrLabel').style.display = isHome ? 'block' : 'none';
+  document.getElementById('pAddr').style.display = isHome ? 'block' : 'none';
+});
+async function load(){
+  const q = document.getElementById('q').value.trim();
+  const box = document.getElementById('list');
+  box.innerHTML = '<p style="padding:10px;color:#64748b">Loading...</p>';
+  try{
+    const res = await fetch('/api/hospital/labs/tests?category=' + encodeURIComponent(sel) + '&q=' + encodeURIComponent(q));
+    const data = await res.json();
+    tests = data.tests || [];
+    if(!tests.length){ box.innerHTML = '<p style="padding:14px;color:#64748b;font-size:13px">Koi Test nahi mila. Lab se Test jodwao, phir yahan dikhega.</p>'; return; }
+    box.innerHTML = tests.map(t => `
+      <div class="item">
+        <div style="font-size:28px">${t.category === 'X-Ray' ? '🦴' : t.category === 'MRI' ? '🧠' : t.category === 'Sugar' ? '🍬' : t.category === 'ECG' ? '❤️' : '🧪'}</div>
+        <div><b>${t.name}</b><br><span>${t.category} • ${t.labName || ''} • ${t.city || ''}</span><br><span>💰 ₹${t.price} <s style="color:#94a3b8">₹${t.mrp || t.price}</s> • ⏱️ Report ${t.reportTime} ${t.fasting ? '• 🍽️ Khaali Pet' : ''} ${t.homeCollection ? '• 🏠 Home Collection' : ''}</span></div>
+        <button class="book" onclick="openModal('${t._id}')">Book</button>
+      </div>`).join('');
+  }catch(e){ box.innerHTML = '<p style="padding:10px;color:#64748b">Server se connect nahi ho raha.</p>'; }
+}
+function openModal(id){
+  selTest = tests.find(t => String(t._id) === String(id));
+  if(!selTest) return;
+  document.getElementById('bookTitle').innerText = selTest.name + ' - ₹' + selTest.price;
+  try{
+    const u = window.AuthCore && window.AuthCore.getUser ? window.AuthCore.getUser() : null;
+    if(u){ if(u.name) document.getElementById('pName').value = u.name; if(u.phone) document.getElementById('pPhone').value = u.phone; }
+  }catch(e){}
+  document.getElementById('bookModal').style.display = 'grid';
+}
+function closeModal(){ document.getElementById('bookModal').style.display = 'none'; }
+async function doBook(){
+  if(!window.AuthCore || !window.AuthCore.getToken()){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname); return; }
+  if(!selTest){ alert('Pehle Test chuno'); return; }
+  const name = document.getElementById('pName').value.trim();
+  const phone = document.getElementById('pPhone').value.trim().replace(/\D/g,'').slice(-10);
+  const age = document.getElementById('pAge').value.trim();
+  const gender = document.getElementById('pGender').value;
+  const date = document.getElementById('pDate').value;
+  const time = document.getElementById('pTime').value;
+  const type = document.getElementById('pType').value;
+  const addr = document.getElementById('pAddr').value.trim();
+  if(!name){ alert('Patient Naam dalo'); return; }
+  if(phone.length !== 10){ alert('10 digit Phone dalo'); return; }
+  if(!date){ alert('Date chuno'); return; }
+  if(type === 'home' && !addr){ alert('Ghar ka Address dalo'); return; }
+  try{
+    const res = await fetch('/api/hospital/labs/book', {
+      method:'POST', headers: window.AuthCore.getHeaders(),
+      body: JSON.stringify({ labId: selTest.labId, testId: selTest._id, date, time, type, address: addr, patientName: name, patientPhone: phone, patientAge: age, patientGender: gender })
+    });
+    const data = await res.json();
+    if(data.success){ alert('✅ Test Book ho gaya!\n' + selTest.name + ' • ' + date + ' • ' + time); closeModal(); location.href = '/hospital/my.html'; }
+    else alert('Fail: ' + (data.error || 'Unknown'));
+  }catch(e){ alert('Error: ' + e.message); }
+}
+load();
+</script>
+</body></html>

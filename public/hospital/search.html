@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search - SehatLive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#f0fdf4;padding-bottom:80px}
+.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top b{font-size:17px}.top span{font-size:11px;color:#16a34a;font-weight:800}
+.search{margin:12px 14px;background:#fff;border:1px solid #dcfce7;border-radius:14px;padding:12px;display:flex;gap:8px}
+.search input{border:none;outline:none;flex:1;font-size:14px;font-weight:600}
+.search button{background:#16a34a;color:#fff;border:none;padding:9px 14px;border-radius:10px;font-weight:900;cursor:pointer}
+.chips{margin:0 14px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips button{white-space:nowrap;border:1px solid #dcfce7;background:#fff;padding:8px 14px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
+.chips button.sel{background:#16a34a;color:#fff;border-color:#16a34a}
+.list{margin:12px 14px;display:flex;flex-direction:column;gap:10px}
+.item{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer}
+.item img{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#dcfce7}
+.item b{font-size:14px}.item span{font-size:12px;color:#64748b}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bottom button{border:none;background:none;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:#334155}
+.bottom button.active{color:#16a34a}
+</style></head>
+<body>
+<div class="top"><div style="width:40px;height:40px;background:#16a34a;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:900" onclick="location.href='/hospital/'">+</div><div><b>SehatLive</b><br><span>Search - Hospital • Clinic • Doctor</span></div></div>
+<div class="search"><span>🔍</span><input id="q" placeholder="Naam likho - Sharma Hospital..."><button onclick="load()">Search</button></div>
+<div class="chips" id="chips"></div>
+<div class="list" id="list"><p style="padding:10px;color:#64748b">Loading...</p></div>
+<div class="bottom">
+<button onclick="location.href='/hospital/'"><span>🏠</span>Home</button>
+<button class="active"><span>🔍</span>Search</button>
+<button onclick="location.href='/hospital/book.html'"><span>📅</span>Book</button>
+<button onclick="location.href='/hospital/my.html'"><span>📋</span>Meri Sehat</button>
+</div>
+<script>
+const TYPES = [
+  { id:'', label:'Sab' },
+  { id:'hospital', label:'🏥 Hospital' },
+  { id:'clinic', label:'🩺 Clinic' },
+  { id:'lab', label:'🧪 Lab' },
+  { id:'doctor', label:'👨‍⚕️ Doctor' },
+  { id:'pharmacy', label:'💊 Pharmacy' },
+];
+let sel = new URLSearchParams(location.search).get('type') || '';
+let q0 = new URLSearchParams(location.search).get('q') || '';
+document.getElementById('q').value = q0;
+document.getElementById('chips').innerHTML = TYPES.map(t => `<button class="${sel===t.id?'sel':''}" onclick="pick('${t.id}')">${t.label}</button>`).join('');
+function pick(id){ sel = id; document.getElementById('chips').innerHTML = TYPES.map(t => `<button class="${sel===t.id?'sel':''}" onclick="pick('${t.id}')">${t.label}</button>`).join(''); load(); }
+document.getElementById('q').addEventListener('keydown', e => { if(e.key === 'Enter') load(); });
+async function load(){
+  const q = document.getElementById('q').value.trim();
+  const box = document.getElementById('list');
+  box.innerHTML = '<p style="padding:10px;color:#64748b">Loading...</p>';
+  try{
+    if(sel === 'doctor'){
+      const res = await fetch('/api/hospital/doctors?q=' + encodeURIComponent(q));
+      const data = await res.json();
+      const arr = data.doctors || [];
+      if(!arr.length){ box.innerHTML = '<p style="padding:10px;color:#64748b">Koi Doctor nahi mila.</p>'; return; }
+      box.innerHTML = arr.map(d => `
+        <div class="item" onclick="location.href='/hospital/book.html?doctorId=${d._id}&doctorName=${encodeURIComponent(d.name)}&fees=${d.fees}'">
+          <img src="${d.photo || ''}"><div><b>Dr. ${d.name}</b><br><span>${d.specialization} • ${d.qualification || ''} • ${d.experienceYears} saal</span><br><span>💰 Fees ₹${d.fees} • 📍 ${d.city || ''}</span></div><div style="margin-left:auto">›</div>
+        </div>`).join('');
+      return;
+    }
+    const res = await fetch('/api/hospital/list?type=' + encodeURIComponent(sel) + '&q=' + encodeURIComponent(q));
+    const data = await res.json();
+    const arr = data.hospitals || [];
+    if(!arr.length){ box.innerHTML = '<p style="padding:10px;color:#64748b">Koi Hospital / Clinic nahi mila. Admin se jodwao.</p>'; return; }
+    box.innerHTML = arr.map(h => `
+      <div class="item" onclick="location.href='/hospital/detail.html?id=${h._id}'">
+        <img src="${h.photo || ''}"><div><b>${h.name}</b><br><span>${h.kind} • ${h.area || ''} • ${h.city || ''}</span><br><span>⭐ ${h.rating || 'New'} • 🛏️ ${h.bedCount || 0} Bed • 📞 ${h.phone || ''}</span></div><div style="margin-left:auto">›</div>
+      </div>`).join('');
+  }catch(e){ box.innerHTML = '<p style="padding:10px;color:#64748b">Server se connect nahi ho raha.</p>'; }
+}
+load();
+</script>
+</body></html>

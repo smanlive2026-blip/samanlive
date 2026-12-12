@@ -11,6 +11,16 @@
       .nearby-shops-section{margin-top:16px}
       .nearby-shops-section h3{font-size:16px;font-weight:900;margin-bottom:4px}
       .nearby-shops-sub{font-size:11px;color:#64748b;font-weight:600;margin-bottom:12px}
+      /* SEHATLIVE - Trending Card - Main App me - Hamesha dikhega */
+      .sehatlive-section{margin-top:16px}
+      .sehatlive-section h3{font-size:16px;font-weight:900;margin-bottom:4px}
+      .sehatlive-section p{font-size:11px;color:#64748b;font-weight:600;margin-bottom:10px}
+      .sehatlive-card{background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff;border-radius:18px;padding:16px;cursor:pointer;display:flex;gap:12px;align-items:center}
+      .sehatlive-card:active{transform:scale(.98)}
+      .sehatlive-card .sl-ic{width:52px;height:52px;background:#fff;border-radius:14px;display:grid;place-items:center;font-size:28px;flex-shrink:0}
+      .sehatlive-card h4{font-size:16px;margin:0}
+      .sehatlive-card p{font-size:12px;opacity:.9;margin:4px 0 0 !important;line-height:1.4;color:#fff !important;font-weight:600}
+      .sehatlive-card .sl-tag{margin-top:8px;font-size:11px;font-weight:900;color:#166534;background:#fff;display:inline-block;padding:5px 9px;border-radius:999px}
       /* ===== MOBILE FIX - Sirf mobile pe chalega, laptop pe kuch nahi badlega ===== */
       @media (max-width: 600px) {
         .top-header{ padding: 6px 6px !important; gap: 6px !important; flex-wrap: nowrap !important; background: #fff !important; }
@@ -81,6 +91,25 @@
             <h3>Nearby Shops</h3>
             <p class="nearby-shops-sub">Tere Circle me aane wali dukaan - Jitni door hai, utna hi dikhega</p>
             <div id="nearbyShopsGrid"></div>
+        </section>
+
+        <!-- SEHATLIVE - TRENDING - NAYA - Hamesha dikhega, sabko dikhega -->
+        <section class="sehatlive-section">
+            <h3>🔥 Trending - SehatLive</h3>
+            <p>Sehat ka sab kuch, Ek hi jagah - Hospital, Clinic, Lab, Dawai</p>
+            <div class="sehatlive-card" onclick="location.href='/hospital/'">
+                <div class="sl-ic">🏥</div>
+                <div style="flex:1;min-width:0">
+                    <h4>SehatLive - Hospital, Clinic, Lab, Dawai</h4>
+                    <p>Appointment Book karo, Dawai Order karo, Test Book karo - Sab Ek Jagah.</p>
+                    <span class="sl-tag">🔥 Trending - SehatLive Kholo ›</span>
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
+                <button onclick="location.href='/hospital/search.html?type=hospital'" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer">🏥 Hospital</button>
+                <button onclick="location.href='/hospital/search.html?type=doctor'" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer">👨‍⚕️ Doctor</button>
+                <button onclick="location.href='/hospital/pharmacy.html'" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer">💊 Dawai</button>
+            </div>
         </section>
     </main>
 
