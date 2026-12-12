@@ -1,5 +1,7 @@
-// LOCATION: public/shop-templates/common/core/auth-core.js - FULL - SINGLE AUTHCORE - V1 FINAL
+// LOCATION: public/shop-templates/common/core/auth-core.js - FULL - SINGLE AUTH - V2 FINAL
 // RULE: Poore project me AuthCore sirf YAHIN hoga. common/auth/auth-core.js DELETE kar dena.
+// RULE: 1 Login - Main App me. 1 Token - AuthCore me. Baaki sab - Profile se.
+// RULE: Product Manager / Area Manager ka alag token kabhi nahi banega.
 // Pehle 2 AuthCore the - core wala cookie nahi padhta tha, auth wala cookie padhta tha.
 // Isliye refresh pe token udd jata tha, UserCore ko userId milta tha, AuthCore ko token nahi.
 // Ab ek hi hai - Cookie + window.USER_TOKEN + window.currentUser - teeno se padhega, teeno me likhega.
@@ -32,7 +34,6 @@
 
   // ---------- STATE - Pehle jo bhi kahin pada hai, wahi sach hai ----------
   // Order: window pehle se hai toh wahi -> nahi toh cookie -> nahi toh khaali
-  // Pehle core wala sirf window dekhta tha, isliye cookie wala token dikhta hi nahi tha. Ab dono dekhega.
   var _token = window.USER_TOKEN || getCookie('SL_TOKEN') || '';
   var _userId = window.USER_ID || getCookie('SL_UID') || '';
   var _role = window.USER_ROLE || getCookie('SL_ROLE') || 'customer';
@@ -43,6 +44,40 @@
   if (_userId) window.USER_ID = _userId;
   if (_role) window.USER_ROLE = _role;
   if (_user) window.currentUser = _user;
+
+  // ---------- BUSINESS - Profile ka Hub - 1 Login ke baad sab yahin milega ----------
+  // business = { shops:[], manager:null, productManager:null, delivery:null, executive:null, requests:[], roles:[] }
+  // Yehi se Profile page card banayega - Join wala hamesha dikhega, Mera Business wala sirf Approve wale ko dikhega
+  var _business = window.__SAMAN_BUSINESS__ || null;
+  function getBusiness() { return _business || window.__SAMAN_BUSINESS__ || null; }
+  function setBusiness(b) {
+    if (!b) return;
+    _business = b;
+    window.__SAMAN_BUSINESS__ = b;
+    // Shop wali list alag se bhi rakh do, taaki Dashboard seedha padh sake
+    if (b.shops) window.MY_SHOPS = b.shops;
+    if (b.manager) window.MY_MANAGER = b.manager;
+    if (b.productManager) window.MY_PM = b.productManager;
+    if (b.delivery) window.MY_DELIVERY = b.delivery;
+    if (b.executive) window.MY_EXECUTIVE = b.executive;
+    if (b.requests) window.MY_REQUESTS = b.requests;
+    if (b.roles) window.MY_ROLES = b.roles;
+  }
+  function getMyShops() {
+    var b = getBusiness();
+    if (b && b.shops) return b.shops;
+    return window.MY_SHOPS || [];
+  }
+  function getMyManager() {
+    var b = getBusiness();
+    if (b && b.manager) return b.manager;
+    return window.MY_MANAGER || null;
+  }
+  function getMyProductManager() {
+    var b = getBusiness();
+    if (b && b.productManager) return b.productManager;
+    return window.MY_PM || null;
+  }
 
   // ---------- TOKEN ----------
   function getToken() {
@@ -133,6 +168,14 @@
     return window.__GUEST_ID;
   }
 
+  // ---------- HEADERS - Sab Dashboard ke liye 1 hi header - alag token kabhi nahi ----------
+  function getHeaders() {
+    var t = getToken();
+    var h = { 'Content-Type': 'application/json', 'x-buyer-id': getUserId(), 'x-role': getRole() };
+    if (t) h['Authorization'] = 'Bearer ' + t;
+    return h;
+  }
+
   // ---------- AUTH CHECK / LOGIN / LOGOUT ----------
   function checkAuth() {
     return !!getToken();
@@ -141,7 +184,7 @@
     return !!getToken();
   }
   async function login(payload) {
-    // payload = { token, user } ya { token, userId, role }
+    // payload = { token, user, business, roles } ya { token, userId, role }
     // Server se login ka jawab jaisa bhi aaye, yahan se ek hi jagah save hoga
     try {
       if (!payload) return { success: false, message: 'Login data missing' };
@@ -149,28 +192,70 @@
       if (payload.user) setUser(payload.user);
       if (payload.userId) setUserId(payload.userId);
       if (payload.role) setRole(payload.role);
-      return { success: true, user: getUser(), token: getToken() };
+      // Business bhi yahin save hoga - taaki Profile ko dobara API na marna pade
+      if (payload.business) setBusiness(payload.business);
+      return { success: true, user: getUser(), token: getToken(), business: getBusiness() };
     } catch (e) {
       return { success: false, message: e.message };
     }
+  }
+  // Login ke baad / Refresh pe Business wapas lao - /api/auth/me se
+  async function refreshBusiness() {
+    try {
+      var t = getToken();
+      if (!t) return null;
+      var res = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + t } });
+      var data = await res.json().catch(function () { return {}; });
+      if (data && data.user) setUser(data.user);
+      if (data && data.business) setBusiness(data.business);
+      if (data && data.roles) window.MY_ROLES = data.roles;
+      return getBusiness();
+    } catch (e) {
+      return getBusiness();
+    }
+  }
+  // Login nahi hai toh Main App pe bhejo, alag login page pe nahi
+  function requireLogin() {
+    if (getToken()) return true;
+    location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname + location.search);
+    return false;
   }
   function logout() {
     clearToken();
     _userId = '';
     _user = null;
     _role = 'customer';
+    _business = null;
     window.USER_ID = '';
     window.USER_NAME = '';
     window.USER_PHONE = '';
     window.USER_PIC = '';
     window.USER_ROLE = 'customer';
     window.currentUser = null;
+    window.__SAMAN_BUSINESS__ = null;
+    window.MY_SHOPS = [];
+    window.MY_MANAGER = null;
+    window.MY_PM = null;
+    window.MY_DELIVERY = null;
+    window.MY_EXECUTIVE = null;
+    window.MY_REQUESTS = [];
+    window.MY_ROLES = ['customer'];
     eraseCookie('SL_UID');
     eraseCookie('SL_ROLE');
     eraseCookie('SL_TOKEN');
     // Guest id dobara bana do, taaki logout ke baad cart guest pe chale, crash na ho
     window.__GUEST_ID = 'guest_' + Date.now();
     // Agar login page pe bhejna ho toh page khud karega, yahan redirect nahi karenge
+    // PURANE ALAG TOKEN BHI SAAF KAR DO - taaki purana lafda wapas na aaye
+    try {
+      localStorage.removeItem('productManagerToken');
+      localStorage.removeItem('productManagerId');
+      localStorage.removeItem('pmId');
+      localStorage.removeItem('managerId');
+      localStorage.removeItem('managerPhone');
+      localStorage.removeItem('managerPhoto');
+      localStorage.removeItem('managerPic');
+    } catch (e) {}
     return { success: true };
   }
 
@@ -189,8 +274,16 @@
   window.AuthCore.login = login;
   window.AuthCore.logout = logout;
   window.AuthCore.getGuestId = getGuestId;
+  window.AuthCore.getBusiness = getBusiness;
+  window.AuthCore.setBusiness = setBusiness;
+  window.AuthCore.getMyShops = getMyShops;
+  window.AuthCore.getMyManager = getMyManager;
+  window.AuthCore.getMyProductManager = getMyProductManager;
+  window.AuthCore.getHeaders = getHeaders;
+  window.AuthCore.requireLogin = requireLogin;
+  window.AuthCore.refreshBusiness = refreshBusiness;
   // Purane naam - kahin se bhi call ho toh bhi chale
   window.AuthCore.getBuyerId = getUserId;
 
-  console.log('✅ AuthCore loaded - SINGLE - Cookie + Window sync - userId:', getUserId() || 'guest');
+  console.log('AuthCore loaded - SINGLE - V2 - Cookie + Window sync - userId:', getUserId() || 'guest');
 })();

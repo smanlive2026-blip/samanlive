@@ -184,7 +184,10 @@
       }catch(e){}
       return '';
     }
-    function _slSaveLogin(token, user){
+    // AUTH V2 - SINGLE AUTH: Token + User + Business - teeno yahin se save honge
+    // Business = { shops:[], manager:null, productManager:null, delivery:null, requests:[], roles:[] }
+    // Yehi se Profile ko pata chalega - Meri Dukaan hai, Manager hai, PM hai ya kuch nahi hai
+    function _slSaveLogin(token, user, business){
       if(!token) return;
       window.USER_TOKEN = token;
       _slSetCookie('SL_TOKEN', token, 7);
@@ -201,6 +204,9 @@
       try{ if(window.AuthCore && window.AuthCore.setUser && user) window.AuthCore.setUser(user); }catch(e){}
       try{ if(window.AuthCore && window.AuthCore.setUserId && user && user._id) window.AuthCore.setUserId(user._id); }catch(e){}
       try{ if(window.AuthCore && window.AuthCore.setRole && user && user.role) window.AuthCore.setRole(user.role); }catch(e){}
+      // BUSINESS SAVE - V2 NEW: Server se jo business aaya, wo yahin save hoga - fekna nahi hai
+      try{ if(business && window.AuthCore && window.AuthCore.setBusiness) window.AuthCore.setBusiness(business); }catch(e){}
+      try{ if(business) window.__SAMAN_BUSINESS__ = business; }catch(e){}
     }
     function getAppToken(){
       try{ if(window.AuthCore && window.AuthCore.getToken){ var t = window.AuthCore.getToken() || ''; if(t) return t; } }catch(e){}
@@ -235,7 +241,8 @@
         const data = await res.json();
         if(data.success && data.token){
           // FIX: Token isi file se Cookie me save karo, AuthCore pe bharosa mat karo
-          _slSaveLogin(data.token, data.user);
+          // V2: Business bhi saath me bhejo - warna Profile ko pata hi nahi chalega Shop / Manager / PM hai
+          _slSaveLogin(data.token, data.user, data.business);
           window.USER_ID = data.user._id;
           window.USER_NAME = data.user.name;
           window.USER_PHONE = data.user.phone;
@@ -284,6 +291,17 @@
     document.getElementById('loginPhone')?.addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
     document.getElementById('loginName')?.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('loginPhone').focus(); });
     document.getElementById('loginModal')?.addEventListener('click', e=>{ if(e.target.id==='loginModal') closeLoginModal(); });
+    // AUTH V2 - ?login=1 aaya toh modal khud khul jayega - PM / Area / Dashboard se requireLogin() yahin bhejega
+    (function(){
+      try{
+        var p = new URLSearchParams(location.search);
+        if(p.get('login') === '1'){
+          var red = p.get('redirect') || '';
+          if(red) window._redirectAfterLogin = decodeURIComponent(red);
+          openLoginModal();
+        }
+      }catch(e){}
+    })();
     </script>
 </body>
 </html>
