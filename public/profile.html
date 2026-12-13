@@ -11,15 +11,16 @@
 body{background:#f1f5f9;margin:0;color:#0f172a}
 a{text-decoration:none;color:inherit}
 button{font-family:inherit;cursor:pointer;border:0}
-.prof-root{max-width:760px;margin:0 auto;min-height:100vh;padding-bottom:24px}
-.prof-hero{background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0ea5e9 130%);color:#fff;padding:14px 16px 22px;border-radius:0 0 26px 26px;position:relative}
-.prof-top{display:flex;align-items:center;gap:10px}
-.prof-back{width:38px;height:38px;background:rgba(255,255,255,.15);color:#fff;border-radius:12px;font-size:22px;font-weight:900;flex-shrink:0}
+/* MOBILE + LAPTOP DONO - Root pe hi Padding hai, andar sab 100% - Koi alag Margin nahi, isliye koi bhi Screen pe line nahi tutegi */
+.prof-root{width:100%;max-width:760px;margin:0 auto;min-height:100vh;padding:0 16px 24px}
+.prof-hero{background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0ea5e9 130%);color:#fff;padding:14px 16px 52px;border-radius:0 0 26px 26px;position:relative;overflow:visible;width:100%}
+.prof-top{display:flex;align-items:center;gap:10px;min-height:40px;width:100%}
+.prof-back{width:38px;height:38px;background:rgba(255,255,255,.15);color:#fff;border-radius:12px;font-size:22px;font-weight:900;flex-shrink:0;display:grid;place-items:center}
 .prof-top b{font-size:17px;font-weight:900}
 .prof-top span{font-size:11px;opacity:.75;font-weight:600;display:block}
-.prof-edit{margin-left:auto;background:#fff;color:#0f172a;padding:9px 14px;border-radius:11px;font-weight:900;font-size:12px;white-space:nowrap}
-.prof-card{background:#fff;border-radius:20px;margin:14px 16px 0;padding:18px 16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.06);border:1px solid #e2e8f0;text-align:center;position:relative}
-.prof-avatar-wrap{position:relative;width:92px;height:92px;margin:-58px auto 0}
+.prof-edit{margin-left:auto;background:#fff;color:#0f172a;padding:9px 14px;border-radius:11px;font-weight:900;font-size:12px;white-space:nowrap;flex-shrink:0}
+.prof-card{background:#fff;border-radius:20px;margin:-30px 0 0;padding:18px 16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.06);border:1px solid #e2e8f0;text-align:center;position:relative;z-index:2;width:100%}
+.prof-avatar-wrap{position:relative;width:92px;height:92px;margin:-58px auto 0;z-index:3}
 .prof-avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.15);background:#f1f5f9;display:block}
 .prof-cam{position:absolute;right:0;bottom:2px;width:32px;height:32px;border-radius:50%;background:#0f172a;color:#fff;font-size:15px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.2)}
 .prof-name{font-size:19px;font-weight:900;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -30,9 +31,9 @@ button{font-family:inherit;cursor:pointer;border:0}
 .prof-stat{background:#f8fafc;border:1px solid #eef2f7;border-radius:14px;padding:11px 6px;cursor:pointer}
 .prof-stat b{display:block;font-size:17px;font-weight:900}
 .prof-stat span{font-size:10px;color:#64748b;font-weight:800}
-.opt-list{display:flex;flex-direction:column;gap:8px;padding:12px 16px 0}
+.opt-list{display:flex;flex-direction:column;gap:8px;padding:12px 0 0;width:100%}
 .opt-section{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase;padding:6px 4px 0}
-.option-card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:13px 14px;display:flex;gap:12px;align-items:center;transition:.15s}
+.option-card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:13px 14px;display:flex;gap:12px;align-items:center;transition:.15s;width:100%}
 .option-card:active{transform:scale(.98)}
 .option-left{display:flex;gap:12px;align-items:center;flex:1;min-width:0}
 .option-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex-shrink:0}
@@ -49,11 +50,11 @@ button{font-family:inherit;cursor:pointer;border:0}
 .option-badge{background:#ef4444;color:#fff;font-size:10px;font-weight:900;padding:3px 7px;border-radius:999px;flex-shrink:0}
 .logout-card{cursor:pointer}
 .logout-card .option-icon{background:#fee2e2}
-.hint{margin:12px 16px 0;padding:11px;border-radius:12px;font-size:11px;font-weight:700;line-height:1.5;display:none;text-align:center}
+.hint{margin:12px 0 0;padding:11px;border-radius:12px;font-size:11px;font-weight:700;line-height:1.5;display:none;text-align:center}
 .hint.bad{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
 .hint.good{display:block;background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
 .prof-upload{margin-top:10px;font-size:11px;color:#64748b;font-weight:700}
-@media(max-width:600px){.prof-root{max-width:100%}.prof-hero{border-radius:0 0 22px 22px}}
+@media(max-width:600px){.prof-hero{border-radius:0 0 22px 22px}}
 </style>
 </head>
 <body>
@@ -93,21 +94,14 @@ button{font-family:inherit;cursor:pointer;border:0}
     <a href="/profile/payments.html" class="option-card"><div class="option-left"><div class="option-icon purple">💳</div><div class="option-text"><h3>Payment Methods</h3><p>UPI, cards - Sirf saved list</p></div></div><div class="option-arrow">›</div></a>
 
     <div class="opt-section">💼 Business</div>
-    <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Area Manager / Product Manager / Executive bano - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Manager / SehatLive - Sab yahin se - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
 
-    <!-- SEHATLIVE - NAYA - COMMON CARD HATA DIYA - HAR EK KA ALAG CARD HAI - Jisko jo banna hai wo usi pe click karega, usi ki Request jayegi -->
-    <div class="opt-section">🏥 SehatLive - Bano - Jisko Jo Banna Hai Wahi Card Dabao</div>
-    <a href="/hospital/request.html?type=hospital" class="option-card"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3>Hospital Bano</h3><p>Apna Hospital jodo - Hospital wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
-    <a href="/hospital/request.html?type=clinic" class="option-card"><div class="option-left"><div class="option-icon sehat">🩺</div><div class="option-text"><h3>Clinic Bano</h3><p>Apni Clinic jodo - Clinic wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
-    <a href="/hospital/request.html?type=pharmacy" class="option-card"><div class="option-left"><div class="option-icon sehat">💊</div><div class="option-text"><h3>Pharmacy / Medical Bano</h3><p>Apni Dawai Dukaan jodo - Pharmacy wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
-    <a href="/hospital/request.html?type=lab" class="option-card"><div class="option-left"><div class="option-icon sehat">🧪</div><div class="option-text"><h3>Lab Bano</h3><p>Apna Lab jodo - Lab wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
-    <a href="/hospital/request.html?type=doctor" class="option-card"><div class="option-left"><div class="option-icon sehat">👨‍⚕️</div><div class="option-text"><h3>Doctor Bano</h3><p>Doctor ke roop me judo - Doctor wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
-    <a href="/hospital/request.html?type=ambulance" class="option-card"><div class="option-left"><div class="option-icon sehat">🚑</div><div class="option-text"><h3>Ambulance Driver Bano</h3><p>Apni Ambulance jodo - Ambulance wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
-    <a href="/hospital/request.html?type=blood_bank" class="option-card"><div class="option-left"><div class="option-icon sehat">🩸</div><div class="option-text"><h3>Blood Bank Bano</h3><p>Apna Blood Bank jodo - Blood Bank wali Request jayegi</p></div></div><div class="option-arrow">›</div></a>
-
-    <!-- SEHATLIVE - MERA SEHATLIVE - SIRF APPROVE WALE KO DIKHEGA - Shuru me chhupa hoga, JS se dikhega -->
+    <div id="mySehatSection" style="display:none">
+      <div class="opt-section">🏥 Mere SehatLive Accounts</div>
+      <div id="mySehatCards" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
     <a href="/hospital/dashboard/hospital-dashboard.html" class="option-card" id="mySehatCard" style="display:none"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3 id="mySehatTitle">Mera SehatLive</h3><p id="mySehatSub">Mera Hospital / Clinic Dashboard kholo</p></div></div><div class="option-arrow">›</div></a>
-    <!-- SEHATLIVE - MERI SEHAT - HAMESHA DIKHEGA - Appointment + Dawai Order dekhne ke liye -->
+
     <a href="/hospital/my.html" class="option-card"><div class="option-left"><div class="option-icon sehat">📋</div><div class="option-text"><h3>Meri Sehat</h3><p>Meri Appointment, Dawai Order - SehatLive me dekho</p></div></div><div class="option-arrow">›</div></a>
 
     <div class="opt-section">📦 Orders &amp; Savings</div>
@@ -191,25 +185,39 @@ button{font-family:inherit;cursor:pointer;border:0}
   }
   function showSehatCard(business){
     try{
-      var card = document.getElementById('mySehatCard');
-      if(!card) return;
-      if(!business) return;
+      var sec = document.getElementById('mySehatSection');
+      var box = document.getElementById('mySehatCards');
+      var oldCard = document.getElementById('mySehatCard');
+      if(oldCard) oldCard.style.display = 'none';
+      if(!sec || !box || !business) return;
       var list = [];
-      if(business.hospitals) list = list.concat(business.hospitals);
-      if(business.clinics) list = list.concat(business.clinics);
-      if(business.labs) list = list.concat(business.labs);
-      if(business.pharmacies) list = list.concat(business.pharmacies);
-      if(!list.length) return;
-      var first = list[0] || {};
-      var hid = first._id || first.hospitalId || first.shopId || '';
-      var hname = first.name || first.shopName || first.hospitalName || 'Mera SehatLive';
-      var title = document.getElementById('mySehatTitle');
-      var sub = document.getElementById('mySehatSub');
-      if(title) title.innerText = hname + ' - Dashboard';
-      if(sub) sub.innerText = 'Mera Hospital / Clinic Dashboard kholo - ' + hname;
-      if(hid) card.href = '/hospital/dashboard/hospital-dashboard.html?hospitalId=' + hid;
-      else card.href = '/hospital/dashboard/hospital-dashboard.html';
-      card.style.display = 'flex';
+      var push = function(arr, kind, icon){
+        (arr || []).forEach(function(x){
+          list.push({ _id: x._id || x.hospitalId || x.shopId || '', name: x.name || x.shopName || 'Mera SehatLive', kind: x.kind || kind, city: x.city || '', area: x.area || '', status: x.status || 'approved', icon: icon });
+        });
+      };
+      push(business.hospitals, 'hospital', '🏥');
+      push(business.clinics, 'clinic', '🩺');
+      push(business.pharmacies, 'pharmacy', '💊');
+      push(business.labs, 'lab', '🧪');
+      if(business.doctor) list.push({ _id: business.doctor._id || '', name: business.doctor.name || 'Doctor', kind: 'doctor', city: business.doctor.city || '', area: '', status: 'approved', icon: '👨‍⚕️' });
+      if(business.ambulance) list.push({ _id: business.ambulance._id || '', name: business.ambulance.driverName || 'Ambulance', kind: 'ambulance', city: business.ambulance.city || '', area: '', status: 'approved', icon: '🚑' });
+      if(business.bloodBank) list.push({ _id: business.bloodBank._id || '', name: business.bloodBank.name || 'Blood Bank', kind: 'blood', city: '', area: '', status: 'approved', icon: '🩸' });
+      if(!list.length){ sec.style.display = 'none'; box.innerHTML = ''; return; }
+      var label = { hospital: 'Hospital', clinic: 'Clinic', pharmacy: 'Pharmacy', lab: 'Lab', doctor: 'Doctor', ambulance: 'Ambulance', blood: 'Blood Bank' };
+      box.innerHTML = list.map(function(it){
+        var url = '/hospital/dashboard/hospital-dashboard.html?type=' + it.kind + '&hospitalId=' + it._id;
+        if(it.kind === 'lab') url = '/hospital/dashboard/hospital-dashboard.html?type=lab&labId=' + it._id;
+        if(it.kind === 'doctor') url = '/hospital/dashboard/hospital-dashboard.html?type=doctor&doctorId=' + it._id;
+        if(it.kind === 'ambulance') url = '/hospital/dashboard/hospital-dashboard.html?type=ambulance&ambulanceId=' + it._id;
+        if(it.kind === 'blood') url = '/hospital/dashboard/hospital-dashboard.html?type=blood&bloodId=' + it._id;
+        return '<a href="' + url + '" class="option-card" style="display:flex">'
+          + '<div class="option-left"><div class="option-icon sehat">' + it.icon + '</div>'
+          + '<div class="option-text"><h3>' + it.name + ' - ' + (label[it.kind] || it.kind) + '</h3>'
+          + '<p>' + (label[it.kind] || '') + ' • ' + it.city + (it.area ? ' • ' + it.area : '') + ' • ✅ Approved - Account Kholo</p></div></div>'
+          + '<div class="option-arrow">›</div></a>';
+      }).join('');
+      sec.style.display = 'block';
     }catch(e){}
   }
   async function loadSehatBusiness(token){

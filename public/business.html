@@ -10,9 +10,10 @@
 body{background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:30px}
 a{text-decoration:none;color:inherit}
 button{font-family:inherit;cursor:pointer;border:0}
-.top{max-width:760px;margin:0 auto;padding:14px 16px 0}
-.back{width:38px;height:38px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:22px;font-weight:900}
-.hero{max-width:760px;margin:14px auto 0;padding:22px 18px;background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0ea5e9 130%);color:#fff;border-radius:24px;margin-left:16px;margin-right:16px}
+.top{max-width:760px;margin:0 auto;padding:14px 16px 0;display:flex;align-items:center;gap:10px}
+.back{width:38px;height:38px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:22px;font-weight:900;display:grid;place-items:center;flex-shrink:0}
+/* HEADER FIX - pehle margin:auto + margin-left dono the, isliye tedha tha - ab ek hi margin hai */
+.hero{max-width:760px;margin:14px 16px 0;padding:22px 18px;background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0ea5e9 130%);color:#fff;border-radius:24px}
 .hero h1{font-size:24px;margin:0;line-height:1.2}
 .hero p{font-size:13px;opacity:.85;line-height:1.5;margin:10px 0 0}
 .hero .pill{display:inline-block;margin-top:12px;background:#fff;color:#0f172a;font-size:11px;font-weight:900;padding:7px 12px;border-radius:999px}
@@ -23,6 +24,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;cursor:pointer;transition:.15s;text-align:left;width:100%}
 .card:active{transform:scale(.98)}
 .card.sel{border:2px solid #0f172a;box-shadow:0 10px 24px rgba(15,23,42,.12)}
+.card.sel-sehat{border:2px solid #16a34a;box-shadow:0 10px 24px rgba(22,163,74,.18)}
+.card.sehat-card{border:2px solid #bbf7d0;background:#f0fdf4}
 .card .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px}
 .card h3{font-size:15px;margin:10px 0 4px}
 .card p{font-size:12px;color:#64748b;line-height:1.5;margin:0}
@@ -48,19 +51,26 @@ button{font-family:inherit;cursor:pointer;border:0}
 </style>
 </head>
 <body>
-<div class="top"><button class="back" onclick="location.href='/profile.html'">‹</button></div>
+<div class="top"><button class="back" onclick="location.href='/profile.html'">‹</button><b style="font-size:16px">Business</b></div>
 <div class="hero">
   <div class="pill">💼 SAMANLIVE BUSINESS</div>
   <h1>Apna Business<br>Yahin se shuru karo</h1>
-  <p>Shop kholo, Area sambhalo, Products becho ya Executive bano. Neeche Role chuno, form bharo, Request Admin ke paas jayegi. Approve hote hi Login ka button yahin mil jayega.</p>
+  <p>Shop kholo, Area sambhalo, Products becho, Executive bano ya SehatLive jodo. Neeche Role chuno, form bharo, Request Admin ke paas jayegi. Approve hote hi Login ka button yahin mil jayega.</p>
 </div>
 
 <div class="wrap">
   <div class="sec">1️⃣ Role chuno - Kya banna hai?</div>
   <div class="grid" id="roleGrid"></div>
 
-  <div class="sec">2️⃣ Apni detail bharo</div>
-  <div class="form">
+  <!-- SEHATLIVE NOTE - SehatLive chuna hai toh neeche wala Form nahi bharega, SehatLive wale Page pe jayega -->
+  <div id="sehatNote" style="display:none;background:#dcfce7;border:1px solid #bbf7d0;border-radius:14px;padding:14px;margin-top:14px">
+    <b style="font-size:14px">🏥 SehatLive chuna hai</b>
+    <p class="small" style="margin:6px 0 10px">Hospital / Clinic / Lab / Doctor / Pharmacy / Ambulance / Blood Bank - Jis Card pe click karoge, usi ka Form bharega, usi ki Request jayegi.</p>
+    <button class="btn btn-green" onclick="location.href='/hospital/business.html'">🏥 SehatLive ke Card kholo ›</button>
+  </div>
+
+  <div class="sec" id="formSec">2️⃣ Apni detail bharo</div>
+  <div class="form" id="mainForm">
     <label>Full Name *</label>
     <input id="bName" placeholder="Apna naam">
     <label>Phone * (10 digit)</label>
@@ -71,6 +81,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <input id="bExtra" placeholder="Jaise - Sharma Kirana Store">
     <label>Admin ko message (optional)</label>
     <textarea id="bMsg" placeholder="Jaise - Mere paas 2 saal ka kirana ka experience hai, Naliya area sambhal sakta hoon"></textarea>
+    <!-- DOCUMENT UPLOAD - BAAD ME YAHAN AAYEGA - Har Business wala apna Document yahin upload karega, Admin ke paas Document ke saath Request jayegi -->
     <button class="btn" id="bSubmit" onclick="submitRequest()">📩 Admin ko Request bhejo</button>
     <div id="bHint" class="hint"></div>
     <p class="small" style="margin-top:10px">✅ Request bhejte hi koi paisa nahi katega. Admin Approve karega tabhi Login khulega. Ek hi Phone se ek Role ki ek hi Pending Request rahegi.</p>
@@ -79,7 +90,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <div class="sec">📋 Meri Requests - Status yahin dekho</div>
   <button class="btn" style="background:#fff;color:#0f172a;border:1px solid #e2e8f0" onclick="loadMyRequests()">🔄 Status Refresh karo</button>
   <div id="myReqList"></div>
-  <p class="small" style="margin-top:10px">Tip: Request bhejne ke baad isi page pe wapas aake Status dekho. Approved likha aaye toh neeche Login wala button dabao, seedha us Role ke Dashboard pe chale jaoge.</p>
+  <p class="small" style="margin-top:10px">Tip: Request bhejne ke baad isi page pe wapas aake Status dekho. Approved likha aaye toh neeche Login wala button dabao, seedha us Role ke Dashboard pe chale jaoge. SehatLive wali Request ka Status SehatLive wale Page pe dikhega.</p>
 </div>
 
 <script>
@@ -88,25 +99,48 @@ var ROLES = [
   { id:'area_manager', icon:'🗺️', color:'#f0fdf4', title:'Area Manager', desc:'Poora Area sambhalo. Shops banao, Shops ko approve karo, Area ki kamai dekho.', earn:'💰 Area commission', extraLabel:'Kaunsa Area sambhaloge? *', extraPh:'Jaise - Naliya, Bhuj, Adipur', link:'/area-manager.html' },
   { id:'product_manager', icon:'📦', color:'#fff7ed', title:'Product Manager', desc:'Apne Products Pool me daalo. Executive approve karega, phir Shops tak jayega.', earn:'💰 Product ki kamai', extraLabel:'Company / Brand ka naam', extraPh:'Jaise - Sharma Foods', link:'/product-manager/dashboard.html' },
   { id:'executive', icon:'👑', color:'#f5f3ff', title:'Executive', desc:'Kingmaker Role. Product Pool approve karo, Shops assign karo, Poora network chalao.', earn:'💰 Executive commission', extraLabel:'Company ka naam (agar hai)', extraPh:'Jaise - SamanLive Partner', link:'/executive/dashboard.html' },
-  { id:'delivery_boy', icon:'🚚', color:'#fdf2f8', title:'Delivery Boy', desc:'Orders deliver karo. Area Manager ke under kaam, har delivery pe earning.', earn:'💰 Har delivery pe earning', extraLabel:'Vehicle - Bike / Cycle?', extraPh:'Jaise - Bike', link:'/delivery-boy.html' }
+  { id:'delivery_boy', icon:'🚚', color:'#fdf2f8', title:'Delivery Boy', desc:'Orders deliver karo. Area Manager ke under kaam, har delivery pe earning.', earn:'💰 Har delivery pe earning', extraLabel:'Vehicle - Bike / Cycle?', extraPh:'Jaise - Bike', link:'/delivery-boy.html' },
+  // SEHATLIVE - 6th Card - Ye Business API pe Request nahi bhejega, SehatLive wale Page pe le jayega - Wahan se har Card ki alag Request jayegi
+  { id:'sehatlive', icon:'🏥', color:'#dcfce7', title:'SehatLive - Hospital / Clinic / Lab', desc:'Hospital, Clinic, Lab, Doctor, Pharmacy, Ambulance, Blood Bank - Jispe click karoge usi ka Form, usi ki Request.', earn:'💰 SehatLive ki kamai', extraLabel:'SehatLive', extraPh:'', link:'/hospital/business.html', isSehat:true }
 ];
 var selRole = 'shop_owner';
 function renderRoles(){
   var g = document.getElementById('roleGrid');
   g.innerHTML = ROLES.map(function(r){
-    return '<button class="card ' + (selRole===r.id?'sel':'') + '" onclick="pickRole(\''+r.id+'\')"><div class="ic" style="background:'+r.color+'">'+r.icon+'</div><h3>'+r.title+'</h3><p>'+r.desc+'</p><span class="earn">'+r.earn+'</span></button>';
+    var selCls = '';
+    if(selRole===r.id) selCls = r.isSehat ? 'sel-sehat' : 'sel';
+    var extraCls = r.isSehat ? ' sehat-card' : '';
+    return '<button class="card ' + selCls + extraCls + '" onclick="pickRole(\''+r.id+'\')"><div class="ic" style="background:'+r.color+'">'+r.icon+'</div><h3>'+r.title+'</h3><p>'+r.desc+'</p><span class="earn">'+r.earn+'</span></button>';
   }).join('');
-  var cur = ROLES.find(function(x){ return x.id===selRole; });
-  document.getElementById('bExtraLabel').innerText = cur.extraLabel;
-  document.getElementById('bExtra').placeholder = cur.extraPh;
+  var cur = ROLES.find(function(x){ return x.id===selRole; }) || ROLES[0];
+  // SehatLive chuna hai toh neeche wala Form chhupao, SehatLive wala Note dikhao
+  var isSehat = !!(cur && cur.isSehat);
+  document.getElementById('sehatNote').style.display = isSehat ? 'block' : 'none';
+  document.getElementById('formSec').style.display = isSehat ? 'none' : 'block';
+  document.getElementById('mainForm').style.display = isSehat ? 'none' : 'block';
+  if(!isSehat){
+    document.getElementById('bExtraLabel').innerText = cur.extraLabel;
+    document.getElementById('bExtra').placeholder = cur.extraPh;
+  }
 }
-function pickRole(id){ selRole = id; renderRoles(); }
+function pickRole(id){
+  selRole = id;
+  // SehatLive pe click karte hi seedha SehatLive wale Page pe le jao - Wahan se usi Card ka Form bharega
+  if(id === 'sehatlive'){
+    renderRoles();
+    location.href = '/hospital/business.html';
+    return;
+  }
+  renderRoles();
+}
 function showHint(msg, good){
   var h = document.getElementById('bHint');
   h.textContent = msg; h.className = 'hint ' + (good ? 'good' : 'bad');
 }
 function getPhone(){ return (document.getElementById('bPhone').value || '').replace(/\D/g,'').slice(-10); }
 async function submitRequest(){
+  // SehatLive ki Request yahan se kabhi nahi jayegi - Wo hospital/business.html se jayegi
+  if(selRole === 'sehatlive'){ location.href = '/hospital/business.html'; return; }
   var name = document.getElementById('bName').value.trim();
   var phone = getPhone();
   var city = document.getElementById('bCity').value.trim();
