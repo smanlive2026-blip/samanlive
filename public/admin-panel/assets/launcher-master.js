@@ -1,4 +1,4 @@
-// LOCATION: public/admin-panel/assets/launcher-master.js - MASTER LAUNCHER - SIMPLE + CONNECTION MAP ADDED + PM SYSTEM V14 + SEHATLIVE V1 - NO OLD LOGIC BROKEN
+// LOCATION: public/admin-panel/assets/launcher-master.js - MASTER LAUNCHER - SIMPLE + CONNECTION MAP ADDED + PM SYSTEM V14 + SEHATLIVE V1 + BUSINESS REQUESTS - NO OLD LOGIC BROKEN
 const files = [
  {id:"index", name:"index.html", icon:"🏠", tag:"13 BTN MAIN"},
  {id:"dashboard", name:"dashboard.html", icon:"📊", tag:"ANALYTICS v99"},
@@ -12,6 +12,8 @@ const files = [
  {id:"executives", name:"executives.html", icon:"👑", tag:"EXECUTIVES KINGMAKER"},
  {id:"product-pool", name:"product-pool.html", icon:"📦", tag:"PRODUCT POOL"},
  {id:"area-demands", name:"area-demands.html", icon:"📋", tag:"AREA DEMANDS"},
+ // BUSINESS REQUESTS - NAYA - Main Admin me hi - Shop / Manager / Delivery wali Request - Document ke saath - Yahi se Approve hoga
+ {id:"business-requests", name:"business-requests.html", icon:"💼", tag:"BUSINESS REQUESTS - DOCUMENT APPROVE"},
  {id:"delivery", name:"delivery.html", icon:"🛵", tag:"DELIVERY"},
  {id:"areas", name:"areas.html", icon:"🗺️", tag:"AREAS"},
  {id:"area-dashboard", name:"area-dashboard.html", icon:"📍", tag:"AREA DASH"},

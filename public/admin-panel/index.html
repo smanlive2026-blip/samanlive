@@ -19,7 +19,7 @@
 <div class="content">
   <div class="home-header">
     <h2>🏠 SAMANLIVE Admin Home</h2>
-    <p>13 main section + SehatLive — kisi pe bhi click karo, wahi page yahi khul jayega</p>
+    <p>13 main section + Business Requests + SehatLive — kisi pe bhi click karo, wahi page yahin khul jayega - Naya Tab nahi khulega</p>
   </div>
 
   <div class="home-grid">
@@ -35,6 +35,9 @@
 
     <div class="home-card" style="--c:#10b981" onclick="Launcher.loadPage('delivery', document.querySelector('[data-page=&quot;delivery&quot;]'))"><b>MANAGE</b><div class="ic">🛵</div><h3>Delivery</h3><p>Delivery boy, status, assign</p></div>
 
+    <!-- BUSINESS REQUESTS - NAYA - Main Admin ke andar hi - Shop / Manager / Delivery wali Request - Document ke saath -->
+    <div class="home-card" style="--c:#f97316;border:2px solid #fed7aa" onclick="Launcher.loadPage('business-requests', document.querySelector('[data-page=&quot;business-requests&quot;]'))"><b>BUSINESS</b><div class="ic">💼</div><h3>Business Requests</h3><p>Shop / Manager / Delivery Request - Document dekh ke Approve karo</p></div>
+
     <div class="home-card" style="--c:#ef4444" onclick="Launcher.loadPage('areas', document.querySelector('[data-page=&quot;areas&quot;]'))"><b>LOCATION</b><div class="ic">🗺️</div><h3>Areas</h3><p>Area list, radius, city map</p></div>
 
     <div class="home-card" style="--c:#ec4899" onclick="Launcher.loadPage('area-dashboard', document.querySelector('[data-page=&quot;area-dashboard&quot;]'))"><b>LOCATION</b><div class="ic">📍</div><h3>Area Dashboard</h3><p>Ek area ka pura hisaab</p></div>
@@ -49,18 +52,18 @@
 
     <div class="home-card" style="--c:#64748b" onclick="Launcher.loadPage('settings', document.querySelector('[data-page=&quot;settings&quot;]'))"><b>SYSTEM</b><div class="ic">⚙️</div><h3>Settings</h3><p>Panel setting, API, system</p></div>
 
-    <!-- SEHATLIVE - NAYA - Full Launcher Home me bhi - Yahi se sab dekhega tu -->
-    <div class="home-card" style="--c:#16a34a" onclick="window.open('/hospital/admin/dashboard.html','_blank')"><b>SEHATLIVE</b><div class="ic">🏥</div><h3>SehatLive Admin</h3><p>Hospital, Clinic, Lab Approve karo - Request dekho</p></div>
+    <!-- SEHATLIVE - FIX - Pehle window.open se naye Tab me khulta tha, ab Launcher ke andar hi khulega - Alag Admin khatam -->
+    <div class="home-card" style="--c:#16a34a;border:2px solid #bbf7d0" onclick="Launcher.loadPage('sehat-admin', document.querySelector('[data-page=&quot;sehat-admin&quot;]'))"><b>SEHATLIVE</b><div class="ic">🏥</div><h3>SehatLive Admin</h3><p>Hospital, Clinic, Lab Approve karo - Document dekh ke - Yahi khulega</p></div>
 
-    <div class="home-card" style="--c:#0d9488" onclick="window.open('/hospital/','_blank')"><b>SEHATLIVE</b><div class="ic">🏥</div><h3>SehatLive App</h3><p>Hospital App kaisa dikhega - Live dekho</p></div>
+    <div class="home-card" style="--c:#0d9488" onclick="Launcher.loadPage('sehat-home', document.querySelector('[data-page=&quot;sehat-home&quot;]'))"><b>SEHATLIVE</b><div class="ic">🏥</div><h3>SehatLive App</h3><p>Hospital App kaisa dikhega - Live dekho - Yahi khulega</p></div>
   </div>
 
-  <div class="home-note">💡 Upar left me search hai — <b>Ctrl + K</b> dabake koi bhi file turant khoj sakta hai. History dekhne ke liye neeche <b>📜 History</b> button hai. SehatLive wala <b>🏥 SehatLive Admin</b> se Hospital ki Request Approve hogi.</div>
+  <div class="home-note">💡 Upar left me search hai — <b>Ctrl + K</b> dabake koi bhi file turant khoj sakta hai. History dekhne ke liye neeche <b>📜 History</b> button hai. <b>💼 Business Requests</b> se Shop wali Request, <b>🏥 SehatLive Admin</b> se Hospital ki Request Approve hogi - Dono Main Admin ke andar hi khulenge, naya Tab nahi khulega.</div>
 </div>
 
 <script>
 (function(){
   if (window.__slDashTimer) { clearInterval(window.__slDashTimer); window.__slDashTimer = null; }
-  console.log('✅ Admin Home loaded - 13 BTN MAIN + SEHATLIVE');
+  console.log('✅ Admin Home loaded - 13 BTN MAIN + BUSINESS REQUESTS + SEHATLIVE - Sab Main Admin ke andar');
 })();
 </script>

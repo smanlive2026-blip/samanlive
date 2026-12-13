@@ -1,0 +1,183 @@
+<!-- LOCATION: public/admin-panel/business-requests.html - MAIN ADMIN - BUSINESS REQUESTS - NAYI FILE -->
+<!-- FLOW: Main Admin > Business Requests Card > Ye Page > Document dekh ke Approve / Reject -->
+<!-- RULE: Ye Page Launcher ke andar hi khulega - window.open nahi hai -->
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<style>
+.br-header{margin-bottom:16px}
+.br-header h2{font-size:24px;font-weight:900;margin:0;color:#0f172a}
+.br-header p{color:#64748b;font-size:12px;margin:6px 0 0}
+.br-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.br-filters button{border:1px solid #e2e8f0;background:#fff;padding:8px 14px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
+.br-filters button.sel{background:#0f172a;color:#fff;border-color:#0f172a}
+.br-filters select{border:1px solid #e2e8f0;background:#fff;padding:8px 12px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
+.br-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}
+.br-stat{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;text-align:center;cursor:pointer}
+.br-stat b{font-size:20px;display:block}
+.br-stat span{font-size:11px;color:#64748b;font-weight:700}
+.br-stat.pending b{color:#d97706}
+.br-stat.approved b{color:#16a34a}
+.br-stat.rejected b{color:#dc2626}
+.br-list{display:flex;flex-direction:column;gap:12px}
+.br-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px}
+.br-card b{font-size:15px}
+.br-card span{font-size:12px;color:#64748b}
+.br-badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.br-badge.pending{background:#fef9c3;color:#854d0e}
+.br-badge.approved{background:#dcfce7;color:#166534}
+.br-badge.rejected{background:#fee2e2;color:#991b1b}
+.br-docs{margin-top:10px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:10px}
+.br-docs b{font-size:12px;color:#0f172a}
+.br-doc-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.br-doc-item{display:inline-block;background:#fff;border:1px solid #e2e8f0;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:900;color:#0ea5e9;text-decoration:none}
+.br-btns{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.br-btns button{flex:1;min-width:120px;border:none;padding:11px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
+.br-btns .ok{background:#16a34a;color:#fff}
+.br-btns .no{background:#fee2e2;color:#991b1b}
+.br-btns .dash{background:#0f172a;color:#fff}
+.br-empty{padding:20px;text-align:center;color:#64748b;font-size:13px;background:#fff;border:1px dashed #cbd5e1;border-radius:14px}
+</style>
+
+<div class="content">
+  <div class="br-header">
+    <h2>💼 Business Requests</h2>
+    <p>Shop / Area Manager / Product Manager / Executive / Delivery - Sabki Request yahin aayegi - Document dekh ke Approve karo</p>
+  </div>
+
+  <div class="br-stats" id="brStats"><p style="padding:10px;color:#64748b">Loading...</p></div>
+
+  <div class="br-filters">
+    <button data-s="" class="sel" onclick="brPickStatus('',this)">Sab Status</button>
+    <button data-s="pending" onclick="brPickStatus('pending',this)">⏳ Pending</button>
+    <button data-s="approved" onclick="brPickStatus('approved',this)">✅ Approved</button>
+    <button data-s="rejected" onclick="brPickStatus('rejected',this)">❌ Rejected</button>
+    <select id="brRole" onchange="brLoad()">
+      <option value="">Sab Role</option>
+      <option value="shop_owner">🏪 Shop Owner</option>
+      <option value="area_manager">🗺️ Area Manager</option>
+      <option value="product_manager">📦 Product Manager</option>
+      <option value="executive">👑 Executive</option>
+      <option value="delivery_boy">🚚 Delivery Boy</option>
+    </select>
+    <button onclick="brLoad()">🔄 Refresh</button>
+  </div>
+
+  <div class="br-list" id="brList"><p style="padding:10px;color:#64748b">Loading...</p></div>
+</div>
+
+<script>
+(function(){
+  var brStatus = '';
+  var brAll = [];
+  var ROLE_LABEL = {
+    shop_owner:'🏪 Shop Owner',
+    area_manager:'🗺️ Area Manager',
+    product_manager:'📦 Product Manager',
+    executive:'👑 Executive',
+    delivery_boy:'🚚 Delivery Boy'
+  };
+  var ROLE_LINK = {
+    shop_owner:'/area-manager.html',
+    area_manager:'/area-manager.html',
+    product_manager:'/product-manager/dashboard.html',
+    executive:'/executive/dashboard.html',
+    delivery_boy:'/delivery-boy.html'
+  };
+
+  window.brPickStatus = function(s, btn){
+    brStatus = s;
+    var btns = document.querySelectorAll('.br-filters button[data-s]');
+    btns.forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-s') === s); });
+    brRender();
+  };
+
+  window.brLoad = async function(){
+    var box = document.getElementById('brList');
+    if(!box) return;
+    box.innerHTML = '<p style="padding:10px;color:#64748b">Loading...</p>';
+    try{
+      var role = document.getElementById('brRole') ? document.getElementById('brRole').value : '';
+      var url = '/api/business/requests' + (brStatus ? '?status=' + brStatus : '') + (role ? (brStatus ? '&' : '?') + 'role=' + role : '');
+      var res = await fetch(url, { headers:{ 'Authorization':'Bearer ' + (localStorage.getItem('adminToken') || localStorage.getItem('token') || '') } });
+      var data = await res.json().catch(function(){ return {}; });
+      brAll = (data && data.data) || [];
+      // Role filter Frontend pe bhi - API pe role na aaye toh yahan se filter ho jayega
+      if(role) brAll = brAll.filter(function(r){ return r.role === role; });
+      if(brStatus) brAll = brAll.filter(function(r){ return r.status === brStatus; });
+      brRenderStats();
+      brRender();
+    }catch(e){
+      box.innerHTML = '<p style="padding:10px;color:#991b1b">Server se connect nahi ho raha - ' + e.message + '</p>';
+    }
+  };
+
+  function brRenderStats(){
+    var el = document.getElementById('brStats');
+    if(!el) return;
+    var total = brAll.length;
+    var pending = brAll.filter(function(r){ return r.status === 'pending'; }).length;
+    var approved = brAll.filter(function(r){ return r.status === 'approved'; }).length;
+    var rejected = brAll.filter(function(r){ return r.status === 'rejected'; }).length;
+    el.innerHTML =
+      '<div class="br-stat"><b>' + total + '</b><span>Total Request</span></div>' +
+      '<div class="br-stat pending" onclick="brPickStatus(\'pending\',document.querySelector(\'[data-s=pending]\'))"><b>' + pending + '</b><span>Pending - Approve karna hai</span></div>' +
+      '<div class="br-stat approved"><b>' + approved + '</b><span>Approved</span></div>' +
+      '<div class="br-stat rejected"><b>' + rejected + '</b><span>Rejected</span></div>';
+  }
+
+  function brRender(){
+    var box = document.getElementById('brList');
+    if(!box) return;
+    var arr = brAll;
+    if(brStatus) arr = arr.filter(function(r){ return r.status === brStatus; });
+    var role = document.getElementById('brRole') ? document.getElementById('brRole').value : '';
+    if(role) arr = arr.filter(function(r){ return r.role === role; });
+    if(!arr.length){
+      box.innerHTML = '<div class="br-empty">Is Filter me koi Request nahi hai.<br>Customer jab Business ke liye Apply karega, Request yahin aayegi.</div>';
+      return;
+    }
+    box.innerHTML = arr.map(function(r){
+      var docs = r.documents || [];
+      var docsHtml = '';
+      if(docs.length){
+        docsHtml = '<div class="br-docs"><b>📄 Documents - Click karke dekho, phir Approve karo</b><div class="br-doc-list">' + docs.map(function(d){
+          return '<a class="br-doc-item" href="' + d.url + '" target="_blank">📄 ' + (d.label || 'Document') + ' - Dekho</a>';
+        }).join('') + '</div></div>';
+      } else {
+        docsHtml = '<div class="br-docs"><b>📄 Documents</b><br><span style="font-size:11px;color:#991b1b;font-weight:700">❌ Koi Document nahi bheja - Approve karne se pehle Document maango</span></div>';
+      }
+      var btns = '';
+      if(r.status === 'pending'){
+        btns = '<div class="br-btns"><button class="ok" onclick="brAction(\'' + r._id + '\',\'approve\')">✅ Approve Karo</button><button class="no" onclick="brAction(\'' + r._id + '\',\'reject\')">❌ Reject Karo</button></div>';
+      } else if(r.status === 'approved'){
+        btns = '<div class="br-btns"><button class="dash" onclick="window.open(\'' + (ROLE_LINK[r.role] || '/profile.html') + '\',\'_blank\')">🔓 Dashboard Dekho</button></div>';
+      }
+      return '<div class="br-card">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><b>' + (ROLE_LABEL[r.role] || r.role) + ' - ' + (r.name || '') + '</b><br><span>📞 ' + (r.phone || '') + ' • 📍 ' + (r.city || r.area || '') + ' • 🏪 ' + (r.shopName || r.companyName || '') + '</span></div><span class="br-badge ' + r.status + '">' + r.status + '</span></div>' +
+        (r.message ? '<div style="margin-top:6px;font-size:12px;color:#64748b">📝 ' + r.message + '</div>' : '') +
+        '<div style="margin-top:6px;font-size:11px;color:#94a3b8">Request: ' + new Date(r.createdAt).toLocaleString('en-IN') + (r.adminNote ? ' • Admin: ' + r.adminNote : '') + '</div>' +
+        docsHtml + btns +
+      '</div>';
+    }).join('');
+  }
+
+  window.brAction = async function(id, action){
+    var note = '';
+    if(action === 'reject'){
+      note = prompt('Reject ki wajah likho:') || '';
+      if(!note){ alert('Wajah likhna zaroori hai'); return; }
+    }
+    if(!confirm(action === 'approve' ? 'Approve karna hai? Document dekh liya?' : 'Reject karna hai?')) return;
+    try{
+      var url = '/api/business/requests/' + id + '/' + action;
+      var res = await fetch(url, { method:'PUT', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + (localStorage.getItem('adminToken') || localStorage.getItem('token') || '') }, body: JSON.stringify({ adminNote: note }) });
+      var data = await res.json().catch(function(){ return {}; });
+      if(data && data.success){ alert('✅ Ho gaya - ' + action); brLoad(); }
+      else alert('Fail: ' + ((data && (data.error || data.message)) || 'Unknown'));
+    }catch(e){ alert('Error: ' + e.message); }
+  };
+
+  brLoad();
+})();
+</script>
