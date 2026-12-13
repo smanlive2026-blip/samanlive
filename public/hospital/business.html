@@ -4,7 +4,6 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
 body{background:#f0fdf4;padding-bottom:90px}
-/* HEADER FIX - MOBILE + LAPTOP DONO - Sab ek hi width, ek hi center */
 .top{width:100%;max-width:760px;margin:0 auto;background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .top b{font-size:17px}.top span{font-size:11px;color:#16a34a;font-weight:800}
 .hero{width:100%;max-width:760px;margin:12px auto;background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff;border-radius:18px;padding:18px}
@@ -34,7 +33,6 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #e2e8f0;border-ra
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .bottom button{border:none;background:none;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:#334155}
 .bottom button.active{color:#16a34a}
-/* DOCUMENT UPLOAD - NAYA - Sirf ye joda hai */
 .doc-box{border:1px dashed #cbd5e1;border-radius:14px;padding:12px;margin:6px 0 12px;background:#f8fafc}
 .doc-box b{font-size:12px;color:#0f172a}
 .doc-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
@@ -60,10 +58,9 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #e2e8f0;border-ra
 <label id="extraLabel">Hospital ka Naam *</label><input id="fExtra" placeholder="Jaise - Sharma Hospital">
 <label>Address</label><textarea id="fAddr" placeholder="Pura Address likho" rows="2"></textarea>
 <label>Ek Line me Apne Baare me</label><textarea id="fMsg" placeholder="Jaise - 10 saal se Clinic chala raha hun" rows="2"></textarea>
-<!-- DOCUMENT UPLOAD - NAYA - Har Role ka alag Document - JS se banega -->
 <div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;margin:10px 0 6px">📄 Document Upload karo - Admin yahi dekh ke Approve karega *</div>
 <div id="docList"></div>
-<p class="small">📷 Camera / Gallery se Photo lo - Saaf Photo lo, taaki Admin padh sake. Kam se kam 1 Document zaroori hai.</p>
+<p class="small">📷 Camera / Gallery se Photo lo - Saaf Photo lo, taaki Admin padh sake. Kam se kam 1 Document zaroori hai. Photo apne aap Chhota ho jayega - 5MB Photo bhi 200KB ho jayega.</p>
 <button id="submitBtn" onclick="submitReq()">📩 Document ke saath Request Bhejo</button>
 </div>
 
@@ -105,27 +102,49 @@ function renderRoles(){
   document.getElementById('fExtra').placeholder = cur.extraPh;
   renderDocs(cur);
 }
-// DOCUMENTS - NAYA - Har Role ka alag Document Box banega
 function renderDocs(cur){
   var box = document.getElementById('docList');
   uploadedDocs = {};
   if(!cur || !cur.docs || !cur.docs.length){ box.innerHTML=''; return; }
   box.innerHTML = cur.docs.map(function(label, i){
-    return '<div class="doc-box"><b>'+(i+1)+'. '+label+' *</b><br><span class="small">Photo lo / Gallery se chuno</span><input type="file" accept="image/*" style="margin-top:8px" onchange="onDocPick(this,\''+label+'\')"><div class="doc-preview" id="prev-'+i+'"></div></div>';
+    return '<div class="doc-box"><b>'+(i+1)+'. '+label+' *</b><br><span class="small">Photo lo / Gallery se chuno - Apne aap Chhota ho jayega</span><input type="file" accept="image/*" style="margin-top:8px" onchange="onDocPick(this,\''+label+'\')"><div class="doc-preview" id="prev-'+i+'"></div></div>';
   }).join('');
 }
-function onDocPick(input, label){
+// FIX - PHOTO COMPRESS - Yahi sabse bada Fix hai - Phone ka 5MB Photo -> 200-300KB ho jayega - Server ka 2MB Limit cross nahi hoga
+function compressImage(file){
+  return new Promise(function(resolve){
+    var rd = new FileReader();
+    rd.onload = function(e){
+      var img = new Image();
+      img.onload = function(){
+        var max = 1000;
+        var w = img.width, h = img.height;
+        if(w > max || h > max){
+          var ratio = Math.min(max / w, max / h);
+          w = Math.round(w * ratio); h = Math.round(h * ratio);
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        var smallUrl = canvas.toDataURL('image/jpeg', 0.65);
+        resolve(smallUrl);
+      };
+      img.onerror = function(){ resolve(e.target.result); };
+      img.src = e.target.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+async function onDocPick(input, label){
   var f = input.files && input.files[0];
   if(!f) return;
-  var rd = new FileReader();
-  rd.onload = function(e){
-    uploadedDocs[label] = { name: f.name, url: e.target.result };
-    var cur = ROLES.find(function(x){ return x.id===selRole; });
-    var idx = cur.docs.indexOf(label);
-    var p = document.getElementById('prev-'+idx);
-    if(p) p.innerHTML = '<img src="'+e.target.result+'"><span class="small">✅ '+f.name+'</span>';
-  };
-  rd.readAsDataURL(f);
+  if(f.size > 10 * 1024 * 1024){ alert('❌ Photo bahut bada hai - 10MB se chhota Photo lo'); input.value = ''; return; }
+  var smallUrl = await compressImage(f);
+  uploadedDocs[label] = { name: f.name, url: smallUrl };
+  var cur = ROLES.find(function(x){ return x.id===selRole; });
+  var idx = cur.docs.indexOf(label);
+  var p = document.getElementById('prev-'+idx);
+  if(p) p.innerHTML = '<img src="'+smallUrl+'"><span class="small">✅ '+f.name+' - Pehle ' + Math.round(f.size/1024) + 'KB tha, ab ' + Math.round(smallUrl.length/1024) + 'KB ho gaya</span>';
 }
 function pickRole(id){ selRole = id; renderRoles(); }
 renderRoles();
@@ -148,11 +167,16 @@ async function submitReq(){
   if(phone.length !== 10){ alert('10 digit Phone dalo'); return; }
   if(!city){ alert('City dalo'); return; }
   if(!extra){ alert(document.getElementById('extraLabel').innerText + ' dalo'); return; }
-  // DOCUMENTS - NAYA - Kam se kam 1 Document zaroori hai
   var docs = Object.keys(uploadedDocs).map(function(k){ return { label:k, name:uploadedDocs[k].name, url:uploadedDocs[k].url }; });
   if(!docs.length){ alert('Kam se kam 1 Document Upload karo'); return; }
+  // FIX - Submit se pehle Total Size Check - 4 Document mil ke bhi 1.5MB se jyda nahi hone chahiye - Nahi toh Server mana kar dega
+  var totalKB = docs.reduce(function(s,d){ return s + Math.round(d.url.length/1024); }, 0);
+  if(totalKB > 1500){
+    alert('❌ Total Photo Size ' + totalKB + 'KB ho gaya - 1500KB se jyda hai\n1-2 Document hi bhejo, ya dobara chhota Photo lo - Har Photo 300KB se kam hona chahiye');
+    return;
+  }
 
-  const btn = document.getElementById('submitBtn'); const old = btn.innerText; btn.innerText = 'Bhej raha hun...'; btn.disabled = true;
+  const btn = document.getElementById('submitBtn'); const old = btn.innerText; btn.innerText = 'Bhej raha hun... (' + totalKB + 'KB)'; btn.disabled = true;
   try{
     let url = '/api/hospital/request';
     let body = { name, kind: selRole, ownerName: name, ownerPhone: phone, city, area, address: addr, phone, message: msg, extra, documents: docs };
