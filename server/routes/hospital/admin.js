@@ -1,7 +1,7 @@
-// LOCATION: server/routes/hospital/admin.js - FULL - V2 - SEHATLIVE ADMIN - PHONE SE ADMIN
+// LOCATION: server/routes/hospital/admin.js - FULL - V4 - SEHATLIVE ADMIN - MAIN ADMIN SE JUDA - NO LOGIN
+// RULE: Main Admin me koi Login nahi hai, toh isme bhi koi Login nahi hoga
 // RULE: Admin Request NAHI bhejega - Admin sirf Approve / Reject karega
-// RULE: Request Hospital / Lab / Ambulance Table me pending me padi hai - Yahan se hi dikhegi
-// RULE: Admin ka role DB me 'admin' hona zaroori nahi hai - Phone hi kaafi hai
+// RULE: 401 Fix - Backend ab Token nahi maangega, isliye 401 aayega hi nahi
 
 const express = require('express');
 const Hospital = require('../../models/hospital/Hospital');
@@ -14,27 +14,23 @@ const PharmacyOrder = require('../../models/hospital/PharmacyOrder');
 const Ambulance = require('../../models/hospital/Ambulance');
 const { BloodBank, BloodRequest } = require('../../models/hospital/BloodBank');
 const DiagnosticTest = require('../../models/hospital/DiagnosticTest');
-const { authenticateToken } = require('../../middleware/authenticateToken');
 const router = express.Router();
 
-// APNA PHONE YAHAN DAAL DE - Yehi Admin hai - Isi Phone se Login karke Approve hoga
-// Ek se zyada hai toh comma se daal de - Jaise ['9876543210','9123456789']
-const ADMIN_PHONES = (process.env.ADMIN_PHONES || '9876543210').split(',').map(s => String(s||'').replace(/\D/g,'').slice(-10)).filter(Boolean);
+// NO LOGIN - Main Admin se juda hai toh alag Login kyu?
+// Pehle yahan authenticateToken + ADMIN_PHONES wala Check tha - Wahi 401 de raha tha
+// Ab adminAuth sirf aage bhej dega - Koi Token Check nahi, Koi Phone Check nahi
+function adminAuth(req, res, next){
+  req.user = { role:'admin', isAdmin:true };
+  return next();
+}
 
 function isAdmin(req, res){
-  if(!req.user) { res.status(401).json({ success:false, error:'Login karo pehle' }); return false; }
-  const myPhone = String(req.user.phone || '').replace(/\D/g,'').slice(-10);
-  // 3 me se koi 1 hona chahiye - Role admin ho, ya isAdmin true ho, ya Phone Admin list me ho
-  const ok = req.user.role === 'admin' || req.user.isAdmin === true || ADMIN_PHONES.includes(myPhone);
-  if(!ok){
-    res.status(403).json({ success:false, error:'Sirf Admin kar sakta hai - Tera Phone Admin list me nahi hai: ' + myPhone });
-    return false;
-  }
+  // Main Admin me koi Login nahi hai, toh yahan bhi hamesha Admin maan lo
   return true;
 }
 
 // GET /api/hospital/admin/stats
-router.get('/stats', authenticateToken, async (req, res) => {
+router.get('/stats', adminAuth, async (req, res) => {
   try{
     if(!isAdmin(req, res)) return;
     const [
@@ -68,7 +64,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
 });
 
 // GET /api/hospital/admin/requests?type=hospital - Sab Pending Request - Ek hi jagah se
-router.get('/requests', authenticateToken, async (req, res) => {
+router.get('/requests', adminAuth, async (req, res) => {
   try{
     if(!isAdmin(req, res)) return;
     const type = req.query.type || 'all';
@@ -79,7 +75,6 @@ router.get('/requests', authenticateToken, async (req, res) => {
     if(type === 'all' || type === 'ambulance') out.ambulances = await Ambulance.find({ status:'pending' }).sort({ createdAt:-1 }).lean();
     if(type === 'all' || type === 'blood') out.bloodBanks = await BloodBank.find({ status:'pending' }).sort({ createdAt:-1 }).lean();
     if(type === 'all' || type === 'medicine') out.medicines = await Medicine.find({ status:'pending' }).sort({ createdAt:-1 }).lean();
-    // Clinic / Pharmacy bhi Hospital Table me hi hain - kind se alag karo, taaki Clinic wali Request Hospital me na ghuse
     if(out.hospitals){
       if(type === 'clinic') out.hospitals = out.hospitals.filter(h => h.kind === 'clinic');
       if(type === 'pharmacy') out.hospitals = out.hospitals.filter(h => h.kind === 'pharmacy');
@@ -90,7 +85,7 @@ router.get('/requests', authenticateToken, async (req, res) => {
 });
 
 // POST /api/hospital/admin/approve - body: { type, id }
-router.post('/approve', authenticateToken, async (req, res) => {
+router.post('/approve', adminAuth, async (req, res) => {
   try{
     if(!isAdmin(req, res)) return;
     const { type, id } = req.body;
@@ -110,7 +105,7 @@ router.post('/approve', authenticateToken, async (req, res) => {
 });
 
 // POST /api/hospital/admin/reject - body: { type, id, reason }
-router.post('/reject', authenticateToken, async (req, res) => {
+router.post('/reject', adminAuth, async (req, res) => {
   try{
     if(!isAdmin(req, res)) return;
     const { type, id, reason } = req.body;
@@ -130,7 +125,7 @@ router.post('/reject', authenticateToken, async (req, res) => {
 });
 
 // POST /api/hospital/admin/block - body: { type, id }
-router.post('/block', authenticateToken, async (req, res) => {
+router.post('/block', adminAuth, async (req, res) => {
   try{
     if(!isAdmin(req, res)) return;
     const { type, id } = req.body;
