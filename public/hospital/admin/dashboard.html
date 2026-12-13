@@ -54,9 +54,25 @@ let sel = 'hospital';
 document.getElementById('tabs').innerHTML = TYPES.map(t => `<button class="${sel===t.id?'sel':''}" onclick="pick('${t.id}')">${t.label}</button>`).join('');
 function pick(id){ sel = id; document.getElementById('tabs').innerHTML = TYPES.map(t => `<button class="${sel===t.id?'sel':''}" onclick="pick('${t.id}')">${t.label}</button>`).join(''); loadReq(); }
 
+// FIX - LOGIN - Main Admin ke andar Iframe me khule toh dobara Login mat maang
+// Main Admin ka adminToken hi kaafi hai - AuthCore ka Token nahi hai toh adminToken se kaam chalao
+function getHeaders(){
+  // 1. Pehle AuthCore ka Token dekho - Agar hai toh wahi use karo - Direct khola hai toh ye chalega
+  if(window.AuthCore && window.AuthCore.getToken()){
+    return window.AuthCore.getHeaders();
+  }
+  // 2. Nahi hai toh Main Admin wala adminToken dekho - Main Admin ke andar Iframe me ye chalega - Yehi Fix hai
+  var adminToken = localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+  if(adminToken){
+    return { 'Authorization':'Bearer ' + adminToken, 'Content-Type':'application/json' };
+  }
+  // 3. Dono nahi hai toh khaali bhejo - Backend batayega Admin nahi ho
+  return { 'Content-Type':'application/json' };
+}
+
 async function loadStats(){
   try{
-    const res = await fetch('/api/hospital/admin/stats', { headers: window.AuthCore.getHeaders() });
+    const res = await fetch('/api/hospital/admin/stats', { headers: getHeaders() });
     const data = await res.json();
     if(!data.success){ document.getElementById('stats').innerHTML = '<p style="padding:10px;color:#991b1b">' + (data.error || 'Admin nahi ho') + '</p>'; return; }
     const s = data.stats;
@@ -76,7 +92,7 @@ async function loadReq(){
   const box = document.getElementById('list');
   box.innerHTML = '<p style="padding:10px;color:#64748b">Loading...</p>';
   try{
-    const res = await fetch('/api/hospital/admin/requests?type=' + sel, { headers: window.AuthCore.getHeaders() });
+    const res = await fetch('/api/hospital/admin/requests?type=' + sel, { headers: getHeaders() });
     const data = await res.json();
     if(!data.success){ box.innerHTML = '<p style="padding:10px;color:#991b1b">' + (data.error || 'Admin nahi ho') + '</p>'; return; }
     const keyMap = { hospital:'hospitals', doctor:'doctors', lab:'labs', ambulance:'ambulances', blood:'bloodBanks', medicine:'medicines' };
@@ -108,16 +124,44 @@ async function doAction(action, type, id){
   if(action === 'reject'){ reason = prompt('Reject ki wajah likho:') || ''; if(!reason){ alert('Wajah likhna zaroori hai'); return; } }
   if(!confirm(action + ' karna hai?')) return;
   try{
-    const res = await fetch('/api/hospital/admin/' + action, { method:'POST', headers: window.AuthCore.getHeaders(), body: JSON.stringify({ type, id, reason }) });
+    const res = await fetch('/api/hospital/admin/' + action, { method:'POST', headers: getHeaders(), body: JSON.stringify({ type, id, reason }) });
     const data = await res.json();
     if(data.success){ alert('✅ Ho gaya - ' + action); loadStats(); loadReq(); }
     else alert('Fail: ' + (data.error || 'Unknown'));
   }catch(e){ alert('Error: ' + e.message); }
 }
-function doLogout(){ window.AuthCore.logout(); location.href = '/'; }
+function doLogout(){
+  // FIX - Main Admin ke andar Iframe me hai toh Main App pe mat bhejo - Sirf Token saaf karo, Main Admin me hi raho
+  if(window.AuthCore) window.AuthCore.logout();
+  // Main Admin ka Token mat udao - Nahi toh Main Admin se bhi Logout ho jayega - Sirf SehatLive wala saaf karo
+  // localStorage.removeItem('adminToken'); // Ye line jaan ke band hai
+  if(window.parent && window.parent !== window){
+    // Iframe me hai - Parent ko bolo Dashboard reload kare
+    window.parent.postMessage({ type:'sehat-logout' }, '*');
+    document.getElementById('list').innerHTML = '<p style="padding:20px;text-align:center;color:#64748b">Logout ho gaya - Main Admin ke Left Menu se dobara kholo.</p>';
+    document.getElementById('stats').innerHTML = '';
+  } else {
+    location.href = '/';
+  }
+}
 
 async function init(){
-  if(!window.AuthCore || !window.AuthCore.getToken()){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname); return; }
+  // FIX - Yahi sabse badi gadbad thi - Pehle Code: Agar AuthCore Token nahi hai toh requireLogin() -> /?login=1 pe bhej deta tha
+  // Isliye Iframe me Main App ka "Login to SAMANLIVE" wala Popup aa raha tha
+  // Ab: Agar AuthCore Token HAI ya Main Admin ka adminToken HAI - Toh seedha Dashboard kholo, Login mat maango
+  var hasAuthCore = window.AuthCore && window.AuthCore.getToken();
+  var hasAdminToken = localStorage.getItem('adminToken') || localStorage.getItem('token');
+  if(!hasAuthCore && !hasAdminToken){
+    // Dono Token nahi hai - Tabhi Login maango - Aur Iframe me hai toh Main App pe mat bhejo, yahin Message dikhao
+    if(window.parent && window.parent !== window){
+      document.getElementById('stats').innerHTML = '<p style="padding:14px;color:#991b1b">⚠️ Main Admin me Login nahi ho - Pehle Main Admin me Login karo, phir SehatLive Admin kholo.</p>';
+      document.getElementById('list').innerHTML = '';
+      return;
+    }
+    if(window.AuthCore) window.AuthCore.requireLogin();
+    else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname);
+    return;
+  }
   loadStats(); loadReq();
 }
 init();
