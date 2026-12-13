@@ -1,6 +1,7 @@
 // LOCATION: server/models/hospital/Hospital.js - SEHATLIVE - V1
 // RULE: Phone hi pehchan hai - aakhri 10 digit. Email kabhi pehchan nahi hai.
 // RULE: Ek Phone pe Ek se Zyada Hospital ho sakta hai - isliye phone unique NAHI hai.
+// CHANGE: Sirf documents joda hai - Baaki sab same hai
 
 const mongoose = require('mongoose');
 
@@ -35,6 +36,12 @@ const hospitalSchema = new mongoose.Schema({
   openTime: { type: String, default: '09:00' },
   closeTime: { type: String, default: '21:00' },
   openDays: [{ type: String }], // Mon, Tue, Wed...
+  // DOCUMENTS - NAYA - Sirf ye joda hai - Hospital Registration, License, Aadhar, Photo - Admin yahi dekh ke Approve karega
+  documents: [{
+    label: { type: String, default: '', trim: true },
+    name: { type: String, default: '', trim: true },
+    url: { type: String, default: '', trim: true }
+  }],
   // Rating + Status
   rating: { type: Number, default: 0 },
   ratingCount: { type: Number, default: 0 },

@@ -1,6 +1,7 @@
 // LOCATION: server/models/hospital/Lab.js - SEHATLIVE - V1
 // RULE: Lab Hospital se alag hai, Clinic se alag hai. Lab me Test hota hai, Doctor nahi hota.
 // RULE: Phone hi pehchan hai - aakhri 10 digit.
+// CHANGE: Sirf documents joda hai - Baaki sab same hai
 
 const mongoose = require('mongoose');
 function normPhone(v){
@@ -29,6 +30,12 @@ const labSchema = new mongoose.Schema({
   openTime: { type: String, default: '08:00' },
   closeTime: { type: String, default: '21:00' },
   openDays: [{ type: String }],
+  // DOCUMENTS - NAYA - Sirf ye joda hai - Lab License, Registration, Aadhar - Admin yahi dekh ke Approve karega
+  documents: [{
+    label: { type: String, default: '', trim: true },
+    name: { type: String, default: '', trim: true },
+    url: { type: String, default: '', trim: true }
+  }],
   rating: { type: Number, default: 0 },
   ratingCount: { type: Number, default: 0 },
   status: { type: String, enum: ['pending','approved','rejected','blocked'], default: 'pending' },

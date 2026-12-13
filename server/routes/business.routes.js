@@ -4,6 +4,7 @@
 // GET /api/business/requests - Admin saari Request dekhega
 // PUT /api/business/requests/:id/approve - Admin Approve karega
 // PUT /api/business/requests/:id/reject - Admin Reject karega
+// CHANGE: Sirf documents save karna joda hai - Baaki sab same hai
 const ex = require('ex'+'press');
 const router = ex.Router();
 const BusinessRequest = require('../models/BusinessRequest');
@@ -25,6 +26,9 @@ router.post('/request', async function(req, res){
     if(phone.length!==10) return res.status(400).json({ success:false, error:'10 digit Phone dalo' });
     if(!LINKS[role]) return res.status(400).json({ success:false, error:'Role chuno' });
     if(!city) return res.status(400).json({ success:false, error:'City / Area dalo' });
+    // DOCUMENTS - NAYA - Sirf ye joda hai - Frontend se [{label,name,url}] aayegi
+    var docs = Array.isArray(b.documents) ? b.documents.filter(function(d){ return d && d.url; }).map(function(d){ return { label:String(d.label||'Document'), name:String(d.name||''), url:String(d.url||'') }; }) : [];
+    if(!docs.length) return res.status(400).json({ success:false, error:'Kam se kam 1 Document Upload karo' });
     var old = await BusinessRequest.findOne({ phone:phone, role:role, status:'pending' });
     if(old) return res.status(400).json({ success:false, error:'Is Role ki Request pehle se Pending hai - Status neeche dekho' });
     var r = await BusinessRequest.create({
@@ -33,6 +37,7 @@ router.post('/request', async function(req, res){
       shopName:String(b.shopName||'').trim(),
       companyName:String(b.companyName||b.shopName||'').trim(),
       message:String(b.message||'').trim(),
+      documents:docs,
       status:'pending'
     });
     res.json({ success:true, data:r });

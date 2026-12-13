@@ -1,5 +1,6 @@
 // LOCATION: server/models/BusinessRequest.js - BUSINESS REQUEST - User se Admin tak
 // FLOW: Profile > Business page -> POST /api/business/request -> Admin dekhega -> Approve / Reject -> User ko Login button milega
+// CHANGE: Sirf documents joda hai - Baaki sab same hai - Shop wagera kuch nahi chheda
 const mongoose = require('mongoose');
 function normPhone(v){
   if(v===undefined||v===null) return '';
@@ -15,6 +16,13 @@ var s = new mongoose.Schema({
   shopName:{ type:String, default:'', trim:true },
   companyName:{ type:String, default:'', trim:true },
   message:{ type:String, default:'', trim:true },
+  // DOCUMENTS - NAYA - Sirf ye joda hai - [{ label, name, url }]
+  // Shop Owner: Shop Photo, Aadhar, License - Area Manager: Aadhar, Photo - Delivery: Aadhar, DL, RC - Aise har Role ka alag Document yahin save hoga
+  documents:[{
+    label:{ type:String, default:'', trim:true },
+    name:{ type:String, default:'', trim:true },
+    url:{ type:String, default:'', trim:true }
+  }],
   status:{ type:String, enum:['pending','approved','rejected'], default:'pending' },
   adminNote:{ type:String, default:'', trim:true },
   dashboardLink:{ type:String, default:'', trim:true }

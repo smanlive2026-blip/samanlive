@@ -1,5 +1,6 @@
 // LOCATION: server/routes/hospital/labs.js - SEHATLIVE - V1
 // RULE: Auth 1 hi hai - Main wala AuthCore Token. Alag Token kabhi nahi banega.
+// CHANGE: Sirf request me documents save karna joda hai - Baaki sab same hai
 
 const express = require('express');
 const Lab = require('../../models/hospital/Lab');
@@ -41,9 +42,11 @@ router.post('/request', authenticateToken, async (req, res) => {
   try{
     const { name, ownerName, ownerPhone, city, area, address, phone } = req.body;
     if(!name || !ownerPhone) return res.status(400).json({ success: false, error: 'Naam + Phone dalo' });
+    // DOCUMENTS - NAYA - Sirf ye joda hai - Frontend se [{label,name,url}] aayegi
+    var docs = Array.isArray(req.body.documents) ? req.body.documents.filter(function(d){ return d && d.url; }).map(function(d){ return { label:String(d.label||'Document'), name:String(d.name||''), url:String(d.url||'') }; }) : [];
     const lab = await Lab.create({
       name, ownerName: ownerName || req.user.name || '', ownerPhone: normPhone(ownerPhone || req.user.phone),
-      phone: normPhone(phone || ownerPhone), city: city || '', area: area || '', address: address || '', status: 'pending'
+      phone: normPhone(phone || ownerPhone), city: city || '', area: area || '', address: address || '', documents: docs, status: 'pending'
     });
     res.json({ success: true, lab, message: 'Lab Request Admin ke paas chali gayi' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
