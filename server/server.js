@@ -83,9 +83,11 @@ io.on('connection', (socket) => {
 // ==================== 【entity-MONGODB¦canonical_name=MongoDB】 CONNECT - BUFFERING FIX - SABSE PEHLE ====================
 let mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI || '【entity-mongodb¦canonical_name=MongoDB】://localhost:27017/samanlive';
 
-mongoose.set('bufferTimeoutMS', 5000);
+// CHANGE 1 - YAHI 500 FIX HAI - Pehle bufferCommands false tha, isliye DB Connect hone se pehle Query Error de deta tha
+// Ab true hai - Query 10 Second tak Wait karegi, jab tak MongoDB Connect na ho jaye - Pura Project isi se chalega
+mongoose.set('bufferTimeoutMS', 10000);
 mongoose.set('strictQuery', false);
-mongoose.set('bufferCommands', false);
+mongoose.set('bufferCommands', true);
 
 let dbPromise = null;
 function connectDB() {
@@ -187,7 +189,12 @@ app.use('/api/hospital/pharmacy', require('./routes/hospital/pharmacy'));
 app.use('/api/hospital/labs', require('./routes/hospital/labs'));
 app.use('/api/hospital/ambulance', require('./routes/hospital/ambulance'));
 app.use('/api/hospital/blood', require('./routes/hospital/blood'));
-app.use('/api/hospital/admin', require('./routes/hospital/admin'));
+// CHANGE 2 - YAHI DUSRA FIX HAI - Pehle Hospital Admin seedha mount tha, DB Ensure wala Middleware iske baad tha, isliye isme 500 aata tha
+// Ab iske pehle hi connectDB() ka Wait laga diya hai - Baaki Route jaisa hi - Koi Route delete nahi kiya, sirf Ensure joda hai
+app.use('/api/hospital/admin', async (req, res, next) => {
+  try { await connectDB(); } catch(e) {}
+  next();
+}, require('./routes/hospital/admin'));
 
 app.use('/api/world-products', async (req,res,next)=>{
   try{

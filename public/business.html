@@ -89,7 +89,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <!-- DOCUMENT UPLOAD - NAYA - Har Role ka alag Document - JS se banega -->
     <div class="sec" style="margin:14px 0 6px">3️⃣ Document Upload karo - Admin yahi dekh ke Approve karega *</div>
     <div id="docList"></div>
-    <p class="small">📷 Camera / Gallery se Photo lo - Saaf Photo lo, taaki Admin padh sake. Kam se kam 1 Document zaroori hai.</p>
+    <p class="small">📷 Camera / Gallery se Photo lo - Saaf Photo lo, taaki Admin padh sake. Kam se kam 1 Document zaroori hai. Photo apne aap Chhota ho jayega - 5MB Photo bhi 200KB ho jayega.</p>
     <button class="btn" id="bSubmit" onclick="submitRequest()">📩 Document ke saath Request bhejo</button>
     <div id="bHint" class="hint"></div>
     <p class="small" style="margin-top:10px">✅ Request bhejte hi koi paisa nahi katega. Admin Approve karega tabhi Login khulega. Ek hi Phone se ek Role ki ek hi Pending Request rahegi.</p>
@@ -138,21 +138,44 @@ function renderDocs(cur){
   uploadedDocs = {};
   if(!cur || !cur.docs || !cur.docs.length){ box.innerHTML=''; return; }
   box.innerHTML = cur.docs.map(function(label, i){
-    return '<div class="doc-box"><b>'+(i+1)+'. '+label+' *</b><br><span class="small">Photo lo / Gallery se chuno</span><input type="file" accept="image/*" style="margin-top:8px" onchange="onDocPick(this,\''+label+'\')"><div class="doc-preview" id="prev-'+i+'"></div></div>';
+    return '<div class="doc-box"><b>'+(i+1)+'. '+label+' *</b><br><span class="small">Photo lo / Gallery se chuno - Apne aap Chhota ho jayega</span><input type="file" accept="image/*" style="margin-top:8px" onchange="onDocPick(this,\''+label+'\')"><div class="doc-preview" id="prev-'+i+'"></div></div>';
   }).join('');
 }
-function onDocPick(input, label){
+// CHANGE 1 - PHOTO COMPRESS - Phone ka 5MB Photo -> 200-300KB ho jayega - Server ka 2MB Limit cross nahi hoga
+function compressImage(file){
+  return new Promise(function(resolve){
+    var rd = new FileReader();
+    rd.onload = function(e){
+      var img = new Image();
+      img.onload = function(){
+        var max = 1000;
+        var w = img.width, h = img.height;
+        if(w > max || h > max){
+          var ratio = Math.min(max / w, max / h);
+          w = Math.round(w * ratio); h = Math.round(h * ratio);
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        var smallUrl = canvas.toDataURL('image/jpeg', 0.65);
+        resolve(smallUrl);
+      };
+      img.onerror = function(){ resolve(e.target.result); };
+      img.src = e.target.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+async function onDocPick(input, label){
   var f = input.files && input.files[0];
   if(!f) return;
-  var rd = new FileReader();
-  rd.onload = function(e){
-    uploadedDocs[label] = { name: f.name, url: e.target.result };
-    var cur = ROLES.find(function(x){ return x.id===selRole; });
-    var idx = cur.docs.indexOf(label);
-    var p = document.getElementById('prev-'+idx);
-    if(p) p.innerHTML = '<img src="'+e.target.result+'"><span class="small">✅ '+f.name+'</span>';
-  };
-  rd.readAsDataURL(f);
+  if(f.size > 10 * 1024 * 1024){ showHint('❌ Photo bahut bada hai - 10MB se chhota Photo lo', false); input.value = ''; return; }
+  var smallUrl = await compressImage(f);
+  uploadedDocs[label] = { name: f.name, url: smallUrl };
+  var cur = ROLES.find(function(x){ return x.id===selRole; });
+  var idx = cur.docs.indexOf(label);
+  var p = document.getElementById('prev-'+idx);
+  if(p) p.innerHTML = '<img src="'+smallUrl+'"><span class="small">✅ '+f.name+' - Pehle ' + Math.round(f.size/1024) + 'KB tha, ab ' + Math.round(smallUrl.length/1024) + 'KB ho gaya</span>';
 }
 function pickRole(id){
   selRole = id;
@@ -181,8 +204,11 @@ async function submitRequest(){
   // DOCUMENTS - NAYA - Kam se kam 1 Document zaroori hai
   var docs = Object.keys(uploadedDocs).map(function(k){ return { label:k, name:uploadedDocs[k].name, url:uploadedDocs[k].url }; });
   if(!docs.length){ showHint('❌ Kam se kam 1 Document Upload karo', false); return; }
+  // CHANGE 2 - Submit se pehle Total Size Check - 3 Document mil ke bhi 1500KB se jyda nahi hone chahiye
+  var totalKB = docs.reduce(function(s,d){ return s + Math.round(d.url.length/1024); }, 0);
+  if(totalKB > 1500){ showHint('❌ Total Photo Size ' + totalKB + 'KB ho gaya - 1500KB se jyda hai - 1-2 Document hi bhejo, ya dobara chhota Photo lo', false); return; }
   var btn = document.getElementById('bSubmit');
-  btn.disabled = true; btn.innerText = 'Bhej rahe hain...';
+  btn.disabled = true; btn.innerText = 'Bhej rahe hain... (' + totalKB + 'KB)';
   try{
     var res = await fetch('/api/business/request', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name:name, phone:phone, city:city, role:selRole, shopName:extra, companyName:extra, area:city, message:msg, documents:docs }) });
     var data = await res.json().catch(function(){ return null; });
