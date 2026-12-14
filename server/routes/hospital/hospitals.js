@@ -1,7 +1,9 @@
-// LOCATION: server/routes/hospital/hospitals.js - SEHATLIVE - V1
+// LOCATION: server/routes/hospital/hospitals.js - SEHATLIVE - V1 - FIXED
 // RULE: Auth 1 hi hai - Main wala AuthCore Token. Alag Token kabhi nahi banega.
 // RULE: Admin check - req.user.role === 'admin' - bas.
 // CHANGE: Sirf request me documents save karna joda hai - Baaki sab same hai
+// FIX: /admin/approve + /admin/reject YAHAN SE DELETE KIYA - Ye admin.js me hai, yahan rehne se 401 aata tha
+// FIX: Ab Approve / Reject sirf server/routes/hospital/admin.js se chalega - NO LOGIN wala
 
 const express = require('express');
 const Hospital = require('../../models/hospital/Hospital');
@@ -54,24 +56,8 @@ router.post('/request', authenticateToken, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// POST /api/hospital/admin/approve - PROTECTED + ADMIN ONLY
-router.post('/admin/approve', authenticateToken, async (req, res) => {
-  try{
-    if(req.user.role !== 'admin') return res.status(403).json({ success: false, error: 'Sirf Admin kar sakta hai' });
-    const h = await Hospital.findByIdAndUpdate(req.body.id, { status: 'approved', rejectReason: '' }, { new: true });
-    if(!h) return res.status(404).json({ success: false, error: 'Nahi mila' });
-    res.json({ success: true, hospital: h });
-  }catch(e){ res.status(500).json({ success: false, error: e.message }); }
-});
-
-// POST /api/hospital/admin/reject - PROTECTED + ADMIN ONLY
-router.post('/admin/reject', authenticateToken, async (req, res) => {
-  try{
-    if(req.user.role !== 'admin') return res.status(403).json({ success: false, error: 'Sirf Admin kar sakta hai' });
-    const h = await Hospital.findByIdAndUpdate(req.body.id, { status: 'rejected', rejectReason: req.body.reason || '' }, { new: true });
-    res.json({ success: true, hospital: h });
-  }catch(e){ res.status(500).json({ success: false, error: e.message }); }
-});
+// DELETE KIYA - POST /api/hospital/admin/approve - Ye ab sirf admin.js me hai
+// DELETE KIYA - POST /api/hospital/admin/reject - Ye ab sirf admin.js me hai
 
 // GET /api/hospital/doctors - PUBLIC - Sab Doctor
 router.get('/doctors', async (req, res) => {
