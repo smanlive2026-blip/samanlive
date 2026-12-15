@@ -1,7 +1,8 @@
-// LOCATION: server/routes/hospital/hospitals.js - SEHATLIVE - V2 - FULL CODE - RESTORED
+// LOCATION: server/routes/hospital/hospitals.js - SEHATLIVE - V2 - FULL CODE - RESTORED - ENUM FIX
 // RULE: Ye Dashboard wali File NAHI hai - Ye Hospital ki List / Detail / Request wali File hai
 // RULE: /list + /detail + /doctors PUBLIC hai - Patient bina Login ke Hospital dekh sake
 // RULE: /request + /my-hospitals PROTECTED hai - Sirf Login wala Request bhejega / Apna Hospital dekhega
+// FIX: Enum wali Value galat aayi toh 500 mat do - Safe Value bana do
 const express = require('express');
 const Hospital = require('../../models/hospital/Hospital');
 const Doctor = require('../../models/hospital/Doctor');
@@ -10,6 +11,9 @@ const { authenticateToken } = require('../../middleware/authenticateToken');
 const router = express.Router();
 
 function normPhone(p){ return String(p || '').replace(/\D/g,'').slice(-10); }
+// FIX - Enum Safe - Jo List me hai wahi, nahi toh Default
+function cleanSpec(v){ var list = ['General','Child','Skin','Heart','Bone','Eye','Dental','Women','Physio','Other']; var s = String(v || '').trim(); return list.includes(s) ? s : 'Other'; }
+function cleanKind(v){ var list = ['hospital','clinic','pharmacy','diagnostics']; var s = String(v || '').trim(); return list.includes(s) ? s : 'hospital'; }
 
 // ===== 1 - GET /api/hospital/list?city=&type=&q=&limit= - PUBLIC - Patient Hospital dekhega =====
 // type: hospital / clinic / pharmacy / diagnostics / blood
@@ -57,7 +61,7 @@ router.get('/doctors', async (req, res) => {
     const { q, specialization, city } = req.query;
     const filter = { status: 'approved' };
     if(q) filter.name = new RegExp(q, 'i');
-    if(specialization) filter.specialization = specialization;
+    if(specialization) filter.specialization = cleanSpec(specialization);
     if(city) filter.city = new RegExp(city, 'i');
     const list = await Doctor.find(filter).sort({ createdAt: -1 }).limit(50).lean();
     res.json({ success: true, doctors: list });
@@ -83,7 +87,7 @@ router.post('/request', authenticateToken, async (req, res) => {
         var m = message.split('Specialization:')[1];
         if(m) spec = m.trim();
       }
-      const d = await Doctor.create({ name: String(name).trim(), phone: normPhone(phone || ownerPhone), specialization: spec, city: city || '', area: area || '', status: 'pending' });
+      const d = await Doctor.create({ name: String(name).trim(), phone: normPhone(phone || ownerPhone), specialization: cleanSpec(spec), city: city || '', area: area || '', status: 'pending' });
       return res.json({ success: true, data: d, message: 'Doctor Request chali gayi - Admin Approve karega' });
     }
     // Blood Bank ki Request - BloodBank Model me jayegi - Admin wahan se Approve karega
@@ -95,7 +99,7 @@ router.post('/request', authenticateToken, async (req, res) => {
     // Pehle se isi Phone + Naam pe Pending hai toh dobara mat banao - Dobara Request ka Spam band
     const old = await Hospital.findOne({ name: String(name).trim(), ownerPhone: normPhone(ownerPhone), status: 'pending' });
     if(old) return res.json({ success: true, data: old, message: 'Request pehle se Pending hai - Admin Approve karega' });
-    const h = await Hospital.create({ name: String(name).trim(), kind: ['clinic','pharmacy','diagnostics'].includes(kind) ? kind : 'hospital', ownerName: ownerName.trim(), ownerPhone: normPhone(ownerPhone), phone: normPhone(phone || ownerPhone), city: city || '', area: area || '', address: address || '', status: 'pending' });
+    const h = await Hospital.create({ name: String(name).trim(), kind: cleanKind(kind), ownerName: ownerName.trim(), ownerPhone: normPhone(ownerPhone), phone: normPhone(phone || ownerPhone), city: city || '', area: area || '', address: address || '', status: 'pending' });
     res.json({ success: true, data: h, message: 'Request chali gayi - Admin Approve karega' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
@@ -105,7 +109,8 @@ router.post('/request', authenticateToken, async (req, res) => {
 // Phone se dhoondte hai - Kyunki ek Phone pe ek se zyada Hospital ho sakta hai
 router.get('/my-hospitals', authenticateToken, async (req, res) => {
   try{
-    const phone = normPhone(req.user.phone);
+    const phone = normPhone(req.user && req.user.phone);
+    if(!phone) return res.json({ success: true, hospitals: [] });
     const list = await Hospital.find({ $or: [{ ownerPhone: phone }, { phone: phone }] }).sort({ createdAt: -1 }).lean();
     res.json({ success: true, hospitals: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
@@ -117,7 +122,14 @@ router.post('/update', authenticateToken, async (req, res) => {
   try{
     const { hospitalId, name, city, area, address, phone } = req.body;
     if(!hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
-    const h = await Hospital.findByIdAndUpdate(hospitalId, { name, city, area, address, phone: normPhone(phone || '') }, { new: true });
+    // FIX - Sirf bheja hua Field Update hoga - Khali bheja toh purana udd nahi jayega
+    var upd = {};
+    if(name !== undefined && String(name).trim()) upd.name = String(name).trim();
+    if(city !== undefined) upd.city = city || '';
+    if(area !== undefined) upd.area = area || '';
+    if(address !== undefined) upd.address = address || '';
+    if(phone !== undefined && String(phone).trim()) upd.phone = normPhone(phone);
+    const h = await Hospital.findByIdAndUpdate(hospitalId, upd, { new: true });
     if(!h) return res.status(404).json({ success: false, error: 'Hospital nahi mila' });
     res.json({ success: true, hospital: h, message: 'Hospital Update ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }

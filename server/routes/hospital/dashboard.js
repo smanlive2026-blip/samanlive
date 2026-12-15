@@ -1,6 +1,7 @@
-// LOCATION: server/routes/hospital/dashboard.js - SEHATLIVE - V2 - PART 1 + 2 + 3
+// LOCATION: server/routes/hospital/dashboard.js - SEHATLIVE - V2 - PART 1 + 2 + 3 - ENUM FIX
 // PART 1: OPD + BED + DOCTOR - PART 2: IPD + BILLING + EMERGENCY - PART 3: STAFF + DEPARTMENT + OT + REPORT
 // MOUNT: server.js me - app.use('/api/hospital/dashboard', require('./routes/hospital/dashboard'));
+// FIX: Enum wali Value galat aayi toh 500 mat do - Safe Value bana do - Doctor ka Spec galat likha toh Other, Bed ka Type galat toh General
 const express = require('express');
 const Hospital = require('../../models/hospital/Hospital');
 const Doctor = require('../../models/hospital/Doctor');
@@ -18,6 +19,14 @@ const router = express.Router();
 
 function normPhone(p){ return String(p || '').replace(/\D/g,'').slice(-10); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+// FIX - Enum Safe - Jo List me hai wahi, nahi toh Default - Warna Mongoose 500 dega
+function cleanSpec(v){ var list = ['General','Child','Skin','Heart','Bone','Eye','Dental','Women','Physio','Other']; var s = String(v || '').trim(); return list.includes(s) ? s : 'Other'; }
+function cleanBedType(v){ var list = ['General','Private','ICU','Emergency','NICU','Day Care']; var s = String(v || '').trim(); return list.includes(s) ? s : 'General'; }
+function cleanPayMode(v){ var list = ['cash','upi','card','insurance']; var s = String(v || '').trim(); return list.includes(s) ? s : 'cash'; }
+function cleanSeverity(v){ var list = ['red','yellow','green']; var s = String(v || '').trim(); return list.includes(s) ? s : 'red'; }
+function cleanStaffRole(v){ var list = ['Nurse','Reception','Ward Boy','Lab Tech','Pharmacist','Security','Housekeeping','Accountant','Other']; var s = String(v || '').trim(); return list.includes(s) ? s : 'Nurse'; }
+function cleanShift(v){ var list = ['Morning','Evening','Night']; var s = String(v || '').trim(); return list.includes(s) ? s : 'Morning'; }
+function cleanReportType(v){ var list = ['prescription','discharge']; var s = String(v || '').trim(); return list.includes(s) ? s : 'prescription'; }
 
 // ===== STATS =====
 router.get('/stats', authenticateToken, async (req, res) => {
@@ -59,7 +68,7 @@ router.post('/beds/add', authenticateToken, async (req, res) => {
     if(!hospitalId || !bedNo) return res.status(400).json({ success: false, error: 'Hospital + Bed No dalo' });
     const old = await Bed.findOne({ hospitalId, bedNo: String(bedNo).trim() });
     if(old) return res.status(400).json({ success: false, error: 'Ye Bed No pehle se hai' });
-    const b = await Bed.create({ hospitalId, bedNo: String(bedNo).trim(), type: type || 'General', ward: ward || '', status: 'free' });
+    const b = await Bed.create({ hospitalId, bedNo: String(bedNo).trim(), type: cleanBedType(type), ward: ward || '', status: 'free' });
     res.json({ success: true, bed: b, message: 'Bed Add ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
@@ -96,7 +105,7 @@ router.post('/doctors/add', authenticateToken, async (req, res) => {
     const { hospitalId, name, specialization, fees, phone, qualification } = req.body;
     if(!hospitalId || !name) return res.status(400).json({ success: false, error: 'Hospital + Doctor Naam dalo' });
     const h = await Hospital.findById(hospitalId).lean().catch(() => null);
-    const d = await Doctor.create({ name: String(name).trim(), phone: normPhone(phone || (h ? h.phone : '') || '9999999999'), specialization: specialization || 'General', qualification: qualification || '', fees: Number(fees) || 0, hospitalId, city: h ? h.city : '', status: 'approved' });
+    const d = await Doctor.create({ name: String(name).trim(), phone: normPhone(phone || (h ? h.phone : '') || '9999999999'), specialization: cleanSpec(specialization), qualification: qualification || '', fees: Number(fees) || 0, hospitalId, city: h ? h.city : '', status: 'approved' });
     res.json({ success: true, doctor: d, message: 'Doctor Add ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
@@ -192,7 +201,7 @@ router.post('/bills/create', authenticateToken, async (req, res) => {
     const clean = items.map(i => ({ label: String(i.label || ''), amount: Number(i.amount) || 0 }));
     const total = clean.reduce((a,b)=>a+Number(b.amount||0),0);
     const billNo = 'SL-BILL-' + Date.now().toString().slice(-6);
-    const b = await Bill.create({ hospitalId, billNo, patientName: patientName.trim(), patientPhone: normPhone(patientPhone || ''), admissionId: admissionId || '', items: clean, total, paid: 0, due: total, paymentMode: paymentMode || 'cash', status: 'pending', date: todayStr() });
+    const b = await Bill.create({ hospitalId, billNo, patientName: patientName.trim(), patientPhone: normPhone(patientPhone || ''), admissionId: admissionId || '', items: clean, total, paid: 0, due: total, paymentMode: cleanPayMode(paymentMode), status: 'pending', date: todayStr() });
     res.json({ success: true, bill: b, message: 'Bill ban gaya - ' + billNo });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
@@ -206,7 +215,7 @@ router.post('/bills/pay', authenticateToken, async (req, res) => {
     b.paid = Number(b.paid || 0) + pay;
     b.due = Math.max(0, Number(b.total || 0) - Number(b.paid));
     b.status = b.due === 0 ? 'paid' : 'partial';
-    if(paymentMode) b.paymentMode = paymentMode;
+    if(paymentMode) b.paymentMode = cleanPayMode(paymentMode);
     await b.save();
     res.json({ success: true, bill: b, message: b.due === 0 ? 'Bill Full Paid ho gaya' : '₹' + pay + ' jama hua - Baki ₹' + b.due });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
@@ -225,7 +234,7 @@ router.post('/emergency/add', authenticateToken, async (req, res) => {
     const { hospitalId, patientName, patientPhone, condition, severity, from } = req.body;
     if(!hospitalId || !patientName || !patientPhone) return res.status(400).json({ success: false, error: 'Hospital + Patient Naam + Phone dalo' });
     const d = new Date();
-    const c = await EmergencyCase.create({ hospitalId, patientName: patientName.trim(), patientPhone: normPhone(patientPhone), condition: condition || '', severity: severity || 'red', from: from || '', status: 'incoming', date: todayStr(), time: d.toTimeString().slice(0,5) });
+    const c = await EmergencyCase.create({ hospitalId, patientName: patientName.trim(), patientPhone: normPhone(patientPhone), condition: condition || '', severity: cleanSeverity(severity), from: from || '', status: 'incoming', date: todayStr(), time: d.toTimeString().slice(0,5) });
     res.json({ success: true, emergency: c, message: 'Emergency Case aa gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
@@ -251,7 +260,7 @@ router.post('/staff/add', authenticateToken, async (req, res) => {
   try{
     const { hospitalId, name, phone, role, department, shift, salary } = req.body;
     if(!hospitalId || !name || !phone) return res.status(400).json({ success: false, error: 'Hospital + Staff Naam + Phone dalo' });
-    const s = await Staff.create({ hospitalId, name: name.trim(), phone: normPhone(phone), role: role || 'Nurse', department: department || 'General', shift: shift || 'Morning', salary: Number(salary) || 0, duty: 'on-duty' });
+    const s = await Staff.create({ hospitalId, name: name.trim(), phone: normPhone(phone), role: cleanStaffRole(role), department: department || 'General', shift: cleanShift(shift), salary: Number(salary) || 0, duty: 'on-duty' });
     res.json({ success: true, staff: s, message: 'Staff Add ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
@@ -344,7 +353,7 @@ router.post('/reports/add', authenticateToken, async (req, res) => {
     const { hospitalId, type, patientName, patientPhone, doctorName, diagnosis, medicines, advice } = req.body;
     if(!hospitalId || !patientName) return res.status(400).json({ success: false, error: 'Hospital + Patient Naam dalo' });
     if(!diagnosis) return res.status(400).json({ success: false, error: 'Diagnosis dalo - Kya hua hai' });
-    const r = await MedicalReport.create({ hospitalId, type: type || 'prescription', patientName: patientName.trim(), patientPhone: normPhone(patientPhone || ''), doctorName: doctorName || '', diagnosis: diagnosis.trim(), medicines: medicines || '', advice: advice || '', date: todayStr() });
+    const r = await MedicalReport.create({ hospitalId, type: cleanReportType(type), patientName: patientName.trim(), patientPhone: normPhone(patientPhone || ''), doctorName: doctorName || '', diagnosis: diagnosis.trim(), medicines: medicines || '', advice: advice || '', date: todayStr() });
     res.json({ success: true, report: r, message: 'Report ban gayi' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
