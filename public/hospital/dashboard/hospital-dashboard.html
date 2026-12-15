@@ -2,6 +2,7 @@
 <!-- PART 1: OPD + BED + DOCTOR - PART 2: IPD + BILLING + EMERGENCY - PART 3: STAFF + DEPARTMENT + OT + REPORT -->
 <!-- FIX: 1. auth-core.js joda - 2. getHeaders ab SL_TOKEN Cookie bhi padhega - 3. Detail Call me bhi Headers joda -->
 <!-- FIX SPEED: 1. loadAll ab Parallel hai - Promise.all - 11 API ek saath - 2. Token ka Wait karta hai - Timing 500 khatam -->
+<!-- FIX APPOINTMENT: Patient ki Book ki hui Appointment ab Hospital Dashboard me dikhegi - OPD Token se alag hai -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hospital Dashboard - SehatLive</title>
@@ -82,10 +83,12 @@ input:focus{border-color:#16a34a}
       <div class="card"><h3>👨‍⚕️ Staff On Duty</h3><div id="staffListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('staff')">Staff Dekho</button></div></div>
     </div>
     <div class="card" style="margin-top:12px"><h3>👨‍⚕️ Aaj Ke Doctor</h3><div id="docListHome"><p class="empty">Loading...</p></div></div>
+    <div class="card" style="margin-top:12px"><h3>📅 Patient Appointment - Ghar se Book ki hui</h3><div id="apptListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('appt')">Appointment Dekho</button></div></div>
   </div>
   <div id="tab-opd" style="display:none"><div class="card"><h3>🎫 OPD Token - Naya Token</h3>
     <input id="oName" placeholder="Patient ka Naam *"><input id="oPhone" placeholder="Phone - 10 digit *"><input id="oAge" type="number" placeholder="Age"><select id="oDoctor"><option value="">Doctor chuno (Optional)</option></select><input id="oReason" placeholder="Kya hua hai - Jaise Fever / Pet Dard"><button class="btn green" onclick="addOpdToken()">+ Token Banao</button><div id="lastToken" style="margin-top:10px"></div></div>
     <div class="card" style="margin-top:12px"><h3>📋 Aaj Ki OPD Queue</h3><div id="opdList"><p class="empty">Loading...</p></div></div></div>
+  <div id="tab-appt" style="display:none"><div class="card"><h3>📅 Patient Appointment - Confirm Karo</h3><p class="sub">Patient ne ghar se Book ki hai - OPD Token se alag hai - Confirm / Reject yahin se hoga</p><div id="apptList"><p class="empty">Loading...</p></div></div></div>
   <div id="tab-bed" style="display:none"><div class="card"><h3>🛏️ Bed Manage - Real Bed</h3><div id="bedList"><p class="empty">Loading...</p></div>
     <div style="margin-top:12px"><b style="font-size:13px">Naya Bed Add Karo</b><input id="bedNo" placeholder="Bed No * - Jaise B-101 / ICU-1"><select id="bedType"><option value="General">General</option><option value="Private">Private</option><option value="ICU">ICU</option><option value="Emergency">Emergency</option><option value="NICU">NICU</option><option value="Day Care">Day Care</option></select><input id="bedWard" placeholder="Ward - Jaise Ward A / Floor 2"><button class="btn dark" onclick="addBed()">+ Bed Add Karo</button></div>
     <div style="margin-top:12px"><b style="font-size:13px">Bed pe Patient Allot Karo</b><select id="allotBed"><option value="">Bed chuno...</option></select><input id="allotName" placeholder="Patient ka Naam"><input id="allotPhone" placeholder="Patient Phone"><button class="btn green" onclick="allotBed()">Bed Full Karo - Patient Allot</button></div>
@@ -130,12 +133,12 @@ input:focus{border-color:#16a34a}
 const params = new URLSearchParams(location.search);
 const hospitalId = params.get('hospitalId') || params.get('id') || '';
 let TAB = 'home';
-let ALL_BEDS=[]; let ALL_DOCS=[]; let ALL_OPD=[]; let ALL_IPD=[]; let ALL_BILLS=[]; let ALL_EMG=[]; let ALL_STAFF=[]; let ALL_DEPT=[]; let ALL_OT=[]; let ALL_REPORTS=[];
+let ALL_BEDS=[]; let ALL_DOCS=[]; let ALL_OPD=[]; let ALL_IPD=[]; let ALL_BILLS=[]; let ALL_EMG=[]; let ALL_STAFF=[]; let ALL_DEPT=[]; let ALL_OT=[]; let ALL_REPORTS=[]; let ALL_APPT=[];
 let BILL_ITEM_COUNT = 1;
-const TABS = [{id:'home',label:'🏠 Home'},{id:'opd',label:'🎫 OPD'},{id:'bed',label:'🛏️ Bed'},{id:'doctor',label:'👨‍⚕️ Doctor'},{id:'ipd',label:'🏥 IPD'},{id:'bill',label:'💰 Billing'},{id:'emg',label:'🚨 Emergency'},{id:'staff',label:'👨‍⚕️ Staff'},{id:'dept',label:'🏥 Dept'},{id:'ot',label:'🔪 OT'},{id:'report',label:'📄 Report'},{id:'patient',label:'🧑‍🤝‍🧑 Patient'},{id:'setting',label:'⚙️ Settings'}];
-const ALL_TABS = ['home','opd','bed','doctor','ipd','bill','emg','staff','dept','ot','report','patient','setting'];
+const TABS = [{id:'home',label:'🏠 Home'},{id:'opd',label:'🎫 OPD'},{id:'appt',label:'📅 Appointment'},{id:'bed',label:'🛏️ Bed'},{id:'doctor',label:'👨‍⚕️ Doctor'},{id:'ipd',label:'🏥 IPD'},{id:'bill',label:'💰 Billing'},{id:'emg',label:'🚨 Emergency'},{id:'staff',label:'👨‍⚕️ Staff'},{id:'dept',label:'🏥 Dept'},{id:'ot',label:'🔪 OT'},{id:'report',label:'📄 Report'},{id:'patient',label:'🧑‍🤝‍🧑 Patient'},{id:'setting',label:'⚙️ Settings'}];
+const ALL_TABS = ['home','opd','appt','bed','doctor','ipd','bill','emg','staff','dept','ot','report','patient','setting'];
 function renderTabs(){ document.getElementById('tabs').innerHTML = TABS.map(t=>`<button class="${TAB===t.id?'sel':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join(''); }
-function switchTab(id){ TAB=id; renderTabs(); ALL_TABS.forEach(x=>{ document.getElementById('tab-'+x).style.display = (x===id?'block':'none'); }); if(id==='opd') loadOpd(); if(id==='bed') loadBeds(); if(id==='doctor') loadDoctors(); if(id==='ipd') loadIpd(); if(id==='bill') loadBills(); if(id==='emg') loadEmergency(); if(id==='staff') loadStaff(); if(id==='dept') loadDept(); if(id==='ot') loadOt(); if(id==='report') loadReports(); if(id==='patient') loadPatients(); }
+function switchTab(id){ TAB=id; renderTabs(); ALL_TABS.forEach(x=>{ document.getElementById('tab-'+x).style.display = (x===id?'block':'none'); }); if(id==='opd') loadOpd(); if(id==='appt') loadAppointments(); if(id==='bed') loadBeds(); if(id==='doctor') loadDoctors(); if(id==='ipd') loadIpd(); if(id==='bill') loadBills(); if(id==='emg') loadEmergency(); if(id==='staff') loadStaff(); if(id==='dept') loadDept(); if(id==='ot') loadOt(); if(id==='report') loadReports(); if(id==='patient') loadPatients(); }
 // FIX 403 - getHeaders ab sab jagah se Token dhoondhega - AuthCore -> USER_TOKEN -> SL_TOKEN Cookie -> localStorage
 function getToken(){
   var t = '';
@@ -146,7 +149,7 @@ function getToken(){
   return t || '';
 }
 function getHeaders(){ var t = getToken(); return t ? {'Content-Type':'application/json','Authorization':'Bearer '+t} : {'Content-Type':'application/json'}; }
-function badgeFor(s){ if(s==='waiting') return '<span class="badge yellow">WAITING</span>'; if(s==='in-room') return '<span class="badge blue">IN ROOM</span>'; if(s==='done') return '<span class="badge green">DONE</span>'; if(s==='admitted') return '<span class="badge blue">ADMIT</span>'; if(s==='discharged') return '<span class="badge green">DISCHARGE</span>'; if(s==='incoming') return '<span class="badge red">INCOMING</span>'; if(s==='in-treatment') return '<span class="badge yellow">TREATMENT</span>'; if(s==='pending') return '<span class="badge yellow">PENDING</span>'; if(s==='paid') return '<span class="badge green">PAID</span>'; if(s==='partial') return '<span class="badge orange">PARTIAL</span>'; if(s==='scheduled') return '<span class="badge blue">SCHEDULED</span>'; if(s==='in-progress') return '<span class="badge yellow">IN OT</span>'; if(s==='completed') return '<span class="badge green">DONE</span>'; if(s==='on-duty') return '<span class="badge green">ON DUTY</span>'; return '<span class="badge red">'+s+'</span>'; }
+function badgeFor(s){ if(s==='waiting') return '<span class="badge yellow">WAITING</span>'; if(s==='in-room') return '<span class="badge blue">IN ROOM</span>'; if(s==='done') return '<span class="badge green">DONE</span>'; if(s==='admitted') return '<span class="badge blue">ADMIT</span>'; if(s==='discharged') return '<span class="badge green">DISCHARGE</span>'; if(s==='incoming') return '<span class="badge red">INCOMING</span>'; if(s==='in-treatment') return '<span class="badge yellow">TREATMENT</span>'; if(s==='pending') return '<span class="badge yellow">PENDING</span>'; if(s==='paid') return '<span class="badge green">PAID</span>'; if(s==='partial') return '<span class="badge orange">PARTIAL</span>'; if(s==='scheduled') return '<span class="badge blue">SCHEDULED</span>'; if(s==='in-progress') return '<span class="badge yellow">IN OT</span>'; if(s==='completed') return '<span class="badge green">DONE</span>'; if(s==='on-duty') return '<span class="badge green">ON DUTY</span>'; if(s==='confirmed') return '<span class="badge green">CONFIRMED</span>'; if(s==='rejected') return '<span class="badge red">REJECTED</span>'; if(s==='cancelled') return '<span class="badge grey">CANCELLED</span>'; return '<span class="badge red">'+s+'</span>'; }
 
 // FIX SPEED - Token Sync hone me thoda Time lagta hai - Turant API marne se 500 aata tha - Isliye 3 Second tak Token ka Wait karo
 async function waitForToken(){
@@ -173,7 +176,7 @@ async function loadAll(){
     }catch(e){}
   })();
   await Promise.all([detailP, loadDoctors(), loadBeds(), loadStats()]);
-  await Promise.all([loadOpd(), loadIpd(), loadBills(), loadEmergency(), loadStaff(), loadDept(), loadOt(), loadReports()]);
+  await Promise.all([loadOpd(), loadAppointments(), loadIpd(), loadBills(), loadEmergency(), loadStaff(), loadDept(), loadOt(), loadReports()]);
 }
 async function loadStats(){
   try{
@@ -218,6 +221,20 @@ async function addOpdToken(){
 async function opdStatus(id,status){
   var res = await fetch('/api/hospital/dashboard/opd/status', {method:'POST', headers:getHeaders(), body:JSON.stringify({id:id, status:status})}).then(r=>r.json()).catch(()=>null);
   if(res && res.success) loadAll(); else alert('❌ '+(res&&res.error||'Status nahi badla'));
+}
+// APPOINTMENT - Patient ne ghar se book.html se Book ki hai - OPD Token se alag hai - Yahi Hospital ko dikhegi
+async function loadAppointments(){
+  try{
+    var res = await fetch('/api/hospital/appointment/hospital?hospitalId='+encodeURIComponent(hospitalId), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+    ALL_APPT = (res && res.appointments) || [];
+    var html = ALL_APPT.length ? ALL_APPT.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.date} ${a.time}</b><br><span>📞 ${a.patientPhone} • Dr. ${a.doctorName||'Koi bhi Doctor'} • ${a.reason||''} • ₹${a.fees||0}</span></div><div>${badgeFor(a.status)}<div class="btns">${a.status==='pending'?`<button class="btn green" onclick="apptStatus('${a._id}','confirmed')">Confirm Karo</button><button class="btn red" onclick="apptStatus('${a._id}','rejected')">Reject Karo</button>`:''}${a.status==='confirmed'?`<button class="btn green" onclick="apptStatus('${a._id}','completed')">Dekh Liya</button><button class="btn red" onclick="apptStatus('${a._id}','cancelled')">Cancel Karo</button>`:''}</div></div></div>`).join('') : '<p class="empty">Koi Appointment nahi aayi - Patient book.html se Book karega toh yahan dikhegi</p>';
+    if(document.getElementById('apptList')) document.getElementById('apptList').innerHTML=html;
+    if(document.getElementById('apptListHome')) document.getElementById('apptListHome').innerHTML=html;
+  }catch(e){}
+}
+async function apptStatus(id,status){
+  var res = await fetch('/api/hospital/appointment/status', {method:'POST', headers:getHeaders(), body:JSON.stringify({id:id, status:status})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Appointment '+status); loadAll(); } else alert('❌ '+(res&&res.error||'Status nahi badla'));
 }
 // BED
 async function loadBeds(){
