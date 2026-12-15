@@ -1,5 +1,6 @@
 // LOCATION: server/models/hospital/Doctor.js - SEHATLIVE - V1
 // RULE: Doctor Hospital se alag hai, Clinic se alag hai. Doctor apne aap bhi ho sakta hai, Hospital me bhi.
+// FIX: isOnline joda - Doctor Online / Offline - Dashboard ke Switch se chalega - Server pe Save hoga
 
 const mongoose = require('mongoose');
 function normPhone(v){
@@ -15,6 +16,7 @@ const doctorSchema = new mongoose.Schema({
   qualification: { type: String, trim: true, default: '' }, // MBBS, MD, BDS
   experienceYears: { type: Number, default: 0 },
   fees: { type: Number, default: 0 },
+  isOnline: { type: Boolean, default: true }, // Doctor Online hai ya Offline - Patient ko dikhega - Dashboard se badlega
   photo: { type: String, default: '' },
   hospitalId: { type: String, default: '' }, // Kisi Hospital me hai toh uska Id
   clinicId: { type: String, default: '' },

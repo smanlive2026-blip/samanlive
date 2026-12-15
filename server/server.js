@@ -190,6 +190,9 @@ app.use('/api/hospital/pharmacy', require('./routes/hospital/pharmacy'));
 app.use('/api/hospital/labs', require('./routes/hospital/labs'));
 app.use('/api/hospital/ambulance', require('./routes/hospital/ambulance'));
 app.use('/api/hospital/blood', require('./routes/hospital/blood'));
+app.use('/api/hospital/doctor', require('./routes/hospital/doctor'));
+app.use('/api/hospital/doctor', require('./routes/hospital/doctor-register'));
+app.use('/api/hospital/doctor', require('./routes/hospital/doctor-public'));
 //app.use('/api/hospital/dashboard', require('./routes/hospital/dashboard'));
 // CHANGE 2 - YAHI DUSRA FIX HAI - Pehle Hospital Admin seedha mount tha, DB Ensure wala Middleware iske baad tha, isliye isme 500 aata tha
 // Ab iske pehle hi connectDB() ka Wait laga diya hai - Baaki Route jaisa hi - Koi Route delete nahi kiya, sirf Ensure joda hai
