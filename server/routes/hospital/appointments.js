@@ -1,5 +1,6 @@
 // LOCATION: server/routes/hospital/appointments.js - SEHATLIVE - V1
 // RULE: Auth 1 hi hai - Main wala Token. Alag Token kabhi nahi.
+// FIX: Search se Doctor chun ke Book karo toh bhi chalegi - HospitalId Doctor se nikal lega
 
 const express = require('express');
 const Appointment = require('../../models/hospital/Appointment');
@@ -13,20 +14,24 @@ function normPhone(p){ return String(p || '').replace(/\D/g,'').slice(-10); }
 // POST /api/hospital/appointment/book - PROTECTED - Patient Book Karega
 router.post('/book', authenticateToken, async (req, res) => {
   try{
-    const { hospitalId, doctorId, date, time, reason, patientName, patientPhone, patientAge, patientGender } = req.body;
-    if(!hospitalId || !date || !time) return res.status(400).json({ success: false, error: 'Hospital + Date + Time dalo' });
+    let { hospitalId, doctorId, date, time, reason, patientName, patientPhone, patientAge, patientGender } = req.body;
+    // FIX - Search se sirf doctorId aaya toh bhi Book hogi - Pehle 400 aata tha
+    if(!hospitalId && !doctorId) return res.status(400).json({ success: false, error: 'Hospital / Doctor chuno' });
+    if(!date || !time) return res.status(400).json({ success: false, error: 'Date + Time dalo' });
     if(!patientName || !patientPhone) return res.status(400).json({ success: false, error: 'Patient Naam + Phone dalo' });
+
+    let h = null, d = null;
+    try{ if(doctorId) d = await Doctor.findById(doctorId).lean(); }catch(e){}
+    // FIX - HospitalId nahi hai toh Doctor ke hospitalId / clinicId se le lo
+    if(!hospitalId && d) hospitalId = d.hospitalId || d.clinicId || '';
+    try{ if(hospitalId) h = await Hospital.findById(hospitalId).lean(); }catch(e){}
 
     // Pehle se usi Doctor / Hospital pe usi Time pe koi Appointment toh nahi hai
     const dup = await Appointment.findOne({ hospitalId, doctorId: doctorId || '', date, time, status: { $in: ['pending','confirmed'] } });
     if(dup) return res.status(400).json({ success: false, error: 'Ye Time pehle se Book hai - Dusra Time chuno' });
 
-    let h = null, d = null;
-    try{ h = await Hospital.findById(hospitalId).lean(); }catch(e){}
-    try{ if(doctorId) d = await Doctor.findById(doctorId).lean(); }catch(e){}
-
     const ap = await Appointment.create({
-      hospitalId, hospitalName: h ? h.name : '', hospitalKind: h ? h.kind : 'hospital',
+      hospitalId: hospitalId || '', hospitalName: h ? h.name : '', hospitalKind: h ? h.kind : 'hospital',
       doctorId: doctorId || '', doctorName: d ? d.name : '', specialization: d ? d.specialization : 'General',
       patientName: patientName.trim(), patientPhone: normPhone(patientPhone),
       patientAge: Number(patientAge) || 0, patientGender: patientGender || '',
@@ -48,11 +53,14 @@ router.get('/my', authenticateToken, async (req, res) => {
 });
 
 // GET /api/hospital/appointment/hospital?hospitalId=xxx - PROTECTED - Hospital Wala Dekhega Apni Appointment
+// FIX - doctorId se bhi maang sakte ho - ?doctorId=xxx
 router.get('/hospital', authenticateToken, async (req, res) => {
   try{
-    const { hospitalId, date, status } = req.query;
-    if(!hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
-    const filter = { hospitalId };
+    const { hospitalId, date, status, doctorId } = req.query;
+    if(!hospitalId && !doctorId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
+    const filter = {};
+    if(hospitalId) filter.hospitalId = hospitalId;
+    if(doctorId) filter.doctorId = doctorId;
     if(date) filter.date = date;
     if(status) filter.status = status;
     const list = await Appointment.find(filter).sort({ date: 1, time: 1 }).lean();

@@ -3,6 +3,7 @@
 <!-- FIX: 1. auth-core.js joda - 2. getHeaders ab SL_TOKEN Cookie bhi padhega - 3. Detail Call me bhi Headers joda -->
 <!-- FIX SPEED: 1. loadAll ab Parallel hai - Promise.all - 11 API ek saath - 2. Token ka Wait karta hai - Timing 500 khatam -->
 <!-- FIX APPOINTMENT: Patient ki Book ki hui Appointment ab Hospital Dashboard me dikhegi - OPD Token se alag hai -->
+<!-- FIX PATIENT TAB: Patient Tab me ab Appointment wale Patient bhi dikhenge - OPD + IPD + Emergency + Appointment -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hospital Dashboard - SehatLive</title>
@@ -118,7 +119,7 @@ input:focus{border-color:#16a34a}
   <div id="tab-report" style="display:none"><div class="card"><h3>📄 Report Banao - Prescription / Discharge Summary</h3>
     <select id="rpType"><option value="prescription">Prescription - Dawai wali</option><option value="discharge">Discharge Summary - Ghar bhejne wali</option></select><input id="rpName" placeholder="Patient ka Naam *"><input id="rpPhone" placeholder="Patient Phone"><input id="rpDoctor" placeholder="Doctor ka Naam"><input id="rpDiag" placeholder="Diagnosis * - Kya hua hai"><textarea id="rpMed" rows="2" placeholder="Dawai - Jaise Paracetamol - Subah Sham - 3 Din"></textarea><textarea id="rpAdvice" rows="2" placeholder="Salah - Jaise Aaram karo / 7 Din baad aao"></textarea><button class="btn green" onclick="addReport()">+ Report Banao</button></div>
     <div class="card" style="margin-top:12px"><h3>📄 Sab Report - Phone se Dhoondo</h3><input id="rpSearch" placeholder="Patient Phone dalo - Jaise 9876543210" oninput="loadReports()"><div id="rpList"><p class="empty">Loading...</p></div><div id="printArea"></div></div></div>
-  <div id="tab-patient" style="display:none"><div class="card"><h3>🧑‍🤝‍🧑 Aaj Ke Patient - OPD + IPD + Emergency</h3><div id="patList"><p class="empty">Loading...</p></div></div></div>
+  <div id="tab-patient" style="display:none"><div class="card"><h3>🧑‍🤝‍🧑 Aaj Ke Patient - OPD + IPD + Emergency + Appointment</h3><div id="patList"><p class="empty">Loading...</p></div></div></div>
   <div id="tab-setting" style="display:none"><div class="card"><h3>⚙️ Hospital Settings - Server pe Save hoga</h3>
     <label style="font-size:12px;font-weight:800">Hospital ka Naam</label><input id="setName" placeholder="Hospital ka Naam">
     <label style="font-size:12px;font-weight:800">City</label><input id="setCity" placeholder="City">
@@ -462,10 +463,12 @@ function printReport(id){
 }
 // PATIENT + SETTINGS
 async function loadPatients(){
+  await loadAppointments();
   var opd = ALL_OPD.map(t=>`<div class="row"><div><b>${t.patientName} - OPD Token ${t.tokenNo}</b><br><span>📞 ${t.patientPhone} • ${t.department} • ${t.status}</span></div><span class="badge blue">OPD</span></div>`).join('');
   var beds = ALL_BEDS.filter(b=>b.status==='full').map(b=>`<div class="row"><div><b>${b.patientName} - Bed ${b.bedNo}</b><br><span>📞 ${b.patientPhone} • ${b.type}</span></div><span class="badge red">ADMIT</span></div>`).join('');
   var emg = ALL_EMG.map(c=>`<div class="row"><div><b>${c.patientName} - Emergency ${c.condition}</b><br><span>📞 ${c.patientPhone} • ${c.status}</span></div><span class="badge red">EMERGENCY</span></div>`).join('');
-  document.getElementById('patList').innerHTML=(opd+beds+emg)||'<p class="empty">Aaj koi Patient nahi hai</p>';
+  var appt = ALL_APPT.map(a=>`<div class="row"><div><b>${a.patientName} - Appointment ${a.date} ${a.time}</b><br><span>📞 ${a.patientPhone} • Dr. ${a.doctorName||'Koi bhi Doctor'} • ${a.reason||''} • ${a.status}</span></div><span class="badge blue">APPOINTMENT</span></div>`).join('');
+  document.getElementById('patList').innerHTML=(opd+beds+emg+appt)||'<p class="empty">Aaj koi Patient nahi hai</p>';
 }
 async function saveSetting(){
   var res = await fetch('/api/hospital/dashboard/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({hospitalId:hospitalId, name:document.getElementById('setName').value, city:document.getElementById('setCity').value, address:document.getElementById('setAddr').value, phone:document.getElementById('setPhone').value})}).then(r=>r.json()).catch(()=>null);

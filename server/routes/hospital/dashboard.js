@@ -2,6 +2,7 @@
 // PART 1: OPD + BED + DOCTOR - PART 2: IPD + BILLING + EMERGENCY - PART 3: STAFF + DEPARTMENT + OT + REPORT
 // MOUNT: server.js me - app.use('/api/hospital/dashboard', require('./routes/hospital/dashboard'));
 // FIX: Enum wali Value galat aayi toh 500 mat do - Safe Value bana do - Doctor ka Spec galat likha toh Other, Bed ka Type galat toh General
+// FIX SECURITY: Owner Check - Sirf Hospital ka Malik hi uska Dashboard chala payega - Dusre ka hospitalId daal ke koi Data dekh / badal nahi payega
 const express = require('express');
 const Hospital = require('../../models/hospital/Hospital');
 const Doctor = require('../../models/hospital/Doctor');
@@ -28,8 +29,34 @@ function cleanStaffRole(v){ var list = ['Nurse','Reception','Ward Boy','Lab Tech
 function cleanShift(v){ var list = ['Morning','Evening','Night']; var s = String(v || '').trim(); return list.includes(s) ? s : 'Morning'; }
 function cleanReportType(v){ var list = ['prescription','discharge']; var s = String(v || '').trim(); return list.includes(s) ? s : 'prescription'; }
 
+// ===== SECURITY - OWNER CHECK =====
+// Hospital me owner ka userId nahi hai - ownerPhone hai - Isliye Login wale ka Phone Hospital ke ownerPhone / phone se match karenge
+async function isHospitalOwner(req, hospitalId){
+  if(!hospitalId) return false;
+  try{
+    var h = await Hospital.findById(hospitalId).lean();
+    if(!h) return false;
+    // Admin ko sab allowed hai
+    if(req.user && (req.user.role === 'admin' || req.user.isAdmin)) return true;
+    var myPhone = normPhone(req.user && req.user.phone);
+    // Purane Hospital jisme ownerPhone khali hai - Unko Lock mat karo
+    if(!h.ownerPhone && !h.phone) return true;
+    if(myPhone && h.ownerPhone && normPhone(h.ownerPhone) === myPhone) return true;
+    if(myPhone && h.phone && normPhone(h.phone) === myPhone) return true;
+    return false;
+  }catch(e){ return false; }
+}
+// Query / Body me hospitalId aaya toh Owner Check karo - Nahi aaya toh aage jaane do (ID wali API apna Check khud karegi)
+async function checkHospitalOwner(req, res, next){
+  var hospitalId = (req.query && req.query.hospitalId) || (req.body && req.body.hospitalId) || '';
+  if(!hospitalId) return next();
+  var ok = await isHospitalOwner(req, hospitalId);
+  if(!ok) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
+  next();
+}
+
 // ===== STATS =====
-router.get('/stats', authenticateToken, async (req, res) => {
+router.get('/stats', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId } = req.query;
     if(!hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
@@ -55,14 +82,14 @@ router.get('/stats', authenticateToken, async (req, res) => {
 });
 
 // ===== BED =====
-router.get('/beds', authenticateToken, async (req, res) => {
+router.get('/beds', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const list = await Bed.find({ hospitalId: req.query.hospitalId }).sort({ bedNo: 1 }).lean();
     res.json({ success: true, beds: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/beds/add', authenticateToken, async (req, res) => {
+router.post('/beds/add', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, bedNo, type, ward } = req.body;
     if(!hospitalId || !bedNo) return res.status(400).json({ success: false, error: 'Hospital + Bed No dalo' });
@@ -76,31 +103,35 @@ router.post('/beds/status', authenticateToken, async (req, res) => {
   try{
     const { id, status, patientName, patientPhone } = req.body;
     if(!['free','full','cleaning'].includes(status)) return res.status(400).json({ success: false, error: 'Galat Status' });
+    const bed0 = await Bed.findById(id).lean();
+    if(!bed0) return res.status(404).json({ success: false, error: 'Bed nahi mila' });
+    if(!(await isHospitalOwner(req, bed0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
     const upd = { status };
     if(status === 'full'){ upd.patientName = patientName || ''; upd.patientPhone = normPhone(patientPhone || ''); upd.admitDate = todayStr(); }
     else { upd.patientName = ''; upd.patientPhone = ''; upd.admitDate = ''; }
     const b = await Bed.findByIdAndUpdate(id, upd, { new: true });
-    if(!b) return res.status(404).json({ success: false, error: 'Bed nahi mila' });
     res.json({ success: true, bed: b });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 router.delete('/beds/:id', authenticateToken, async (req, res) => {
   try{
-    const b = await Bed.findByIdAndDelete(req.params.id);
-    if(!b) return res.status(404).json({ success: false, error: 'Bed nahi mila' });
+    const bed0 = await Bed.findById(req.params.id).lean();
+    if(!bed0) return res.status(404).json({ success: false, error: 'Bed nahi mila' });
+    if(!(await isHospitalOwner(req, bed0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
+    await Bed.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Bed Delete ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
 // ===== DOCTOR =====
-router.get('/doctors', authenticateToken, async (req, res) => {
+router.get('/doctors', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const list = await Doctor.find({ $or: [{ hospitalId: req.query.hospitalId }, { clinicId: req.query.hospitalId }] }).sort({ createdAt: -1 }).lean();
     res.json({ success: true, doctors: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/doctors/add', authenticateToken, async (req, res) => {
+router.post('/doctors/add', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, name, specialization, fees, phone, qualification } = req.body;
     if(!hospitalId || !name) return res.status(400).json({ success: false, error: 'Hospital + Doctor Naam dalo' });
@@ -111,14 +142,16 @@ router.post('/doctors/add', authenticateToken, async (req, res) => {
 });
 router.delete('/doctors/:id', authenticateToken, async (req, res) => {
   try{
-    const d = await Doctor.findByIdAndDelete(req.params.id);
-    if(!d) return res.status(404).json({ success: false, error: 'Doctor nahi mila' });
+    const doc0 = await Doctor.findById(req.params.id).lean();
+    if(!doc0) return res.status(404).json({ success: false, error: 'Doctor nahi mila' });
+    if(!(await isHospitalOwner(req, doc0.hospitalId || doc0.clinicId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
+    await Doctor.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Doctor Remove ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
 // ===== OPD =====
-router.get('/opd', authenticateToken, async (req, res) => {
+router.get('/opd', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, date } = req.query;
     if(!hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
@@ -126,7 +159,7 @@ router.get('/opd', authenticateToken, async (req, res) => {
     res.json({ success: true, tokens: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/opd/token', authenticateToken, async (req, res) => {
+router.post('/opd/token', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, patientName, patientPhone, patientAge, reason, doctorId, department } = req.body;
     if(!hospitalId || !patientName || !patientPhone) return res.status(400).json({ success: false, error: 'Hospital + Patient Naam + Phone dalo' });
@@ -143,14 +176,16 @@ router.post('/opd/status', authenticateToken, async (req, res) => {
   try{
     const { id, status } = req.body;
     if(!['waiting','in-room','done','cancelled'].includes(status)) return res.status(400).json({ success: false, error: 'Galat Status' });
+    const t0 = await OpdToken.findById(id).lean();
+    if(!t0) return res.status(404).json({ success: false, error: 'Token nahi mila' });
+    if(!(await isHospitalOwner(req, t0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
     const t = await OpdToken.findByIdAndUpdate(id, { status }, { new: true });
-    if(!t) return res.status(404).json({ success: false, error: 'Token nahi mila' });
     res.json({ success: true, token: t });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
 // ===== IPD =====
-router.get('/ipd', authenticateToken, async (req, res) => {
+router.get('/ipd', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const filter = { hospitalId: req.query.hospitalId };
@@ -159,7 +194,7 @@ router.get('/ipd', authenticateToken, async (req, res) => {
     res.json({ success: true, admissions: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/ipd/admit', authenticateToken, async (req, res) => {
+router.post('/ipd/admit', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, patientName, patientPhone, patientAge, bedId, department, doctorId, diagnosis } = req.body;
     if(!hospitalId || !patientName || !patientPhone || !bedId) return res.status(400).json({ success: false, error: 'Hospital + Patient + Bed dalo' });
@@ -178,6 +213,7 @@ router.post('/ipd/discharge', authenticateToken, async (req, res) => {
     const { id } = req.body;
     const adm = await IpdAdmission.findById(id);
     if(!adm) return res.status(404).json({ success: false, error: 'Admission nahi mili' });
+    if(!(await isHospitalOwner(req, adm.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
     if(adm.status !== 'admitted') return res.status(400).json({ success: false, error: 'Ye Patient pehle se Discharge hai' });
     adm.status = 'discharged'; adm.dischargeDate = todayStr(); await adm.save();
     if(adm.bedId) await Bed.findByIdAndUpdate(adm.bedId, { status: 'cleaning', patientName: '', patientPhone: '', admitDate: '' });
@@ -186,14 +222,14 @@ router.post('/ipd/discharge', authenticateToken, async (req, res) => {
 });
 
 // ===== BILLING =====
-router.get('/bills', authenticateToken, async (req, res) => {
+router.get('/bills', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const list = await Bill.find({ hospitalId: req.query.hospitalId }).sort({ createdAt: -1 }).lean();
     res.json({ success: true, bills: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/bills/create', authenticateToken, async (req, res) => {
+router.post('/bills/create', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, patientName, patientPhone, admissionId, items, paymentMode } = req.body;
     if(!hospitalId || !patientName) return res.status(400).json({ success: false, error: 'Hospital + Patient Naam dalo' });
@@ -210,6 +246,7 @@ router.post('/bills/pay', authenticateToken, async (req, res) => {
     const { id, amount, paymentMode } = req.body;
     const b = await Bill.findById(id);
     if(!b) return res.status(404).json({ success: false, error: 'Bill nahi mila' });
+    if(!(await isHospitalOwner(req, b.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
     const pay = Number(amount) || 0;
     if(pay <= 0) return res.status(400).json({ success: false, error: 'Amount dalo' });
     b.paid = Number(b.paid || 0) + pay;
@@ -222,14 +259,14 @@ router.post('/bills/pay', authenticateToken, async (req, res) => {
 });
 
 // ===== EMERGENCY =====
-router.get('/emergency', authenticateToken, async (req, res) => {
+router.get('/emergency', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const list = await EmergencyCase.find({ hospitalId: req.query.hospitalId }).sort({ createdAt: -1 }).lean();
     res.json({ success: true, cases: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/emergency/add', authenticateToken, async (req, res) => {
+router.post('/emergency/add', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, patientName, patientPhone, condition, severity, from } = req.body;
     if(!hospitalId || !patientName || !patientPhone) return res.status(400).json({ success: false, error: 'Hospital + Patient Naam + Phone dalo' });
@@ -242,21 +279,23 @@ router.post('/emergency/status', authenticateToken, async (req, res) => {
   try{
     const { id, status } = req.body;
     if(!['incoming','in-treatment','admitted','discharged','cancelled'].includes(status)) return res.status(400).json({ success: false, error: 'Galat Status' });
+    const c0 = await EmergencyCase.findById(id).lean();
+    if(!c0) return res.status(404).json({ success: false, error: 'Emergency Case nahi mila' });
+    if(!(await isHospitalOwner(req, c0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
     const c = await EmergencyCase.findByIdAndUpdate(id, { status }, { new: true });
-    if(!c) return res.status(404).json({ success: false, error: 'Emergency Case nahi mila' });
     res.json({ success: true, emergency: c });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
 // ===== PART 3 - STAFF =====
-router.get('/staff', authenticateToken, async (req, res) => {
+router.get('/staff', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const list = await Staff.find({ hospitalId: req.query.hospitalId }).sort({ createdAt: -1 }).lean();
     res.json({ success: true, staff: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/staff/add', authenticateToken, async (req, res) => {
+router.post('/staff/add', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, name, phone, role, department, shift, salary } = req.body;
     if(!hospitalId || !name || !phone) return res.status(400).json({ success: false, error: 'Hospital + Staff Naam + Phone dalo' });
@@ -268,28 +307,32 @@ router.post('/staff/duty', authenticateToken, async (req, res) => {
   try{
     const { id, duty } = req.body;
     if(!['on-duty','off-duty','leave'].includes(duty)) return res.status(400).json({ success: false, error: 'Galat Duty' });
+    const s0 = await Staff.findById(id).lean();
+    if(!s0) return res.status(404).json({ success: false, error: 'Staff nahi mila' });
+    if(!(await isHospitalOwner(req, s0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
     const s = await Staff.findByIdAndUpdate(id, { duty }, { new: true });
-    if(!s) return res.status(404).json({ success: false, error: 'Staff nahi mila' });
     res.json({ success: true, staff: s });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 router.delete('/staff/:id', authenticateToken, async (req, res) => {
   try{
-    const s = await Staff.findByIdAndDelete(req.params.id);
-    if(!s) return res.status(404).json({ success: false, error: 'Staff nahi mila' });
+    const s0 = await Staff.findById(req.params.id).lean();
+    if(!s0) return res.status(404).json({ success: false, error: 'Staff nahi mila' });
+    if(!(await isHospitalOwner(req, s0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
+    await Staff.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Staff Remove ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
 // ===== PART 3 - DEPARTMENT =====
-router.get('/departments', authenticateToken, async (req, res) => {
+router.get('/departments', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const list = await Department.find({ hospitalId: req.query.hospitalId }).sort({ name: 1 }).lean();
     res.json({ success: true, departments: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/departments/add', authenticateToken, async (req, res) => {
+router.post('/departments/add', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, name, headDoctor, fees, description } = req.body;
     if(!hospitalId || !name) return res.status(400).json({ success: false, error: 'Hospital + Department Naam dalo' });
@@ -301,21 +344,23 @@ router.post('/departments/add', authenticateToken, async (req, res) => {
 });
 router.delete('/departments/:id', authenticateToken, async (req, res) => {
   try{
-    const d = await Department.findByIdAndDelete(req.params.id);
-    if(!d) return res.status(404).json({ success: false, error: 'Department nahi mila' });
+    const d0 = await Department.findById(req.params.id).lean();
+    if(!d0) return res.status(404).json({ success: false, error: 'Department nahi mila' });
+    if(!(await isHospitalOwner(req, d0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
+    await Department.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Department Delete ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
 // ===== PART 3 - OT / SURGERY =====
-router.get('/surgeries', authenticateToken, async (req, res) => {
+router.get('/surgeries', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const list = await Surgery.find({ hospitalId: req.query.hospitalId }).sort({ date: 1, time: 1 }).lean();
     res.json({ success: true, surgeries: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/surgeries/add', authenticateToken, async (req, res) => {
+router.post('/surgeries/add', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, patientName, patientPhone, surgeryType, doctorId, otNo, date, time, notes } = req.body;
     if(!hospitalId || !patientName || !patientPhone || !surgeryType || !date) return res.status(400).json({ success: false, error: 'Hospital + Patient + Surgery + Date dalo' });
@@ -332,14 +377,16 @@ router.post('/surgeries/status', authenticateToken, async (req, res) => {
   try{
     const { id, status } = req.body;
     if(!['scheduled','in-progress','completed','cancelled'].includes(status)) return res.status(400).json({ success: false, error: 'Galat Status' });
+    const s0 = await Surgery.findById(id).lean();
+    if(!s0) return res.status(404).json({ success: false, error: 'Surgery nahi mili' });
+    if(!(await isHospitalOwner(req, s0.hospitalId))) return res.status(403).json({ success: false, error: 'Ye Hospital tumhara nahi hai - Apna Hospital kholo' });
     const s = await Surgery.findByIdAndUpdate(id, { status }, { new: true });
-    if(!s) return res.status(404).json({ success: false, error: 'Surgery nahi mili' });
     res.json({ success: true, surgery: s });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
 // ===== PART 3 - REPORT - Prescription + Discharge Summary =====
-router.get('/reports', authenticateToken, async (req, res) => {
+router.get('/reports', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     if(!req.query.hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
     const filter = { hospitalId: req.query.hospitalId };
@@ -348,7 +395,7 @@ router.get('/reports', authenticateToken, async (req, res) => {
     res.json({ success: true, reports: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
-router.post('/reports/add', authenticateToken, async (req, res) => {
+router.post('/reports/add', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, type, patientName, patientPhone, doctorName, diagnosis, medicines, advice } = req.body;
     if(!hospitalId || !patientName) return res.status(400).json({ success: false, error: 'Hospital + Patient Naam dalo' });
@@ -359,7 +406,7 @@ router.post('/reports/add', authenticateToken, async (req, res) => {
 });
 
 // ===== HOSPITAL UPDATE =====
-router.post('/update', authenticateToken, async (req, res) => {
+router.post('/update', authenticateToken, checkHospitalOwner, async (req, res) => {
   try{
     const { hospitalId, name, city, address, phone } = req.body;
     if(!hospitalId) return res.status(400).json({ success: false, error: 'hospitalId dalo' });
