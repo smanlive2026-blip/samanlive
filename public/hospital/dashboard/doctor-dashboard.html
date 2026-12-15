@@ -1,5 +1,6 @@
-<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V1 -->
+<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V2 -->
 <!-- RULE: Koi localStorage wala Nakli Data nahi - Sab Server se aayega - /api/hospital/doctor/* -->
+<!-- FIX V2: Profile Tab COMPLETE - Photo Upload + About + Address + State + Pincode + Location - Patient ko poora Profile dikhega -->
 <!-- TABS: Home - Appointment - Patient - Prescription - Kamai - Profile -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -44,6 +45,8 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 .days label{background:#f1f5f9;border:2px solid #e2e8f0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer}
 .days label.sel{background:#dcfce7;border-color:#16a34a}
 .days label input{display:none}
+.photo-box{display:flex;gap:12px;align-items:center;margin:6px 0}
+.photo-box img{width:80px;height:80px;border-radius:16px;object-fit:cover;background:#dcfce7;border:2px solid #e2e8f0}
 .print-box{border:1px dashed #cbd5e1;border-radius:12px;padding:12px;margin-top:10px}
 @media print{ body *{visibility:hidden} .print-box, .print-box *{visibility:visible} .print-box{position:absolute;left:0;top:0;width:100%} }
 </style></head>
@@ -84,13 +87,23 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
   <div id="tab-earn" style="display:none"><div class="card"><h3>💰 Meri Kamai - Real wali</h3><p class="sub">Appointment + OPD - Dono se judi hui - Haath se likhi hui nahi</p>
     <div class="stats" style="margin-top:8px"><div class="stat green"><b id="eToday">₹0</b><span>Aaj</span></div><div class="stat orange"><b id="eMonth">₹0</b><span>Is Mahine</span></div><div class="stat blue"><b id="eTotal">₹0</b><span>Total</span></div><div class="stat green"><b id="eDonePat">0</b><span>Patient Dekhe</span></div></div></div></div>
   <div id="tab-profile" style="display:none"><div class="card"><h3>⚙️ Mera Profile - Khud Badal Lo</h3>
+    <label style="font-size:12px;font-weight:800">Tumhari Photo - Patient ko dikhegi</label>
+    <div class="photo-box"><img id="fPhotoPrev" src="" alt="Photo"><div style="flex:1"><input id="fPhotoFile" type="file" accept="image/*" onchange="uploadPhoto()"><span class="sub">Nayi Photo lagao toh Patient ko nayi dikhegi</span></div></div>
+    <input id="fPhoto" type="hidden">
+    <button class="btn grey" onclick="viewMyPublicProfile()">👁️ Mera Public Profile Dekho - Patient ko kya dikh raha hai</button><br><br>
     <label style="font-size:12px;font-weight:800">Naam *</label><input id="fName" placeholder="Doctor ka Naam">
     <label style="font-size:12px;font-weight:800">Specialization</label><select id="fSpec"><option value="General">General</option><option value="Child">Child</option><option value="Skin">Skin</option><option value="Heart">Heart</option><option value="Bone">Bone</option><option value="Eye">Eye</option><option value="Dental">Dental</option><option value="Women">Women</option><option value="Physio">Physio</option><option value="Other">Other</option></select>
     <label style="font-size:12px;font-weight:800">Degree - Jaise MBBS / MD</label><input id="fQuali" placeholder="MBBS / MD / BDS">
+    <label style="font-size:12px;font-weight:800">Apne Baare Me - 2 Line - Patient padhega</label><textarea id="fAbout" rows="2" placeholder="Jaise 10 saal se Bachon ka Doctor hun - Fever / Sardi me best"></textarea>
     <label style="font-size:12px;font-weight:800">Experience - Saal me</label><input id="fExp" type="number" placeholder="Jaise 10">
     <label style="font-size:12px;font-weight:800">Fees - ₹ me</label><input id="fFees" type="number" placeholder="Jaise 500">
+    <label style="font-size:12px;font-weight:800">Poora Address - Clinic / Ghar ka - Patient ko dikhega</label><textarea id="fAddress" rows="2" placeholder="Jaise Shop No. 5, Adajan Road, Surat"></textarea>
     <label style="font-size:12px;font-weight:800">City</label><input id="fCity" placeholder="City">
     <label style="font-size:12px;font-weight:800">Area</label><input id="fArea" placeholder="Area - Jaise Adajan / Vesu">
+    <label style="font-size:12px;font-weight:800">State</label><input id="fState" placeholder="Gujarat">
+    <label style="font-size:12px;font-weight:800">Pincode</label><input id="fPin" placeholder="395009" inputmode="numeric">
+    <button class="btn grey" onclick="takeLocation()">📍 Meri Location Lo - Map ke liye</button><p class="sub" id="locTxt">Location nahi li toh Map Button Address se chalega</p>
+    <input id="fLat" type="hidden" value="0"><input id="fLng" type="hidden" value="0">
     <label style="font-size:12px;font-weight:800">Timing - Jaise 10:00 - 13:00</label><input id="fTime" placeholder="10:00 - 13:00">
     <label style="font-size:12px;font-weight:800">Kin Din Miloge</label><div class="days" id="fDays"></div>
     <button class="btn green" onclick="saveProfile()">Save Profile</button>
@@ -98,7 +111,7 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 </div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: doctor-dashboard - LOGIC - V1 - REAL API - Koi localStorage wala Nakli Data nahi
+// LOCATION: doctor-dashboard - LOGIC - V2 - REAL API - Koi localStorage wala Nakli Data nahi
 const params = new URLSearchParams(location.search);
 const doctorId = params.get('doctorId') || params.get('id') || localStorage.getItem('MY_DOCTOR_ID') || '';
 let TAB = 'home';
@@ -146,14 +159,23 @@ async function loadMe(){
     document.getElementById('sDone').innerText = (res.counts && res.counts.done) || 0;
     document.getElementById('sFees').innerText = '₹'+(ME.fees||0);
     setOnlineUI(!!ME.isOnline);
-    // Profile Form bharo
+    // Profile Form bharo - Photo + About + Address + Location ke saath
+    document.getElementById('fPhoto').value = ME.photo || '';
+    if(ME.photo) document.getElementById('fPhotoPrev').src = ME.photo;
     document.getElementById('fName').value = ME.name || '';
     document.getElementById('fSpec').value = ME.specialization || 'General';
     document.getElementById('fQuali').value = ME.qualification || '';
+    document.getElementById('fAbout').value = ME.about || '';
     document.getElementById('fExp').value = ME.experienceYears || 0;
     document.getElementById('fFees').value = ME.fees || 0;
+    document.getElementById('fAddress').value = ME.address || '';
     document.getElementById('fCity').value = ME.city || '';
     document.getElementById('fArea').value = ME.area || '';
+    document.getElementById('fState').value = ME.state || '';
+    document.getElementById('fPin').value = ME.pincode || '';
+    document.getElementById('fLat').value = (ME.location && ME.location.lat) || 0;
+    document.getElementById('fLng').value = (ME.location && ME.location.lng) || 0;
+    if(ME.location && ME.location.lat) document.getElementById('locTxt').innerText = '✅ Location lagi hui hai - Map chalega';
     document.getElementById('fTime').value = ME.availableTime || '';
     renderDays(ME.availableDays || []);
   }catch(e){}
@@ -255,11 +277,34 @@ async function loadEarnings(){
     document.getElementById('eDonePat').innerText = e.donePatients||0;
   }catch(e){}
 }
-// PROFILE
+// PROFILE - V2 - Photo + About + Address + Location ke saath
+function viewMyPublicProfile(){
+  if(!ME || !ME._id) return alert('Pehle Profile Load hone do');
+  location.href = '/hospital/doctor-detail.html?id=' + ME._id;
+}
+// Photo Upload - Main App wala hi API - Cloudinary
+async function uploadPhoto(){
+  var file = document.getElementById('fPhotoFile').files[0];
+  if(!file) return;
+  var fd = new FormData(); fd.append('profilePic', file);
+  var headers = {}; var t = getToken(); if(t) headers['Authorization'] = 'Bearer ' + t;
+  var res = await fetch('/api/common/profile/upload-avatar', {method:'POST', headers: headers, body: fd}).then(r=>r.json()).catch(()=>null);
+  if(res && (res.url || res.photo)){ document.getElementById('fPhoto').value = res.url || res.photo; document.getElementById('fPhotoPrev').src = res.url || res.photo; alert('✅ Photo lag gayi - Save Profile dabao toh pakki Save hogi'); }
+  else alert('❌ Photo Upload nahi hui - ' + (res && (res.message || res.error) || 'Dobara try karo'));
+}
+// GPS Location - Map / Direction ke liye
+function takeLocation(){
+  if(!navigator.geolocation){ alert('Is Phone me Location nahi chalegi'); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    document.getElementById('fLat').value = pos.coords.latitude;
+    document.getElementById('fLng').value = pos.coords.longitude;
+    document.getElementById('locTxt').innerText = '✅ Location mil gayi - Map chalega - Save Profile dabao';
+  }, function(){ alert('Location nahi mili - Permission do ya Address se kaam chalega'); });
+}
 async function saveProfile(){
   var days = [];
   document.querySelectorAll('#fDays input:checked').forEach(function(c){ days.push(c.value); });
-  var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, availableTime: document.getElementById('fTime').value, availableDays: days})}).then(r=>r.json()).catch(()=>null);
+  var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, availableDays: days})}).then(r=>r.json()).catch(()=>null);
   if(res && res.success){ alert('✅ Profile Save ho gaya'); loadMe(); } else alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
 }
 loadAll();

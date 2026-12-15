@@ -1,6 +1,7 @@
 // LOCATION: server/routes/hospital/doctor.js - SEHATLIVE - V1 - DOCTOR SELF API
 // RULE: Doctor sirf apna Data dekhega / badlega - Dusre Doctor ka kabhi nahi
 // RULE: Doctor ki pehchan uska Phone hai - Login wale ka Phone Doctor ke Phone se match hona chahiye
+// FIX V2: /update me Photo + About + Address + State + Pincode + Location joda - Dashboard ke Profile se bhi badal payega - Patient ko poora Profile dikhega
 // MOUNT: server.js me - app.use('/api/hospital/doctor', require('./routes/hospital/doctor'));
 
 const express = require('express');
@@ -79,7 +80,7 @@ router.post('/online', authenticateToken, loadMyDoctor, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// POST /api/hospital/doctor/update - Mera Profile Update - Fees / Spec / Timing / Degree
+// POST /api/hospital/doctor/update - Mera Profile Update - Fees / Spec / Timing / Degree / Photo / Address / Location
 router.post('/update', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
     var b = req.body;
@@ -93,6 +94,13 @@ router.post('/update', authenticateToken, loadMyDoctor, async (req, res) => {
     if(b.area !== undefined) upd.area = String(b.area || '');
     if(b.availableTime !== undefined) upd.availableTime = String(b.availableTime || '');
     if(Array.isArray(b.availableDays)) upd.availableDays = b.availableDays.map(function(x){ return String(x); });
+    // ===== V2 - Photo / About / Address / Location - Patient ko poora Profile dikhega =====
+    if(b.photo !== undefined && String(b.photo).startsWith('http')) upd.photo = String(b.photo);
+    if(b.about !== undefined) upd.about = String(b.about || '');
+    if(b.address !== undefined) upd.address = String(b.address || '');
+    if(b.state !== undefined) upd.state = String(b.state || '');
+    if(b.pincode !== undefined) upd.pincode = String(b.pincode || '');
+    if(b.lat !== undefined || b.lng !== undefined) upd.location = { lat: Number(b.lat) || 0, lng: Number(b.lng) || 0 };
     var d = await Doctor.findByIdAndUpdate(req.doctor._id, upd, { new: true });
     res.json({ success: true, doctor: d, message: 'Profile Save ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
