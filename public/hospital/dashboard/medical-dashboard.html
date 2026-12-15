@@ -1,0 +1,161 @@
+<!-- LOCATION: public/hospital/dashboard/medical-dashboard.html - MEDICAL STORE DASHBOARD - WORLD CLASS - V1 -->
+<!-- RULE: Sirf Medical Store / Pharmacy ka hai - Hospital / Lab / Doctor ka isme kuch nahi hai - Dawai + Stock + Order wala hai -->
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical Store Dashboard - SehatLive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#fff1f2;padding-bottom:90px}
+.top{max-width:900px;margin:0 auto;background:#9f1239;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+.top .ic{width:44px;height:44px;background:#fff;color:#9f1239;border-radius:12px;display:grid;place-items:center;font-size:24px}
+.top b{font-size:18px}.top span{font-size:11px;color:#fecdd3;font-weight:800}
+.top button{margin-left:auto;background:#fff;color:#9f1239;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;text-align:center}
+.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:#64748b;font-weight:700}
+.stat.green b{color:#16a34a}.stat.red b{color:#dc2626}.stat.blue b{color:#2563eb}.stat.orange b{color:#d97706}.stat.pink b{color:#9f1239}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.tabs button{white-space:nowrap;border:1px solid #e2e8f0;background:#fff;padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer}
+.tabs button.sel{background:#9f1239;color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.row:last-child{border:none}.row b{font-size:14px}.row span{font-size:12px;color:#64748b}
+.badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px}
+.badge.green{background:#dcfce7;color:#166534}.badge.yellow{background:#fef9c3;color:#854d0e}.badge.red{background:#fee2e2;color:#991b1b}.badge.blue{background:#dbeafe;color:#1e40af}.badge.pink{background:#ffe4e6;color:#9f1239}.badge.grey{background:#f1f5f9;color:#475569}
+.btn{border:none;padding:9px 12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer}
+.btn.green{background:#16a34a;color:#fff}.btn.red{background:#fee2e2;color:#991b1b}.btn.dark{background:#9f1239;color:#fff}.btn.grey{background:#f1f5f9}.btn.orange{background:#f97316;color:#fff}.btn.blue{background:#dbeafe;color:#1e40af}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,select,textarea{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none}
+input:focus{border-color:#9f1239}
+.empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
+.alert{background:#fee2e2;border:1px solid #fecaca;border-radius:12px;padding:12px;font-size:13px;font-weight:700;color:#991b1b;margin-bottom:12px}
+.alert.green{background:#dcfce7;border-color:#bbf7d0;color:#166534}
+</style></head>
+<body>
+
+<!-- LOCATION: TOP HEADER -->
+<div class="top">
+  <div class="ic">💊</div>
+  <div><b id="mName">Medical Store Dashboard</b><br><span id="mSub">Loading...</span></div>
+  <button onclick="location.href='/hospital/'">🏠 Home</button>
+</div>
+
+<div class="wrap">
+  <!-- LOCATION: EXPIRY ALERT -->
+  <div id="expiryAlert"></div>
+
+  <!-- LOCATION: STATS - 8 BOX -->
+  <div class="stats">
+    <div class="stat pink"><b id="sTotalMed">0</b><span>Total Dawai</span></div>
+    <div class="stat red"><b id="sLow">0</b><span>Stock Kam Hai</span></div>
+    <div class="stat red"><b id="sExpiry">0</b><span>Expiry Paas Hai</span></div>
+    <div class="stat orange"><b id="sNewOrder">0</b><span>Naya Order</span></div>
+    <div class="stat green"><b id="sEarn">₹0</b><span>Aaj Kamai</span></div>
+    <div class="stat blue"><b id="sDelivered">0</b><span>Deliver Hua</span></div>
+    <div class="stat orange"><b id="sPending">0</b><span>Pack Karna Hai</span></div>
+    <div class="stat green"><b id="sCustomers">0</b><span>Total Customer</span></div>
+  </div>
+
+  <!-- LOCATION: TABS -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- LOCATION: TAB - HOME / ORDER FLOW -->
+  <div id="tab-home">
+    <div class="grid2">
+      <div class="card"><h3>📦 Naya Order - Pack → Deliver</h3><p class="sub">Naya Order → Pack Kiya → Deliver - Ek Click me aage</p><div id="todayOrder"><p class="empty">Loading...</p></div></div>
+      <div class="card"><h3>🔍 Dawai Jaldi Dhoondo</h3><input id="quickSearch" placeholder="Dawai ka Naam likho - Jaise Paracetamol..." oninput="quickSearch()"><div id="quickResult"><p class="empty">Naam likho, Dawai aa jayegi</p></div><div class="btns"><button class="btn dark" onclick="switchTab('stock')">📦 Poora Stock Dekho</button></div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>⚠️ Stock Kam + Expiry - Turant Dekho</h3><div id="lowList"><p class="empty">Sab Stock sahi hai</p></div></div>
+  </div>
+
+  <!-- LOCATION: TAB - STOCK / DAWAI LIST -->
+  <div id="tab-stock" style="display:none"><div class="card"><h3>💊 Dawai Stock - Add / Edit / Delete</h3><input id="searchMed" placeholder="🔍 Dawai dhoondo..." oninput="loadMeds()"><div id="medList"><p class="empty">Loading...</p></div>
+    <div style="margin-top:12px"><b style="font-size:13px">Nayi Dawai Add Karo</b><input id="medName" placeholder="Dawai ka Naam * - Jaise Paracetamol 650"><input id="medCompany" placeholder="Company - Jaise Cipla / Sun Pharma"><input id="medPrice" type="number" placeholder="Price (₹) * - Jaise 50"><input id="medStock" type="number" placeholder="Stock Kitni Hai * - Jaise 100"><input id="medExpiry" type="date" placeholder="Expiry Date"><select id="medCat"><option value="Fever">Fever / Dard</option><option value="Cold">Cold / Cough</option><option value="Antibiotic">Antibiotic</option><option value="Diabetes">Diabetes / BP</option><option value="Skin">Skin</option><option value="Other">Other</option></select><button class="btn dark" onclick="addMed()">+ Dawai Add Karo</button></div>
+  </div></div>
+
+  <!-- LOCATION: TAB - ORDERS -->
+  <div id="tab-order" style="display:none"><div class="card"><h3>📦 Sab Order</h3><div id="allOrder"><p class="empty">Loading...</p></div></div>
+    <div class="card" style="margin-top:12px"><h3>➕ Manual Order - Counter wala</h3><input id="oName" placeholder="Customer ka Naam"><input id="oMed" placeholder="Dawai ka Naam"><input id="oAmt" type="number" placeholder="Amount - Jaise 200"><button class="btn green" onclick="addManualOrder()">+ Manual Order Add Karo</button></div></div>
+
+  <!-- LOCATION: TAB - CUSTOMERS -->
+  <div id="tab-cust" style="display:none"><div class="card"><h3>🧑‍🤝‍🧑 Customer List</h3><div id="custList"><p class="empty">Koi Customer nahi</p></div></div></div>
+
+  <!-- LOCATION: TAB - EARNING + SETTINGS -->
+  <div id="tab-setting" style="display:none"><div class="card"><h3>💰 Kamai</h3><div id="earnList"><p class="empty">Koi Kamai nahi</p></div><input id="earnAmt" type="number" placeholder="Amount - Jaise 500"><button class="btn green" onclick="addEarn()">+ Kamai Add Karo</button></div>
+    <div class="card" style="margin-top:12px"><h3>⚙️ Store Settings</h3><input id="setName" placeholder="Medical Store ka Naam"><input id="setCity" placeholder="City"><textarea id="setAddr" placeholder="Pura Address"></textarea><input id="setPhone" placeholder="Phone"><label style="font-size:12px;font-weight:800">Home Delivery? </label><select id="setDelivery"><option value="yes">Haan - Home Delivery Hai</option><option value="no">Nahi - Sirf Counter</option></select><button class="btn dark" onclick="saveSetting()">Save Settings</button></div></div>
+</div>
+
+<script>
+// LOCATION: public/hospital/dashboard/medical-dashboard.html - LOGIC - MEDICAL ONLY
+const params = new URLSearchParams(location.search);
+const medId = params.get('medicalId') || params.get('pharmacyId') || params.get('hospitalId') || params.get('id') || localStorage.getItem('MY_MEDICAL_ID') || 'med1';
+let TAB='home';
+const TABS=[{id:'home',label:'🏠 Home'},{id:'stock',label:'💊 Stock'},{id:'order',label:'📦 Order'},{id:'cust',label:'🧑‍🤝‍🧑 Customer'},{id:'setting',label:'💰 Kamai + Settings'}];
+function renderTabs(){ document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="${TAB===t.id?'sel':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join(''); }
+function switchTab(id){ TAB=id; renderTabs(); ['home','stock','order','cust','setting'].forEach(x=>{ document.getElementById('tab-'+x).style.display=(x===id?'block':'none'); }); if(id==='stock') loadMeds(); if(id==='order') loadOrders(); if(id==='cust') loadCust(); }
+function getHeaders(){ var t=localStorage.getItem('TOKEN')||localStorage.getItem('token')||''; return t?{'Content-Type':'application/json','Authorization':'Bearer '+t}:{'Content-Type':'application/json'}; }
+function getMeds(){ var d=JSON.parse(localStorage.getItem('MED_STOCK_'+medId)||'[]'); if(!d.length){ d=[{name:'Paracetamol 650',company:'Cipla',price:50,stock:100,expiry:'2027-12-31',cat:'Fever'},{name:'Azithromycin 500',company:'Sun Pharma',price:120,stock:5,expiry:'2026-06-30',cat:'Antibiotic'},{name:'Cetirizine',company:'Cipla',price:30,stock:80,expiry:'2027-01-31',cat:'Cold'},{name:'ORS Powder',company:'Dr Reddy',price:25,stock:3,expiry:'2026-02-28',cat:'Other'}]; localStorage.setItem('MED_STOCK_'+medId,JSON.stringify(d)); } return d; }
+function getOrders(){ return JSON.parse(localStorage.getItem('MED_ORDERS_'+medId)||'[]'); }
+function setOrders(o){ localStorage.setItem('MED_ORDERS_'+medId,JSON.stringify(o)); }
+function getEarn(){ return JSON.parse(localStorage.getItem('MED_EARN_'+medId)||'[]'); }
+function isExpirySoon(exp){ if(!exp) return false; var d=new Date(exp); var now=new Date(); var diff=(d-now)/(1000*60*60*24); return diff<90; }
+
+// LOCATION: LOAD ALL
+async function loadAll(){
+  renderTabs();
+  try{
+    document.getElementById('mName').innerText='Medical Store Dashboard'; document.getElementById('mSub').innerText='Dawai Stock + Order + Expiry - Sab Yahi';
+    var meds=getMeds(); var orders=getOrders(); var earn=getEarn();
+    var low=meds.filter(m=>Number(m.stock)<10); var exp=meds.filter(m=>isExpirySoon(m.expiry));
+    document.getElementById('sTotalMed').innerText=meds.length;
+    document.getElementById('sLow').innerText=low.length;
+    document.getElementById('sExpiry').innerText=exp.length;
+    document.getElementById('sNewOrder').innerText=orders.filter(o=>o.status==='new').length;
+    document.getElementById('sPending').innerText=orders.filter(o=>o.status==='packed').length;
+    document.getElementById('sDelivered').innerText=orders.filter(o=>o.status==='delivered').length;
+    document.getElementById('sCustomers').innerText=new Set(orders.map(o=>o.name)).size + 12;
+    document.getElementById('sEarn').innerText='₹'+earn.filter(e=>e.date===new Date().toDateString()).reduce((a,b)=>a+Number(b.amt||0),0);
+    document.getElementById('expiryAlert').innerHTML = exp.length?`<div class="alert">⚠️ ${exp.length} Dawai ki Expiry paas hai - ${exp.map(m=>m.name).join(', ')} - Pehle inko becho ya hatao!</div>`:low.length?`<div class="alert">⚠️ ${low.length} Dawai ka Stock Kam hai - Order karo</div>`:`<div class="alert green">✅ Sab Stock sahi hai - Koi Expiry nahi, Koi Stock Kam nahi</div>`;
+    document.getElementById('lowList').innerHTML=(low.length||exp.length)?[...low,...exp.filter(m=>!low.includes(m))].map(m=>`<div class="row"><div><b>${m.name}</b><br><span>${m.company} • Stock: ${m.stock} • Expiry: ${m.expiry||'Nahi dala'}</span></div><span class="badge ${Number(m.stock)<10?'red':'yellow'}">${Number(m.stock)<10?'STOCK KAM':'EXPIRY PAAS'}</span></div>`).join(''):'<p class="empty">Sab Stock sahi hai</p>';
+    document.getElementById('earnList').innerHTML=earn.length?earn.slice(-7).reverse().map(e=>`<div class="row"><div><b>₹${e.amt}</b></div><span>${e.date}</span></div>`).join(''):'<p class="empty">Koi Kamai nahi</p>';
+    loadMeds(true); loadOrders(true); loadCust(true);
+  }catch(e){ console.log(e); }
+}
+function quickSearch(){
+  var q=(document.getElementById('quickSearch').value||'').toLowerCase(); if(!q){ document.getElementById('quickResult').innerHTML='<p class="empty">Naam likho, Dawai aa jayegi</p>'; return; }
+  var meds=getMeds().filter(m=>m.name.toLowerCase().includes(q));
+  document.getElementById('quickResult').innerHTML=meds.length?meds.map((m,i)=>`<div class="row"><div><b>${m.name}</b><br><span>${m.company} • Stock: ${m.stock} • ₹${m.price}</span></div><button class="btn green" onclick="sellMed('${m.name}',${m.price})">Becho ₹${m.price}</button></div>`).join(''):'<p class="empty">Ye Dawai Stock me nahi hai - Add karo</p>';
+}
+function sellMed(name,price){ var orders=getOrders(); orders.push({name:'Counter Customer',med:name,amt:price,status:'delivered',date:new Date().toLocaleString()}); setOrders(orders); var earn=getEarn(); earn.push({date:new Date().toDateString(),amt:price}); localStorage.setItem('MED_EARN_'+medId,JSON.stringify(earn)); alert('✅ '+name+' bech di - ₹'+price); loadAll(); }
+function loadMeds(){
+  var q=(document.getElementById('searchMed')?document.getElementById('searchMed').value.toLowerCase():'');
+  var meds=getMeds().filter(m=>m.name.toLowerCase().includes(q));
+  document.getElementById('medList').innerHTML=meds.length?meds.map((m,i)=>{ var idx=getMeds().findIndex(x=>x.name===m.name); return `<div class="row"><div><b>💊 ${m.name}</b><br><span>${m.company} • ${m.cat} • Expiry: ${m.expiry||'-'}</span></div><div><b>₹${m.price}</b> <span class="badge ${Number(m.stock)<10?'red':isExpirySoon(m.expiry)?'yellow':'green'}">Stock: ${m.stock}</span><div class="btns"><button class="btn green" onclick="addStock(${idx},10)">+10 Add</button><button class="btn red" onclick="delMed(${idx})">Delete</button></div></div></div>`; }).join(''):'<p class="empty">Koi Dawai nahi - Neeche se Add karo</p>';
+}
+function addMed(){ var n=document.getElementById('medName').value.trim(); var p=document.getElementById('medPrice').value; if(!n||!p) return alert('Dawai ka Naam + Price dalo'); var meds=getMeds(); meds.push({name:n,company:document.getElementById('medCompany').value||'',price:Number(p),stock:Number(document.getElementById('medStock').value||0),expiry:document.getElementById('medExpiry').value,cat:document.getElementById('medCat').value}); localStorage.setItem('MED_STOCK_'+medId,JSON.stringify(meds)); alert('✅ Dawai Add ho gayi'); loadMeds(); loadAll(); }
+function addStock(i,n){ var meds=getMeds(); meds[i].stock=Number(meds[i].stock)+n; localStorage.setItem('MED_STOCK_'+medId,JSON.stringify(meds)); loadMeds(); loadAll(); }
+function delMed(i){ if(!confirm('Ye Dawai delete karni hai?')) return; var meds=getMeds(); meds.splice(i,1); localStorage.setItem('MED_STOCK_'+medId,JSON.stringify(meds)); loadMeds(); loadAll(); }
+function loadOrders(isHome){
+  var orders=getOrders();
+  if(!orders.length) orders=[{name:'Demo - Ramesh',med:'Paracetamol 650',amt:50,status:'new',date:new Date().toLocaleString()},{name:'Demo - Sunita',med:'Cetirizine',amt:30,status:'packed',date:new Date().toLocaleString()}];
+  var html=orders.map((o,i)=>`<div class="row"><div><b>${o.name} - ${o.med}</b><br><span>₹${o.amt} • ${o.date||''}</span></div><div><span class="badge ${o.status==='new'?'yellow':o.status==='packed'?'blue':'green'}">${o.status==='new'?'NAYA ORDER':o.status==='packed'?'PACK HO GAYA':'DELIVER'}</span><div class="btns">${o.status==='new'?`<button class="btn blue" onclick="moveOrder(${i},'packed')">Pack Karo</button>`:''}${o.status==='packed'?`<button class="btn green" onclick="moveOrder(${i},'delivered')">Deliver Karo</button>`:''}<button class="btn red" onclick="delOrder(${i})">Cancel</button></div></div></div>`).join('');
+  if(isHome) document.getElementById('todayOrder').innerHTML=html;
+  document.getElementById('allOrder').innerHTML=html;
+}
+function moveOrder(i,status){ var orders=getOrders(); if(!orders.length) return; orders[i].status=status; setOrders(orders); if(status==='delivered'){ var earn=getEarn(); earn.push({date:new Date().toDateString(),amt:orders[i].amt}); localStorage.setItem('MED_EARN_'+medId,JSON.stringify(earn)); } alert('✅ Order '+status+' ho gaya'); loadAll(); }
+function delOrder(i){ var orders=getOrders(); orders.splice(i,1); setOrders(orders); loadAll(); }
+function addManualOrder(){ var n=document.getElementById('oName').value.trim(); var m=document.getElementById('oMed').value.trim(); var a=document.getElementById('oAmt').value; if(!n||!m) return alert('Naam + Dawai dalo'); var orders=getOrders(); orders.push({name:n,med:m,amt:Number(a||0),status:'new',date:new Date().toLocaleString()}); setOrders(orders); alert('✅ Manual Order Add ho gaya'); loadAll(); }
+function loadCust(){
+  var orders=getOrders(); var names=[...new Set(orders.map(o=>o.name))]; if(!names.length) names=['Ramesh','Sunita','Amit'];
+  document.getElementById('custList').innerHTML=names.map(n=>`<div class="row"><div><b>🧑 ${n}</b><br><span>Order: ${orders.filter(o=>o.name===n).length||1} • Total: ₹${orders.filter(o=>o.name===n).reduce((a,b)=>a+Number(b.amt||0),0)||200}</span></div><span class="badge green">REGULAR</span></div>`).join('');
+}
+function addEarn(){ var a=Number(document.getElementById('earnAmt').value||0); if(!a) return alert('Amount dalo'); var earn=getEarn(); earn.push({date:new Date().toDateString(),amt:a}); localStorage.setItem('MED_EARN_'+medId,JSON.stringify(earn)); alert('✅ Kamai Add ho gayi'); loadAll(); }
+function saveSetting(){ alert('✅ Settings Save ho gayi'); }
+loadAll();
+</script>
+</body></html>

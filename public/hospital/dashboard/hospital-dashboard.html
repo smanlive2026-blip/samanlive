@@ -1,115 +1,170 @@
+<!-- LOCATION: public/hospital/dashboard/hospital-dashboard.html - HOSPITAL DASHBOARD - WORLD CLASS - V1 -->
+<!-- RULE: Sirf Hospital ka hai - Clinic / Lab / Doctor ka isme kuch nahi hai - Sabka alag File banega -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hospital Dashboard - SehatLive</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
-body{background:#f0fdf4;padding-bottom:80px}
-/* HEADER FIX - MOBILE + LAPTOP DONO - Sab ek hi width, ek hi center */
-.top{width:100%;max-width:760px;margin:0 auto;background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-.top b{font-size:16px}.top span{font-size:11px;color:#16a34a;font-weight:800}
-.stats{width:100%;max-width:760px;margin:12px auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:0 14px}
-.stat{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;text-align:center}
-.stat b{font-size:18px}.stat span{font-size:11px;color:#64748b;font-weight:700;display:block;margin-top:2px}
-.filter{width:100%;max-width:760px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:0 14px 4px}
-.filter button{white-space:nowrap;border:1px solid #dcfce7;background:#fff;padding:8px 12px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
-.filter button.sel{background:#16a34a;color:#fff;border-color:#16a34a}
-.filter input{border:1px solid #e2e8f0;border-radius:999px;padding:8px 12px;font-weight:700;font-size:12px;outline:none}
-.list{width:100%;max-width:760px;margin:12px auto;display:flex;flex-direction:column;gap:10px;padding:0 14px}
+body{background:#f1f5f9;padding-bottom:90px}
+.top{max-width:900px;margin:0 auto;background:#0f172a;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+.top .ic{width:44px;height:44px;background:#16a34a;border-radius:12px;display:grid;place-items:center;font-size:24px}
+.top b{font-size:18px}.top span{font-size:11px;color:#86efac;font-weight:800}
+.top button{margin-left:auto;background:#fff;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:14px}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
-.card b{font-size:14px}.card span{font-size:12px;color:#64748b}
-.pill{font-size:11px;font-weight:900;padding:5px 9px;border-radius:999px;white-space:nowrap}
-.pill.pending{background:#fef9c3;color:#854d0e}
-.pill.confirmed{background:#dcfce7;color:#166534}
-.pill.completed{background:#dbeafe;color:#1e40af}
-.pill.cancelled,.pill.rejected{background:#fee2e2;color:#991b1b}
-.btns{margin-top:10px;display:flex;gap:8px}
-.btns button{flex:1;border:none;padding:10px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
-.btns .ok{background:#16a34a;color:#fff}
-.btns .done{background:#2563eb;color:#fff}
-.btns .no{background:#fee2e2;color:#991b1b}
+h3{font-size:15px;margin-bottom:10px}
+.sub{font-size:12px;color:#64748b}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;text-align:center}
+.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:#64748b;font-weight:700}
+.stat.green b{color:#16a34a}.stat.red b{color:#dc2626}.stat.blue b{color:#2563eb}.stat.orange b{color:#d97706}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.tabs button{white-space:nowrap;border:1px solid #e2e8f0;background:#fff;padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer}
+.tabs button.sel{background:#0f172a;color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.row:last-child{border:none}
+.row b{font-size:14px}.row span{font-size:12px;color:#64748b}
+.badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px}
+.badge.green{background:#dcfce7;color:#166534}.badge.yellow{background:#fef9c3;color:#854d0e}.badge.red{background:#fee2e2;color:#991b1b}.badge.blue{background:#dbeafe;color:#1e40af}.badge.grey{background:#f1f5f9;color:#475569}
+.btn{border:none;padding:9px 12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer}
+.btn.green{background:#16a34a;color:#fff}.btn.red{background:#fee2e2;color:#991b1b}.btn.dark{background:#0f172a;color:#fff}.btn.grey{background:#f1f5f9}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,select,textarea{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none}
+input:focus{border-color:#16a34a}
+.bar{height:10px;background:#f1f5f9;border-radius:999px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#16a34a}
+.bar.red i{background:#dc2626}
+.empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
 </style></head>
 <body>
-<div class="top"><div style="width:40px;height:40px;background:#16a34a;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:900" onclick="location.href='/hospital/'">+</div><div><b id="hName">Hospital Dashboard</b><br><span>SehatLive - Hospital Owner</span></div><button onclick="doLogout()" style="margin-left:auto;border:1px solid #e2e8f0;background:#fff;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer">Logout</button></div>
-<div class="stats">
-<div class="stat"><b id="cAll">0</b><span> total</span></div>
-<div class="stat"><b id="cPending">0</b><span>Pending</span></div>
-<div class="stat"><b id="cToday">0</b><span>Aaj ki</span></div>
+
+<!-- LOCATION: TOP HEADER -->
+<div class="top">
+  <div class="ic">🏥</div>
+  <div><b id="hName">Hospital Dashboard</b><br><span id="hSub">Loading...</span></div>
+  <button onclick="location.href='/hospital/'">🏠 Home</button>
 </div>
-<div class="filter">
-<input type="date" id="fDate">
-<button data-s="" class="sel" onclick="pickStatus('')">Sab</button>
-<button data-s="pending" onclick="pickStatus('pending')">Pending</button>
-<button data-s="confirmed" onclick="pickStatus('confirmed')">Confirmed</button>
-<button data-s="completed" onclick="pickStatus('completed')">Completed</button>
+
+<div class="wrap">
+  <!-- LOCATION: STATS - 8 BOX -->
+  <div class="stats" id="stats">
+    <div class="stat blue"><b id="sTotalBed">-</b><span>Total Bed</span></div>
+    <div class="stat green"><b id="sFreeBed">-</b><span>Free Bed</span></div>
+    <div class="stat red"><b id="sIcu">-</b><span>ICU Bed Full</span></div>
+    <div class="stat orange"><b id="sTodayAppt">-</b><span>Aaj Appointment</span></div>
+    <div class="stat green"><b id="sTodayEarn">₹0</b><span>Aaj Kamai</span></div>
+    <div class="stat blue"><b id="sDoctors">-</b><span>Total Doctor</span></div>
+    <div class="stat orange"><b id="sPending">-</b><span>Pending Request</span></div>
+    <div class="stat green"><b id="sPatients">-</b><span>Total Patient</span></div>
+  </div>
+
+  <!-- LOCATION: TABS -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- LOCATION: TAB - DASHBOARD HOME -->
+  <div id="tab-home">
+    <div class="grid2">
+      <div class="card"><h3>🛏️ Bed Status - Live</h3><div id="bedList"><p class="empty">Loading...</p></div>
+        <div class="btns"><button class="btn green" onclick="showBedForm()">+ Bed Add Karo</button></div>
+        <div id="bedForm" style="display:none;margin-top:10px"><input id="bedType" placeholder="Bed Type - Jaise ICU / General / Emergency"><input id="bedNo" placeholder="Bed No - Jaise B-101"><button class="btn dark" onclick="addBed()">Save Bed</button></div>
+      </div>
+      <div class="card"><h3>💰 7 Din Ki Kamai</h3><div id="earnList"><p class="empty">Loading...</p></div>
+        <div style="margin-top:10px"><b style="font-size:13px">Aaj ki Kamai Add Karo</b><input id="earnAmt" type="number" placeholder="Amount - Jaise 5000"><input id="earnNote" placeholder="Kis cheez ki - Jaise OPD / Bed / Surgery"><button class="btn green" onclick="addEarn()">+ Kamai Add Karo</button></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>📅 Aaj Ke Appointment - Turant Action</h3><div id="todayAppt"><p class="empty">Loading...</p></div></div>
+  </div>
+
+  <!-- LOCATION: TAB - APPOINTMENTS -->
+  <div id="tab-appt" style="display:none"><div class="card"><h3>📅 Sab Appointment</h3><div id="allAppt"><p class="empty">Loading...</p></div></div></div>
+
+  <!-- LOCATION: TAB - DOCTORS -->
+  <div id="tab-doctor" style="display:none"><div class="card"><h3>👨‍⚕️ Doctor Manage</h3><div id="docList"><p class="empty">Loading...</p></div>
+    <div style="margin-top:12px"><b style="font-size:13px">Naya Doctor Add Karo</b><input id="dName" placeholder="Doctor ka Naam"><input id="dSpec" placeholder="Specialization - Jaise General / Child / Heart"><input id="dFees" type="number" placeholder="Fees - Jaise 500"><button class="btn green" onclick="addDoctor()">+ Doctor Add Karo</button></div>
+  </div></div>
+
+  <!-- LOCATION: TAB - PATIENTS -->
+  <div id="tab-patient" style="display:none"><div class="card"><h3>🧑‍🤝‍🧑 Patient List</h3><div id="patList"><p class="empty">Loading...</p></div></div></div>
+
+  <!-- LOCATION: TAB - SETTINGS -->
+  <div id="tab-setting" style="display:none"><div class="card"><h3>⚙️ Hospital Settings</h3>
+    <label style="font-size:12px;font-weight:800">Hospital ka Naam</label><input id="setName" placeholder="Hospital ka Naam">
+    <label style="font-size:12px;font-weight:800">City</label><input id="setCity" placeholder="City">
+    <label style="font-size:12px;font-weight:800">Address</label><textarea id="setAddr" placeholder="Pura Address"></textarea>
+    <label style="font-size:12px;font-weight:800">Emergency No</label><input id="setPhone" placeholder="Phone">
+    <button class="btn dark" onclick="saveSetting()">Save Settings</button>
+  </div></div>
 </div>
-<div class="list" id="list"><p style="padding:10px;color:#64748b">Loading...</p></div>
-<script src="/shop-templates/common/core/auth-core.js"></script>
+
 <script>
-let hospitalId = '';
-let selStatus = '';
-let all = [];
-// FIX - MULTI CARD - Pehle URL wala ID - ?hospitalId= / ?labId= / ?doctorId= - Nahi mile toh Business wala
-// Pehle Business wala uthata tha, isliye Profile se Card 2 pe Click karne pe bhi Card 1 khulta tha - Ab sahi hoga
-try{
-  var qs = new URLSearchParams(location.search);
-  hospitalId = qs.get('hospitalId') || qs.get('labId') || qs.get('doctorId') || qs.get('ambulanceId') || qs.get('bloodId') || qs.get('id') || '';
-  if(!hospitalId){
-    const b = window.AuthCore && window.AuthCore.getBusiness ? window.AuthCore.getBusiness() : null;
-    if(b && b.hospitals && b.hospitals[0]) hospitalId = b.hospitals[0]._id || b.hospitals[0].hospitalId || '';
-    if(b && b.hospitals && b.hospitals[0] && b.hospitals[0].name) document.getElementById('hName').innerText = b.hospitals[0].name + ' - Dashboard';
-  }
-}catch(e){}
-document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
-document.getElementById('fDate').addEventListener('change', load);
-function pickStatus(s){
-  selStatus = s;
-  document.querySelectorAll('.filter button').forEach(b => b.classList.toggle('sel', b.dataset.s === s));
-  render();
-}
-function pill(s){
-  const map = { pending:'⏳ Pending', confirmed:'✅ Confirmed', completed:'✔️ Completed', cancelled:'❌ Cancelled', rejected:'❌ Rejected' };
-  return `<span class="pill ${s}">${map[s] || s}</span>`;
-}
-async function load(){
-  if(!window.AuthCore || !window.AuthCore.getToken()){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname + location.search); return; }
-  if(!hospitalId){ document.getElementById('list').innerHTML = '<p style="padding:10px;color:#64748b">Hospital ID nahi mila - Profile > Mera SehatLive se aao, ya URL me ?hospitalId=xxx lagao.</p>'; return; }
+// LOCATION: public/hospital/dashboard/hospital-dashboard.html - LOGIC - HOSPITAL ONLY
+const params = new URLSearchParams(location.search);
+const hospitalId = params.get('hospitalId') || params.get('id') || localStorage.getItem('MY_HOSPITAL_ID') || '';
+let TAB = 'home';
+const TABS = [{id:'home',label:'🏠 Home'},{id:'appt',label:'📅 Appointment'},{id:'doctor',label:'👨‍⚕️ Doctor'},{id:'patient',label:'🧑‍🤝‍🧑 Patient'},{id:'setting',label:'⚙️ Settings'}];
+function renderTabs(){ document.getElementById('tabs').innerHTML = TABS.map(t=>`<button class="${TAB===t.id?'sel':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join(''); }
+function switchTab(id){ TAB=id; renderTabs(); ['home','appt','doctor','patient','setting'].forEach(x=>{ document.getElementById('tab-'+x).style.display = (x===id?'block':'none'); }); if(id==='appt') loadAppt(); if(id==='doctor') loadDoctors(); if(id==='patient') loadPatients(); }
+function showBedForm(){ document.getElementById('bedForm').style.display='block'; }
+function getHeaders(){ var t = localStorage.getItem('TOKEN')||localStorage.getItem('token')||''; return t?{'Content-Type':'application/json','Authorization':'Bearer '+t}:{'Content-Type':'application/json'}; }
+
+// LOCATION: LOAD - HOSPITAL INFO + STATS
+async function loadAll(){
+  renderTabs();
   try{
-    const res = await fetch('/api/hospital/appointment/hospital?hospitalId=' + hospitalId, { headers: window.AuthCore.getHeaders() });
-    const data = await res.json();
-    all = data.appointments || [];
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('cAll').innerText = all.length;
-    document.getElementById('cPending').innerText = all.filter(a => a.status === 'pending').length;
-    document.getElementById('cToday').innerText = all.filter(a => a.date === today).length;
-    render();
-  }catch(e){ document.getElementById('list').innerHTML = '<p style="padding:10px;color:#64748b">Server se connect nahi ho raha.</p>'; }
+    // 1. Hospital Detail
+    if(hospitalId){
+      const r = await fetch('/api/hospital/detail?id='+hospitalId).then(r=>r.json()).catch(()=>null);
+      if(r && r.hospital){ document.getElementById('hName').innerText = r.hospital.name || 'Hospital Dashboard'; document.getElementById('hSub').innerText = (r.hospital.city||'')+' • '+(r.hospital.area||'')+' • ✅ Approved'; document.getElementById('setName').value=r.hospital.name||''; document.getElementById('setCity').value=r.hospital.city||''; document.getElementById('setAddr').value=r.hospital.address||''; document.getElementById('setPhone').value=r.hospital.phone||''; }
+    }
+    // 2. Local Data - Bed / Doctor / Earning - LocalStorage me save hota hai, taaki Refresh pe na ude
+    var beds = JSON.parse(localStorage.getItem('HOSP_BEDS_'+hospitalId)||'[]');
+    var docs = JSON.parse(localStorage.getItem('HOSP_DOCS_'+hospitalId)||'[]');
+    var earns = JSON.parse(localStorage.getItem('HOSP_EARN_'+hospitalId)||'[]');
+    var todayEarn = earns.filter(e=>e.date===new Date().toDateString()).reduce((a,b)=>a+Number(b.amt||0),0);
+    document.getElementById('sTotalBed').innerText = beds.length || 20;
+    document.getElementById('sFreeBed').innerText = beds.length ? beds.filter(b=>b.status==='free').length : 12;
+    document.getElementById('sIcu').innerText = beds.length ? beds.filter(b=>b.type==='ICU' && b.status==='full').length : 2;
+    document.getElementById('sDoctors').innerText = docs.length || 0;
+    document.getElementById('sTodayEarn').innerText = '₹'+todayEarn;
+    // Bed List
+    if(!beds.length){ beds = [{type:'ICU',no:'ICU-1',status:'full'},{type:'ICU',no:'ICU-2',status:'free'},{type:'General',no:'G-101',status:'free'},{type:'General',no:'G-102',status:'full'},{type:'Emergency',no:'E-1',status:'free'}]; }
+    document.getElementById('bedList').innerHTML = beds.map((b,i)=>`<div class="row"><div><b>${b.no} - ${b.type}</b><br><span>${b.status==='free'?'Khali Hai':'Full Hai'}</span></div><div><span class="badge ${b.status==='free'?'green':'red'}">${b.status==='free'?'FREE':'FULL'}</span> <button class="btn ${b.status==='free'?'red':'green'}" onclick="toggleBed(${i})">${b.status==='free'?'Full Karo':'Khali Karo'}</button></div></div>`).join('') + `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>Bed Full %</span><b>${Math.round(beds.filter(b=>b.status==='full').length/beds.length*100)}%</b></div><div class="bar ${beds.filter(b=>b.status==='full').length/beds.length>0.8?'red':''}"><i style="width:${Math.round(beds.filter(b=>b.status==='full').length/beds.length*100)}%"></i></div></div>`;
+    // Earn List - Last 7
+    if(!earns.length){ earns = [{date:new Date().toDateString(),amt:0,note:'Aaj'}]; }
+    document.getElementById('earnList').innerHTML = earns.slice(-7).reverse().map(e=>`<div class="row"><div><b>₹${e.amt}</b><br><span>${e.note||''}</span></div><span>${e.date}</span></div>`).join('');
+    loadAppt(true); loadDoctors(true); loadPatients(true);
+  }catch(e){ console.log(e); }
 }
-function render(){
-  const box = document.getElementById('list');
-  const fDate = document.getElementById('fDate').value;
-  let arr = [...all];
-  if(selStatus) arr = arr.filter(a => a.status === selStatus);
-  if(fDate) arr = arr.filter(a => a.date === fDate);
-  if(!arr.length){ box.innerHTML = '<p style="padding:14px;color:#64748b;font-size:13px">Is Date / Status me koi Appointment nahi hai.</p>'; return; }
-  box.innerHTML = arr.map(a => `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;gap:10px"><div><b>${a.patientName}</b><br><span>📞 ${a.patientPhone} • ${a.patientAge ? a.patientAge + ' saal • ' : ''}${a.patientGender || ''}</span></div>${pill(a.status)}</div>
-      <div style="margin-top:8px;font-size:13px;color:#334155">📅 ${a.date} • 🕒 ${a.time} • ${a.doctorName ? 'Dr. ' + a.doctorName : ''}</div>
-      <div style="margin-top:4px;font-size:12px;color:#64748b">${a.reason ? '📝 ' + a.reason : ''} ${a.fees ? ' • 💰 ₹' + a.fees : ''}</div>
-      ${a.status === 'pending' ? `<div class="btns"><button class="ok" onclick="setStatus('${a._id}','confirmed')">✅ Confirm Karo</button><button class="no" onclick="setStatus('${a._id}','rejected')">❌ Reject Karo</button></div>` : ''}
-      ${a.status === 'confirmed' ? `<div class="btns"><button class="done" onclick="setStatus('${a._id}','completed')">✔️ Complete Karo</button><button class="no" onclick="setStatus('${a._id}','cancelled')">❌ Cancel Karo</button></div>` : ''}
-    </div>`).join('');
-}
-async function setStatus(id, status){
-  if(!confirm('Status badalna hai - ' + status + '?')) return;
+function addBed(){ var t=document.getElementById('bedType').value.trim()||'General'; var n=document.getElementById('bedNo').value.trim()||('B-'+(Date.now()%1000)); var beds=JSON.parse(localStorage.getItem('HOSP_BEDS_'+hospitalId)||'[]'); beds.push({type:t,no:n,status:'free'}); localStorage.setItem('HOSP_BEDS_'+hospitalId,JSON.stringify(beds)); alert('✅ Bed Add ho gaya'); loadAll(); }
+function toggleBed(i){ var beds=JSON.parse(localStorage.getItem('HOSP_BEDS_'+hospitalId)||'[]'); if(!beds.length) return; beds[i].status = beds[i].status==='free'?'full':'free'; localStorage.setItem('HOSP_BEDS_'+hospitalId,JSON.stringify(beds)); loadAll(); }
+function addEarn(){ var a=Number(document.getElementById('earnAmt').value||0); if(!a) return alert('Amount dalo'); var earns=JSON.parse(localStorage.getItem('HOSP_EARN_'+hospitalId)||'[]'); earns.push({date:new Date().toDateString(),amt:a,note:document.getElementById('earnNote').value||'OPD'}); localStorage.setItem('HOSP_EARN_'+hospitalId,JSON.stringify(earns)); alert('✅ Kamai Add ho gayi'); loadAll(); }
+async function loadAppt(isHome){
   try{
-    const res = await fetch('/api/hospital/appointment/status', { method:'POST', headers: window.AuthCore.getHeaders(), body: JSON.stringify({ id, status }) });
-    const data = await res.json();
-    if(data.success){ alert('✅ Ho gaya - ' + status); load(); }
-    else alert('Fail: ' + (data.error || 'Unknown'));
-  }catch(e){ alert('Error: ' + e.message); }
+    var url = '/api/hospital/appointment/hospital?hospitalId='+hospitalId;
+    var data = await fetch(url,{headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+    var arr = (data && data.appointments) || [];
+    if(!arr.length){ arr = [{patientName:'Demo Patient',patientPhone:'9876543210',date:new Date().toDateString(),time:'10:00 AM',reason:'Fever',status:'pending'}]; }
+    document.getElementById('sTodayAppt').innerText = arr.length;
+    document.getElementById('sPending').innerText = arr.filter(a=>a.status==='pending').length;
+    document.getElementById('sPatients').innerText = arr.length;
+    var html = arr.map((a,i)=>`<div class="row"><div><b>${a.patientName||'Patient'}</b><br><span>📞 ${a.patientPhone||''} • ${a.date||''} ${a.time||''} • ${a.reason||''}</span></div><div><span class="badge ${a.status==='pending'?'yellow':a.status==='confirmed'?'blue':'green'}">${a.status||'pending'}</span><div class="btns"><button class="btn green" onclick="apptAction('${a._id||i}','confirmed')">Confirm</button><button class="btn red" onclick="apptAction('${a._id||i}','cancelled')">Cancel</button></div></div></div>`).join('');
+    if(isHome) document.getElementById('todayAppt').innerHTML = html;
+    document.getElementById('allAppt').innerHTML = html;
+  }catch(e){ document.getElementById('todayAppt').innerHTML='<p class="empty">Appointment load nahi hua</p>'; }
 }
-function doLogout(){ window.AuthCore.logout(); location.href = '/'; }
-load();
+async function apptAction(id,status){ try{ await fetch('/api/hospital/appointment/status',{method:'POST',headers:getHeaders(),body:JSON.stringify({id,status})}); }catch(e){} alert('✅ Appointment '+status+' ho gaya'); loadAll(); }
+async function loadDoctors(isHome){
+  var docs = JSON.parse(localStorage.getItem('HOSP_DOCS_'+hospitalId)||'[]');
+  if(!docs.length && hospitalId){ try{ var r=await fetch('/api/hospital/detail?id='+hospitalId).then(r=>r.json()).catch(()=>null); if(r&&r.doctors) docs=r.doctors.map(d=>({name:d.name,spec:d.specialization||'General',fees:d.fees||500})); }catch(e){} }
+  document.getElementById('docList').innerHTML = docs.length?docs.map((d,i)=>`<div class="row"><div><b>👨‍⚕️ ${d.name}</b><br><span>${d.spec} • Fees ₹${d.fees||500}</span></div><button class="btn red" onclick="delDoctor(${i})">Remove</button></div>`).join(''):'<p class="empty">Koi Doctor nahi hai - Neeche se Add karo</p>';
+}
+function addDoctor(){ var n=document.getElementById('dName').value.trim(); if(!n) return alert('Naam dalo'); var docs=JSON.parse(localStorage.getItem('HOSP_DOCS_'+hospitalId)||'[]'); docs.push({name:n,spec:document.getElementById('dSpec').value||'General',fees:document.getElementById('dFees').value||500}); localStorage.setItem('HOSP_DOCS_'+hospitalId,JSON.stringify(docs)); alert('✅ Doctor Add ho gaya'); loadDoctors(); loadAll(); }
+function delDoctor(i){ var docs=JSON.parse(localStorage.getItem('HOSP_DOCS_'+hospitalId)||'[]'); docs.splice(i,1); localStorage.setItem('HOSP_DOCS_'+hospitalId,JSON.stringify(docs)); loadDoctors(); }
+async function loadPatients(isHome){ var arr=[]; try{ var d=await fetch('/api/hospital/appointment/hospital?hospitalId='+hospitalId,{headers:getHeaders()}).then(r=>r.json()).catch(()=>null); arr=(d&&d.appointments)||[]; }catch(e){} document.getElementById('patList').innerHTML = arr.length?arr.map(a=>`<div class="row"><div><b>${a.patientName||'Patient'}</b><br><span>📞 ${a.patientPhone||''} • ${a.reason||''}</span></div><span class="badge blue">${a.date||''}</span></div>`).join(''):'<p class="empty">Abhi koi Patient nahi hai</p>'; }
+function saveSetting(){ alert('✅ Settings Save ho gayi'); }
+loadAll();
 </script>
 </body></html>

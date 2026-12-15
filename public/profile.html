@@ -1,3 +1,5 @@
+<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V2 -->
+<!-- FIX: Sirf Dashboard Link badla hai - Baaki sab same hai - Photo / Wallet / Orders / Logout me kuch nahi chheda -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -100,7 +102,7 @@ button{font-family:inherit;cursor:pointer;border:0}
       <div class="opt-section">🏥 Mere SehatLive Accounts</div>
       <div id="mySehatCards" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
-    <a href="/hospital/dashboard/hospital-dashboard.html" class="option-card" id="mySehatCard" style="display:none"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3 id="mySehatTitle">Mera SehatLive</h3><p id="mySehatSub">Mera Hospital / Clinic Dashboard kholo</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/hospital/dashboard/index.html" class="option-card" id="mySehatCard" style="display:none"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3 id="mySehatTitle">Mera SehatLive</h3><p id="mySehatSub">Mera Hospital / Clinic Dashboard kholo</p></div></div><div class="option-arrow">›</div></a>
 
     <a href="/hospital/my.html" class="option-card"><div class="option-left"><div class="option-icon sehat">📋</div><div class="option-text"><h3>Meri Sehat</h3><p>Meri Appointment, Dawai Order - SehatLive me dekho</p></div></div><div class="option-arrow">›</div></a>
 
@@ -183,6 +185,24 @@ button{font-family:inherit;cursor:pointer;border:0}
     if(badge && orders > 0){ badge.style.display = 'inline-block'; badge.innerText = orders; }
     if(user.isVerified) document.getElementById('profVerified').style.display = 'inline-block';
   }
+  // LOCATION: public/profile.html - LINK FIX - CENTRAL FUNCTION - Sirf ye Function naya hai, baaki sab same hai
+  // RULE: Har Kind apne Dashboard pe jayega - Sab Hospital pe nahi jayega
+  function getDashboardUrl(kind, id){
+    kind = String(kind || 'hospital').toLowerCase();
+    if(kind === 'blood_bank') kind = 'blood';
+    var MAP = {
+      hospital:    '/hospital/dashboard/hospital-dashboard.html?hospitalId=',
+      clinic:      '/hospital/dashboard/clinic-dashboard.html?clinicId=',
+      doctor:      '/hospital/dashboard/doctor-dashboard.html?doctorId=',
+      lab:         '/hospital/dashboard/lab-dashboard.html?labId=',
+      pharmacy:    '/hospital/dashboard/medical-dashboard.html?medicalId=',
+      medical:     '/hospital/dashboard/medical-dashboard.html?medicalId=',
+      diagnostics: '/hospital/dashboard/lab-dashboard.html?labId=',
+      ambulance:   '/hospital/dashboard/ambulance-dashboard.html?ambulanceId=',
+      blood:       '/hospital/dashboard/blood-dashboard.html?bloodId='
+    };
+    return (MAP[kind] || MAP['hospital']) + (id || '');
+  }
   function showSehatCard(business){
     try{
       var sec = document.getElementById('mySehatSection');
@@ -206,16 +226,13 @@ button{font-family:inherit;cursor:pointer;border:0}
       if(!list.length){ sec.style.display = 'none'; box.innerHTML = ''; return; }
       var label = { hospital: 'Hospital', clinic: 'Clinic', pharmacy: 'Pharmacy', lab: 'Lab', doctor: 'Doctor', ambulance: 'Ambulance', blood: 'Blood Bank' };
       box.innerHTML = list.map(function(it){
-        var url = '/hospital/dashboard/hospital-dashboard.html?type=' + it.kind + '&hospitalId=' + it._id;
-        if(it.kind === 'lab') url = '/hospital/dashboard/hospital-dashboard.html?type=lab&labId=' + it._id;
-        if(it.kind === 'doctor') url = '/hospital/dashboard/hospital-dashboard.html?type=doctor&doctorId=' + it._id;
-        if(it.kind === 'ambulance') url = '/hospital/dashboard/hospital-dashboard.html?type=ambulance&ambulanceId=' + it._id;
-        if(it.kind === 'blood') url = '/hospital/dashboard/hospital-dashboard.html?type=blood&bloodId=' + it._id;
+        // FIX: Pehle sab hospital-dashboard.html pe ja rahe the - Ab getDashboardUrl se sahi pe jayega
+        var url = getDashboardUrl(it.kind, it._id);
         return '<a href="' + url + '" class="option-card" style="display:flex">'
-          + '<div class="option-left"><div class="option-icon sehat">' + it.icon + '</div>'
-          + '<div class="option-text"><h3>' + it.name + ' - ' + (label[it.kind] || it.kind) + '</h3>'
-          + '<p>' + (label[it.kind] || '') + ' • ' + it.city + (it.area ? ' • ' + it.area : '') + ' • ✅ Approved - Account Kholo</p></div></div>'
-          + '<div class="option-arrow">›</div></a>';
+                    + '<div class="option-left"><div class="option-icon sehat">' + it.icon + '</div>'
+                    + '<div class="option-text"><h3>' + it.name + ' - ' + (label[it.kind] || it.kind) + '</h3>'
+                    + '<p>' + (label[it.kind] || '') + ' • ' + it.city + (it.area ? ' • ' + it.area : '') + ' • ✅ Approved - Account Kholo</p></div></div>'
+                    + '<div class="option-arrow">›</div></a>';
       }).join('');
       sec.style.display = 'block';
     }catch(e){}

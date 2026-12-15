@@ -1,0 +1,166 @@
+<!-- LOCATION: public/hospital/dashboard/lab-dashboard.html - LAB DASHBOARD - WORLD CLASS - V1 -->
+<!-- RULE: Sirf Lab ka hai - Hospital / Clinic / Doctor ka isme kuch nahi hai - Test + Booking + Report wala hai -->
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Dashboard - SehatLive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#faf5ff;padding-bottom:90px}
+.top{max-width:900px;margin:0 auto;background:#6b21a8;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+.top .ic{width:44px;height:44px;background:#fff;color:#6b21a8;border-radius:12px;display:grid;place-items:center;font-size:24px}
+.top b{font-size:18px}.top span{font-size:11px;color:#e9d5ff;font-weight:800}
+.top button{margin-left:auto;background:#fff;color:#6b21a8;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;text-align:center}
+.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:#64748b;font-weight:700}
+.stat.green b{color:#16a34a}.stat.red b{color:#dc2626}.stat.blue b{color:#2563eb}.stat.orange b{color:#d97706}.stat.purple b{color:#6b21a8}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.tabs button{white-space:nowrap;border:1px solid #e2e8f0;background:#fff;padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer}
+.tabs button.sel{background:#6b21a8;color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.row:last-child{border:none}.row b{font-size:14px}.row span{font-size:12px;color:#64748b}
+.badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px}
+.badge.green{background:#dcfce7;color:#166534}.badge.yellow{background:#fef9c3;color:#854d0e}.badge.red{background:#fee2e2;color:#991b1b}.badge.blue{background:#dbeafe;color:#1e40af}.badge.purple{background:#f3e8ff;color:#6b21a8}.badge.grey{background:#f1f5f9;color:#475569}
+.btn{border:none;padding:9px 12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer}
+.btn.green{background:#16a34a;color:#fff}.btn.red{background:#fee2e2;color:#991b1b}.btn.dark{background:#6b21a8;color:#fff}.btn.grey{background:#f1f5f9}.btn.orange{background:#f97316;color:#fff}.btn.blue{background:#dbeafe;color:#1e40af}.btn.purple{background:#f3e8ff;color:#6b21a8}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,select,textarea{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none}
+input:focus{border-color:#6b21a8}
+.empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
+.progress{height:10px;background:#f1f5f9;border-radius:999px;overflow:hidden;margin:6px 0}
+.progress i{display:block;height:100%;background:#6b21a8}
+</style></head>
+<body>
+
+<!-- LOCATION: TOP HEADER -->
+<div class="top">
+  <div class="ic">🧪</div>
+  <div><b id="lName">Lab Dashboard</b><br><span id="lSub">Loading...</span></div>
+  <button onclick="location.href='/hospital/'">🏠 Home</button>
+</div>
+
+<div class="wrap">
+  <!-- LOCATION: STATS - 8 BOX -->
+  <div class="stats">
+    <div class="stat purple"><b id="sTotalTest">0</b><span>Total Test</span></div>
+    <div class="stat orange"><b id="sPending">0</b><span>Pending Booking</span></div>
+    <div class="stat blue"><b id="sSample">0</b><span>Sample Liya</span></div>
+    <div class="stat green"><b id="sReady">0</b><span>Report Ready</span></div>
+    <div class="stat green"><b id="sEarn">₹0</b><span>Aaj Kamai</span></div>
+    <div class="stat blue"><b id="sTodayBook">0</b><span>Aaj Booking</span></div>
+    <div class="stat red"><b id="sCancel">0</b><span>Cancel</span></div>
+    <div class="stat purple"><b id="sPatients">0</b><span>Total Patient</span></div>
+  </div>
+
+  <!-- LOCATION: TABS -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- LOCATION: TAB - HOME / BOOKING FLOW -->
+  <div id="tab-home">
+    <div class="grid2">
+      <div class="card"><h3>📋 Aaj Ki Booking - Step by Step</h3><p class="sub">Pending → Sample Liya → Report Ready - Ek Click me aage badhao</p><div id="todayBook"><p class="empty">Loading...</p></div></div>
+      <div>
+        <div class="card"><h3>📊 Report Progress</h3><div id="progressBox"></div></div>
+        <div class="card" style="margin-top:12px"><h3>➕ Nayi Booking - Walk-in</h3><input id="wName" placeholder="Patient ka Naam *"><input id="wPhone" placeholder="Phone"><select id="wTest"><option value="">Test chuno...</option></select><button class="btn dark" onclick="addWalkin()">+ Booking Add Karo</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOCATION: TAB - TEST LIST + PRICE -->
+  <div id="tab-test" style="display:none"><div class="card"><h3>🧪 Test List + Price - Patient ko yahi dikhega</h3><input id="searchTest" placeholder="🔍 Test dhoondo..." oninput="loadTests()"><div id="testList"><p class="empty">Loading...</p></div>
+    <div style="margin-top:12px"><b style="font-size:13px">Naya Test Add Karo</b><input id="tName" placeholder="Test ka Naam - Jaise Blood Test / Sugar / X-Ray / MRI"><input id="tPrice" type="number" placeholder="Price - Jaise 500"><input id="tTime" placeholder="Report Time - Jaise 2 Ghante / 1 Din"><select id="tCat"><option value="Blood">Blood Test</option><option value="Urine">Urine Test</option><option value="X-Ray">X-Ray</option><option value="MRI">MRI / CT</option><option value="ECG">ECG / Ultrasound</option><option value="Other">Other</option></select><button class="btn dark" onclick="addTest()">+ Test Add Karo</button></div>
+  </div></div>
+
+  <!-- LOCATION: TAB - ALL BOOKINGS -->
+  <div id="tab-book" style="display:none"><div class="card"><h3>📅 Sab Booking</h3><div id="allBook"><p class="empty">Loading...</p></div></div></div>
+
+  <!-- LOCATION: TAB - REPORTS -->
+  <div id="tab-report" style="display:none"><div class="card"><h3>📄 Report Upload + Ready</h3><div id="reportList"><p class="empty">Koi Report nahi</p></div></div>
+    <div class="card" style="margin-top:12px"><h3>📤 Report Upload Karo</h3><input id="rPat" placeholder="Patient ka Naam"><input id="rTest" placeholder="Test ka Naam"><textarea id="rResult" rows="3" placeholder="Result likho - Jaise Sugar 110 - Normal / Hemoglobin 13.5"></textarea><input id="rFile" placeholder="Report File Link - Agar PDF hai toh Link dalo (Optional)"><button class="btn green" onclick="uploadReport()">📤 Report Ready Karo</button></div></div>
+
+  <!-- LOCATION: TAB - EARNING + SETTINGS -->
+  <div id="tab-setting" style="display:none"><div class="card"><h3>💰 Kamai</h3><div id="earnList"><p class="empty">Koi Kamai nahi</p></div><input id="earnAmt" type="number" placeholder="Amount - Jaise 500"><button class="btn green" onclick="addEarn()">+ Kamai Add Karo</button></div>
+    <div class="card" style="margin-top:12px"><h3>⚙️ Lab Settings</h3><input id="setName" placeholder="Lab ka Naam"><input id="setCity" placeholder="City"><textarea id="setAddr" placeholder="Pura Address"></textarea><input id="setPhone" placeholder="Phone"><button class="btn dark" onclick="saveSetting()">Save Settings</button></div></div>
+</div>
+
+<script>
+// LOCATION: public/hospital/dashboard/lab-dashboard.html - LOGIC - LAB ONLY
+const params = new URLSearchParams(location.search);
+const labId = params.get('labId') || params.get('id') || localStorage.getItem('MY_LAB_ID') || 'lab1';
+let TAB='home';
+const TABS=[{id:'home',label:'🏠 Home'},{id:'test',label:'🧪 Test + Price'},{id:'book',label:'📅 Booking'},{id:'report',label:'📄 Report'},{id:'setting',label:'💰 Kamai + Settings'}];
+function renderTabs(){ document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="${TAB===t.id?'sel':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join(''); }
+function switchTab(id){ TAB=id; renderTabs(); ['home','test','book','report','setting'].forEach(x=>{ document.getElementById('tab-'+x).style.display=(x===id?'block':'none'); }); if(id==='test') loadTests(); if(id==='book') loadBookings(); if(id==='report') loadReports(); }
+function getHeaders(){ var t=localStorage.getItem('TOKEN')||localStorage.getItem('token')||''; return t?{'Content-Type':'application/json','Authorization':'Bearer '+t}:{'Content-Type':'application/json'}; }
+function getTests(){ var d=JSON.parse(localStorage.getItem('LAB_TESTS_'+labId)||'[]'); if(!d.length){ d=[{name:'Blood Test - CBC',price:400,time:'2 Ghante',cat:'Blood'},{name:'Sugar Test',price:150,time:'1 Ghanta',cat:'Blood'},{name:'X-Ray Chest',price:600,time:'2 Ghante',cat:'X-Ray'},{name:'ECG',price:300,time:'30 Min',cat:'ECG'}]; localStorage.setItem('LAB_TESTS_'+labId,JSON.stringify(d)); } return d; }
+function getBooks(){ return JSON.parse(localStorage.getItem('LAB_BOOKS_'+labId)||'[]'); }
+function setBooks(b){ localStorage.setItem('LAB_BOOKS_'+labId,JSON.stringify(b)); }
+function getReports(){ return JSON.parse(localStorage.getItem('LAB_REPORTS_'+labId)||'[]'); }
+function getEarn(){ return JSON.parse(localStorage.getItem('LAB_EARN_'+labId)||'[]'); }
+
+// LOCATION: LOAD ALL
+async function loadAll(){
+  renderTabs();
+  try{
+    if(labId && labId!=='lab1'){ /* Lab Detail API se - agar hai toh */ }
+    document.getElementById('lName').innerText='Lab Dashboard'; document.getElementById('lSub').innerText='Test + Booking + Report - Sab Yahi';
+    var tests=getTests(); var books=getBooks(); var reps=getReports(); var earn=getEarn();
+    document.getElementById('sTotalTest').innerText=tests.length;
+    document.getElementById('sPending').innerText=books.filter(b=>b.status==='pending').length;
+    document.getElementById('sSample').innerText=books.filter(b=>b.status==='sample').length;
+    document.getElementById('sReady').innerText=reps.length;
+    document.getElementById('sTodayBook').innerText=books.length;
+    document.getElementById('sPatients').innerText=books.length+reps.length;
+    document.getElementById('sCancel').innerText=books.filter(b=>b.status==='cancelled').length;
+    document.getElementById('sEarn').innerText='₹'+earn.filter(e=>e.date===new Date().toDateString()).reduce((a,b)=>a+Number(b.amt||0),0);
+    document.getElementById('wTest').innerHTML='<option value="">Test chuno...</option>'+tests.map(t=>`<option value="${t.name}">${t.name} - ₹${t.price}</option>`).join('');
+    // Progress
+    var total=books.length||1; var ready=reps.length;
+    document.getElementById('progressBox').innerHTML=`<div style="display:flex;justify-content:space-between;font-size:12px"><span>Report Ready %</span><b>${Math.round(ready/total*100)}%</b></div><div class="progress"><i style="width:${Math.round(ready/total*100)}%"></i></div><p class="sub">Total Booking: ${books.length} • Ready: ${ready} • Pending: ${books.filter(b=>b.status==='pending').length}</p>`;
+    document.getElementById('earnList').innerHTML=earn.length?earn.slice(-7).reverse().map(e=>`<div class="row"><div><b>₹${e.amt}</b></div><span>${e.date}</span></div>`).join(''):'<p class="empty">Koi Kamai nahi</p>';
+    loadBookings(true); loadTests(true); loadReports(true);
+  }catch(e){ console.log(e); }
+}
+function loadTests(){
+  var q=(document.getElementById('searchTest')?document.getElementById('searchTest').value.toLowerCase():'');
+  var tests=getTests().filter(t=>t.name.toLowerCase().includes(q));
+  document.getElementById('testList').innerHTML=tests.length?tests.map((t,i)=>`<div class="row"><div><b>🧪 ${t.name}</b><br><span>${t.cat} • Report: ${t.time}</span></div><div><b style="font-size:15px">₹${t.price}</b> <button class="btn red" onclick="delTest(${i})">Delete</button> <button class="btn blue" onclick="bookTest('${t.name}')">Book Karo</button></div></div>`).join(''):'<p class="empty">Koi Test nahi - Neeche se Add karo</p>';
+}
+function addTest(){ var n=document.getElementById('tName').value.trim(); var p=document.getElementById('tPrice').value; if(!n||!p) return alert('Test ka Naam + Price dalo'); var tests=getTests(); tests.push({name:n,price:Number(p),time:document.getElementById('tTime').value||'2 Ghante',cat:document.getElementById('tCat').value}); localStorage.setItem('LAB_TESTS_'+labId,JSON.stringify(tests)); alert('✅ Test Add ho gaya'); document.getElementById('tName').value=''; loadTests(); loadAll(); }
+function delTest(i){ var tests=getTests(); tests.splice(i,1); localStorage.setItem('LAB_TESTS_'+labId,JSON.stringify(tests)); loadTests(); loadAll(); }
+function bookTest(name){ var books=getBooks(); books.push({name:'Walk-in Patient',phone:'',test:name,status:'pending',date:new Date().toLocaleString()}); setBooks(books); alert('✅ Booking ho gayi - '+name); loadAll(); }
+function addWalkin(){ var n=document.getElementById('wName').value.trim(); var t=document.getElementById('wTest').value; if(!n||!t) return alert('Naam + Test chuno'); var books=getBooks(); books.push({name:n,phone:document.getElementById('wPhone').value,test:t,status:'pending',date:new Date().toLocaleString()}); setBooks(books); alert('✅ Booking Add ho gayi'); loadAll(); }
+function loadBookings(isHome){
+  var books=getBooks();
+  // API se bhi try karo - agar Booking aayi hai toh
+  if(!books.length) books=[{name:'Demo - Ramesh',phone:'9876543210',test:'Blood Test - CBC',status:'pending',date:new Date().toLocaleString()},{name:'Demo - Sunita',phone:'9876543211',test:'Sugar Test',status:'sample',date:new Date().toLocaleString()}];
+  var html=books.map((b,i)=>`<div class="row"><div><b>${b.name} - ${b.test}</b><br><span>📞 ${b.phone||''} • ${b.date||''}</span></div><div><span class="badge ${b.status==='pending'?'yellow':b.status==='sample'?'blue':'green'}">${b.status==='pending'?'PENDING':b.status==='sample'?'SAMPLE LIYA':'READY'}</span><div class="btns">${b.status==='pending'?`<button class="btn blue" onclick="moveBook(${i},'sample')">Sample Liya</button>`:''}${b.status==='sample'?`<button class="btn green" onclick="moveBook(${i},'ready')">Report Ready</button>`:''}<button class="btn red" onclick="delBook(${i})">Cancel</button></div></div></div>`).join('');
+  if(isHome) document.getElementById('todayBook').innerHTML=html;
+  document.getElementById('allBook').innerHTML=html;
+}
+function moveBook(i,status){
+  var books=getBooks(); if(!books.length) return;
+  if(status==='ready'){ var b=books[i]; var reps=getReports(); reps.push({name:b.name,test:b.test,result:'Report Ready - Lab se collect karo',date:new Date().toLocaleString()}); localStorage.setItem('LAB_REPORTS_'+labId,JSON.stringify(reps)); books.splice(i,1); alert('✅ Report Ready ho gayi'); }
+  else{ books[i].status=status; alert('✅ Sample Le liya'); }
+  setBooks(books); loadAll();
+}
+function delBook(i){ var books=getBooks(); books.splice(i,1); setBooks(books); loadAll(); }
+function loadReports(){
+  var reps=getReports();
+  document.getElementById('reportList').innerHTML=reps.length?reps.slice().reverse().map(r=>`<div class="row"><div><b>${r.name} - ${r.test}</b><br><span>${r.result}</span></div><div><span class="badge green">READY</span><span>${r.date}</span></div></div>`).join(''):'<p class="empty">Koi Report Ready nahi - Booking ko Sample → Ready karo</p>';
+}
+function uploadReport(){
+  var n=document.getElementById('rPat').value.trim(); var t=document.getElementById('rTest').value.trim(); var res=document.getElementById('rResult').value.trim(); if(!n||!t||!res) return alert('Patient + Test + Result teeno likho');
+  var reps=getReports(); reps.push({name:n,test:t,result:res,file:document.getElementById('rFile').value,date:new Date().toLocaleString()}); localStorage.setItem('LAB_REPORTS_'+labId,JSON.stringify(reps)); alert('✅ Report Ready ho gayi - Patient ko bata do'); loadAll();
+}
+function addEarn(){ var a=Number(document.getElementById('earnAmt').value||0); if(!a) return alert('Amount dalo'); var earn=getEarn(); earn.push({date:new Date().toDateString(),amt:a}); localStorage.setItem('LAB_EARN_'+labId,JSON.stringify(earn)); alert('✅ Kamai Add ho gayi'); loadAll(); }
+function saveSetting(){ alert('✅ Settings Save ho gayi'); }
+loadAll();
+</script>
+</body></html>

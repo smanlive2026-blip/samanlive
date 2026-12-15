@@ -1,0 +1,31 @@
+<!-- LOCATION: public/hospital/dashboard/index.html - DASHBOARD ROUTER - CENTRAL - V1 -->
+<!-- RULE: Purane Link ?type=hospital / clinic / lab sab yahan aayenge, ye sahi Dashboard pe bhej dega -->
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Redirect...</title></head>
+<body style="font-family:system-ui;text-align:center;padding:40px">Dashboard khul raha hai... ⏳
+<script>
+// LOCATION: public/hospital/dashboard/index.html - LOGIC
+(function(){
+  var p = new URLSearchParams(location.search);
+  var kind = (p.get('type') || p.get('kind') || 'hospital').toLowerCase();
+  var id = p.get('hospitalId') || p.get('clinicId') || p.get('doctorId') || p.get('labId') || p.get('medicalId') || p.get('pharmacyId') || p.get('ambulanceId') || p.get('bloodId') || p.get('id') || '';
+
+  // KIND -> SAHI DASHBOARD FILE - YAHI MAPPING HAI - ISKO KABHI MAT BADALNA
+  var MAP = {
+    hospital:    'hospital-dashboard.html?hospitalId=',
+    clinic:      'clinic-dashboard.html?clinicId=',
+    doctor:      'doctor-dashboard.html?doctorId=',
+    lab:         'lab-dashboard.html?labId=',
+    pharmacy:    'medical-dashboard.html?medicalId=',
+    medical:     'medical-dashboard.html?medicalId=',
+    diagnostics: 'lab-dashboard.html?labId=',
+    ambulance:   'ambulance-dashboard.html?ambulanceId=',
+    blood:       'blood-dashboard.html?bloodId=',
+    blood_bank:  'blood-dashboard.html?bloodId='
+  };
+
+  var file = MAP[kind] || MAP['hospital'];
+  location.replace(file + id);
+})();
+</script>
+</body></html>

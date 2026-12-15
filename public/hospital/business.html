@@ -1,3 +1,5 @@
+<!-- LOCATION: public/hospital/business.html - BUSINESS JOIN - LINK FIX - V2 -->
+<!-- RULE: Har Role ka Link apne Dashboard pe jayega - Sab Hospital pe nahi jayega -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Business - Join SehatLive</title>
@@ -78,15 +80,34 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #e2e8f0;border-ra
 
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
+// LOCATION: public/hospital/business.html - LINK FIX - CENTRAL FUNCTION
+// RULE: Har Kind apne Dashboard pe jayega - Isko kabhi mat badalna
+function getDashboardUrl(kind, id){
+  kind = (kind || 'hospital').toLowerCase();
+  var MAP = {
+    hospital:    '/hospital/dashboard/hospital-dashboard.html?hospitalId=',
+    clinic:      '/hospital/dashboard/clinic-dashboard.html?clinicId=',
+    doctor:      '/hospital/dashboard/doctor-dashboard.html?doctorId=',
+    lab:         '/hospital/dashboard/lab-dashboard.html?labId=',
+    pharmacy:    '/hospital/dashboard/medical-dashboard.html?medicalId=',
+    medical:     '/hospital/dashboard/medical-dashboard.html?medicalId=',
+    diagnostics: '/hospital/dashboard/lab-dashboard.html?labId=',
+    ambulance:   '/hospital/dashboard/ambulance-dashboard.html?ambulanceId=',
+    blood:       '/hospital/dashboard/blood-dashboard.html?bloodId=',
+    blood_bank:  '/hospital/dashboard/blood-dashboard.html?bloodId='
+  };
+  return (MAP[kind] || MAP['hospital']) + (id || '');
+}
+
 const ROLES = [
   { id:'hospital', icon:'🏥', color:'#dcfce7', title:'Hospital', desc:'Apna Hospital jodo. Bed, ICU, Emergency sab yahin se.', earn:'💰 Hospital ki kamai', extraLabel:'Hospital ka Naam *', extraPh:'Jaise - Sharma Hospital', link:'/hospital/dashboard/hospital-dashboard.html', docs:['Hospital Registration','Hospital License','Owner Aadhar','Hospital ki Photo'] },
-  { id:'clinic', icon:'🩺', color:'#dbeafe', title:'Clinic', desc:'Apni Clinic jodo. Fees, Time, Din sab dikhega.', earn:'💰 Clinic ki kamai', extraLabel:'Clinic ka Naam *', extraPh:'Jaise - Sharma Clinic', link:'/hospital/dashboard/hospital-dashboard.html', docs:['Clinic Registration','Doctor Degree','Aadhar Card'] },
-  { id:'lab', icon:'🧪', color:'#f3e8ff', title:'Lab', desc:'Apni Lab jodo. Test List + Price dikhega.', earn:'💰 Test ki kamai', extraLabel:'Lab ka Naam *', extraPh:'Jaise - City Lab', link:'/hospital/dashboard/hospital-dashboard.html', docs:['Lab License','Registration','Aadhar Card'] },
-  { id:'doctor', icon:'👨‍⚕️', color:'#fef3c7', title:'Doctor', desc:'Doctor ke roop me jodo. Patient Appointment bhejenge.', earn:'💰 Fees ki kamai', extraLabel:'Specialization *', extraPh:'Jaise - General, Child, Skin', link:'/hospital/dashboard/hospital-dashboard.html', docs:['Degree','Medical Council Registration','Aadhar Card'] },
-  { id:'pharmacy', icon:'💊', color:'#ffe4e6', title:'Pharmacy', desc:'Apni Medical Store jodo. Dawai Order aayegi.', earn:'💰 Dawai ki kamai', extraLabel:'Medical Store ka Naam *', extraPh:'Jaise - Sharma Medical', link:'/hospital/dashboard/hospital-dashboard.html', docs:['Drug License','GST','Aadhar Card'] },
-  { id:'diagnostics', icon:'🔬', color:'#ccfbf1', title:'Diagnostics', desc:'X-Ray, MRI, CT Scan - Diagnostics Centre jodo.', earn:'💰 Test ki kamai', extraLabel:'Centre ka Naam *', extraPh:'Jaise - City Diagnostics', link:'/hospital/dashboard/hospital-dashboard.html', docs:['Diagnostics License','Registration','Aadhar Card'] },
-  { id:'ambulance', icon:'🚑', color:'#ffedd5', title:'Ambulance', desc:'Apni Ambulance jodo. Emergency Call aayegi.', earn:'💰 Har Trip pe kamai', extraLabel:'Vehicle No *', extraPh:'Jaise - GJ05-AB-1234', link:'/hospital/ambulance.html', docs:['Driving License','Vehicle RC','Ambulance Permit'] },
-  { id:'blood', icon:'🩸', color:'#fee2e2', title:'Blood Bank', desc:'Apna Blood Bank jodo. Blood Request aayegi.', earn:'💰 Blood Bank ki kamai', extraLabel:'Blood Bank ka Naam *', extraPh:'Jaise - City Blood Bank', link:'/hospital/blood.html', docs:['Blood Bank License','Aadhar Card'] },
+  { id:'clinic', icon:'🩺', color:'#dbeafe', title:'Clinic', desc:'Apni Clinic jodo. Fees, Time, Din sab dikhega.', earn:'💰 Clinic ki kamai', extraLabel:'Clinic ka Naam *', extraPh:'Jaise - Sharma Clinic', link:'/hospital/dashboard/clinic-dashboard.html', docs:['Clinic Registration','Doctor Degree','Aadhar Card'] },
+  { id:'lab', icon:'🧪', color:'#f3e8ff', title:'Lab', desc:'Apni Lab jodo. Test List + Price dikhega.', earn:'💰 Test ki kamai', extraLabel:'Lab ka Naam *', extraPh:'Jaise - City Lab', link:'/hospital/dashboard/lab-dashboard.html', docs:['Lab License','Registration','Aadhar Card'] },
+  { id:'doctor', icon:'👨‍⚕️', color:'#fef3c7', title:'Doctor', desc:'Doctor ke roop me jodo. Patient Appointment bhejenge.', earn:'💰 Fees ki kamai', extraLabel:'Specialization *', extraPh:'Jaise - General, Child, Skin', link:'/hospital/dashboard/doctor-dashboard.html', docs:['Degree','Medical Council Registration','Aadhar Card'] },
+  { id:'pharmacy', icon:'💊', color:'#ffe4e6', title:'Pharmacy', desc:'Apni Medical Store jodo. Dawai Order aayegi.', earn:'💰 Dawai ki kamai', extraLabel:'Medical Store ka Naam *', extraPh:'Jaise - Sharma Medical', link:'/hospital/dashboard/medical-dashboard.html', docs:['Drug License','GST','Aadhar Card'] },
+  { id:'diagnostics', icon:'🔬', color:'#ccfbf1', title:'Diagnostics', desc:'X-Ray, MRI, CT Scan - Diagnostics Centre jodo.', earn:'💰 Test ki kamai', extraLabel:'Centre ka Naam *', extraPh:'Jaise - City Diagnostics', link:'/hospital/dashboard/lab-dashboard.html', docs:['Diagnostics License','Registration','Aadhar Card'] },
+  { id:'ambulance', icon:'🚑', color:'#ffedd5', title:'Ambulance', desc:'Apni Ambulance jodo. Emergency Call aayegi.', earn:'💰 Har Trip pe kamai', extraLabel:'Vehicle No *', extraPh:'Jaise - GJ05-AB-1234', link:'/hospital/dashboard/ambulance-dashboard.html', docs:['Driving License','Vehicle RC','Ambulance Permit'] },
+  { id:'blood', icon:'🩸', color:'#fee2e2', title:'Blood Bank', desc:'Apna Blood Bank jodo. Blood Request aayegi.', earn:'💰 Blood Bank ki kamai', extraLabel:'Blood Bank ka Naam *', extraPh:'Jaise - City Blood Bank', link:'/hospital/dashboard/blood-dashboard.html', docs:['Blood Bank License','Aadhar Card'] },
 ];
 let selRole = 'hospital';
 let uploadedDocs = {};
@@ -110,7 +131,6 @@ function renderDocs(cur){
     return '<div class="doc-box"><b>'+(i+1)+'. '+label+' *</b><br><span class="small">Photo lo / Gallery se chuno - Apne aap Chhota ho jayega</span><input type="file" accept="image/*" style="margin-top:8px" onchange="onDocPick(this,\''+label+'\')"><div class="doc-preview" id="prev-'+i+'"></div></div>';
   }).join('');
 }
-// FIX - PHOTO COMPRESS - Yahi sabse bada Fix hai - Phone ka 5MB Photo -> 200-300KB ho jayega - Server ka 2MB Limit cross nahi hoga
 function compressImage(file){
   return new Promise(function(resolve){
     var rd = new FileReader();
@@ -169,13 +189,11 @@ async function submitReq(){
   if(!extra){ alert(document.getElementById('extraLabel').innerText + ' dalo'); return; }
   var docs = Object.keys(uploadedDocs).map(function(k){ return { label:k, name:uploadedDocs[k].name, url:uploadedDocs[k].url }; });
   if(!docs.length){ alert('Kam se kam 1 Document Upload karo'); return; }
-  // FIX - Submit se pehle Total Size Check - 4 Document mil ke bhi 1.5MB se jyda nahi hone chahiye - Nahi toh Server mana kar dega
   var totalKB = docs.reduce(function(s,d){ return s + Math.round(d.url.length/1024); }, 0);
   if(totalKB > 1500){
     alert('❌ Total Photo Size ' + totalKB + 'KB ho gaya - 1500KB se jyda hai\n1-2 Document hi bhejo, ya dobara chhota Photo lo - Har Photo 300KB se kam hona chahiye');
     return;
   }
-
   const btn = document.getElementById('submitBtn'); const old = btn.innerText; btn.innerText = 'Bhej raha hun... (' + totalKB + 'KB)'; btn.disabled = true;
   try{
     let url = '/api/hospital/request';
@@ -188,7 +206,6 @@ async function submitReq(){
     else if(selRole === 'pharmacy' || selRole === 'diagnostics' || selRole === 'blood'){
       url = '/api/hospital/request'; body = { name: extra, kind: selRole, ownerName: name, ownerPhone: phone, city, area, address: addr, phone, message: msg, documents: docs };
     }
-
     const res = await fetch(url, { method:'POST', headers: window.AuthCore.getHeaders(), body: JSON.stringify(body) });
     const data = await res.json();
     if(data.success){
@@ -209,11 +226,30 @@ async function loadMyReqs(){
       const b = me.business || {};
       const myHosp = b.hospitals || b.shops || [];
       if(myHosp.length){
-        html += myHosp.map(h => `
+        html += myHosp.map(h => {
+          // LOCATION: FIX - Pehle sab hospital-dashboard.html pe ja rahe the - Ab getDashboardUrl se sahi pe jayega
+          var kind = h.kind || selRole || 'hospital';
+          var dashUrl = getDashboardUrl(kind, h._id || h.shopId);
+          var label = kind === 'clinic' ? 'Clinic' : kind === 'lab' ? 'Lab' : kind === 'doctor' ? 'Doctor' : kind === 'pharmacy' ? 'Pharmacy' : kind === 'ambulance' ? 'Ambulance' : kind === 'blood' ? 'Blood Bank' : 'Hospital';
+          return `
           <div class="req"><b>${h.name || h.shopName || ''}</b> <span class="badge ${h.status || 'pending'}">${h.status || 'pending'}</span><br>
-          <span>Hospital / Clinic • ${h.city || ''} • ${h.area || ''}</span><br>
-          ${(h.status === 'approved') ? `<button onclick="location.href='/hospital/dashboard/hospital-dashboard.html?hospitalId=${h._id || h.shopId}'" style="margin-top:8px;background:#16a34a;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:900;cursor:pointer">🏥 Dashboard Kholo</button>` : '<span style="color:#64748b">Approve hone ka wait karo - Admin dekhega</span>'}
-          </div>`).join('');
+          <span>${label} • ${h.city || ''} • ${h.area || ''}</span><br>
+          ${(h.status === 'approved') ? `<button onclick="location.href='${dashUrl}'" style="margin-top:8px;background:#16a34a;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:900;cursor:pointer">🏥 Dashboard Kholo - ${label}</button>` : '<span style="color:#64748b">Approve hone ka wait karo - Admin dekhega</span>'}
+          </div>`;
+        }).join('');
+      }
+      // LOCATION: FIX - Lab / Doctor / Ambulance / Blood alag se bhi dikhenge - Pehle sirf hospitals dikhte the
+      var extraList = [];
+      if(b.labs) b.labs.forEach(x=>extraList.push({kind:'lab', id:x._id, name:x.name, city:x.city, area:x.area, status:x.status}));
+      if(b.doctor) extraList.push({kind:'doctor', id:b.doctor._id, name:b.doctor.name, city:b.doctor.city, area:'', status:b.doctor.status||'approved'});
+      if(b.ambulance) extraList.push({kind:'ambulance', id:b.ambulance._id, name:b.ambulance.driverName||'Ambulance', city:b.ambulance.city, area:'', status:b.ambulance.status||'approved'});
+      if(b.bloodBank) extraList.push({kind:'blood', id:b.bloodBank._id, name:b.bloodBank.name, city:'', area:'', status:b.bloodBank.status||'approved'});
+      if(extraList.length){
+        html += extraList.map(h => {
+          var dashUrl = getDashboardUrl(h.kind, h.id);
+          var label = h.kind === 'lab' ? 'Lab' : h.kind === 'doctor' ? 'Doctor' : h.kind === 'ambulance' ? 'Ambulance' : 'Blood Bank';
+          return `<div class="req"><b>${h.name}</b> <span class="badge ${h.status}">${h.status}</span><br><span>${label} • ${h.city||''}</span><br>${h.status==='approved'?`<button onclick="location.href='${dashUrl}'" style="margin-top:8px;background:#16a34a;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:900;cursor:pointer">Dashboard Kholo - ${label}</button>`:'<span style="color:#64748b">Approve hone ka wait karo</span>'}</div>`;
+        }).join('');
       }
     }catch(e){}
     if(!html) html = '<p style="color:#64748b;font-size:13px;padding:8px 0">Abhi koi Request nahi hai. Upar se Role chuno, form bharo.</p>';
