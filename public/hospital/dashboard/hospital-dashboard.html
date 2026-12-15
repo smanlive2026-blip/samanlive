@@ -1,5 +1,6 @@
-<!-- LOCATION: public/hospital/dashboard/hospital-dashboard.html - HOSPITAL DASHBOARD - REAL API - V2 - PART 1 + 2 + 3 -->
+<!-- LOCATION: public/hospital/dashboard/hospital-dashboard.html - HOSPITAL DASHBOARD - REAL API - V2 - PART 1 + 2 + 3 - 403 FIX -->
 <!-- PART 1: OPD + BED + DOCTOR - PART 2: IPD + BILLING + EMERGENCY - PART 3: STAFF + DEPARTMENT + OT + REPORT -->
+<!-- FIX: 1. auth-core.js joda - 2. getHeaders ab SL_TOKEN Cookie bhi padhega - 3. Detail Call me bhi Headers joda -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hospital Dashboard - SehatLive</title>
@@ -122,8 +123,9 @@ input:focus{border-color:#16a34a}
     <button class="btn dark" onclick="saveSetting()">Save Settings</button>
   </div></div>
 </div>
+<script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: hospital-dashboard - LOGIC - V2 PART 1 + 2 + 3
+// LOCATION: hospital-dashboard - LOGIC - V2 PART 1 + 2 + 3 - 403 FIX
 const params = new URLSearchParams(location.search);
 const hospitalId = params.get('hospitalId') || params.get('id') || '';
 let TAB = 'home';
@@ -133,14 +135,30 @@ const TABS = [{id:'home',label:'🏠 Home'},{id:'opd',label:'🎫 OPD'},{id:'bed
 const ALL_TABS = ['home','opd','bed','doctor','ipd','bill','emg','staff','dept','ot','report','patient','setting'];
 function renderTabs(){ document.getElementById('tabs').innerHTML = TABS.map(t=>`<button class="${TAB===t.id?'sel':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join(''); }
 function switchTab(id){ TAB=id; renderTabs(); ALL_TABS.forEach(x=>{ document.getElementById('tab-'+x).style.display = (x===id?'block':'none'); }); if(id==='opd') loadOpd(); if(id==='bed') loadBeds(); if(id==='doctor') loadDoctors(); if(id==='ipd') loadIpd(); if(id==='bill') loadBills(); if(id==='emg') loadEmergency(); if(id==='staff') loadStaff(); if(id==='dept') loadDept(); if(id==='ot') loadOt(); if(id==='report') loadReports(); if(id==='patient') loadPatients(); }
-function getHeaders(){ var t=''; try{ t=(window.AuthCore&&window.AuthCore.getToken()?window.AuthCore.getToken():'')||localStorage.getItem('TOKEN')||localStorage.getItem('token')||''; }catch(e){} return t?{'Content-Type':'application/json','Authorization':'Bearer '+t}:{'Content-Type':'application/json'}; }
+// FIX 403 - getHeaders ab sab jagah se Token dhoondhega - AuthCore -> USER_TOKEN -> SL_TOKEN Cookie -> localStorage
+function getToken(){
+  var t = '';
+  try{ if(window.AuthCore && window.AuthCore.getToken) t = window.AuthCore.getToken() || ''; }catch(e){}
+  if(!t) t = window.USER_TOKEN || '';
+  if(!t){ try{ var m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/); if(m) t = decodeURIComponent(m[1]); }catch(e){} }
+  if(!t) t = localStorage.getItem('TOKEN') || localStorage.getItem('token') || localStorage.getItem('userToken') || '';
+  return t || '';
+}
+function getHeaders(){ var t = getToken(); return t ? {'Content-Type':'application/json','Authorization':'Bearer '+t} : {'Content-Type':'application/json'}; }
 function badgeFor(s){ if(s==='waiting') return '<span class="badge yellow">WAITING</span>'; if(s==='in-room') return '<span class="badge blue">IN ROOM</span>'; if(s==='done') return '<span class="badge green">DONE</span>'; if(s==='admitted') return '<span class="badge blue">ADMIT</span>'; if(s==='discharged') return '<span class="badge green">DISCHARGE</span>'; if(s==='incoming') return '<span class="badge red">INCOMING</span>'; if(s==='in-treatment') return '<span class="badge yellow">TREATMENT</span>'; if(s==='pending') return '<span class="badge yellow">PENDING</span>'; if(s==='paid') return '<span class="badge green">PAID</span>'; if(s==='partial') return '<span class="badge orange">PARTIAL</span>'; if(s==='scheduled') return '<span class="badge blue">SCHEDULED</span>'; if(s==='in-progress') return '<span class="badge yellow">IN OT</span>'; if(s==='completed') return '<span class="badge green">DONE</span>'; if(s==='on-duty') return '<span class="badge green">ON DUTY</span>'; return '<span class="badge red">'+s+'</span>'; }
 
 async function loadAll(){
   renderTabs();
   if(!hospitalId){ document.getElementById('hSub').innerText='Hospital ID nahi mila - Profile se kholo'; return; }
+  // FIX 403 - Token hi nahi hai toh pehle hi Login bolo - 14 baar 403 dekhne se behtar hai
+  if(!getToken()){
+    document.getElementById('hSub').innerText='🔐 Login karo - Token nahi mila';
+    document.getElementById('bedListHome').innerHTML='<p class="empty">🔐 Login karo - Phir Profile se Dashboard kholo - Direct Link se Token nahi milta</p>';
+    document.getElementById('opdListHome').innerHTML='<p class="empty"><button class="btn dark" onclick="location.href=\'/profile/\'">🔐 Login Karo</button></p>';
+    return;
+  }
   try{
-    var r = await fetch('/api/hospital/detail?id='+hospitalId).then(r=>r.json()).catch(()=>null);
+    var r = await fetch('/api/hospital/detail?id='+hospitalId, {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     if(r && r.hospital){ document.getElementById('hName').innerText = r.hospital.name || 'Hospital Dashboard'; document.getElementById('hSub').innerText = (r.hospital.city||'')+' • '+(r.hospital.area||'')+' • ✅ Approved'; document.getElementById('setName').value=r.hospital.name||''; document.getElementById('setCity').value=r.hospital.city||''; document.getElementById('setAddr').value=r.hospital.address||''; document.getElementById('setPhone').value=r.hospital.phone||''; }
   }catch(e){}
   await loadStats(); await loadBeds(); await loadDoctors(); await loadOpd(); await loadIpd(); await loadBills(); await loadEmergency(); await loadStaff(); await loadDept(); await loadOt(); await loadReports();
