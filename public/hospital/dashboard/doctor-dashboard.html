@@ -1,8 +1,9 @@
-<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V4 -->
+<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V6 -->
 <!-- RULE: Koi localStorage wala Nakli Data nahi - Sab Server se aayega - /api/hospital/doctor/* -->
 <!-- FIX V3: 1) Header me Doctor ki Photo - Emoji nahi 2) Profile me Banner Upload - Main App jaisa 3) MY_DOCTOR_ID localStorage se hataya - DoctorId sirf URL se aayega, nahi toh Phone se Server dhoondhega -->
 <!-- FIX V4: Banner Upload pe neeche Progress Bar - Kitna % Upload hua Live dikhega - fetch ki jagah XHR - fetch me Progress pata nahi chalta -->
 <!-- FIX V5: 1) saveProfile ab return true/false dega - Pehle kuch return nahi karta tha, isliye Banner Save Fail hone pe bhi uploadCover '✅ Banner Save ho gaya' bol deta tha - Jhootha Success 2) uploadCover ab ok check karega - Fail hoga toh '❌ Banner Save NAHI hua - Dobara try karo' bolega - Progress Bar bhi 0% pe wapas aayega -->
+<!-- FIX V6: 1) Profile Tab me Slot Duration - 15 / 30 / 60 Min - Book Page pe Slot isi hisaab se banenge 2) Profile Tab me Chhutti - Date chuno + Chhutti Lagao - Us Din Book Page pe Date kati dikhegi 3) Chhutti wali List - Hatane ka Button saath me -->
 <!-- TABS: Home - Appointment - Patient - Prescription - Kamai - Profile -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -121,18 +122,28 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
     <input id="fLat" type="hidden" value="0"><input id="fLng" type="hidden" value="0">
     <label style="font-size:12px;font-weight:800">Timing - Jaise 10:00 - 13:00</label><input id="fTime" placeholder="10:00 - 13:00">
     <label style="font-size:12px;font-weight:800">Kin Din Miloge</label><div class="days" id="fDays"></div>
+    <!-- FIX V6 - Slot Duration - Ek Patient Kitne Min Ka - Book Page pe Slot isi hisaab se banenge -->
+    <label style="font-size:12px;font-weight:800">⏱️ Ek Patient Kitne Min Ka - Slot Duration</label>
+    <select id="fSlot"><option value="15">15 Min - Jaldi Jaldi</option><option value="30">30 Min - Normal</option><option value="60">60 Min - Aaram Se</option></select>
+    <p class="sub">Book Page pe Slot isi hisaab se banenge - Jaise 30 Min chuna toh 10:00, 10:30, 11:00...</p>
+    <!-- FIX V6 - Chhutti - Kis Din Nahi Miloge - Server pe Save hogi - Book Page pe Date kati dikhegi -->
+    <label style="font-size:12px;font-weight:800">🏖️ Chhutti - Kis Din Nahi Miloge</label>
+    <div style="display:flex;gap:8px"><input id="leaveDate" type="date" style="flex:1"><button class="btn red" type="button" onclick="addLeave()" style="width:auto;white-space:nowrap">+ Chhutti Lagao</button></div>
+    <p class="sub">Us Din Book Page pe Date kati hui dikhegi - Patient Book nahi kar payega</p>
+    <div id="leaveList" style="margin-top:8px"><p class="sub">Chhutti load ho rahi hai...</p></div>
     <button class="btn green" onclick="saveProfile()">Save Profile</button>
   </div></div>
 </div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: doctor-dashboard - LOGIC - V4 - REAL API - Koi localStorage wala Nakli Data nahi
+// LOCATION: doctor-dashboard - LOGIC - V6 - REAL API - Koi localStorage wala Nakli Data nahi
 const params = new URLSearchParams(location.search);
 // V3: DoctorId sirf URL se - localStorage se nahi - URL me nahi hai toh Server Login wale ke Phone se Doctor dhoondhega
 const doctorId = params.get('doctorId') || params.get('id') || '';
 let TAB = 'home';
 let ME = null;
 let ALL_APPT = []; let ALL_PAT = []; let ALL_PRES = [];
+let ALL_LEAVE = [];
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const TABS = [{id:'home',label:'🏠 Home'},{id:'appt',label:'📅 Appointment'},{id:'patient',label:'🧑‍🤝‍🧑 Patient'},{id:'pres',label:'📄 Prescription'},{id:'earn',label:'💰 Kamai'},{id:'profile',label:'⚙️ Profile'}];
 const ALL_TABS = ['home','appt','patient','pres','earn','profile'];
@@ -198,6 +209,9 @@ async function loadMe(){
     if(ME.location && ME.location.lat) document.getElementById('locTxt').innerText = '✅ Location lagi hui hai - Map chalega';
     document.getElementById('fTime').value = ME.availableTime || '';
     renderDays(ME.availableDays || []);
+    // FIX V6 - Slot Duration bharo + Chhutti wali List bharo - Profile khulte hi
+    document.getElementById('fSlot').value = ME.slotDuration || 30;
+    loadLeave();
   }catch(e){}
 }
 function renderDays(selected){
@@ -368,11 +382,38 @@ function takeLocation(){
 async function saveProfile(silent){
   var days = [];
   document.querySelectorAll('#fDays input:checked').forEach(function(c){ days.push(c.value); });
-  var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, coverPhoto: document.getElementById('fCover').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, availableDays: days})}).then(r=>r.json()).catch(()=>null);
+  var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, coverPhoto: document.getElementById('fCover').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, slotDuration: Number(document.getElementById('fSlot').value || 30), availableDays: days})}).then(r=>r.json()).catch(()=>null);
   // FIX V5 - Pehle return kuch nahi karta tha - Ab true/false dega - Taaki uploadCover ko pata chale Save hua ya nahi
   if(res && res.success){ if(!silent) alert('✅ Profile Save ho gaya'); loadMe(); return true; }
   if(!silent) alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
   return false;
+}
+// FIX V6 - LEAVE / CHHUTTI - Doctor kis Din nahi milega - Server pe Save hogi - /api/hospital/doctor/leave
+async function loadLeave(){
+  var res = await fetch('/api/hospital/doctor/leave' + q(), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+  ALL_LEAVE = (res && res.leaveDates) || [];
+  renderLeave();
+}
+function renderLeave(){
+  var box = document.getElementById('leaveList');
+  if(!ALL_LEAVE.length){ box.innerHTML = '<p class="sub">Koi Chhutti nahi lagi hai - Sab Din khule hain</p>'; return; }
+  box.innerHTML = ALL_LEAVE.map(function(d){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px"><b style="font-size:13px">🏖️ ' + d + '</b><button class="btn red" type="button" onclick="removeLeave(\'' + d + '\')" style="width:auto;padding:6px 10px">❌ Hatao</button></div>';
+  }).join('');
+}
+async function addLeave(){
+  var d = document.getElementById('leaveDate').value;
+  if(!d) return alert('Pehle Date chuno - Kis Din Chhutti leni hai');
+  if(!confirm(d + ' ko Chhutti lagau? Us Din Patient Book nahi kar payega.')) return;
+  var res = await fetch('/api/hospital/doctor/leave', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', date: d, action: 'add'})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ ' + (res.message || 'Chhutti lag gayi')); loadLeave(); }
+  else alert('❌ ' + (res && (res.error || res.message) || 'Chhutti nahi lagi'));
+}
+async function removeLeave(d){
+  if(!confirm(d + ' ki Chhutti hata du? Us Din fir Book hoga.')) return;
+  var res = await fetch('/api/hospital/doctor/leave', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', date: d, action: 'remove'})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ ' + (res.message || 'Chhutti hat gayi')); loadLeave(); }
+  else alert('❌ ' + (res && (res.error || res.message) || 'Chhutti nahi hati'));
 }
 loadAll();
 </script>

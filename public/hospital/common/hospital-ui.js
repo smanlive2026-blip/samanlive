@@ -1,9 +1,14 @@
-// LOCATION: public/hospital/common/hospital-ui.js - SEHATLIVE - COMMON UI - V1
+// LOCATION: public/hospital/common/hospital-ui.js - SEHATLIVE - COMMON UI - V2
 // RULE: Ek hi File - Footer + Bottom Nav + SOS Button - Sab Hospital Page pe lagega
 // KAAM: Isko kisi bhi Hospital Page me <script src="/hospital/common/hospital-ui.js"></script> daal do - Footer + Nav khud aa jayega - Har Page me alag se likhne ki zaroorat nahi
 // RULE: Doctor ka Phone kabhi nahi dikhega - SOS sirf Ambulance Page pe bhejega
+// FIX V2: 1) Bottom Nav se Doctor Dashboard ka Button HATA DIYA - Pehle Patient bhi ⚙️ dabake Doctor Dashboard me ghus jata tha - Wahi gadbad thi 2) 5va Button ab ⚙️ Setting hai - Patient ki apni Setting kholega - Doctor Dashboard ab sirf /hospital/dashboard/?type=doctor se khulega 3) Dashboard wale Page pe ye Nav kabhi nahi lagega - Dashboard ka apna Nav alag hai
 (function(){
   if(window.__SL_HOSP_UI__) return; window.__SL_HOSP_UI__ = 1;
+
+  // FIX V2 - Dashboard wale Page pe ye Nav mat lagao - Dashboard ka apna Nav / Tabs alag hain - Nahi toh 2 Nav ek saath dikhenge
+  var _p = location.pathname || '';
+  if(_p.indexOf('/hospital/dashboard/') >= 0) return;
 
   // ===== CSS - Ek baar inject hoga =====
   var css = `
@@ -26,7 +31,8 @@
   var path = location.pathname || '';
   function on(p){ return path.indexOf(p) >= 0 ? 'on' : ''; }
 
-  // ===== Bottom Nav - Home / Search / My Booking / Dashboard =====
+  // ===== Bottom Nav - Home / Search / My Booking / Doctor / Setting - PATIENT WALA NAV =====
+  // FIX V2 - Yahan Doctor Dashboard ka Link KABHI NAHI aayega - Patient ka Nav hai - Doctor Dashboard sirf Doctor ke liye hai, /hospital/dashboard/?type=doctor se khulega
   var nav = document.createElement('div');
   nav.className = 'sl-bottom-nav';
   nav.innerHTML =
@@ -34,7 +40,7 @@
     '<a href="/hospital/search.html" class="'+on('search')+'"><span>🔍</span>Search</a>' +
     '<a href="/hospital/my.html" class="'+on('/my.html')+'"><span>📅</span>My Booking</a>' +
     '<a href="/hospital/doctor-detail.html" class="'+on('doctor-detail')+'"><span>👨‍⚕️</span>Doctor</a>' +
-    '<a href="/hospital/dashboard/doctor-dashboard.html" class="'+on('doctor-dashboard')+'"><span>⚙️</span>Dashboard</a>';
+    '<a href="/profile/settings.html" class="'+on('/profile/settings')+'"><span>⚙️</span>Setting</a>';
   document.body.appendChild(nav);
 
   // ===== SOS Button - Ambulance Page pe bhejega =====
