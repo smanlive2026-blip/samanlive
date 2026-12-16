@@ -1,7 +1,8 @@
-<!-- LOCATION: public/hospital/my.html - MY BOOKING - PATIENT - V2 -->
+<!-- LOCATION: public/hospital/my.html - MY BOOKING - PATIENT - V3 -->
 <!-- FLOW: Book -> My Booking (Sab Appointment) -> Reschedule / Cancel / Prescription / Review -->
 <!-- RULE: Sirf apni Appointment dikhegi - Dusre ki nahi - Phone / UserId se match hogi -->
 <!-- FIX V2: 1) Reschedule - Date / Time badlo - Token wahi rahega 2) Cancel - Naye /cancel Route se - Sirf apni wali 3) Refund Rule - Cash me Refund ka sawaal nahi, UPI me Clinic se baat karo 4) Reminder - Aaj / Kal wali Appointment pe Banner 5) Prescription - /prescriptions/patient se - Pehle wala Route Patient ko 403 deta tha 6) Token har Card pe 7) Footer + Bottom Nav + SOS -->
+<!-- FIX V3: 1) Prescription ab Appointment ke Card ke ANDAR dikhegi - Jiski Appointment hai, usi ke neeche uski Prescription - Neeche wala Card sirf purani Phone wali (bina Appointment wali) Prescription ke liye rahega 2) Appointment ho ya na ho, Prescription hamesha fetch hogi - Pehle Appointment nahi hoti thi toh Prescription fetch hi nahi hoti thi -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Booking - SehatLive</title>
@@ -67,10 +68,10 @@ input:focus{border-color:#16a34a}
     <div class="rule" style="margin-top:8px">⏰ <b>Cancel kab tak:</b> Appointment ke Time se pehle kabhi bhi Cancel kar sakte ho. Time nikalne ke baad Cancel nahi hogi.</div>
   </div>
 
-  <!-- Prescription - Doctor ne banayi toh yahan dikhegi -->
+  <!-- Prescription - Purani Phone wali (bina Appointment wali) yahan dikhegi - Nayi wali apni Appointment ke Card ke andar -->
   <div class="card" style="margin-top:12px">
     <h3>📄 Meri Prescription - Doctor ne jo likhi</h3>
-    <p class="sub">Doctor ne Prescription banayi hogi toh yahan dikhegi - Nahi banayi toh khali rahega</p>
+    <p class="sub">Nayi Prescription apni Appointment ke Card ke andar dikhegi - Purani wali (bina Appointment wali) yahan dikhegi</p>
     <div id="presBox" style="margin-top:8px"><p class="sub">Loading...</p></div>
   </div>
 
@@ -82,6 +83,7 @@ input:focus{border-color:#16a34a}
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
 var ALL = []; var FILTER = '';
+var ALL_PRES = [];
 // FIX V2 - AuthCore se Headers - Purani My Booking bhi isi se chalti thi - Alag Token kabhi nahi
 function getHeaders(){ try{ if(window.AuthCore && window.AuthCore.getHeaders) return window.AuthCore.getHeaders(); }catch(e){} return {'Content-Type':'application/json'}; }
 function esc(s){ return String(s || '').replace(/</g,'&lt;'); }
@@ -115,7 +117,7 @@ function setReminder(){
     else alert('Reminder ki Permission nahi mili - Phir bhi My Booking me dekh sakte ho');
   });
 }
-// ===== List Render =====
+// ===== List Render - FIX V3 - Prescription Appointment ke Card ke ANDAR dikhegi =====
 function render(){
   var list = FILTER ? ALL.filter(function(a){ return a.status === FILTER; }) : ALL;
   var box = document.getElementById('listBox');
@@ -123,8 +125,11 @@ function render(){
   box.innerHTML = list.map(function(a){
     var canChange = (a.status === 'pending' || a.status === 'confirmed');
     var resBox = '<div id="res-' + a._id + '" style="display:none;margin-top:10px"><label>Nayi Date</label><input type="date" id="resDate-' + a._id + '" value="' + a.date + '"><label>Naya Time Slot</label><input type="time" id="resTime-' + a._id + '" value="' + a.time + '"><div class="btns"><button class="btn green" onclick="doReschedule(\'' + a._id + '\')">✅ Nayi Date Pakki Karo</button><button class="btn grey" onclick="hideRes(\'' + a._id + '\')">Band Karo</button></div></div>';
+    // FIX V3 - Is Appointment ki Prescription - appointmentId se match hogi - Phone se nahi
+    var presHtml = (function(){ var pres = ALL_PRES.filter(function(p){ return String(p.appointmentId || '') === String(a._id); }); if(!pres.length) return ''; return pres.map(function(p){ return '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-top:8px"><b style="font-size:13px">📄 Prescription - Dr. ' + esc(a.doctorName || '') + '</b><p style="font-size:12px;color:#334155;margin-top:4px"><b>Diagnosis:</b> ' + esc(p.diagnosis || '') + '</p><p style="font-size:12px;color:#334155"><b>Dawai:</b> ' + esc(p.medicines || '') + '</p><p style="font-size:12px;color:#334155"><b>Salah:</b> ' + esc(p.advice || '') + '</p><button class="btn grey" onclick="printOne(this)">🖨️ Print</button></div>'; }).join(''); })();
     return '<div class="appt"><div class="top-row"><div><b>Dr. ' + esc(a.doctorName || 'Doctor') + ' - ' + esc(a.specialization || '') + '</b><br><span>📅 ' + a.date + ' • 🕐 ' + a.time + ' • 👤 ' + esc(a.patientName) + ' • 📞 ' + esc(a.patientPhone) + '</span><br><span>' + esc(a.reason || '') + ' • Fees ₹' + (a.fees || 0) + ' • ' + (a.paymentMode === 'upi' ? '📱 UPI' : a.paymentMode === 'online' ? '🌐 Online' : '💵 Cash') + '</span><br>' + (a.token ? '<span class="token">🎫 Token: ' + esc(a.token) + '</span>' : '') + '</div><div>' + badgeFor(a.status) + '</div></div>' +
     (a.notes ? '<p style="font-size:12px;color:#334155;margin-top:6px">📝 Doctor ka Note: ' + esc(a.notes) + '</p>' : '') +
+    presHtml +
     '<div class="btns">' +
     (canChange ? '<button class="btn blue" onclick="showRes(\'' + a._id + '\')">🔄 Reschedule - Date Badlo</button><button class="btn red" onclick="doCancel(\'' + a._id + '\')">❌ Cancel Karo</button>' : '') +
     (a.doctorId ? '<button class="btn grey" onclick="location.href=\'/hospital/doctor-detail.html?id=' + a.doctorId + '\'">👨‍⚕️ Doctor Dekho</button>' : '') +
@@ -151,15 +156,17 @@ async function doCancel(id){
   if(res && res.success){ alert('✅ Appointment Cancel ho gayi'); load(); }
   else alert('❌ ' + (res && (res.error || res.message) || 'Cancel nahi hui'));
 }
-// ===== Prescription - /prescriptions/patient se - Phone Server khud Login se lega =====
-// FIX V2 - Pehle wali File me /prescriptions?phone=... tha - Wo Route loadMyDoctor mangta hai, Patient ko 403 deta tha - Isliye Prescription kabhi nahi dikhti thi - Ab patient wala Route hai
+// ===== Prescription - FIX V3 - Appointment ho ya na ho, hamesha fetch hogi - Pehle Appointment nahi hoti thi toh fetch hi nahi hoti thi =====
 async function loadPres(){
   var box = document.getElementById('presBox');
-  if(!ALL.length){ box.innerHTML = '<p class="sub">Abhi koi Appointment nahi hai - Appointment ke baad Prescription yahan dikhegi</p>'; return; }
   var res = await fetch('/api/hospital/doctor/prescriptions/patient', {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
   var list = (res && res.prescriptions) || [];
-  if(!list.length){ box.innerHTML = '<p class="sub">Abhi koi Prescription nahi bani hai - Doctor dekhega tab banayega</p>'; return; }
-  box.innerHTML = list.map(function(p){
+  ALL_PRES = list;
+  render();
+  // Neeche wale Card me sirf purani Phone wali (bina Appointment wali) Prescription dikhegi - Nayi wali apni Appointment ke Card ke andar hai
+  var legacy = list.filter(function(p){ return !p.appointmentId; });
+  if(!legacy.length){ box.innerHTML = '<p class="sub">Sab Prescription apni Appointment ke Card ke andar dikh rahi hai - Upar dekho</p>'; return; }
+  box.innerHTML = legacy.map(function(p){
     return '<div class="pres"><b>' + esc(p.patientName || '') + ' - ' + esc(p.diagnosis || '') + '</b> <span>• ' + esc(p.date || '') + '</span><p><b>Dawai:</b> ' + esc(p.medicines || '') + '</p><p><b>Salah:</b> ' + esc(p.advice || '') + '</p><button class="btn grey" onclick="printOne(this)">🖨️ Print</button></div>';
   }).join('');
 }

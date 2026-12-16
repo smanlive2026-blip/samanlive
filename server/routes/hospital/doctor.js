@@ -4,6 +4,7 @@
 // FIX V2: /update me Photo + About + Address + State + Pincode + Location joda - Dashboard ke Profile se bhi badal payega - Patient ko poora Profile dikhega
 // FIX V3: /update me coverPhoto (Banner) joda - Main App ke User jaisa - Patient ke Profile me upar wali badi Photo alag dikhegi
 // FIX V4: 1) /prescriptions/patient joda - Patient apni Prescription dekhega - Pehle wala /prescriptions Route loadMyDoctor mangta tha, Patient ko 403 deta tha 2) /leave joda - Doctor Chhutti lega toh Save hogi - Doctor Model me leaveDates field chahiye 3) /update me slotDuration joda - 15 / 30 / 60 Min ka Slot
+// FIX V5: 1) POST /prescription me appointmentId joda - Prescription Appointment se chipkegi - Appointment se likhi toh Naam + Phone Appointment se lega, Doctor haath se Phone nahi likhega 2) GET /prescriptions/patient me Appointment wali bhi + purani Phone wali bhi - Dono milengi
 // MOUNT: server.js me - app.use('/api/hospital/doctor', require('./routes/hospital/doctor'));
 
 const express = require('express');
@@ -153,34 +154,49 @@ router.get('/patients', authenticateToken, loadMyDoctor, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// POST /api/hospital/doctor/prescription - Prescription Banao - Server pe Save hogi
+// FIX V5 - POST /api/hospital/doctor/prescription - Prescription Banao - APPOINTMENT SE CHIPKEGI
+// RULE: Appointment se likhi toh Naam + Phone Appointment se lega - Doctor haath se Phone nahi likhega, isliye galat Phone ka sawaal hi nahi - Walk-in Patient ke liye appointmentId khali hoga, tab purana Phone wala tareeka chalega
 router.post('/prescription', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
     var b = req.body;
-    if(!b.patientName) return res.status(400).json({ success: false, error: 'Patient ka Naam dalo' });
     if(!b.diagnosis) return res.status(400).json({ success: false, error: 'Diagnosis dalo - Kya hua hai' });
+    var apptId = String(b.appointmentId || '');
+    var pName = String(b.patientName || '').trim();
+    var pPhone = normPhone(b.patientPhone || '');
+    if(apptId){
+      var ap = await Appointment.findById(apptId);
+      if(!ap) return res.status(404).json({ success: false, error: 'Appointment nahi mili' });
+      if(String(ap.doctorId) !== String(req.doctor._id)) return res.status(403).json({ success: false, error: 'Ye Appointment tumhari nahi hai' });
+      pName = ap.patientName; pPhone = normPhone(ap.patientPhone);
+    }
+    if(!pName) return res.status(400).json({ success: false, error: 'Patient ka Naam dalo' });
     var r = await MedicalReport.create({
       hospitalId: req.doctor.hospitalId || '',
       type: 'prescription',
-      patientName: String(b.patientName).trim(),
-      patientPhone: normPhone(b.patientPhone || ''),
+      appointmentId: apptId,
+      patientName: pName,
+      patientPhone: pPhone,
       doctorName: req.doctor.name,
       diagnosis: String(b.diagnosis).trim(),
       medicines: String(b.medicines || ''),
       advice: String(b.advice || ''),
       date: todayStr()
     });
-    res.json({ success: true, report: r, message: 'Prescription ban gayi - Server pe Save ho gayi' });
+    res.json({ success: true, report: r, message: 'Prescription ban gayi - Patient ki Appointment me chali gayi' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// FIX V4 - GET /api/hospital/doctor/prescriptions/patient - PATIENT apni Prescription dekhega - My Booking se ye chalega
-// RULE: Isme loadMyDoctor NAHI hai - Kyunki Patient Doctor nahi hai - Sirf apne Phone ki Prescription dikhegi, dusre ki nahi - Phone Login wale Token se lega, URL se nahi
+// FIX V5 - GET /api/hospital/doctor/prescriptions/patient - PATIENT apni Prescription dekhega - My Booking se ye chalega
+// RULE: Ab 2 tareeke se milegi - 1) Jiski appointmentId Patient ki kisi Appointment se judi hai 2) Purani wali - Jiska Phone match hota hai - Dono milengi, koi Prescription chhutegi nahi - Phone Login wale Token se lega, URL se nahi
 router.get('/prescriptions/patient', authenticateToken, async (req, res) => {
   try{
     var phone = normPhone(req.user.phone);
-    if(!phone) return res.status(400).json({ success: false, error: 'Phone nahi mila - Dobara Login karo' });
-    var list = await MedicalReport.find({ type: 'prescription', patientPhone: phone }).sort({ createdAt: -1 }).lean();
+    var uid = String((req.user && (req.user._id || req.user.id)) || '');
+    var ors = [{ patientPhone: phone }];
+    if(uid) ors.push({ userId: uid });
+    var myAppts = await Appointment.find({ $or: ors }).select('_id').lean();
+    var ids = myAppts.map(function(a){ return String(a._id); });
+    var list = await MedicalReport.find({ type: 'prescription', $or: [{ appointmentId: { $in: ids } }, { patientPhone: phone }] }).sort({ createdAt: -1 }).lean();
     res.json({ success: true, prescriptions: list });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });

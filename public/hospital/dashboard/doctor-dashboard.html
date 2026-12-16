@@ -1,9 +1,10 @@
-<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V6 -->
+<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V7 -->
 <!-- RULE: Koi localStorage wala Nakli Data nahi - Sab Server se aayega - /api/hospital/doctor/* -->
 <!-- FIX V3: 1) Header me Doctor ki Photo - Emoji nahi 2) Profile me Banner Upload - Main App jaisa 3) MY_DOCTOR_ID localStorage se hataya - DoctorId sirf URL se aayega, nahi toh Phone se Server dhoondhega -->
 <!-- FIX V4: Banner Upload pe neeche Progress Bar - Kitna % Upload hua Live dikhega - fetch ki jagah XHR - fetch me Progress pata nahi chalta -->
 <!-- FIX V5: 1) saveProfile ab return true/false dega - Pehle kuch return nahi karta tha, isliye Banner Save Fail hone pe bhi uploadCover '✅ Banner Save ho gaya' bol deta tha - Jhootha Success 2) uploadCover ab ok check karega - Fail hoga toh '❌ Banner Save NAHI hua - Dobara try karo' bolega - Progress Bar bhi 0% pe wapas aayega -->
 <!-- FIX V6: 1) Profile Tab me Slot Duration - 15 / 30 / 60 Min - Book Page pe Slot isi hisaab se banenge 2) Profile Tab me Chhutti - Date chuno + Chhutti Lagao - Us Din Book Page pe Date kati dikhegi 3) Chhutti wali List - Hatane ka Button saath me -->
+<!-- FIX V7: 1) Appointment wali Row me 📄 Prescription Button - Confirmed / Completed pe dikhega 2) writePresForAppt - Naam + Phone + Appointment ID apne aap bharega - Doctor haath se Phone nahi likhega 3) savePres me appointmentId jayega - Prescription Appointment se chipkegi -->
 <!-- TABS: Home - Appointment - Patient - Prescription - Kamai - Profile -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -91,6 +92,9 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
     <div id="apptList" style="margin-top:8px"><p class="empty">Loading...</p></div></div></div>
   <div id="tab-patient" style="display:none"><div class="card"><h3>🧑‍🤝‍🧑 Mere Patient - Appointment + OPD</h3><p class="sub">Ek hi Patient 2 jagah ho toh ek baar dikhega</p><div id="patList"><p class="empty">Loading...</p></div></div></div>
   <div id="tab-pres" style="display:none"><div class="card"><h3>📄 Prescription Likho - Server pe Save hogi</h3>
+    <!-- FIX V7 - Kis Appointment ki Prescription hai - Hidden me rahega - Doctor ko dikhega nahi, par Server ko jayega -->
+    <input id="pApptId" type="hidden">
+    <p class="sub" id="pApptInfo">Kisi Appointment se nahi likh rahe ho - Walk-in Patient ke liye Naam / Phone haath se likho</p>
     <input id="pName" placeholder="Patient ka Naam *"><input id="pPhone" placeholder="Patient Phone - 10 digit"><input id="pDiag" placeholder="Diagnosis * - Kya hua hai - Jaise Fever / Pet Dard"><textarea id="pMed" rows="2" placeholder="Dawai - Jaise Paracetamol - Subah Sham - 3 Din"></textarea><textarea id="pAdvice" rows="2" placeholder="Salah - Jaise Aaram karo / 7 Din baad aao"></textarea><button class="btn green" onclick="savePres()">+ Prescription Save Karo</button></div>
     <div class="card" style="margin-top:12px"><h3>📄 Meri Prescription - Sab</h3><input id="presSearch" placeholder="Patient Phone se dhoondo" oninput="loadPres()"><div id="presList"><p class="empty">Loading...</p></div><div id="printArea"></div></div></div>
   <div id="tab-earn" style="display:none"><div class="card"><h3>💰 Meri Kamai - Real wali</h3><p class="sub">Appointment + OPD - Dono se judi hui - Haath se likhi hui nahi</p>
@@ -136,7 +140,7 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 </div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: doctor-dashboard - LOGIC - V6 - REAL API - Koi localStorage wala Nakli Data nahi
+// LOCATION: doctor-dashboard - LOGIC - V7 - REAL API - Koi localStorage wala Nakli Data nahi
 const params = new URLSearchParams(location.search);
 // V3: DoctorId sirf URL se - localStorage se nahi - URL me nahi hai toh Server Login wale ke Phone se Doctor dhoondhega
 const doctorId = params.get('doctorId') || params.get('id') || '';
@@ -239,7 +243,7 @@ async function loadAppointments(){
     var url = '/api/hospital/doctor/appointments' + q2('date='+(date||'')+'&status='+(st||''));
     var res = await fetch(url, {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     ALL_APPT = (res && res.appointments) || [];
-    var html = ALL_APPT.length ? ALL_APPT.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.date} ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''} • ₹${a.fees||0} • Age ${a.patientAge||''} ${a.patientGender||''}</span></div><div>${badgeFor(a.status)}<div class="btns">${a.status==='pending'?`<button class="btn green" onclick="apptAction('${a._id}','confirmed')">Confirm Karo</button><button class="btn red" onclick="apptAction('${a._id}','rejected')">Reject Karo</button>`:''}${a.status==='confirmed'?`<button class="btn green" onclick="apptAction('${a._id}','completed')">Dekh Liya</button><button class="btn red" onclick="apptAction('${a._id}','cancelled')">Cancel Karo</button>`:''}</div></div></div>`).join('') : '<p class="empty">Koi Appointment nahi aayi - Patient Search se Book karega toh yahan dikhegi</p>';
+    var html = ALL_APPT.length ? ALL_APPT.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.date} ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''} • ₹${a.fees||0} • Age ${a.patientAge||''} ${a.patientGender||''}</span></div><div>${badgeFor(a.status)}<div class="btns">${a.status==='pending'?`<button class="btn green" onclick="apptAction('${a._id}','confirmed')">Confirm Karo</button><button class="btn red" onclick="apptAction('${a._id}','rejected')">Reject Karo</button>`:''}${a.status==='confirmed'?`<button class="btn green" onclick="apptAction('${a._id}','completed')">Dekh Liya</button><button class="btn red" onclick="apptAction('${a._id}','cancelled')">Cancel Karo</button>`:''}${(a.status==='confirmed'||a.status==='completed')?`<button class="btn blue" onclick="writePresForAppt('${a._id}')">📄 Prescription</button>`:''}</div></div></div>`).join('') : '<p class="empty">Koi Appointment nahi aayi - Patient Search se Book karega toh yahan dikhegi</p>';
     if(document.getElementById('apptList')) document.getElementById('apptList').innerHTML = html;
     var todayList = ALL_APPT.filter(function(a){ return a.date === todayStr(); });
     if(document.getElementById('apptListHome')) document.getElementById('apptListHome').innerHTML = todayList.length ? todayList.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''}</span></div><div>${badgeFor(a.status)}</div></div>`).join('') : '<p class="empty">Aaj koi Appointment nahi hai</p>';
@@ -265,9 +269,23 @@ async function loadPatients(){
 }
 function writePresFor(i){
   var p = ALL_PAT[i]; if(!p) return;
+  document.getElementById('pApptId').value = '';
+  document.getElementById('pApptInfo').innerText = 'Kisi Appointment se nahi likh rahe ho - Walk-in Patient ke liye Naam / Phone haath se likho';
   document.getElementById('pName').value = p.name || '';
   document.getElementById('pPhone').value = p.phone || '';
   document.getElementById('pDiag').value = p.reason || '';
+  switchTab('pres');
+  document.getElementById('pMed').focus();
+}
+// FIX V7 - Appointment se Prescription - Naam + Phone + Appointment ID apne aap bharega - Doctor haath se Phone nahi likhega
+function writePresForAppt(id){
+  var a = ALL_APPT.find(function(x){ return String(x._id) === String(id); });
+  if(!a) return alert('Appointment nahi mili');
+  document.getElementById('pApptId').value = a._id;
+  document.getElementById('pName').value = a.patientName || '';
+  document.getElementById('pPhone').value = a.patientPhone || '';
+  document.getElementById('pDiag').value = a.reason || '';
+  document.getElementById('pApptInfo').innerText = '✅ ' + a.patientName + ' ki Appointment (' + a.date + ' ' + a.time + ') se likh rahe ho - Naam / Phone Appointment se liya gaya hai';
   switchTab('pres');
   document.getElementById('pMed').focus();
 }
@@ -277,8 +295,8 @@ async function savePres(){
   var dg = document.getElementById('pDiag').value.trim();
   if(!n) return alert('Patient ka Naam dalo');
   if(!dg) return alert('Diagnosis dalo - Kya hua hai');
-  var res = await fetch('/api/hospital/doctor/prescription', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', patientName: n, patientPhone: document.getElementById('pPhone').value, diagnosis: dg, medicines: document.getElementById('pMed').value, advice: document.getElementById('pAdvice').value})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ Prescription ban gayi - Server pe Save ho gayi'); document.getElementById('pName').value=''; document.getElementById('pPhone').value=''; document.getElementById('pDiag').value=''; document.getElementById('pMed').value=''; document.getElementById('pAdvice').value=''; loadPres(); } else alert('❌ '+(res&&res.error||'Prescription nahi bani'));
+  var res = await fetch('/api/hospital/doctor/prescription', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', appointmentId: document.getElementById('pApptId').value, patientName: n, patientPhone: document.getElementById('pPhone').value, diagnosis: dg, medicines: document.getElementById('pMed').value, advice: document.getElementById('pAdvice').value})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Prescription ban gayi - Server pe Save ho gayi'); document.getElementById('pName').value=''; document.getElementById('pPhone').value=''; document.getElementById('pDiag').value=''; document.getElementById('pMed').value=''; document.getElementById('pAdvice').value=''; document.getElementById('pApptId').value=''; document.getElementById('pApptInfo').innerText='Kisi Appointment se nahi likh rahe ho - Walk-in Patient ke liye Naam / Phone haath se likho'; loadPres(); } else alert('❌ '+(res&&res.error||'Prescription nahi bani'));
 }
 async function loadPres(){
   try{
