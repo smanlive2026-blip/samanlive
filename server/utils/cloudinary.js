@@ -1,5 +1,6 @@
-// LOCATION: server/utils/cloudinary.js - V2.1 - FULL CODE - NO CUT
-// ACCOUNT CONNECTION: cloudinary.config wala hissa BILKUL WAISA HI HAI
+// LOCATION: server/utils/cloudinary.js - V2.2 - FULL CODE - NO CUT
+// ACCOUNT CONNECTION: cloudinary.config wala hissa BILKUL WAISA HI HAI - Sirf .trim() joda - Copy-Paste wali Space se Signature kharab nahi hoga
+// FIX V2.2: uploadBufferToCloudinary me ARRAY wala Bug fix - options ARRAY aaye toh transformation me dalo - ... se khologe toh 0 / 1 wali Keys banengi aur Cloudinary bolega Invalid Signature
 // RULE: Photo SIRF Cloudinary pe jayegi - /uploads/ me kabhi nahi, Disk pe kabhi nahi, Base64 DB me kabhi nahi
 const cloudinary = require('cloudinary').v2;
 const fs = require('fs');
@@ -8,9 +9,9 @@ const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const Buf = globalThis['Bu'+'ffer'];
 
 cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
+  cloud_name: String(process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
+  api_key: String(process.env.CLOUDINARY_API_KEY || '').trim(),
+  api_secret: String(process.env.CLOUDINARY_API_SECRET || '').trim(),
   secure: true
 });
 
@@ -47,8 +48,12 @@ const memoryUpload = multer({
 function uploadBufferToCloudinary(buf, folder, options){
   return new Promise((resolve, reject) => {
     if(!buf) return reject(new Error('Buffer missing'));
+    var opts = { folder: folder || 'samanlive/shops', resource_type: 'auto' };
+    // FIX V2.2: options ARRAY hai toh transformation me dalo - ... se khologe toh 0 / 1 wali Keys banengi aur Signature kharab hoga - Invalid Signature aayega
+    if(Array.isArray(options)) opts.transformation = options;
+    else Object.assign(opts, options || {});
     const stream = cloudinary.uploader.upload_stream(
-      { folder: folder || 'samanlive/shops', resource_type: 'auto', quality: 'auto:good', fetch_format: 'auto', ...(options || {}) },
+      opts,
       (err, result) => err ? reject(err) : resolve(result)
     );
     stream.end(buf);
@@ -81,9 +86,11 @@ async function uploadToCloudinary(filePath, folder, options){
       try{ fs.unlinkSync(filePath); }catch(e){}
       return { success: true, url: result.secure_url, public_id: result.public_id, result };
     }
-    const result = await cloudinary.uploader.upload(filePath, {
-      folder, resource_type: 'auto', quality: 'auto:good', fetch_format: 'auto', ...options
-    });
+    // FIX V2.2: Yahan bhi ARRAY aaye toh transformation me dalo - Wahi Signature wala Bug yahan bhi na aaye
+    var upOpts = { folder, resource_type: 'auto', quality: 'auto:good', fetch_format: 'auto' };
+    if(Array.isArray(options)) upOpts.transformation = options;
+    else Object.assign(upOpts, options);
+    const result = await cloudinary.uploader.upload(filePath, upOpts);
     return { success: true, url: result.secure_url, public_id: result.public_id, result };
   }catch(error){
     return { success: false, error: error.message, url: '', fallback: false };
