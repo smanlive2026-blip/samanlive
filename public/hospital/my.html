@@ -1,85 +1,174 @@
+<!-- LOCATION: public/hospital/my.html - MY BOOKING - PATIENT - V2 -->
+<!-- FLOW: Book -> My Booking (Sab Appointment) -> Reschedule / Cancel / Prescription / Review -->
+<!-- RULE: Sirf apni Appointment dikhegi - Dusre ki nahi - Phone / UserId se match hogi -->
+<!-- FIX V2: 1) Reschedule - Date / Time badlo - Token wahi rahega 2) Cancel - Naye /cancel Route se - Sirf apni wali 3) Refund Rule - Cash me Refund ka sawaal nahi, UPI me Clinic se baat karo 4) Reminder - Aaj / Kal wali Appointment pe Banner 5) Prescription - /prescriptions/patient se - Pehle wala Route Patient ko 403 deta tha 6) Token har Card pe 7) Footer + Bottom Nav + SOS -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Meri Sehat - SehatLive</title>
+<title>My Booking - SehatLive</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
-body{background:#f0fdf4;padding-bottom:80px}
-.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-.top b{font-size:17px}.top span{font-size:11px;color:#16a34a;font-weight:800}
-.chips{margin:12px 14px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.chips button{white-space:nowrap;border:1px solid #dcfce7;background:#fff;padding:8px 14px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
-.chips button.sel{background:#16a34a;color:#fff;border-color:#16a34a}
-.list{margin:0 14px;display:flex;flex-direction:column;gap:10px}
+body{background:#f1f5f9;padding-bottom:90px}
+.top{max-width:600px;margin:0 auto;background:#0f172a;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+.top .ic{width:44px;height:44px;background:#16a34a;border-radius:12px;display:grid;place-items:center;font-size:24px}
+.top b{font-size:18px}.top span{font-size:11px;color:#86efac;font-weight:800}
+.top button{margin-left:auto;background:#fff;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
+.wrap{max-width:600px;margin:0 auto;padding:14px}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
-.card .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.card b{font-size:14px}.card span{font-size:12px;color:#64748b}
-.pill{font-size:11px;font-weight:900;padding:5px 9px;border-radius:999px;white-space:nowrap}
-.pill.pending{background:#fef9c3;color:#854d0e}
-.pill.confirmed{background:#dcfce7;color:#166534}
-.pill.completed{background:#dbeafe;color:#1e40af}
-.pill.cancelled,.pill.rejected{background:#fee2e2;color:#991b1b}
-.btns{margin-top:10px;display:flex;gap:8px}
-.btns button{flex:1;border:none;padding:10px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
-.btns .cancel{background:#fee2e2;color:#991b1b}
-.btns .book{background:#16a34a;color:#fff}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
-.bottom button{border:none;background:none;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:#334155}
-.bottom button.active{color:#16a34a}
+h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
+.btn{border:none;padding:10px 14px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer}
+.btn.green{background:#16a34a;color:#fff}.btn.red{background:#fee2e2;color:#991b1b}.btn.dark{background:#0f172a;color:#fff}.btn.grey{background:#f1f5f9}.btn.blue{background:#dbeafe;color:#1e40af}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.badge.green{background:#dcfce7;color:#166534}.badge.yellow{background:#fef9c3;color:#854d0e}.badge.red{background:#fee2e2;color:#991b1b}.badge.blue{background:#dbeafe;color:#1e40af}.badge.grey{background:#f1f5f9;color:#475569}
+.appt{border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-top:10px;background:#fff}
+.appt b{font-size:14px}.appt span{font-size:12px;color:#64748b}
+.appt .top-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.token{font-size:13px;font-weight:900;letter-spacing:1px;color:#166534;background:#f0fdf4;border:1px dashed #16a34a;border-radius:8px;padding:4px 8px;display:inline-block;margin-top:6px}
+.empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
+.remind{background:#fef9c3;border:1px solid #facc15;border-radius:14px;padding:12px;margin-top:12px}
+.remind b{font-size:14px}
+input,select,textarea{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none}
+input:focus{border-color:#16a34a}
+.filt{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.filt button{white-space:nowrap;border:1px solid #e2e8f0;background:#fff;padding:8px 14px;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
+.filt button.sel{background:#0f172a;color:#fff}
+.pres{border-bottom:1px solid #f1f5f9;padding:10px 0}
+.pres b{font-size:13px}.pres p{font-size:12px;color:#334155;margin-top:4px}.pres span{font-size:11px;color:#64748b}
+.rule{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px;margin-top:10px;font-size:12px;color:#166534}
 </style></head>
 <body>
-<div class="top"><div style="width:40px;height:40px;background:#16a34a;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:900" onclick="location.href='/hospital/'">+</div><div><b>SehatLive</b><br><span>Meri Sehat - Meri Appointment</span></div></div>
-<div class="chips" id="chips"></div>
-<div class="list" id="list"><p style="padding:10px;color:#64748b">Loading...</p></div>
-<div class="bottom">
-<button onclick="location.href='/hospital/'"><span>🏠</span>Home</button>
-<button onclick="location.href='/hospital/search.html'"><span>🔍</span>Search</button>
-<button onclick="location.href='/hospital/book.html'"><span>📅</span>Book</button>
-<button class="active"><span>📋</span>Meri Sehat</button>
+<div class="top">
+  <div class="ic">📅</div>
+  <div><b>My Booking</b><br><span>SehatLive</span></div>
+  <button onclick="location.href='/hospital/search.html'">🔍 Search</button>
+</div>
+<div class="wrap">
+  <!-- Reminder - Aaj / Kal wali Appointment -->
+  <div id="remindBox"></div>
+
+  <div class="card">
+    <h3>📅 Meri Appointment - Sab</h3>
+    <p class="sub">Pending = Doctor Confirm karega • Confirmed = Pakki hai • Completed = Dekh liya</p>
+    <div class="filt" id="filtBox">
+      <button class="sel" onclick="setFilter('', this)">Sab</button>
+      <button onclick="setFilter('pending', this)">Pending</button>
+      <button onclick="setFilter('confirmed', this)">Confirmed</button>
+      <button onclick="setFilter('completed', this)">Completed</button>
+      <button onclick="setFilter('cancelled', this)">Cancelled</button>
+    </div>
+    <div id="listBox"><p class="empty">Loading...</p></div>
+  </div>
+
+  <!-- Refund Rule - Pehle se likha hua - Baad me jhagda nahi hoga -->
+  <div class="card" style="margin-top:12px">
+    <h3>💰 Refund Rule - Pehle se padh lo</h3>
+    <div class="rule">💵 <b>Cash wali Booking:</b> Paise Clinic pe dene hain - Book karte waqt kuch kata hi nahi, toh Refund ka sawaal hi nahi. Cancel kar do, bas.</div>
+    <div class="rule" style="margin-top:8px">📱 <b>UPI / Online wali Booking:</b> Agar paise kat gaye hain toh Cancel ke baad Clinic / Doctor se baat karo - Refund Clinic dega, App nahi. 2-3 din lag sakte hain.</div>
+    <div class="rule" style="margin-top:8px">⏰ <b>Cancel kab tak:</b> Appointment ke Time se pehle kabhi bhi Cancel kar sakte ho. Time nikalne ke baad Cancel nahi hogi.</div>
+  </div>
+
+  <!-- Prescription - Doctor ne banayi toh yahan dikhegi -->
+  <div class="card" style="margin-top:12px">
+    <h3>📄 Meri Prescription - Doctor ne jo likhi</h3>
+    <p class="sub">Doctor ne Prescription banayi hogi toh yahan dikhegi - Nahi banayi toh khali rahega</p>
+    <div id="presBox" style="margin-top:8px"><p class="sub">Loading...</p></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3>📅 Nayi Appointment Book Karo</h3>
+    <button class="btn green" style="width:100%;padding:12px" onclick="location.href='/hospital/search.html'">🔍 Doctor Search Karo</button>
+  </div>
 </div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-const FILTERS = [
-  { id:'', label:'Sab' },
-  { id:'pending', label:'⏳ Pending' },
-  { id:'confirmed', label:'✅ Confirmed' },
-  { id:'completed', label:'✔️ Completed' },
-  { id:'cancelled', label:'❌ Cancelled' },
-];
-let sel = '';
-document.getElementById('chips').innerHTML = FILTERS.map(f => `<button class="${sel===f.id?'sel':''}" onclick="pick('${f.id}')">${f.label}</button>`).join('');
-function pick(id){ sel = id; document.getElementById('chips').innerHTML = FILTERS.map(f => `<button class="${sel===f.id?'sel':''}" onclick="pick('${f.id}')">${f.label}</button>`).join(''); load(); }
-function pill(status){
-  const map = { pending:'⏳ Pending', confirmed:'✅ Confirmed', completed:'✔️ Completed', cancelled:'❌ Cancelled', rejected:'❌ Rejected' };
-  return `<span class="pill ${status}">${map[status] || status}</span>`;
-}
+var ALL = []; var FILTER = '';
+// FIX V2 - AuthCore se Headers - Purani My Booking bhi isi se chalti thi - Alag Token kabhi nahi
+function getHeaders(){ try{ if(window.AuthCore && window.AuthCore.getHeaders) return window.AuthCore.getHeaders(); }catch(e){} return {'Content-Type':'application/json'}; }
+function esc(s){ return String(s || '').replace(/</g,'&lt;'); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function badgeFor(s){ if(s==='pending') return '<span class="badge yellow">PENDING</span>'; if(s==='confirmed') return '<span class="badge green">CONFIRMED</span>'; if(s==='completed') return '<span class="badge blue">DONE</span>'; if(s==='cancelled') return '<span class="badge grey">CANCELLED</span>'; if(s==='rejected') return '<span class="badge red">REJECTED</span>'; return '<span class="badge grey">'+esc(s)+'</span>'; }
+function setFilter(f, btn){ FILTER = f; document.querySelectorAll('#filtBox button').forEach(function(b){ b.classList.remove('sel'); }); btn.classList.add('sel'); render(); }
+async function waitForToken(){ for(var i=0;i<6;i++){ if(window.AuthCore && window.AuthCore.getToken && window.AuthCore.getToken()) return true; await new Promise(r=>setTimeout(r,500)); } return !!(window.AuthCore && window.AuthCore.getToken && window.AuthCore.getToken()); }
 async function load(){
-  const box = document.getElementById('list');
-  if(!window.AuthCore || !window.AuthCore.getToken()){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname); return; }
-  box.innerHTML = '<p style="padding:10px;color:#64748b">Loading...</p>';
-  try{
-    const res = await fetch('/api/hospital/appointment/my', { headers: window.AuthCore.getHeaders() });
-    const data = await res.json();
-    let arr = data.appointments || [];
-    if(sel) arr = arr.filter(a => a.status === sel);
-    if(!arr.length){ box.innerHTML = '<p style="padding:14px;color:#64748b;font-size:13px">Koi Appointment nahi hai.<br><br></p><div style="padding:0 0 10px"><button onclick="location.href=\'/hospital/search.html\'" style="background:#16a34a;color:#fff;border:none;padding:12px 18px;border-radius:12px;font-weight:900;cursor:pointer">📅 Pehli Appointment Book Karo</button></div>'; return; }
-    box.innerHTML = arr.map(a => `
-      <div class="card">
-        <div class="row"><div><b>${a.hospitalName || 'Hospital'}</b><br><span>${a.doctorName ? 'Dr. ' + a.doctorName + ' • ' + (a.specialization || '') : (a.specialization || '')}</span></div>${pill(a.status)}</div>
-        <div style="margin-top:8px;font-size:13px;color:#334155">📅 ${a.date} • 🕒 ${a.time} • 👤 ${a.patientName} • 📞 ${a.patientPhone}</div>
-        <div style="margin-top:4px;font-size:12px;color:#64748b">${a.reason ? '📝 ' + a.reason : ''} ${a.fees ? ' • 💰 Fees ₹' + a.fees : ''}</div>
-        ${(a.status === 'pending' || a.status === 'confirmed') ? `<div class="btns"><button class="cancel" onclick="cancelAp('${a._id}')">❌ Cancel Karo</button><button class="book" onclick="location.href='/hospital/book.html?hospitalId=${a.hospitalId}&doctorId=${a.doctorId || ''}'">🔁 Dobara Book Karo</button></div>` : ''}
-      </div>`).join('');
-  }catch(e){ box.innerHTML = '<p style="padding:10px;color:#64748b">Server se connect nahi ho raha.</p>'; }
+  var has = await waitForToken();
+  if(!has){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname); return; }
+  var res = await fetch('/api/hospital/appointment/my', {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+  ALL = (res && res.appointments) || [];
+  render(); renderReminder(); loadPres();
 }
-async function cancelAp(id){
-  if(!confirm('Appointment Cancel karni hai?')) return;
-  try{
-    const res = await fetch('/api/hospital/appointment/status', { method:'POST', headers: window.AuthCore.getHeaders(), body: JSON.stringify({ id, status: 'cancelled' }) });
-    const data = await res.json();
-    if(data.success){ alert('✅ Appointment Cancel ho gayi'); load(); }
-    else alert('Fail: ' + (data.error || 'Unknown'));
-  }catch(e){ alert('Error: ' + e.message); }
+// ===== Reminder - Aaj / Kal wali Appointment pe Banner =====
+function renderReminder(){
+  var today = todayStr();
+  var tom = new Date(); tom.setDate(tom.getDate()+1);
+  var tomStr = tom.getFullYear()+'-'+String(tom.getMonth()+1).padStart(2,'0')+'-'+String(tom.getDate()).padStart(2,'0');
+  var near = ALL.filter(function(a){ return (a.date === today || a.date === tomStr) && (a.status === 'pending' || a.status === 'confirmed'); });
+  var box = document.getElementById('remindBox');
+  if(!near.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="remind">⏰ <b>Yaad rahe - ' + near.length + ' Appointment paas hai</b><br><span class="sub">' +
+    near.map(function(a){ return '• Dr. ' + esc(a.doctorName || '') + ' - ' + a.date + ' ' + a.time + ' - Token ' + esc(a.token || '-'); }).join('<br>') +
+    '</span><br><button class="btn dark" style="margin-top:8px" onclick="setReminder()">🔔 Reminder Lagao - Browser se yaad dilayega</button></div>';
+}
+function setReminder(){
+  if(!('Notification' in window)) return alert('Is Browser me Reminder nahi chalega - Appointment ka Time yaad rakh lo');
+  Notification.requestPermission().then(function(p){
+    if(p === 'granted'){ new Notification('SehatLive - Appointment Yaad Hai Na?', { body: 'Aaj / Kal tumhari Appointment hai - My Booking me dekho' }); alert('✅ Reminder lag gaya - Appointment se pehle Browser yaad dilayega'); }
+    else alert('Reminder ki Permission nahi mili - Phir bhi My Booking me dekh sakte ho');
+  });
+}
+// ===== List Render =====
+function render(){
+  var list = FILTER ? ALL.filter(function(a){ return a.status === FILTER; }) : ALL;
+  var box = document.getElementById('listBox');
+  if(!list.length){ box.innerHTML = '<p class="empty">Koi Appointment nahi hai - Search se Book karo</p>'; return; }
+  box.innerHTML = list.map(function(a){
+    var canChange = (a.status === 'pending' || a.status === 'confirmed');
+    var resBox = '<div id="res-' + a._id + '" style="display:none;margin-top:10px"><label>Nayi Date</label><input type="date" id="resDate-' + a._id + '" value="' + a.date + '"><label>Naya Time Slot</label><input type="time" id="resTime-' + a._id + '" value="' + a.time + '"><div class="btns"><button class="btn green" onclick="doReschedule(\'' + a._id + '\')">✅ Nayi Date Pakki Karo</button><button class="btn grey" onclick="hideRes(\'' + a._id + '\')">Band Karo</button></div></div>';
+    return '<div class="appt"><div class="top-row"><div><b>Dr. ' + esc(a.doctorName || 'Doctor') + ' - ' + esc(a.specialization || '') + '</b><br><span>📅 ' + a.date + ' • 🕐 ' + a.time + ' • 👤 ' + esc(a.patientName) + ' • 📞 ' + esc(a.patientPhone) + '</span><br><span>' + esc(a.reason || '') + ' • Fees ₹' + (a.fees || 0) + ' • ' + (a.paymentMode === 'upi' ? '📱 UPI' : a.paymentMode === 'online' ? '🌐 Online' : '💵 Cash') + '</span><br>' + (a.token ? '<span class="token">🎫 Token: ' + esc(a.token) + '</span>' : '') + '</div><div>' + badgeFor(a.status) + '</div></div>' +
+    (a.notes ? '<p style="font-size:12px;color:#334155;margin-top:6px">📝 Doctor ka Note: ' + esc(a.notes) + '</p>' : '') +
+    '<div class="btns">' +
+    (canChange ? '<button class="btn blue" onclick="showRes(\'' + a._id + '\')">🔄 Reschedule - Date Badlo</button><button class="btn red" onclick="doCancel(\'' + a._id + '\')">❌ Cancel Karo</button>' : '') +
+    (a.doctorId ? '<button class="btn grey" onclick="location.href=\'/hospital/doctor-detail.html?id=' + a.doctorId + '\'">👨‍⚕️ Doctor Dekho</button>' : '') +
+    (a.status === 'completed' && a.doctorId ? '<button class="btn green" onclick="location.href=\'/hospital/doctor-detail.html?id=' + a.doctorId + '\'">⭐ Review Likho</button>' : '') +
+    '</div>' + resBox + '</div>';
+  }).join('');
+}
+function showRes(id){ document.getElementById('res-' + id).style.display = 'block'; }
+function hideRes(id){ document.getElementById('res-' + id).style.display = 'none'; }
+// ===== Reschedule - Date / Time badlo =====
+async function doReschedule(id){
+  var date = document.getElementById('resDate-' + id).value;
+  var time = document.getElementById('resTime-' + id).value;
+  if(!date || !time) return alert('Nayi Date + Time dono chuno');
+  if(!confirm('Appointment ' + date + ' ' + time + ' pe le jau? Doctor ko dobara Confirm karna padega.')) return;
+  var res = await fetch('/api/hospital/appointment/reschedule', {method:'POST', headers:getHeaders(), body:JSON.stringify({id:id, date:date, time:time})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ ' + (res.message || 'Appointment nayi Date pe chali gayi')); load(); }
+  else alert('❌ ' + (res && (res.error || res.message) || 'Reschedule nahi hua'));
+}
+// ===== Cancel - Naye /cancel Route se - Sirf apni wali =====
+async function doCancel(id){
+  if(!confirm('Pakka Cancel karna hai? Cancel ke baad wapas Book karna padega.')) return;
+  var res = await fetch('/api/hospital/appointment/cancel', {method:'POST', headers:getHeaders(), body:JSON.stringify({id:id})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Appointment Cancel ho gayi'); load(); }
+  else alert('❌ ' + (res && (res.error || res.message) || 'Cancel nahi hui'));
+}
+// ===== Prescription - /prescriptions/patient se - Phone Server khud Login se lega =====
+// FIX V2 - Pehle wali File me /prescriptions?phone=... tha - Wo Route loadMyDoctor mangta hai, Patient ko 403 deta tha - Isliye Prescription kabhi nahi dikhti thi - Ab patient wala Route hai
+async function loadPres(){
+  var box = document.getElementById('presBox');
+  if(!ALL.length){ box.innerHTML = '<p class="sub">Abhi koi Appointment nahi hai - Appointment ke baad Prescription yahan dikhegi</p>'; return; }
+  var res = await fetch('/api/hospital/doctor/prescriptions/patient', {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+  var list = (res && res.prescriptions) || [];
+  if(!list.length){ box.innerHTML = '<p class="sub">Abhi koi Prescription nahi bani hai - Doctor dekhega tab banayega</p>'; return; }
+  box.innerHTML = list.map(function(p){
+    return '<div class="pres"><b>' + esc(p.patientName || '') + ' - ' + esc(p.diagnosis || '') + '</b> <span>• ' + esc(p.date || '') + '</span><p><b>Dawai:</b> ' + esc(p.medicines || '') + '</p><p><b>Salah:</b> ' + esc(p.advice || '') + '</p><button class="btn grey" onclick="printOne(this)">🖨️ Print</button></div>';
+  }).join('');
+}
+function printOne(btn){
+  var box = btn.parentElement; var w = window.open('', '_blank');
+  w.document.write('<html><head><title>Prescription - SehatLive</title></head><body style="font-family:sans-serif;padding:20px"><h3>📄 Prescription - SehatLive</h3>' + box.innerHTML + '<br><button onclick="window.print()">Print Karo</button></body></html>');
+  w.document.close();
 }
 load();
 </script>
+<script src="/hospital/common/hospital-ui.js"></script>
 </body></html>

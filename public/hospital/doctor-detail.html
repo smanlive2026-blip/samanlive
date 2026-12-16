@@ -1,7 +1,8 @@
-<!-- LOCATION: public/hospital/doctor-detail.html - DOCTOR PROFILE - PATIENT DEKHEGA - V3 -->
+<!-- LOCATION: public/hospital/doctor-detail.html - DOCTOR PROFILE - PATIENT DEKHEGA - V4 -->
 <!-- FLOW: Search -> Doctor Profile (Photo + Banner + Address + Map + Hospital) -> Book -> Doctor ko Dashboard me Appointment dikhegi -->
 <!-- RULE: Doctor ka Phone kabhi nahi dikhega - Sirf Book Button hoga -->
 <!-- FIX V3: Banner alag hai - coverPhoto hai toh wahi dikhega - Nahi hai toh Photo dikhegi - Photo khinch ke nahi dikhegi -->
+<!-- FIX V4: 1) Share + WhatsApp Share 2) Save / Favourite Doctor 3) Services List 4) Gallery 5) FAQ 6) Similar Doctor 7) Review + Rating - Patient Appointment ke baad Star + Comment dega 8) Footer + Bottom Nav + SOS - hospital-ui.js se -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Doctor Profile - SehatLive</title>
@@ -17,6 +18,7 @@ body{background:#f1f5f9;padding-bottom:90px}
 h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
 .btn{border:none;padding:12px 16px;border-radius:12px;font-weight:900;font-size:14px;cursor:pointer;width:100%}
 .btn.green{background:#16a34a;color:#fff}.btn.dark{background:#0f172a;color:#fff}.btn.grey{background:#f1f5f9}
+.btns2{display:flex;gap:10px}.btns2 .btn{width:50%}
 .cover{height:160px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#16a34a,#0f172a);display:grid;place-items:center;font-size:60px;color:#fff}
 .cover img{width:100%;height:100%;object-fit:cover}
 .profile{display:flex;gap:14px;align-items:flex-start;margin-top:-40px}
@@ -33,6 +35,23 @@ h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
 .days span.today{background:#dcfce7;color:#166534}
 .empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
 .hosp{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips span{background:#dcfce7;color:#166534;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800}
+.gal{display:flex;gap:10px;overflow-x:auto;margin-top:8px}
+.gal img{width:120px;height:90px;object-fit:cover;border-radius:12px;flex-shrink:0}
+.faq{border-bottom:1px solid #f1f5f9;padding:10px 0;cursor:pointer}
+.faq b{font-size:13px}.faq p{display:none;font-size:12px;color:#475569;margin-top:6px}
+.faq.open p{display:block}
+.stars{font-size:30px;letter-spacing:4px;cursor:pointer}
+.stars span{color:#e2e8f0}.stars span.on{color:#f59e0b}
+.rev{border-bottom:1px solid #f1f5f9;padding:10px 0}
+.rev b{font-size:13px}.rev p{font-size:12px;color:#334155;margin-top:4px}.rev span{font-size:11px;color:#64748b}
+.sim{display:flex;gap:10px;overflow-x:auto;margin-top:8px}
+.sim .sc{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-width:150px;cursor:pointer;text-align:center}
+.sim .sc img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#dcfce7}
+.sim .sc b{font-size:13px;display:block;margin-top:6px}.sim .sc span{font-size:11px;color:#64748b}
+input,textarea,select{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none}
+input:focus,textarea:focus{border-color:#16a34a}
 </style></head>
 <body>
 <div class="top">
@@ -48,13 +67,73 @@ var params = new URLSearchParams(location.search);
 var doctorId = params.get('id') || params.get('doctorId') || '';
 var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var DAY_HI = { Mon:'Som', Tue:'Mangal', Wed:'Budh', Thu:'Guru', Fri:'Shukra', Sat:'Shani', Sun:'Ravi' };
+var CUR = null;
 function todayDay(){ return DAYS[(new Date().getDay() + 6) % 7]; }
 function esc(s){ return String(s || '').replace(/</g,'&lt;'); }
+function getToken(){ var t=''; try{ if(window.AuthCore && window.AuthCore.getToken) t = window.AuthCore.getToken() || ''; }catch(e){} if(!t){ try{ var m=document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/); if(m) t=decodeURIComponent(m[1]); }catch(e){} } if(!t) t = localStorage.getItem('TOKEN') || localStorage.getItem('token') || localStorage.getItem('userToken') || ''; return t || ''; }
+// ===== Services - Specialization se - Doctor ne apni Services nahi likhi toh ye dikhegi =====
+var SERVICES = { General:['Fever / Bukhar','Sardi / Khansi','Sugar / BP Check','Pet Dard','Kamzori / Thakan'], Child:['Bachon ka Fever','Sardi / Khansi','Pet Dard','Vaccine Salah','Bhookh Na Lagna'], Skin:['Daag / Dhabbe','Khujli / Allergy','Baal Jhadna','Pimple / Funsi','Nakhoon / Skin Infection'], Heart:['BP Check','Seene me Dard','Dil ki Dhadkan','Cholesterol Salah'], Bone:['Jod Dard','Kamar Dard','Ghutna Dard','Haddi Fracture Salah','Gathiya'], Eye:['Aankh Dard','Dhundhla Dikhna','Aankh Laal / Paani','Chashma Number'], Dental:['Daant Dard','Daant Safai','Masuda Dard','Daant Nikalna'], Women:['Mahila Rog','Pregnancy Salah','Period Problem','Kamzori'], Physio:['Kamar / Gardan Dard','Hath-Pair Dard','Chalne me Takleef','Exercise / Physio'], Other:['General Checkup','Salah / Second Opinion'] };
+// ===== Save / Favourite Doctor - Is Phone me Save hoga - Baad me seedha khulega =====
+function savedList(){ try{ return JSON.parse(localStorage.getItem('sl_saved_doctors') || '[]'); }catch(e){ return []; } }
+function isSaved(id){ return savedList().indexOf(String(id)) >= 0; }
+function toggleSave(id, name){
+  var list = savedList(); var i = list.indexOf(String(id));
+  if(i >= 0){ list.splice(i, 1); alert('❤️ Saved se hataya - ' + name); }
+  else { list.push(String(id)); alert('❤️ Doctor Save ho gaya - Search me Saved wale me dikhega'); }
+  localStorage.setItem('sl_saved_doctors', JSON.stringify(list));
+  var b = document.getElementById('saveBtn'); if(b) b.innerText = isSaved(id) ? '❤️ Saved Hai - Hatayo' : '🤍 Save Doctor';
+}
+// ===== Share - WhatsApp + Normal Share =====
+function shareDoctor(){
+  var url = location.href;
+  var text = 'Dr. ' + (CUR ? CUR.name : 'Doctor') + ' - ' + (CUR ? (CUR.specialization || '') : '') + ' - Fees ₹' + (CUR ? (CUR.fees || 0) : 0) + ' - SehatLive pe Book karo: ';
+  if(navigator.share){ navigator.share({ title:'Doctor Profile - SehatLive', text:text, url:url }).catch(function(){}); }
+  else { window.open('https://wa.me/?text=' + encodeURIComponent(text + url), '_blank'); }
+}
+function shareWhatsApp(){
+  var url = location.href;
+  var text = 'Dr. ' + (CUR ? CUR.name : 'Doctor') + ' - ' + (CUR ? (CUR.specialization || '') : '') + ' - Fees ₹' + (CUR ? (CUR.fees || 0) : 0) + ' - SehatLive pe Book karo: ' + url;
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+function toggleFaq(el){ el.classList.toggle('open'); }
+// ===== Reviews - Load + Save =====
+var myStars = 5;
+function setStars(n){ myStars = n; var els = document.querySelectorAll('#starPick span'); els.forEach(function(s, i){ s.className = i < n ? 'on' : ''; }); }
+async function loadReviews(){
+  var res = await fetch('/api/hospital/doctor/review/' + doctorId).then(r=>r.json()).catch(()=>null);
+  var list = (res && res.reviews) || [];
+  var box = document.getElementById('revList'); if(!box) return;
+  if(!list.length){ box.innerHTML = '<p class="sub">Abhi koi Review nahi hai - Pehle Review tum likho</p>'; return; }
+  box.innerHTML = list.map(function(r){
+    var st = '⭐'.repeat(r.rating || 5);
+    return '<div class="rev"><b>' + esc(r.patientName || 'Patient') + ' - ' + st + '</b> <span>' + esc(r.createdAt ? String(r.createdAt).slice(0,10) : '') + '</span><p>' + esc(r.comment || '') + '</p></div>';
+  }).join('');
+}
+async function saveReview(){
+  var t = getToken();
+  if(!t) return alert('🔐 Review likhne ke liye pehle Login karo');
+  var comment = document.getElementById('revText').value.trim();
+  if(!comment) return alert('Review likho - Jaise Doctor ne achhe se dekha');
+  var res = await fetch('/api/hospital/doctor/review', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+t}, body:JSON.stringify({doctorId:doctorId, rating:myStars, comment:comment})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Review Save ho gaya - Shukriya'); document.getElementById('revText').value=''; loadReviews(); load(); }
+  else alert('❌ ' + (res && (res.error || res.message) || 'Review nahi likha gaya'));
+}
+// ===== Similar Doctor - Usi Specialization ke =====
+async function loadSimilar(spec){
+  var res = await fetch('/api/hospital/doctor/public/list?spec=' + encodeURIComponent(spec || '')).then(r=>r.json()).catch(()=>null);
+  var list = ((res && res.doctors) || []).filter(function(x){ return String(x._id) !== String(doctorId); }).slice(0, 4);
+  var box = document.getElementById('simBox'); if(!box) return;
+  if(!list.length){ box.innerHTML = '<p class="sub">Is Specialization me aur Doctor nahi mile</p>'; return; }
+  box.innerHTML = '<div class="sim">' + list.map(function(x){
+    var ph = x.photo ? '<img src="' + x.photo + '">' : '👨‍⚕️';
+    return '<div class="sc" onclick="location.href=\'/hospital/doctor-detail.html?id=' + x._id + '\'">' + ph + '<b>Dr. ' + esc(x.name) + '</b><span>' + esc(x.specialization) + ' • ₹' + (x.fees || 0) + ' • ⭐ ' + (x.rating || 0) + '</span></div>';
+  }).join('') + '</div>';
+}
 async function load(){
   if(!doctorId){ document.getElementById('box').innerHTML = '<p class="empty">Doctor nahi mila - Search se aao</p>'; return; }
   var res = await fetch('/api/hospital/doctor/public/' + doctorId).then(r=>r.json()).catch(()=>null);
   if(!res || !res.success){ document.getElementById('box').innerHTML = '<p class="empty">❌ '+(res&&res.error||'Doctor nahi mila')+'</p>'; return; }
-  var d = res.doctor;
+  var d = res.doctor; CUR = d;
   var today = todayDay();
   var isToday = (d.availableDays || []).indexOf(today) >= 0;
   var daysHtml = DAYS.map(function(day){
@@ -63,24 +142,47 @@ async function load(){
     return '<span class="'+(day===today?'today':'')+'">'+DAY_HI[day]+(day===today?' • Aaj':'')+'</span>';
   }).join('');
   var bookUrl = '/hospital/book.html?doctorId=' + d._id + '&doctorName=' + encodeURIComponent(d.name) + '&fees=' + (d.fees || 0) + (d.hospitalId ? '&hospitalId=' + d.hospitalId : '');
-  // Map Link - Location hai toh Lat/Lng se - Nahi hai toh Address se
   var mapUrl = '';
   if(d.location && d.location.lat && d.location.lng){ mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + d.location.lat + ',' + d.location.lng; }
   else if(d.address || d.area || d.city){ mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((d.address || '') + ' ' + (d.area || '') + ' ' + (d.city || '')); }
   var fullAddr = [d.address, d.area, d.city, d.state, d.pincode].filter(function(x){ return x; }).join(', ');
-  // Banner alag hai - coverPhoto hai toh Banner wahi - Nahi hai toh Gradient Banner + Photo nahi khinchegi
   var coverHtml = d.coverPhoto ? '<img src="' + d.coverPhoto + '">' : '👨‍⚕️';
   var photoHtml = d.photo ? '<img src="' + d.photo + '">' : '👨‍⚕️';
+  var services = (d.services && d.services.length ? d.services : (SERVICES[d.specialization] || SERVICES.Other));
+  var servicesHtml = '<div class="chips">' + services.map(function(s){ return '<span>✅ ' + esc(s) + '</span>'; }).join('') + '</div>';
+  var galImgs = [];
+  if(d.coverPhoto) galImgs.push(d.coverPhoto);
+  if(d.photo && d.photo !== d.coverPhoto) galImgs.push(d.photo);
+  if(Array.isArray(d.gallery)) d.gallery.forEach(function(g){ if(g && galImgs.indexOf(g) < 0) galImgs.push(g); });
+  var galHtml = galImgs.length ? '<div class="gal">' + galImgs.map(function(g){ return '<img src="' + g + '" onclick="window.open(\'' + g + '\',\'_blank\')">'; }).join('') + '</div>' : '<p class="sub">Clinic ki Photo Doctor ne nahi lagayi hai</p>';
   document.getElementById('box').innerHTML =
     '<div class="card" style="padding:0;overflow:hidden"><div class="cover">' + coverHtml + '</div></div>' +
     '<div class="card" style="margin-top:12px"><div class="profile"><div class="avatar">' + photoHtml + '</div><div><b>Dr. ' + esc(d.name) + '</b><br><span>' + esc(d.specialization) + ' • ' + esc(d.qualification) + '</span><br>' + (d.isOnline ? '<span class="badge green">🟢 Online Hai - Abhi Book Kar Sakte Ho</span>' : '<span class="badge grey">⚫ Offline Hai - Phir Bhi Book Kar Sakte Ho - Doctor Confirm Karega</span>') + '</div></div>' +
     (d.about ? '<p style="margin-top:10px;font-size:13px;color:#334155">' + esc(d.about) + '</p>' : '') +
-    '<div class="info"><div><b>₹' + (d.fees || 0) + '</b><span>Fees</span></div><div><b>' + (d.experienceYears || 0) + ' Saal</b><span>Experience</span></div><div><b>' + esc(d.availableTime || '-') + '</b><span>Timing</span></div><div><b>⭐ ' + (d.rating || 0) + ' (' + (d.ratingCount || 0) + ')</b><span>Rating</span></div></div></div>' +
+    '<div class="info"><div><b>₹' + (d.fees || 0) + '</b><span>Fees</span></div><div><b>' + (d.experienceYears || 0) + ' Saal</b><span>Experience</span></div><div><b>' + esc(d.availableTime || '-') + '</b><span>Timing</span></div><div><b>⭐ ' + (d.rating || 0) + ' (' + (d.ratingCount || 0) + ')</b><span>Rating</span></div></div>' +
+    '<div class="btns2" style="margin-top:12px"><button class="btn grey" onclick="shareDoctor()">🔗 Share</button><button class="btn grey" onclick="shareWhatsApp()">💬 WhatsApp</button></div>' +
+    '<button class="btn grey" id="saveBtn" style="margin-top:10px" onclick="toggleSave(\'' + d._id + '\', \'' + esc(d.name).replace(/'/g,'') + '\')">' + (isSaved(d._id) ? '❤️ Saved Hai - Hatayo' : '🤍 Save Doctor') + '</button></div>' +
     (d.hospitalId ? '<div class="card" style="margin-top:12px"><div class="hosp" onclick="location.href=\'/hospital/detail.html?id=' + d.hospitalId + '\'"><div><h3 style="margin:0">🏥 ' + esc(d.hospitalName || 'Hospital') + '</h3><span class="sub">Doctor isi Hospital me baithega - Hospital ka poora Profile dekho</span></div><div>›</div></div></div>' : '') +
+    '<div class="card" style="margin-top:12px"><h3>🩺 Kya-Kya Dekhte Hain - Services</h3>' + servicesHtml + '</div>' +
+    '<div class="card" style="margin-top:12px"><h3>🖼️ Clinic ki Photo - Gallery</h3>' + galHtml + '</div>' +
     '<div class="card" style="margin-top:12px"><h3>📍 Kahan Milenge - Address</h3><p style="font-size:13px">' + esc(fullAddr || 'Address nahi diya hai') + '</p>' + (mapUrl ? '<br><button class="btn dark" onclick="window.open(\'' + mapUrl + '\', \'_blank\')">🗺️ Map Pe Dekho / Direction Lo</button>' : '') + '</div>' +
     '<div class="card" style="margin-top:12px"><h3>📅 Kin Din Milenge</h3>' + (daysHtml || '<p class="sub">Timing Doctor se confirm karo</p>') + (isToday ? '<p class="sub" style="margin-top:8px">✅ Aaj Milenge - ' + esc(d.availableTime || '') + '</p>' : '<p class="sub" style="margin-top:8px">⚠️ Aaj ka Din List me nahi hai - Phir bhi Book kar sakte ho, Doctor Confirm karega</p>') + '</div>' +
+    '<div class="card" style="margin-top:12px"><h3>⭐ Patient ke Review - Rating</h3><p class="sub">Appointment ke baad yahan Review likho - Dusre Patient ko madad milegi</p>' +
+    '<div id="revList" style="margin-top:8px"><p class="sub">Loading Reviews...</p></div>' +
+    '<div style="margin-top:10px"><div class="stars" id="starPick"><span class="on" onclick="setStars(1)">★</span><span class="on" onclick="setStars(2)">★</span><span class="on" onclick="setStars(3)">★</span><span class="on" onclick="setStars(4)">★</span><span class="on" onclick="setStars(5)">★</span></div>' +
+    '<textarea id="revText" rows="2" placeholder="Review likho - Jaise Doctor ne achhe se dekha, Time pe mile..."></textarea>' +
+    '<button class="btn dark" onclick="saveReview()">⭐ Review Likho</button></div></div>' +
+    '<div class="card" style="margin-top:12px"><h3>👨‍⚕️ Isi Tarah ke Aur Doctor</h3><div id="simBox"><p class="sub">Loading...</p></div></div>' +
+    '<div class="card" style="margin-top:12px"><h3>❓ Aam Sawal - FAQ</h3>' +
+    '<div class="faq" onclick="toggleFaq(this)"><b>Fees kab deni hai - Pehle ya baad me?</b><p>Clinic pe jaake Cash de sakte ho, ya Online pay kar sakte ho. Book karte waqt paise nahi kat-te.</p></div>' +
+    '<div class="faq" onclick="toggleFaq(this)"><b>Appointment Cancel kaise hogi?</b><p>My Booking me jaake Cancel dabao. Clinic jaane se pehle Cancel karo taaki dusre Patient ko jagah mile.</p></div>' +
+    '<div class="faq" onclick="toggleFaq(this)"><b>Report / Prescription kahan milegi?</b><p>Doctor Prescription Dashboard se banayega - My Booking / Prescription me dikhegi.</p></div>' +
+    '<div class="faq" onclick="toggleFaq(this)"><b>Doctor Time pe nahi mile toh?</b><p>Doctor ke paas pehle se Patient ho sakte hain - 15-30 Minute wait ho sakta hai. Emergency me 108 pe Call karo.</p></div></div>' +
     '<div class="card" style="margin-top:12px"><h3>📅 Appointment Book Karo</h3><p class="sub">Book karoge toh Doctor ke Dashboard me Appointment jayegi - Doctor Confirm karega</p><br><button class="btn green" onclick="location.href=\'' + bookUrl + '\'">📅 Appointment Book Karo - ₹' + (d.fees || 0) + '</button><br><br><button class="btn grey" onclick="location.href=\'/hospital/search.html\'">🔙 Wapas Search Me Jao</button></div>';
+  loadReviews();
+  loadSimilar(d.specialization);
 }
 load();
 </script>
+<script src="/hospital/common/hospital-ui.js"></script>
 </body></html>

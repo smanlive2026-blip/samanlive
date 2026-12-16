@@ -3,6 +3,7 @@
 // RULE: Doctor ki pehchan uska Phone hai - Login wale ka Phone Doctor ke Phone se match hona chahiye
 // FIX V2: /update me Photo + About + Address + State + Pincode + Location joda - Dashboard ke Profile se bhi badal payega - Patient ko poora Profile dikhega
 // FIX V3: /update me coverPhoto (Banner) joda - Main App ke User jaisa - Patient ke Profile me upar wali badi Photo alag dikhegi
+// FIX V4: 1) /prescriptions/patient joda - Patient apni Prescription dekhega - Pehle wala /prescriptions Route loadMyDoctor mangta tha, Patient ko 403 deta tha 2) /leave joda - Doctor Chhutti lega toh Save hogi - Doctor Model me leaveDates field chahiye 3) /update me slotDuration joda - 15 / 30 / 60 Min ka Slot
 // MOUNT: server.js me - app.use('/api/hospital/doctor', require('./routes/hospital/doctor'));
 
 const express = require('express');
@@ -81,6 +82,26 @@ router.post('/online', authenticateToken, loadMyDoctor, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
+// FIX V4 - GET /api/hospital/doctor/leave - Meri Chhutti wali Dates - Dashboard khulte hi ye chalegi
+router.get('/leave', authenticateToken, loadMyDoctor, async (req, res) => {
+  try{
+    res.json({ success: true, leaveDates: req.doctor.leaveDates || [] });
+  }catch(e){ res.status(500).json({ success: false, error: e.message }); }
+});
+
+// FIX V4 - POST /api/hospital/doctor/leave - Chhutti Lo / Chhutti Hatayo - Sirf apni wali
+// RULE: Body: { date: '2026-12-20', action: 'add' ya 'remove' } - add = us Din Patient Book nahi kar payega - remove = wapas khul jayega - Us Din ki pehle se Book Appointment khud Cancel nahi hogi, Doctor ko alag se Cancel karni padegi
+router.post('/leave', authenticateToken, loadMyDoctor, async (req, res) => {
+  try{
+    var date = String(req.body.date || '');
+    var action = String(req.body.action || 'add');
+    if(!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ success: false, error: 'Sahi Date dalo - Jaise 2026-12-20' });
+    var upd = action === 'remove' ? { $pull: { leaveDates: date } } : { $addToSet: { leaveDates: date } };
+    var d = await Doctor.findByIdAndUpdate(req.doctor._id, upd, { new: true });
+    res.json({ success: true, leaveDates: d.leaveDates || [], message: action === 'remove' ? '✅ Chhutti hat gayi - Us Din Book hoga' : '✅ Chhutti lag gayi - Us Din Book nahi hoga' });
+  }catch(e){ res.status(500).json({ success: false, error: e.message }); }
+});
+
 // POST /api/hospital/doctor/update - Mera Profile Update - Fees / Spec / Timing / Degree / Photo / Banner / Address / Location
 router.post('/update', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
@@ -95,6 +116,8 @@ router.post('/update', authenticateToken, loadMyDoctor, async (req, res) => {
     if(b.area !== undefined) upd.area = String(b.area || '');
     if(b.availableTime !== undefined) upd.availableTime = String(b.availableTime || '');
     if(Array.isArray(b.availableDays)) upd.availableDays = b.availableDays.map(function(x){ return String(x); });
+    // FIX V4 - Slot Duration - Ek Patient kitne Min ka - Sirf 15 / 30 / 60 chalega - Galat aaya toh 30
+    if(b.slotDuration !== undefined){ var sd = Number(b.slotDuration) || 30; upd.slotDuration = [15,30,60].includes(sd) ? sd : 30; }
     // ===== V2 - Photo / About / Address / Location - Patient ko poora Profile dikhega =====
     if(b.photo !== undefined && String(b.photo).startsWith('http')) upd.photo = String(b.photo);
     if(b.about !== undefined) upd.about = String(b.about || '');
@@ -151,7 +174,18 @@ router.post('/prescription', authenticateToken, loadMyDoctor, async (req, res) =
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// GET /api/hospital/doctor/prescriptions - Meri Prescription - Sab
+// FIX V4 - GET /api/hospital/doctor/prescriptions/patient - PATIENT apni Prescription dekhega - My Booking se ye chalega
+// RULE: Isme loadMyDoctor NAHI hai - Kyunki Patient Doctor nahi hai - Sirf apne Phone ki Prescription dikhegi, dusre ki nahi - Phone Login wale Token se lega, URL se nahi
+router.get('/prescriptions/patient', authenticateToken, async (req, res) => {
+  try{
+    var phone = normPhone(req.user.phone);
+    if(!phone) return res.status(400).json({ success: false, error: 'Phone nahi mila - Dobara Login karo' });
+    var list = await MedicalReport.find({ type: 'prescription', patientPhone: phone }).sort({ createdAt: -1 }).lean();
+    res.json({ success: true, prescriptions: list });
+  }catch(e){ res.status(500).json({ success: false, error: e.message }); }
+});
+
+// GET /api/hospital/doctor/prescriptions - Meri Prescription - Sab - DOCTOR wala - Pehle jaisa hi hai
 router.get('/prescriptions', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
     var filter = { doctorName: req.doctor.name };

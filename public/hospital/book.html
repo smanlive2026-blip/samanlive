@@ -1,79 +1,220 @@
+<!-- LOCATION: public/hospital/book.html - APPOINTMENT BOOK KARO - PATIENT - V2 -->
+<!-- FLOW: Doctor Detail -> Book (Date + Slot + Payment) -> Success Slip + Token + QR -> Doctor ke Dashboard me Appointment jayegi -->
+<!-- RULE: Doctor ka Phone kabhi nahi dikhega - Payment Book karte waqt nahi kat-ta - Cash Clinic pe, UPI Link se -->
+<!-- FIX V2: 1) Calendar - Agle 7 Din - Kaun se Din Doctor milega, kaun se Din chhutti 2) Slot Picker - Doctor ke Timing se 30 Min wale Slot - Haath se Time likhna band 3) Full Slot - Pehle se Book Slot kata hua dikhega 4) Payment Mode - Cash / UPI 5) Success Slip - Token Number + QR - Clinic pe dikhane ke liye 6) Footer + Bottom Nav + SOS -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Appointment Book - SehatLive</title>
+<title>Appointment Book Karo - SehatLive</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
-body{background:#f0fdf4;padding-bottom:90px}
-.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0}
-.top b{font-size:17px}
-.card{margin:12px 14px;background:#fff;border-radius:16px;padding:16px}
-.card h3{font-size:15px;margin-bottom:10px}
-label{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase}
-input,select,textarea{width:100%;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:6px 0 12px;font-weight:600;box-sizing:border-box}
-.btn{position:fixed;bottom:0;left:0;right:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8f0}
-.btn button{width:100%;background:#16a34a;color:#fff;border:none;padding:14px;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer}
-.times{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
-.times button{padding:8px 12px;border:1px solid #e2e8f0;background:#fff;border-radius:999px;font-weight:800;font-size:12px;cursor:pointer}
-.times button.sel{background:#16a34a;color:#fff;border-color:#16a34a}
+body{background:#f1f5f9;padding-bottom:90px}
+.top{max-width:600px;margin:0 auto;background:#0f172a;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+.top .ic{width:44px;height:44px;background:#16a34a;border-radius:12px;display:grid;place-items:center;font-size:24px}
+.top b{font-size:18px}.top span{font-size:11px;color:#86efac;font-weight:800}
+.top button{margin-left:auto;background:#fff;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
+.wrap{max-width:600px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
+.btn{border:none;padding:12px 16px;border-radius:12px;font-weight:900;font-size:14px;cursor:pointer;width:100%}
+.btn.green{background:#16a34a;color:#fff}.btn.dark{background:#0f172a;color:#fff}.btn.grey{background:#f1f5f9}
+input,select,textarea{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#16a34a}
+label{font-size:12px;font-weight:800}
+.empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
+.cal{display:flex;gap:8px;overflow-x:auto;margin:8px 0;padding-bottom:4px}
+.cal .day{min-width:64px;text-align:center;border:2px solid #e2e8f0;border-radius:12px;padding:10px 4px;cursor:pointer;background:#fff;flex-shrink:0}
+.cal .day b{font-size:16px;display:block}.cal .day span{font-size:11px;color:#64748b;font-weight:700}
+.cal .day.off{opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.cal .day.sel{background:#dcfce7;border-color:#16a34a}
+.cal .day.today{border-color:#2563eb}
+.slots{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.slots button{border:2px solid #e2e8f0;background:#fff;padding:9px 14px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer}
+.slots button.sel{background:#0f172a;color:#fff;border-color:#0f172a}
+.slots button.booked{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.pay{display:flex;gap:10px;margin:8px 0}
+.pay label{flex:1;border:2px solid #e2e8f0;border-radius:12px;padding:12px;text-align:center;cursor:pointer;font-weight:800;font-size:13px}
+.pay label.sel{background:#dcfce7;border-color:#16a34a}
+.pay label input{display:none}
+.slip{border:2px dashed #16a34a;border-radius:14px;padding:14px;text-align:center;margin-top:12px;background:#f0fdf4}
+.slip b{font-size:26px;letter-spacing:2px}
+.slip img{width:130px;height:130px;margin:10px auto;display:block}
 </style></head>
 <body>
-<div class="top"><span style="font-size:22px;cursor:pointer" onclick="history.back()">←</span><b>SehatLive - Appointment</b></div>
-<div class="card"><h3 id="title">📅 Appointment Book Karo</h3>
-<label>Patient ka Naam *</label><input id="pName" placeholder="Jaise - Ramesh Kumar">
-<label>Patient ka Phone * (10 digit)</label><input id="pPhone" placeholder="93162XXXXX" maxlength="10" inputmode="numeric">
-<label>Age</label><input id="pAge" placeholder="Jaise - 32" inputmode="numeric">
-<label>Gender</label><select id="pGender"><option value="">Chuno</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
-<label>Date *</label><input id="pDate" type="date">
-<label>Time *</label><div class="times" id="times"></div>
-<label>Kya takleef hai?</label><textarea id="pReason" placeholder="Jaise - 2 din se bukhar hai..." rows="3"></textarea>
+<div class="top">
+  <div class="ic">📅</div>
+  <div><b>Appointment Book Karo</b><br><span id="topSub">SehatLive</span></div>
+  <button onclick="location.href='/hospital/search.html'">🔍 Search</button>
 </div>
-<div class="btn"><button id="bookBtn" onclick="doBook()">✅ Appointment Book Karo</button></div>
+<div class="wrap">
+  <div class="card">
+    <h3 id="docHead">Loading Doctor...</h3>
+    <p class="sub" id="docSub"></p>
+  </div>
+
+  <div class="card" style="margin-top:12px" id="formCard">
+    <h3>👤 Tumhara Naam - Patient ka</h3>
+    <label>Patient ka Naam *</label><input id="pName" placeholder="Jaise Ramesh Patel">
+    <label>Patient ka Phone - 10 digit *</label><input id="pPhone" placeholder="98765 43210" inputmode="numeric" maxlength="10">
+    <div style="display:flex;gap:10px"><div style="flex:1"><label>Age</label><input id="pAge" type="number" placeholder="Jaise 32"></div>
+    <div style="flex:1"><label>Gender</label><select id="pGender"><option value="">Chuno</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div></div>
+    <label>Kya hua hai - Reason *</label><input id="pReason" placeholder="Jaise Fever 2 din se / Pet Dard">
+
+    <h3 style="margin-top:14px">📅 Date Chuno - Agle 7 Din</h3>
+    <p class="sub">Kati hui Date = Doctor us Din nahi milega</p>
+    <div class="cal" id="calBox"><p class="sub">Loading...</p></div>
+
+    <h3 style="margin-top:14px">🕐 Time Slot Chuno</h3>
+    <p class="sub">Kata hua Slot = Pehle se Full hai</p>
+    <div class="slots" id="slotBox"><p class="sub">Pehle Date chuno</p></div>
+
+    <h3 style="margin-top:14px">💰 Fees Kaise Doge</h3>
+    <div class="pay">
+      <label id="payCash" class="sel" onclick="setPay('cash')"><input type="radio" name="pay" checked>💵 Cash<br><span class="sub">Clinic pe doge</span></label>
+      <label id="payUpi" onclick="setPay('upi')"><input type="radio" name="pay">📱 UPI<br><span class="sub">Online pay karoge</span></label>
+    </div>
+    <p class="sub" id="payNote">Book karte waqt paise nahi kat-te. Clinic pe jaake Cash de dena.</p>
+
+    <button class="btn green" id="bookBtn" onclick="bookNow()">📅 Appointment Book Karo</button>
+    <p class="sub" style="margin-top:8px;text-align:center">Book karoge toh Doctor ke Dashboard me jayegi - Doctor Confirm karega</p>
+  </div>
+
+  <div class="card" style="margin-top:12px;display:none" id="slipCard">
+    <h3>✅ Appointment Book Ho Gayi</h3>
+    <div class="slip">
+      <span class="sub">Clinic pe ye Token dikhao</span><br>
+      <b id="slipToken">SL-0000</b><br>
+      <span class="sub" id="slipLine"></span>
+      <img id="slipQr" src="" alt="QR Code" onerror="this.style.display='none'">
+      <span class="sub">QR Scan karke bhi Token khul jayega</span>
+    </div>
+    <br>
+    <button class="btn dark" onclick="window.print()">🖨️ Slip Print Karo</button><br><br>
+    <button class="btn green" onclick="shareSlip()">💬 WhatsApp pe Bhejo</button><br><br>
+    <button class="btn grey" onclick="location.href='/hospital/my.html'">📅 My Booking Dekho</button>
+  </div>
+</div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-const q = new URLSearchParams(location.search);
-const hospitalId = q.get('hospitalId') || '';
-const doctorId = q.get('doctorId') || '';
-const doctorName = q.get('doctorName') || '';
-const fees = q.get('fees') || '';
-if(doctorName) document.getElementById('title').innerText = '📅 Appointment - Dr. ' + doctorName + (fees ? ' • ₹' + fees + ' Fees' : '');
-// Aaj ki date se pehle ki date mat lene do
-document.getElementById('pDate').min = new Date().toISOString().split('T')[0];
-document.getElementById('pDate').value = new Date().toISOString().split('T')[0];
-// Time Slot
-const SLOTS = ['09:00','09:30','10:00','10:30','11:00','11:30','12:00','16:00','16:30','17:00','17:30','18:00','18:30','19:00'];
-let selTime = SLOTS[2];
-document.getElementById('times').innerHTML = SLOTS.map(t => `<button data-t="${t}" onclick="pickTime('${t}')">${t}</button>`).join('');
-function pickTime(t){ selTime = t; document.querySelectorAll('#times button').forEach(b => b.classList.toggle('sel', b.dataset.t === t)); }
-pickTime(selTime);
-// Login wala User ho toh Naam + Phone apne aap bhar do
-try{
-  const u = window.AuthCore && window.AuthCore.getUser ? window.AuthCore.getUser() : null;
-  if(u){ if(u.name) document.getElementById('pName').value = u.name; if(u.phone) document.getElementById('pPhone').value = u.phone; }
-}catch(e){}
-async function doBook(){
-  const name = document.getElementById('pName').value.trim();
-  const phone = document.getElementById('pPhone').value.trim().replace(/\D/g,'').slice(-10);
-  const age = document.getElementById('pAge').value.trim();
-  const gender = document.getElementById('pGender').value;
-  const date = document.getElementById('pDate').value;
-  const reason = document.getElementById('pReason').value.trim();
-  if(!window.AuthCore || !window.AuthCore.getToken()){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname + location.search); return; }
-  if(!name){ alert('Patient ka Naam dalo'); return; }
-  if(phone.length !== 10){ alert('10 digit Phone dalo'); return; }
-  if(!date){ alert('Date chuno'); return; }
-  if(!hospitalId && !doctorId){ alert('Pehle Hospital / Doctor chuno - Search se aao'); return; }
-  const btn = document.getElementById('bookBtn'); const old = btn.innerText; btn.innerText = 'Booking...'; btn.disabled = true;
-  try{
-    const res = await fetch('/api/hospital/appointment/book', {
-      method:'POST',
-      headers: window.AuthCore.getHeaders(),
-      body: JSON.stringify({ hospitalId, doctorId, date, time: selTime, reason, patientName: name, patientPhone: phone, patientAge: age, patientGender: gender })
-    });
-    const data = await res.json();
-    if(data.success){ alert('✅ Appointment Request chali gayi!\nHospital Confirm karega.\nDate: ' + date + ' • Time: ' + selTime); location.href = '/hospital/my.html'; }
-    else alert('Fail: ' + (data.error || data.message || 'Unknown'));
-  }catch(e){ alert('Error: ' + e.message); }
-  finally{ btn.innerText = old; btn.disabled = false; }
+var params = new URLSearchParams(location.search);
+var doctorId = params.get('doctorId') || params.get('id') || '';
+var doctorName = params.get('doctorName') || '';
+var fees = Number(params.get('fees') || 0);
+var hospitalId = params.get('hospitalId') || '';
+var SEL_DATE = ''; var SEL_TIME = ''; var PAY = 'cash'; var DOC = null; var BOOKED = [];
+var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var DAY_HI = { Mon:'Som', Tue:'Mangal', Wed:'Budh', Thu:'Guru', Fri:'Shukra', Sat:'Shani', Sun:'Ravi' };
+function todayStr(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function esc(s){ return String(s || '').replace(/</g,'&lt;'); }
+// FIX V2 - AuthCore se Headers - Purani Book bhi isi se chalti thi - Alag Token kabhi nahi
+function getHeaders(){ try{ if(window.AuthCore && window.AuthCore.getHeaders) return window.AuthCore.getHeaders(); }catch(e){} return {'Content-Type':'application/json'}; }
+
+// ===== Doctor Load - Timing + Din + Fees =====
+async function loadDoctor(){
+  if(doctorName){
+    document.getElementById('docHead').innerText = 'Dr. ' + doctorName;
+    document.getElementById('docSub').innerText = 'Fees ₹' + fees + (hospitalId ? ' • Hospital se juda Doctor' : '');
+    document.getElementById('topSub').innerText = 'Dr. ' + doctorName;
+  }
+  if(!doctorId){ document.getElementById('docHead').innerText = 'Doctor nahi mila - Search se aao'; return; }
+  var res = await fetch('/api/hospital/doctor/public/' + doctorId).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){
+    DOC = res.doctor;
+    doctorName = DOC.name; fees = DOC.fees || 0; hospitalId = DOC.hospitalId || hospitalId;
+    document.getElementById('docHead').innerText = 'Dr. ' + DOC.name;
+    document.getElementById('docSub').innerText = esc(DOC.specialization || '') + ' • ' + esc(DOC.qualification || '') + ' • Fees ₹' + fees + ' • ' + esc(DOC.availableTime || '');
+    document.getElementById('topSub').innerText = 'Dr. ' + DOC.name;
+  }
+  // Login wala User ho toh Naam + Phone apne aap bhar do - Purani Book me bhi ye tha
+  try{ var u = window.AuthCore && window.AuthCore.getUser ? window.AuthCore.getUser() : null; if(u){ if(u.name) document.getElementById('pName').value = u.name; if(u.phone) document.getElementById('pPhone').value = u.phone; } }catch(e){}
+  renderCalendar();
 }
+// ===== Calendar - Agle 7 Din - Doctor ke Din ke hisaab se Kati / Khuli =====
+function renderCalendar(){
+  var box = document.getElementById('calBox'); var html = '';
+  var avail = (DOC && DOC.availableDays) || DAYS;
+  for(var i=0;i<7;i++){
+    var d = new Date(); d.setDate(d.getDate() + i);
+    var ds = todayStr(d);
+    var dayName = DAYS[(d.getDay() + 6) % 7];
+    var off = avail.indexOf(dayName) < 0;
+    var sel = SEL_DATE === ds ? 'sel' : '';
+    var tod = i === 0 ? 'today' : '';
+    html += '<div class="day ' + (off ? 'off' : '') + ' ' + sel + ' ' + tod + '" onclick="' + (off ? '' : 'pickDate(\'' + ds + '\')') + '"><b>' + d.getDate() + '</b><span>' + DAY_HI[dayName] + (i===0 ? ' • Aaj' : '') + '</span></div>';
+  }
+  box.innerHTML = html;
+  if(!SEL_DATE){
+    for(var j=0;j<7;j++){ var dd = new Date(); dd.setDate(dd.getDate()+j); if(avail.indexOf(DAYS[(dd.getDay()+6)%7]) >= 0){ pickDate(todayStr(dd)); break; } }
+  }
+}
+async function pickDate(ds){
+  SEL_DATE = ds; SEL_TIME = '';
+  renderCalendar();
+  document.getElementById('slotBox').innerHTML = '<p class="sub">Slots load ho rahe hain...</p>';
+  // FIX V2 - Is Date pe kaun se Slot pehle se Full hain - Sahi Route: /api/hospital/appointment/hospital?doctorId=...&date=... - Pehle wali File me galat Route tha, isliye Full Slot kabhi nahi dikhta tha
+  var res = await fetch('/api/hospital/appointment/hospital?doctorId=' + encodeURIComponent(doctorId) + '&date=' + ds, { headers: getHeaders() }).then(r=>r.json()).catch(()=>null);
+  BOOKED = ((res && res.appointments) || []).filter(function(a){ return a.status !== 'cancelled' && a.status !== 'rejected'; }).map(function(a){ return String(a.time || '').slice(0,5); });
+  renderSlots();
+}
+// ===== Slot Picker - Doctor ke Timing se 30 Min wale Slot banenge - Jaise 10:00 - 13:00 => 10:00, 10:30, 11:00... =====
+function parseTime(t){ var p = String(t || '').trim().split(':'); var h = Number(p[0] || 0); var m = Number(p[1] || 0); if(/pm/i.test(String(t)) && h < 12) h += 12; if(/am/i.test(String(t)) && h === 12) h = 0; return h * 60 + m; }
+function fmtTime(min){ var h = Math.floor(min / 60); var m = min % 60; return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'); }
+function renderSlots(){
+  var box = document.getElementById('slotBox');
+  var range = (DOC && DOC.availableTime) || '10:00 - 13:00';
+  var parts = range.split('-');
+  var start = parseTime(parts[0] || '10:00'); var end = parseTime(parts[1] || '13:00');
+  if(end <= start) end = start + 180;
+  var html = '';
+  for(var t = start; t < end; t += 30){
+    var ts = fmtTime(t);
+    var booked = BOOKED.indexOf(ts) >= 0;
+    var sel = SEL_TIME === ts ? 'sel' : '';
+    html += '<button class="' + (booked ? 'booked' : '') + ' ' + sel + '" ' + (booked ? 'disabled' : 'onclick="pickSlot(\'' + ts + '\')"') + '>' + ts + (booked ? ' • Full' : '') + '</button>';
+  }
+  box.innerHTML = html || '<p class="sub">Is Din koi Slot nahi hai - Dusri Date chuno</p>';
+}
+function pickSlot(ts){ SEL_TIME = ts; renderSlots(); }
+function setPay(mode){
+  PAY = mode;
+  document.getElementById('payCash').className = mode === 'cash' ? 'sel' : '';
+  document.getElementById('payUpi').className = mode === 'upi' ? 'sel' : '';
+  document.getElementById('payNote').innerText = mode === 'cash' ? 'Book karte waqt paise nahi kat-te. Clinic pe jaake Cash de dena.' : 'UPI se pay karna hai toh Book ke baad Doctor / Clinic ka UPI Number My Booking me milega. Abhi paise nahi kat-te.';
+}
+// ===== Book Now =====
+async function bookNow(){
+  var name = document.getElementById('pName').value.trim();
+  var phone = document.getElementById('pPhone').value.trim().replace(/\D/g,'').slice(-10);
+  var reason = document.getElementById('pReason').value.trim();
+  if(!window.AuthCore || !window.AuthCore.getToken()){ if(window.AuthCore) window.AuthCore.requireLogin(); else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname + location.search); return; }
+  if(!doctorId) return alert('Doctor nahi mila - Search se aao');
+  if(!name) return alert('Patient ka Naam dalo');
+  if(phone.length !== 10) return alert('Phone 10 digit ka dalo');
+  if(!reason) return alert('Kya hua hai - Reason likho');
+  if(!SEL_DATE) return alert('Date chuno');
+  if(!SEL_TIME) return alert('Time Slot chuno');
+  var btn = document.getElementById('bookBtn'); btn.disabled = true; btn.innerText = '⏳ Book ho raha hai...';
+  var headers = getHeaders();
+  var body = { doctorId: doctorId, doctorName: doctorName, hospitalId: hospitalId, patientName: name, patientPhone: phone, patientAge: Number(document.getElementById('pAge').value || 0), patientGender: document.getElementById('pGender').value, date: SEL_DATE, time: SEL_TIME, reason: reason, fees: fees, paymentMode: PAY };
+  var res = await fetch('/api/hospital/appointment/book', {method:'POST', headers: headers, body: JSON.stringify(body)}).then(r=>r.json()).catch(()=>null);
+  btn.disabled = false; btn.innerText = '📅 Appointment Book Karo';
+  if(!res || !res.success) return alert('❌ ' + (res && (res.error || res.message) || 'Book nahi hua - Dobara try karo'));
+  // ===== Success Slip - Token + QR =====
+  var appt = res.appointment || res.data || {};
+  var token = appt.token || res.token || ('SL-' + String(appt._id || Date.now()).slice(-6).toUpperCase());
+  document.getElementById('slipToken').innerText = token;
+  document.getElementById('slipLine').innerText = 'Dr. ' + doctorName + ' • ' + SEL_DATE + ' • ' + SEL_TIME + ' • Fees ₹' + fees + ' • ' + (PAY === 'cash' ? 'Cash - Clinic pe' : 'UPI');
+  document.getElementById('slipQr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=' + encodeURIComponent('SehatLive Token: ' + token + ' | Doctor: ' + doctorName + ' | Date: ' + SEL_DATE + ' ' + SEL_TIME);
+  document.getElementById('formCard').style.display = 'none';
+  document.getElementById('slipCard').style.display = 'block';
+  document.getElementById('slipCard').scrollIntoView();
+}
+function shareSlip(){
+  var token = document.getElementById('slipToken').innerText;
+  var text = 'SehatLive Appointment Book ho gayi ✅\nDr. ' + doctorName + '\nDate: ' + SEL_DATE + ' • Time: ' + SEL_TIME + '\nToken: ' + token + '\nFees ₹' + fees + ' • ' + (PAY === 'cash' ? 'Cash - Clinic pe' : 'UPI');
+  if(navigator.share){ navigator.share({ title:'Appointment - SehatLive', text:text }).catch(function(){}); }
+  else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+loadDoctor();
 </script>
+<script src="/hospital/common/hospital-ui.js"></script>
 </body></html>

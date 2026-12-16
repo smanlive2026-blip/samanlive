@@ -203,6 +203,7 @@ async function ensureDB(req, res, next){
 app.use('/api/hospital/doctor', ensureDB, require('./routes/hospital/doctor'));
 app.use('/api/hospital/doctor', ensureDB, require('./routes/hospital/doctor-register'));
 app.use('/api/hospital/doctor', ensureDB, require('./routes/hospital/doctor-public'));
+app.use('/api/hospital/doctor/review', ensureDB, require('./routes/hospital/doctor-review'));
 //app.use('/api/hospital/dashboard', require('./routes/hospital/dashboard'));
 // CHANGE 2 - YAHI DUSRA FIX HAI - Pehle Hospital Admin seedha mount tha, DB Ensure wala Middleware iske baad tha, isliye isme 500 aata tha
 // Ab iske pehle hi connectDB() ka Wait laga diya hai - Baaki Route jaisa hi - Koi Route delete nahi kiya, sirf Ensure joda hai
