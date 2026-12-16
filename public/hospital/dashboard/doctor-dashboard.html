@@ -2,6 +2,7 @@
 <!-- RULE: Koi localStorage wala Nakli Data nahi - Sab Server se aayega - /api/hospital/doctor/* -->
 <!-- FIX V3: 1) Header me Doctor ki Photo - Emoji nahi 2) Profile me Banner Upload - Main App jaisa 3) MY_DOCTOR_ID localStorage se hataya - DoctorId sirf URL se aayega, nahi toh Phone se Server dhoondhega -->
 <!-- FIX V4: Banner Upload pe neeche Progress Bar - Kitna % Upload hua Live dikhega - fetch ki jagah XHR - fetch me Progress pata nahi chalta -->
+<!-- FIX V5: 1) saveProfile ab return true/false dega - Pehle kuch return nahi karta tha, isliye Banner Save Fail hone pe bhi uploadCover '✅ Banner Save ho gaya' bol deta tha - Jhootha Success 2) uploadCover ab ok check karega - Fail hoga toh '❌ Banner Save NAHI hua - Dobara try karo' bolega - Progress Bar bhi 0% pe wapas aayega -->
 <!-- TABS: Home - Appointment - Patient - Prescription - Kamai - Profile -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -296,7 +297,7 @@ async function loadEarnings(){
     document.getElementById('eDonePat').innerText = e.donePatients||0;
   }catch(e){}
 }
-// PROFILE - V4 - Photo + Banner + Progress Bar + About + Address + Location ke saath
+// PROFILE - V5 - Photo + Banner + Progress Bar + About + Address + Location ke saath - Save ka Result ab jhooth nahi bolega
 function viewMyPublicProfile(){
   if(!ME || !ME._id) return alert('Pehle Profile Load hone do');
   location.href = '/hospital/doctor-detail.html?id=' + ME._id;
@@ -342,7 +343,11 @@ function uploadCover(){
       bar.style.width = '100%';
       txt.innerText = '✅ Banner Upload ho gaya - 100% - Save ho raha hai...';
       // Upload hote hi khud Save - Save Profile dabane ki zaroorat nahi - Nahi toh Banner sirf isi Page me dikhega
-      saveProfile(true).then(function(){ txt.innerText = '✅ Banner Save ho gaya - Dusre System pe bhi dikhega'; setTimeout(function(){ wrap.style.display = 'none'; txt.style.display = 'none'; }, 2000); });
+      // FIX V5 - Pehle .then me ok check hi nahi hota tha - Fail hone pe bhi '✅ Banner Save ho gaya' bol deta tha - Ab ok=false pe Fail bolega
+      saveProfile(true).then(function(ok){
+        if(ok){ txt.innerText = '✅ Banner Save ho gaya - Dusre System pe bhi dikhega'; setTimeout(function(){ wrap.style.display = 'none'; txt.style.display = 'none'; }, 2000); }
+        else { txt.innerText = '❌ Banner Save NAHI hua - DB Connect nahi hua - Dobara try karo'; bar.style.width = '0%'; }
+      });
     } else {
       txt.innerText = '❌ Banner Upload nahi hua - ' + (res && (res.message || res.error) || 'Dobara try karo');
       bar.style.width = '0%';
@@ -364,7 +369,10 @@ async function saveProfile(silent){
   var days = [];
   document.querySelectorAll('#fDays input:checked').forEach(function(c){ days.push(c.value); });
   var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, coverPhoto: document.getElementById('fCover').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, availableDays: days})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ if(!silent) alert('✅ Profile Save ho gaya'); loadMe(); } else if(!silent) alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
+  // FIX V5 - Pehle return kuch nahi karta tha - Ab true/false dega - Taaki uploadCover ko pata chale Save hua ya nahi
+  if(res && res.success){ if(!silent) alert('✅ Profile Save ho gaya'); loadMe(); return true; }
+  if(!silent) alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
+  return false;
 }
 loadAll();
 </script>

@@ -3,6 +3,8 @@
 // FIX 1 - WISHLIST MOUNT: Pehle /api/wishlist kahin mount hi nahi tha, isliye Wishlist hamesha 404 deta tha.
 //   Ab dono pe mount hai - /api/wishlist (Loader ispe bhejta hai) + /api/common/wishlist (js/wishlist.js ispe bhejta hai).
 //   Wallet ko haath nahi lagaya - wo common/index.js se pehle se mount hai, aur /balance ka order sahi hai (1 tukda vs 2 tukde).
+// FIX 2 - DOCTOR ensureDB: Doctor wale 3 Routes pe DB Ensure nahi tha - Cold Start pe /online ka User.findById Buffer me atak ke 10s me Timeout hota tha - authenticateToken ka catch usko 'Authentication failed' bol deta tha - Isliye Offline dabate hi Authentication failed aata tha, uske baad Buffering Problem aati thi - Ab ensureDB pehle DB Connect ka Wait karega
+// FIX 3 - TIMEOUT 30s: Atlas M0 jagane me 10s se zyada leta hai - bufferTimeoutMS / serverSelectionTimeoutMS / connectTimeoutMS 10000 se 30000 kiya
 const nodeCrypto = require('crypto');
 try {
   if (!global.crypto) global.crypto = nodeCrypto.webcrypto || nodeCrypto;
@@ -84,8 +86,9 @@ io.on('connection', (socket) => {
 let mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI || '【entity-mongodb¦canonical_name=MongoDB】://localhost:27017/samanlive';
 
 // CHANGE 1 - YAHI 500 FIX HAI - Pehle bufferCommands false tha, isliye DB Connect hone se pehle Query Error de deta tha
-// Ab true hai - Query 10 Second tak Wait karegi, jab tak MongoDB Connect na ho jaye - Pura Project isi se chalega
-mongoose.set('bufferTimeoutMS', 10000);
+// Ab true hai - Query 30 Second tak Wait karegi, jab tak MongoDB Connect na ho jaye - Pura Project isi se chalega
+// FIX 3 - 10000 se 30000 kiya - Atlas M0 (Free) So jata hai - Jagane me 10s se zyada lagta hai - 10s pe haar maan ke Buffering Timeout deta tha
+mongoose.set('bufferTimeoutMS', 30000);
 mongoose.set('strictQuery', false);
 mongoose.set('bufferCommands', true);
 
@@ -97,9 +100,9 @@ function connectDB() {
       // V27: Crore log ke liye pool badhaya - 10 pe line lag jati thi
       maxPoolSize: 50,
       minPoolSize: 5,
-      serverSelectionTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 30000,
       socketTimeoutMS: 45000,
-      connectTimeoutMS: 10000
+      connectTimeoutMS: 30000
     })
 .then(async () => {
     console.log('✅ 【entity-MongoDB¦canonical_name=MongoDB】 Connected Successfully');
@@ -190,9 +193,16 @@ app.use('/api/hospital/pharmacy', require('./routes/hospital/pharmacy'));
 app.use('/api/hospital/labs', require('./routes/hospital/labs'));
 app.use('/api/hospital/ambulance', require('./routes/hospital/ambulance'));
 app.use('/api/hospital/blood', require('./routes/hospital/blood'));
-app.use('/api/hospital/doctor', require('./routes/hospital/doctor'));
-app.use('/api/hospital/doctor', require('./routes/hospital/doctor-register'));
-app.use('/api/hospital/doctor', require('./routes/hospital/doctor-public'));
+// FIX 2 - DOCTOR ensureDB - Doctor wale 3 Routes pe DB Ensure nahi tha - Isliye Cold Start pe /online ka Auth wala User.findById Buffer me atak ke Timeout hota tha - Aur 'Authentication failed' aata tha
+// Ab ensureDB pehle DB Connect ka Wait karega - DB taiyaar nahi toh 503 dega - Jhootha Auth Error nahi dega
+async function ensureDB(req, res, next){
+  try{ await connectDB(); }catch(e){}
+  if(mongoose.connection.readyState !== 1) return res.status(503).json({ success:false, error:'DB Connect nahi ho raha - 10 Second baad Refresh karo' });
+  next();
+}
+app.use('/api/hospital/doctor', ensureDB, require('./routes/hospital/doctor'));
+app.use('/api/hospital/doctor', ensureDB, require('./routes/hospital/doctor-register'));
+app.use('/api/hospital/doctor', ensureDB, require('./routes/hospital/doctor-public'));
 //app.use('/api/hospital/dashboard', require('./routes/hospital/dashboard'));
 // CHANGE 2 - YAHI DUSRA FIX HAI - Pehle Hospital Admin seedha mount tha, DB Ensure wala Middleware iske baad tha, isliye isme 500 aata tha
 // Ab iske pehle hi connectDB() ka Wait laga diya hai - Baaki Route jaisa hi - Koi Route delete nahi kiya, sirf Ensure joda hai
