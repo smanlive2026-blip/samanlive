@@ -5,6 +5,7 @@
 // FIX V3: /update me coverPhoto (Banner) joda - Main App ke User jaisa - Patient ke Profile me upar wali badi Photo alag dikhegi
 // FIX V4: 1) /prescriptions/patient joda - Patient apni Prescription dekhega - Pehle wala /prescriptions Route loadMyDoctor mangta tha, Patient ko 403 deta tha 2) /leave joda - Doctor Chhutti lega toh Save hogi - Doctor Model me leaveDates field chahiye 3) /update me slotDuration joda - 15 / 30 / 60 Min ka Slot
 // FIX V5: 1) POST /prescription me appointmentId joda - Prescription Appointment se chipkegi - Appointment se likhi toh Naam + Phone Appointment se lega, Doctor haath se Phone nahi likhega 2) GET /prescriptions/patient me Appointment wali bhi + purani Phone wali bhi - Dono milengi
+// FIX V6: POST /prescription me hospitalId ka Fallback - Standalone Doctor ka hospitalId khali hota hai - Khali gaya toh Model required fail karke 'hospitalId is required' Error deta tha - Ab pehle Appointment se, phir Doctor ke Hospital se, aakhir me Doctor ki apni ID - Khali kabhi nahi jayega
 // MOUNT: server.js me - app.use('/api/hospital/doctor', require('./routes/hospital/doctor'));
 
 const express = require('express');
@@ -154,24 +155,26 @@ router.get('/patients', authenticateToken, loadMyDoctor, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// FIX V5 - POST /api/hospital/doctor/prescription - Prescription Banao - APPOINTMENT SE CHIPKEGI
+// FIX V6 - POST /api/hospital/doctor/prescription - Prescription Banao - APPOINTMENT SE CHIPKEGI + hospitalId KABHI KHALI NAHI JAYEGA
 // RULE: Appointment se likhi toh Naam + Phone Appointment se lega - Doctor haath se Phone nahi likhega, isliye galat Phone ka sawaal hi nahi - Walk-in Patient ke liye appointmentId khali hoga, tab purana Phone wala tareeka chalega
+// RULE: hospitalId pehle Appointment se lega, nahi mila toh Doctor ke Hospital se, wo bhi khali hai toh Doctor ki apni ID - Standalone Doctor ka hospitalId khali hota hai, khali gaya toh Model required fail karke 'hospitalId is required' Error deta tha
 router.post('/prescription', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
     var b = req.body;
     if(!b.diagnosis) return res.status(400).json({ success: false, error: 'Diagnosis dalo - Kya hua hai' });
     var apptId = String(b.appointmentId || '');
+    var ap = null;
     var pName = String(b.patientName || '').trim();
     var pPhone = normPhone(b.patientPhone || '');
     if(apptId){
-      var ap = await Appointment.findById(apptId);
+      ap = await Appointment.findById(apptId);
       if(!ap) return res.status(404).json({ success: false, error: 'Appointment nahi mili' });
       if(String(ap.doctorId) !== String(req.doctor._id)) return res.status(403).json({ success: false, error: 'Ye Appointment tumhari nahi hai' });
       pName = ap.patientName; pPhone = normPhone(ap.patientPhone);
     }
     if(!pName) return res.status(400).json({ success: false, error: 'Patient ka Naam dalo' });
     var r = await MedicalReport.create({
-      hospitalId: req.doctor.hospitalId || '',
+      hospitalId: (ap && ap.hospitalId) || req.doctor.hospitalId || String(req.doctor._id),
       type: 'prescription',
       appointmentId: apptId,
       patientName: pName,
