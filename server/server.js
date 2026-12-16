@@ -187,6 +187,7 @@ app.use('/api/product-pool', productPoolRoutes);
 app.use('/api/area-demand', areaDemandRoutes);
 // SEHATLIVE - NAYA
 app.use('/api/hospital/dashboard', require('./routes/hospital/dashboard'));
+app.use('/api/hospital', require('./routes/hospital/hospital'));
 app.use('/api/hospital', require('./routes/hospital/hospitals'));
 app.use('/api/hospital/appointment', require('./routes/hospital/appointments'));
 app.use('/api/hospital/pharmacy', require('./routes/hospital/pharmacy'));
