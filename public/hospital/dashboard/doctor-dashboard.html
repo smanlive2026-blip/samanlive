@@ -1,6 +1,7 @@
-<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V3 -->
+<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V4 -->
 <!-- RULE: Koi localStorage wala Nakli Data nahi - Sab Server se aayega - /api/hospital/doctor/* -->
 <!-- FIX V3: 1) Header me Doctor ki Photo - Emoji nahi 2) Profile me Banner Upload - Main App jaisa 3) MY_DOCTOR_ID localStorage se hataya - DoctorId sirf URL se aayega, nahi toh Phone se Server dhoondhega -->
+<!-- FIX V4: Banner Upload pe neeche Progress Bar - Kitna % Upload hua Live dikhega - fetch ki jagah XHR - fetch me Progress pata nahi chalta -->
 <!-- TABS: Home - Appointment - Patient - Prescription - Kamai - Profile -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,6 +51,9 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 .photo-box img{width:80px;height:80px;border-radius:16px;object-fit:cover;background:#dcfce7;border:2px solid #e2e8f0}
 .cover-box{height:110px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#16a34a,#0f172a);display:grid;place-items:center;font-size:30px;color:#fff;margin:6px 0}
 .cover-box img{width:100%;height:100%;object-fit:cover}
+.prog-wrap{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:6px 0;display:none}
+.prog-bar{height:100%;width:0%;background:#16a34a;border-radius:999px;transition:width .15s}
+.prog-txt{font-size:12px;font-weight:800;color:#166534;display:none;margin-bottom:6px}
 .print-box{border:1px dashed #cbd5e1;border-radius:12px;padding:12px;margin-top:10px}
 @media print{ body *{visibility:hidden} .print-box, .print-box *{visibility:visible} .print-box{position:absolute;left:0;top:0;width:100%} }
 </style></head>
@@ -96,6 +100,8 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
     <label style="font-size:12px;font-weight:800">Banner - Upar wali Badi Photo - Patient ke Profile me dikhegi</label>
     <div class="cover-box" id="fCoverPrev">🖼️ Banner nahi hai</div>
     <input id="fCoverFile" type="file" accept="image/*" onchange="uploadCover()">
+    <div class="prog-txt" id="coverProgTxt">⏳ Banner Upload ho raha hai... 0%</div>
+    <div class="prog-wrap" id="coverProgWrap"><div class="prog-bar" id="coverProgBar"></div></div>
     <span class="sub">Clinic / Hospital ki Photo lagao - Na ho toh khali chhodo - Gradient Banner dikhega</span>
     <input id="fCover" type="hidden"><br><br>
     <button class="btn grey" onclick="viewMyPublicProfile()">👁️ Mera Public Profile Dekho - Patient ko kya dikh raha hai</button><br><br>
@@ -119,7 +125,7 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 </div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: doctor-dashboard - LOGIC - V3 - REAL API - Koi localStorage wala Nakli Data nahi
+// LOCATION: doctor-dashboard - LOGIC - V4 - REAL API - Koi localStorage wala Nakli Data nahi
 const params = new URLSearchParams(location.search);
 // V3: DoctorId sirf URL se - localStorage se nahi - URL me nahi hai toh Server Login wale ke Phone se Doctor dhoondhega
 const doctorId = params.get('doctorId') || params.get('id') || '';
@@ -290,7 +296,7 @@ async function loadEarnings(){
     document.getElementById('eDonePat').innerText = e.donePatients||0;
   }catch(e){}
 }
-// PROFILE - V3 - Photo + Banner + About + Address + Location ke saath
+// PROFILE - V4 - Photo + Banner + Progress Bar + About + Address + Location ke saath
 function viewMyPublicProfile(){
   if(!ME || !ME._id) return alert('Pehle Profile Load hone do');
   location.href = '/hospital/doctor-detail.html?id=' + ME._id;
@@ -305,16 +311,45 @@ async function uploadPhoto(){
   if(res && (res.url || res.photo)){ document.getElementById('fPhoto').value = res.url || res.photo; document.getElementById('fPhotoPrev').src = res.url || res.photo; alert('✅ Photo lag gayi - Save Profile dabao toh pakki Save hogi'); }
   else alert('❌ Photo Upload nahi hui - ' + (res && (res.message || res.error) || 'Dobara try karo'));
 }
-// Banner Upload - Main App wala hi API - /upload-cover - Cloudinary
-async function uploadCover(){
+// Banner Upload - Main App wala hi API - /upload-cover - Cloudinary - XHR + Progress Bar - fetch me Progress nahi dikhta
+function uploadCover(){
   var file = document.getElementById('fCoverFile').files[0];
   if(!file) return;
   var fd = new FormData(); fd.append('profilePic', file);
-  var headers = {}; var t = getToken(); if(t) headers['Authorization'] = 'Bearer ' + t;
-  var res = await fetch('/api/common/profile/upload-cover', {method:'POST', headers: headers, body: fd}).then(r=>r.json()).catch(()=>null);
-  var url = res && (res.url || res.coverPhoto || res.banner || res.photo);
-  if(url){ document.getElementById('fCover').value = url; document.getElementById('fCoverPrev').innerHTML = '<img src="' + url + '">'; alert('✅ Banner lag gaya - Save Profile dabao toh pakki Save hoga'); }
-  else alert('❌ Banner Upload nahi hua - ' + (res && (res.message || res.error) || 'Dobara try karo'));
+  var bar = document.getElementById('coverProgBar');
+  var wrap = document.getElementById('coverProgWrap');
+  var txt = document.getElementById('coverProgTxt');
+  // Progress Bar dikhao - 0% se shuru
+  wrap.style.display = 'block'; txt.style.display = 'block';
+  bar.style.width = '0%'; txt.innerText = '⏳ Banner Upload ho raha hai... 0%';
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/common/profile/upload-cover', true);
+  var t = getToken(); if(t) xhr.setRequestHeader('Authorization', 'Bearer ' + t);
+  // Upload hote waqt - Kitna % gaya - Live
+  xhr.upload.onprogress = function(e){
+    if(e.lengthComputable){
+      var p = Math.round((e.loaded / e.total) * 100);
+      bar.style.width = p + '%';
+      txt.innerText = '⏳ Banner Upload ho raha hai... ' + p + '%';
+    }
+  };
+  xhr.onload = function(){
+    var res = null; try{ res = JSON.parse(xhr.responseText); }catch(e){}
+    var url = res && (res.url || res.coverPhoto || res.banner || res.photo);
+    if(xhr.status >= 200 && xhr.status < 300 && url){
+      document.getElementById('fCover').value = url;
+      document.getElementById('fCoverPrev').innerHTML = '<img src="' + url + '">';
+      bar.style.width = '100%';
+      txt.innerText = '✅ Banner Upload ho gaya - 100% - Save ho raha hai...';
+      // Upload hote hi khud Save - Save Profile dabane ki zaroorat nahi - Nahi toh Banner sirf isi Page me dikhega
+      saveProfile(true).then(function(){ txt.innerText = '✅ Banner Save ho gaya - Dusre System pe bhi dikhega'; setTimeout(function(){ wrap.style.display = 'none'; txt.style.display = 'none'; }, 2000); });
+    } else {
+      txt.innerText = '❌ Banner Upload nahi hua - ' + (res && (res.message || res.error) || 'Dobara try karo');
+      bar.style.width = '0%';
+    }
+  };
+  xhr.onerror = function(){ txt.innerText = '❌ Net kharab hai - Dobara try karo'; bar.style.width = '0%'; };
+  xhr.send(fd);
 }
 // GPS Location - Map / Direction ke liye
 function takeLocation(){
@@ -325,11 +360,11 @@ function takeLocation(){
     document.getElementById('locTxt').innerText = '✅ Location mil gayi - Map chalega - Save Profile dabao';
   }, function(){ alert('Location nahi mili - Permission do ya Address se kaam chalega'); });
 }
-async function saveProfile(){
+async function saveProfile(silent){
   var days = [];
   document.querySelectorAll('#fDays input:checked').forEach(function(c){ days.push(c.value); });
   var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, coverPhoto: document.getElementById('fCover').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, availableDays: days})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ Profile Save ho gaya'); loadMe(); } else alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
+  if(res && res.success){ if(!silent) alert('✅ Profile Save ho gaya'); loadMe(); } else if(!silent) alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
 }
 loadAll();
 </script>
