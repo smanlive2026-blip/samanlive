@@ -1,6 +1,7 @@
-<!-- LOCATION: public/hospital/doctor-detail.html - DOCTOR PROFILE - PATIENT DEKHEGA - V2 -->
-<!-- FLOW: Search -> Doctor Profile (Photo + Address + Map + Hospital) -> Book -> Doctor ko Dashboard me Appointment dikhegi -->
+<!-- LOCATION: public/hospital/doctor-detail.html - DOCTOR PROFILE - PATIENT DEKHEGA - V3 -->
+<!-- FLOW: Search -> Doctor Profile (Photo + Banner + Address + Map + Hospital) -> Book -> Doctor ko Dashboard me Appointment dikhegi -->
 <!-- RULE: Doctor ka Phone kabhi nahi dikhega - Sirf Book Button hoga -->
+<!-- FIX V3: Banner alag hai - coverPhoto hai toh wahi dikhega - Nahi hai toh Photo dikhegi - Photo khinch ke nahi dikhegi -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Doctor Profile - SehatLive</title>
@@ -16,7 +17,7 @@ body{background:#f1f5f9;padding-bottom:90px}
 h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
 .btn{border:none;padding:12px 16px;border-radius:12px;font-weight:900;font-size:14px;cursor:pointer;width:100%}
 .btn.green{background:#16a34a;color:#fff}.btn.dark{background:#0f172a;color:#fff}.btn.grey{background:#f1f5f9}
-.cover{height:150px;border-radius:16px;overflow:hidden;background:#dcfce7;display:grid;place-items:center;font-size:60px}
+.cover{height:160px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#16a34a,#0f172a);display:grid;place-items:center;font-size:60px;color:#fff}
 .cover img{width:100%;height:100%;object-fit:cover}
 .profile{display:flex;gap:14px;align-items:flex-start;margin-top:-40px}
 .avatar{width:90px;height:90px;background:#fff;border:3px solid #fff;border-radius:20px;overflow:hidden;display:grid;place-items:center;font-size:40px;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,.15)}
@@ -67,9 +68,11 @@ async function load(){
   if(d.location && d.location.lat && d.location.lng){ mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + d.location.lat + ',' + d.location.lng; }
   else if(d.address || d.area || d.city){ mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((d.address || '') + ' ' + (d.area || '') + ' ' + (d.city || '')); }
   var fullAddr = [d.address, d.area, d.city, d.state, d.pincode].filter(function(x){ return x; }).join(', ');
+  // Banner alag hai - coverPhoto hai toh Banner wahi - Nahi hai toh Gradient Banner + Photo nahi khinchegi
+  var coverHtml = d.coverPhoto ? '<img src="' + d.coverPhoto + '">' : '👨‍⚕️';
   var photoHtml = d.photo ? '<img src="' + d.photo + '">' : '👨‍⚕️';
   document.getElementById('box').innerHTML =
-    '<div class="card" style="padding:0;overflow:hidden"><div class="cover">' + photoHtml + '</div></div>' +
+    '<div class="card" style="padding:0;overflow:hidden"><div class="cover">' + coverHtml + '</div></div>' +
     '<div class="card" style="margin-top:12px"><div class="profile"><div class="avatar">' + photoHtml + '</div><div><b>Dr. ' + esc(d.name) + '</b><br><span>' + esc(d.specialization) + ' • ' + esc(d.qualification) + '</span><br>' + (d.isOnline ? '<span class="badge green">🟢 Online Hai - Abhi Book Kar Sakte Ho</span>' : '<span class="badge grey">⚫ Offline Hai - Phir Bhi Book Kar Sakte Ho - Doctor Confirm Karega</span>') + '</div></div>' +
     (d.about ? '<p style="margin-top:10px;font-size:13px;color:#334155">' + esc(d.about) + '</p>' : '') +
     '<div class="info"><div><b>₹' + (d.fees || 0) + '</b><span>Fees</span></div><div><b>' + (d.experienceYears || 0) + ' Saal</b><span>Experience</span></div><div><b>' + esc(d.availableTime || '-') + '</b><span>Timing</span></div><div><b>⭐ ' + (d.rating || 0) + ' (' + (d.ratingCount || 0) + ')</b><span>Rating</span></div></div></div>' +

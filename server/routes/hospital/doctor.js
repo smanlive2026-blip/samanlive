@@ -2,6 +2,7 @@
 // RULE: Doctor sirf apna Data dekhega / badlega - Dusre Doctor ka kabhi nahi
 // RULE: Doctor ki pehchan uska Phone hai - Login wale ka Phone Doctor ke Phone se match hona chahiye
 // FIX V2: /update me Photo + About + Address + State + Pincode + Location joda - Dashboard ke Profile se bhi badal payega - Patient ko poora Profile dikhega
+// FIX V3: /update me coverPhoto (Banner) joda - Main App ke User jaisa - Patient ke Profile me upar wali badi Photo alag dikhegi
 // MOUNT: server.js me - app.use('/api/hospital/doctor', require('./routes/hospital/doctor'));
 
 const express = require('express');
@@ -80,7 +81,7 @@ router.post('/online', authenticateToken, loadMyDoctor, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// POST /api/hospital/doctor/update - Mera Profile Update - Fees / Spec / Timing / Degree / Photo / Address / Location
+// POST /api/hospital/doctor/update - Mera Profile Update - Fees / Spec / Timing / Degree / Photo / Banner / Address / Location
 router.post('/update', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
     var b = req.body;
@@ -101,6 +102,8 @@ router.post('/update', authenticateToken, loadMyDoctor, async (req, res) => {
     if(b.state !== undefined) upd.state = String(b.state || '');
     if(b.pincode !== undefined) upd.pincode = String(b.pincode || '');
     if(b.lat !== undefined || b.lng !== undefined) upd.location = { lat: Number(b.lat) || 0, lng: Number(b.lng) || 0 };
+    // ===== V3 - Banner (coverPhoto) - Main App ke User jaisa - Upar wali badi Photo alag dikhegi =====
+    if(b.coverPhoto !== undefined && String(b.coverPhoto).startsWith('http')) upd.coverPhoto = String(b.coverPhoto);
     var d = await Doctor.findByIdAndUpdate(req.doctor._id, upd, { new: true });
     res.json({ success: true, doctor: d, message: 'Profile Save ho gaya' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }

@@ -2,6 +2,7 @@
 // RULE: Register Public hai - Bina Login ke hoga - Baaki sab Admin / Doctor ka hai
 // RULE: Ek Phone pe ek Doctor - Dobara Register nahi hoga - Pehle wala dikhega
 // FIX V2: Prefill joda - Main App ke User se Naam / Photo / City / Address Auto bharega - Doctor ko dobara type nahi karna padega
+// FIX V3: Prefill + Register me coverPhoto (Banner) joda - Main App ke User ka Banner bhi Auto aayega - Dashboard me dobara lagane ki zaroorat nahi
 // MOUNT: server.js me - app.use('/api/hospital/doctor', require('./routes/hospital/doctor-register'));
 
 const express = require('express');
@@ -31,6 +32,7 @@ router.get('/register/prefill', authenticateToken, async (req, res) => {
       name: u.name || '',
       phone: normPhone(u.phone || ''),
       photo: u.photo || u.profilePic || u.avatar || '',
+      coverPhoto: u.coverPhoto || '',
       city: (addr && addr.city) || u.city || '',
       area: (addr && addr.line2) || u.area || '',
       address: (addr && ((addr.line1 || '') + (addr.line2 ? ', ' + addr.line2 : ''))) || '',
@@ -56,9 +58,11 @@ router.post('/register', async (req, res) => {
       if(old.status === 'rejected') return res.status(400).json({ success: false, error: 'Tumhara Register Reject hua tha - Wajah: ' + (old.rejectReason || 'Admin se baat karo'), doctor: old });
       return res.status(400).json({ success: false, error: 'Is Phone se Doctor pehle se hai', doctor: old });
     }
-    // Photo sirf http URL hogi - Base64 kabhi nahi - Main App wala hi Rule
+    // Photo + Banner sirf http URL hogi - Base64 kabhi nahi - Main App wala hi Rule
     var photo = String(b.photo || '');
     if(photo && !photo.startsWith('http')) photo = '';
+    var coverPhoto = String(b.coverPhoto || '');
+    if(coverPhoto && !coverPhoto.startsWith('http')) coverPhoto = '';
     var d = await Doctor.create({
       name: name,
       phone: phone,
@@ -67,6 +71,7 @@ router.post('/register', async (req, res) => {
       experienceYears: Number(b.experienceYears) || 0,
       fees: Number(b.fees) || 0,
       photo: photo,
+      coverPhoto: coverPhoto,
       about: String(b.about || '').trim(),
       city: String(b.city || '').trim(),
       area: String(b.area || '').trim(),

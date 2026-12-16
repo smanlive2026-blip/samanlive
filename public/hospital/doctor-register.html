@@ -1,6 +1,6 @@
-<!-- LOCATION: public/hospital/doctor-register.html - DOCTOR REGISTER - PUBLIC - V2 -->
-<!-- FLOW: Login hai toh Main App se Naam / Photo / City / Address Auto bharega -> Form bharega -> Pending -> Admin Approve -> Login -> Dashboard -->
-<!-- PHOTO: Main App wala hi Upload - /api/common/profile/upload-avatar - Cloudinary URL - Base64 nahi -->
+<!-- LOCATION: public/hospital/doctor-register.html - DOCTOR REGISTER - PUBLIC - V3 -->
+<!-- FLOW: Login hai toh Main App se Naam / Photo / Banner / City / Address Auto bharega -> Form bharega -> Pending -> Admin Approve -> Login -> Dashboard -->
+<!-- PHOTO + BANNER: Main App wala hi Upload - /upload-avatar + /upload-cover - Cloudinary URL - Base64 nahi -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Doctor Register - SehatLive</title>
@@ -20,6 +20,8 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 .btn.green{background:#16a34a;color:#fff}.btn.dark{background:#0f172a;color:#fff}.btn.grey{background:#f1f5f9}
 .photo-box{display:flex;gap:12px;align-items:center;margin:6px 0}
 .photo-box img{width:80px;height:80px;border-radius:16px;object-fit:cover;background:#dcfce7;border:2px solid #e2e8f0}
+.cover-box{margin:6px 0}
+.cover-box img{width:100%;height:110px;border-radius:14px;object-fit:cover;background:#dcfce7;border:2px solid #e2e8f0;display:none}
 .days{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .days label{background:#f1f5f9;border:2px solid #e2e8f0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer}
 .days label.sel{background:#dcfce7;border-color:#16a34a}
@@ -35,11 +37,14 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
   <button onclick="location.href='/hospital/'">🏠 Home</button>
 </div>
 <div class="wrap">
-  <div class="card"><h3>👨‍⚕️ Doctor Register Karo - Free Hai</h3><p class="sub">Login hai toh tumhara Naam / Photo / Address Main App se apne aap bhar jayega</p>
+  <div class="card"><h3>👨‍⚕️ Doctor Register Karo - Free Hai</h3><p class="sub">Login hai toh tumhara Naam / Photo / Banner / Address Main App se apne aap bhar jayega</p>
     <button class="btn grey" onclick="autoFill()">🔄 Main App se Mera Data Bharo</button><br><br>
     <label style="font-size:12px;font-weight:800">Tumhari Photo * - Patient ko dikhegi</label>
     <div class="photo-box"><img id="photoPrev" src="" alt="Photo"><div style="flex:1"><input id="photoFile" type="file" accept="image/*" onchange="uploadPhoto()"><span class="sub">Main App wali Photo hai toh Auto aa jayegi - Nahi hai toh yahan se lagao</span></div></div>
     <input id="rPhoto" type="hidden">
+    <label style="font-size:12px;font-weight:800">Banner - Upar wali badi Photo - Patient ke Profile me dikhegi</label>
+    <div class="cover-box"><img id="coverPrev" src="" alt="Banner"><input id="coverFile" type="file" accept="image/*" onchange="uploadCover()"><span class="sub">Main App me Banner hai toh Auto aa jayega - Nahi hai toh yahan se lagao - Na lagao toh bhi chalega</span></div>
+    <input id="rCover" type="hidden">
     <label style="font-size:12px;font-weight:800">Doctor ka Naam *</label><input id="rName" placeholder="Jaise Dr. Ramesh Patel">
     <label style="font-size:12px;font-weight:800">Phone - 10 digit * - Isi se Login hoga</label><input id="rPhone" placeholder="9876543210" inputmode="numeric">
     <label style="font-size:12px;font-weight:800">Specialization</label><select id="rSpec"><option value="General">General</option><option value="Child">Child</option><option value="Skin">Skin</option><option value="Heart">Heart</option><option value="Bone">Bone</option><option value="Eye">Eye</option><option value="Dental">Dental</option><option value="Women">Women</option><option value="Physio">Physio</option><option value="Other">Other</option></select>
@@ -82,7 +87,8 @@ function getToken(){
 }
 function getHeaders(){ var t = getToken(); return t ? {'Content-Type':'application/json','Authorization':'Bearer '+t} : {'Content-Type':'application/json'}; }
 function setPhoto(url){ if(!url) return; document.getElementById('rPhoto').value = url; document.getElementById('photoPrev').src = url; }
-// Main App se Data lao - Naam / Photo / City / Address - Doctor ko dobara type nahi karna padega
+function setCover(url){ if(!url) return; document.getElementById('rCover').value = url; var img = document.getElementById('coverPrev'); img.src = url; img.style.display = 'block'; }
+// Main App se Data lao - Naam / Photo / Banner / City / Address - Doctor ko dobara type nahi karna padega
 async function autoFill(){
   var t = getToken();
   if(!t){ alert('Pehle Main App me Login karo - Phir ye Button dabao'); return; }
@@ -92,6 +98,7 @@ async function autoFill(){
   if(p.name) document.getElementById('rName').value = p.name;
   if(p.phone) document.getElementById('rPhone').value = p.phone;
   if(p.photo) setPhoto(p.photo);
+  if(p.coverPhoto) setCover(p.coverPhoto);
   if(p.city) document.getElementById('rCity').value = p.city;
   if(p.area) document.getElementById('rArea').value = p.area;
   if(p.address) document.getElementById('rAddress').value = p.address;
@@ -113,6 +120,17 @@ async function uploadPhoto(){
   if(res && (res.url || res.photo)){ setPhoto(res.url || res.photo); alert('✅ Photo lag gayi'); }
   else alert('❌ Photo Upload nahi hui - ' + (res && (res.message || res.error) || 'Dobara try karo'));
 }
+// Banner Upload - Main App wala hi API - /upload-cover - Cloudinary - 1200x600
+async function uploadCover(){
+  var file = document.getElementById('coverFile').files[0];
+  if(!file) return;
+  var fd = new FormData(); fd.append('profilePic', file);
+  var headers = {}; var t = getToken(); if(t) headers['Authorization'] = 'Bearer ' + t;
+  document.getElementById('locTxt').innerText = 'Banner Upload ho raha hai...';
+  var res = await fetch('/api/common/profile/upload-cover', {method:'POST', headers: headers, body: fd}).then(r=>r.json()).catch(()=>null);
+  if(res && (res.url || res.coverPhoto || res.banner)){ setCover(res.url || res.coverPhoto || res.banner); alert('✅ Banner lag gaya'); }
+  else alert('❌ Banner Upload nahi hua - ' + (res && (res.message || res.error) || 'Dobara try karo'));
+}
 // GPS Location - Map / Direction ke liye
 function takeLocation(){
   if(!navigator.geolocation){ alert('Is Phone me Location nahi chalegi'); return; }
@@ -130,7 +148,7 @@ async function doRegister(){
   if(!document.getElementById('rPhoto').value) return alert('Photo lagao - Patient Photo dekh ke hi Book karega');
   var days = [];
   document.querySelectorAll('#rDays input:checked').forEach(function(c){ days.push(c.value); });
-  var res = await fetch('/api/hospital/doctor/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name, phone:phone, photo:document.getElementById('rPhoto').value, specialization:document.getElementById('rSpec').value, qualification:document.getElementById('rQuali').value, about:document.getElementById('rAbout').value, experienceYears:Number(document.getElementById('rExp').value||0), fees:Number(document.getElementById('rFees').value||0), city:document.getElementById('rCity').value, area:document.getElementById('rArea').value, address:document.getElementById('rAddress').value, state:document.getElementById('rState').value, pincode:document.getElementById('rPin').value, lat:Number(document.getElementById('rLat').value||0), lng:Number(document.getElementById('rLng').value||0), availableTime:document.getElementById('rTime').value, availableDays:days})}).then(r=>r.json()).catch(()=>null);
+  var res = await fetch('/api/hospital/doctor/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name, phone:phone, photo:document.getElementById('rPhoto').value, coverPhoto:document.getElementById('rCover').value, specialization:document.getElementById('rSpec').value, qualification:document.getElementById('rQuali').value, about:document.getElementById('rAbout').value, experienceYears:Number(document.getElementById('rExp').value||0), fees:Number(document.getElementById('rFees').value||0), city:document.getElementById('rCity').value, area:document.getElementById('rArea').value, address:document.getElementById('rAddress').value, state:document.getElementById('rState').value, pincode:document.getElementById('rPin').value, lat:Number(document.getElementById('rLat').value||0), lng:Number(document.getElementById('rLng').value||0), availableTime:document.getElementById('rTime').value, availableDays:days})}).then(r=>r.json()).catch(()=>null);
   if(res && res.success){ document.getElementById('regMsg').innerHTML = '<div class="ok">✅ '+res.message+'</div>'; document.getElementById('sPhone').value = phone; }
   else document.getElementById('regMsg').innerHTML = '<div class="err">❌ '+(res&&res.error||'Register nahi hua')+'</div>';
 }

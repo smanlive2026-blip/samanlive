@@ -1,6 +1,6 @@
-<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V2 -->
+<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V3 -->
 <!-- RULE: Koi localStorage wala Nakli Data nahi - Sab Server se aayega - /api/hospital/doctor/* -->
-<!-- FIX V2: Profile Tab COMPLETE - Photo Upload + About + Address + State + Pincode + Location - Patient ko poora Profile dikhega -->
+<!-- FIX V3: 1) Header me Doctor ki Photo - Emoji nahi 2) Profile me Banner Upload - Main App jaisa 3) MY_DOCTOR_ID localStorage se hataya - DoctorId sirf URL se aayega, nahi toh Phone se Server dhoondhega -->
 <!-- TABS: Home - Appointment - Patient - Prescription - Kamai - Profile -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +9,8 @@
 *{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
 body{background:#f1f5f9;padding-bottom:90px}
 .top{max-width:900px;margin:0 auto;background:#0f172a;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
-.top .ic{width:44px;height:44px;background:#16a34a;border-radius:12px;display:grid;place-items:center;font-size:24px}
+.top .ic{width:44px;height:44px;background:#16a34a;border-radius:12px;display:grid;place-items:center;font-size:24px;overflow:hidden;flex-shrink:0}
+.top .ic img{width:100%;height:100%;object-fit:cover}
 .top b{font-size:18px}.top span{font-size:11px;color:#86efac;font-weight:800}
 .top button{margin-left:auto;background:#fff;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
 .wrap{max-width:900px;margin:0 auto;padding:14px}
@@ -47,12 +48,14 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 .days label input{display:none}
 .photo-box{display:flex;gap:12px;align-items:center;margin:6px 0}
 .photo-box img{width:80px;height:80px;border-radius:16px;object-fit:cover;background:#dcfce7;border:2px solid #e2e8f0}
+.cover-box{height:110px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#16a34a,#0f172a);display:grid;place-items:center;font-size:30px;color:#fff;margin:6px 0}
+.cover-box img{width:100%;height:100%;object-fit:cover}
 .print-box{border:1px dashed #cbd5e1;border-radius:12px;padding:12px;margin-top:10px}
 @media print{ body *{visibility:hidden} .print-box, .print-box *{visibility:visible} .print-box{position:absolute;left:0;top:0;width:100%} }
 </style></head>
 <body>
 <div class="top">
-  <div class="ic">👨‍⚕️</div>
+  <div class="ic" id="topPhoto">👨‍⚕️</div>
   <div><b id="dName">Doctor Dashboard</b><br><span id="dSub">Loading...</span></div>
   <button onclick="location.href='/hospital/'">🏠 Home</button>
 </div>
@@ -90,6 +93,11 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
     <label style="font-size:12px;font-weight:800">Tumhari Photo - Patient ko dikhegi</label>
     <div class="photo-box"><img id="fPhotoPrev" src="" alt="Photo"><div style="flex:1"><input id="fPhotoFile" type="file" accept="image/*" onchange="uploadPhoto()"><span class="sub">Nayi Photo lagao toh Patient ko nayi dikhegi</span></div></div>
     <input id="fPhoto" type="hidden">
+    <label style="font-size:12px;font-weight:800">Banner - Upar wali Badi Photo - Patient ke Profile me dikhegi</label>
+    <div class="cover-box" id="fCoverPrev">🖼️ Banner nahi hai</div>
+    <input id="fCoverFile" type="file" accept="image/*" onchange="uploadCover()">
+    <span class="sub">Clinic / Hospital ki Photo lagao - Na ho toh khali chhodo - Gradient Banner dikhega</span>
+    <input id="fCover" type="hidden"><br><br>
     <button class="btn grey" onclick="viewMyPublicProfile()">👁️ Mera Public Profile Dekho - Patient ko kya dikh raha hai</button><br><br>
     <label style="font-size:12px;font-weight:800">Naam *</label><input id="fName" placeholder="Doctor ka Naam">
     <label style="font-size:12px;font-weight:800">Specialization</label><select id="fSpec"><option value="General">General</option><option value="Child">Child</option><option value="Skin">Skin</option><option value="Heart">Heart</option><option value="Bone">Bone</option><option value="Eye">Eye</option><option value="Dental">Dental</option><option value="Women">Women</option><option value="Physio">Physio</option><option value="Other">Other</option></select>
@@ -111,9 +119,10 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 </div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: doctor-dashboard - LOGIC - V2 - REAL API - Koi localStorage wala Nakli Data nahi
+// LOCATION: doctor-dashboard - LOGIC - V3 - REAL API - Koi localStorage wala Nakli Data nahi
 const params = new URLSearchParams(location.search);
-const doctorId = params.get('doctorId') || params.get('id') || localStorage.getItem('MY_DOCTOR_ID') || '';
+// V3: DoctorId sirf URL se - localStorage se nahi - URL me nahi hai toh Server Login wale ke Phone se Doctor dhoondhega
+const doctorId = params.get('doctorId') || params.get('id') || '';
 let TAB = 'home';
 let ME = null;
 let ALL_APPT = []; let ALL_PAT = []; let ALL_PRES = [];
@@ -124,6 +133,7 @@ function renderTabs(){ document.getElementById('tabs').innerHTML = TABS.map(t=>`
 function switchTab(id){ TAB=id; renderTabs(); ALL_TABS.forEach(x=>{ document.getElementById('tab-'+x).style.display = (x===id?'block':'none'); }); if(id==='appt') loadAppointments(); if(id==='patient') loadPatients(); if(id==='pres') loadPres(); if(id==='earn') loadEarnings(); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 // Token - Hospital Dashboard wala hi Rule - AuthCore -> USER_TOKEN -> SL_TOKEN Cookie -> localStorage
+// NOTE: Token localStorage me rehta hai - Ye Login ka System hai - Main App bhi yahi karta hai - Data localStorage me nahi hai
 function getToken(){
   var t = '';
   try{ if(window.AuthCore && window.AuthCore.getToken) t = window.AuthCore.getToken() || ''; }catch(e){}
@@ -152,16 +162,19 @@ async function loadMe(){
       return;
     }
     ME = res.doctor;
-    if(ME._id) localStorage.setItem('MY_DOCTOR_ID', ME._id);
     document.getElementById('dName').innerText = 'Dr. ' + ME.name;
     document.getElementById('dSub').innerText = (ME.specialization||'')+' • '+(ME.qualification||'')+' • '+(ME.city||'')+' • '+(ME.status||'');
+    // Header me Doctor ki Photo - Emoji nahi - Photo nahi hai toh Emoji rahega
+    if(ME.photo) document.getElementById('topPhoto').innerHTML = '<img src="' + ME.photo + '">';
     document.getElementById('sPending').innerText = (res.counts && res.counts.pending) || 0;
     document.getElementById('sDone').innerText = (res.counts && res.counts.done) || 0;
     document.getElementById('sFees').innerText = '₹'+(ME.fees||0);
     setOnlineUI(!!ME.isOnline);
-    // Profile Form bharo - Photo + About + Address + Location ke saath
+    // Profile Form bharo - Photo + Banner + About + Address + Location ke saath
     document.getElementById('fPhoto').value = ME.photo || '';
     if(ME.photo) document.getElementById('fPhotoPrev').src = ME.photo;
+    document.getElementById('fCover').value = ME.coverPhoto || '';
+    if(ME.coverPhoto) document.getElementById('fCoverPrev').innerHTML = '<img src="' + ME.coverPhoto + '">';
     document.getElementById('fName').value = ME.name || '';
     document.getElementById('fSpec').value = ME.specialization || 'General';
     document.getElementById('fQuali').value = ME.qualification || '';
@@ -277,7 +290,7 @@ async function loadEarnings(){
     document.getElementById('eDonePat').innerText = e.donePatients||0;
   }catch(e){}
 }
-// PROFILE - V2 - Photo + About + Address + Location ke saath
+// PROFILE - V3 - Photo + Banner + About + Address + Location ke saath
 function viewMyPublicProfile(){
   if(!ME || !ME._id) return alert('Pehle Profile Load hone do');
   location.href = '/hospital/doctor-detail.html?id=' + ME._id;
@@ -292,6 +305,17 @@ async function uploadPhoto(){
   if(res && (res.url || res.photo)){ document.getElementById('fPhoto').value = res.url || res.photo; document.getElementById('fPhotoPrev').src = res.url || res.photo; alert('✅ Photo lag gayi - Save Profile dabao toh pakki Save hogi'); }
   else alert('❌ Photo Upload nahi hui - ' + (res && (res.message || res.error) || 'Dobara try karo'));
 }
+// Banner Upload - Main App wala hi API - /upload-cover - Cloudinary
+async function uploadCover(){
+  var file = document.getElementById('fCoverFile').files[0];
+  if(!file) return;
+  var fd = new FormData(); fd.append('profilePic', file);
+  var headers = {}; var t = getToken(); if(t) headers['Authorization'] = 'Bearer ' + t;
+  var res = await fetch('/api/common/profile/upload-cover', {method:'POST', headers: headers, body: fd}).then(r=>r.json()).catch(()=>null);
+  var url = res && (res.url || res.coverPhoto || res.banner || res.photo);
+  if(url){ document.getElementById('fCover').value = url; document.getElementById('fCoverPrev').innerHTML = '<img src="' + url + '">'; alert('✅ Banner lag gaya - Save Profile dabao toh pakki Save hoga'); }
+  else alert('❌ Banner Upload nahi hua - ' + (res && (res.message || res.error) || 'Dobara try karo'));
+}
 // GPS Location - Map / Direction ke liye
 function takeLocation(){
   if(!navigator.geolocation){ alert('Is Phone me Location nahi chalegi'); return; }
@@ -304,7 +328,7 @@ function takeLocation(){
 async function saveProfile(){
   var days = [];
   document.querySelectorAll('#fDays input:checked').forEach(function(c){ days.push(c.value); });
-  var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, availableDays: days})}).then(r=>r.json()).catch(()=>null);
+  var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, coverPhoto: document.getElementById('fCover').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, availableDays: days})}).then(r=>r.json()).catch(()=>null);
   if(res && res.success){ alert('✅ Profile Save ho gaya'); loadMe(); } else alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
 }
 loadAll();
