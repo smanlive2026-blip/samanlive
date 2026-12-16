@@ -1,11 +1,9 @@
-<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V7 -->
-<!-- RULE: Koi localStorage wala Nakli Data nahi - Sab Server se aayega - /api/hospital/doctor/* -->
-<!-- FIX V3: 1) Header me Doctor ki Photo - Emoji nahi 2) Profile me Banner Upload - Main App jaisa 3) MY_DOCTOR_ID localStorage se hataya - DoctorId sirf URL se aayega, nahi toh Phone se Server dhoondhega -->
-<!-- FIX V4: Banner Upload pe neeche Progress Bar - Kitna % Upload hua Live dikhega - fetch ki jagah XHR - fetch me Progress pata nahi chalta -->
-<!-- FIX V5: 1) saveProfile ab return true/false dega - Pehle kuch return nahi karta tha, isliye Banner Save Fail hone pe bhi uploadCover '✅ Banner Save ho gaya' bol deta tha - Jhootha Success 2) uploadCover ab ok check karega - Fail hoga toh '❌ Banner Save NAHI hua - Dobara try karo' bolega - Progress Bar bhi 0% pe wapas aayega -->
-<!-- FIX V6: 1) Profile Tab me Slot Duration - 15 / 30 / 60 Min - Book Page pe Slot isi hisaab se banenge 2) Profile Tab me Chhutti - Date chuno + Chhutti Lagao - Us Din Book Page pe Date kati dikhegi 3) Chhutti wali List - Hatane ka Button saath me -->
-<!-- FIX V7: 1) Appointment wali Row me 📄 Prescription Button - Confirmed / Completed pe dikhega 2) writePresForAppt - Naam + Phone + Appointment ID apne aap bharega - Doctor haath se Phone nahi likhega 3) savePres me appointmentId jayega - Prescription Appointment se chipkegi -->
-<!-- TABS: Home - Appointment - Patient - Prescription - Kamai - Profile -->
+<!-- LOCATION: public/hospital/dashboard/doctor-dashboard.html - DOCTOR DASHBOARD - REAL API - WORLD CLASS - V8 -->
+<!-- RULE: No Demo Data - All Data From Server - /api/hospital/doctor/* -->
+<!-- RULE: Professional Terminology Only - Income / Revenue / Consultation / Appointment / Payment - No Informal Words In UI Or Comments -->
+<!-- FIX V7: 1) Appointment Row Me Prescription Button 2) writePresForAppt - Name + Phone Auto Fill 3) savePres Me appointmentId -->
+<!-- FIX V8: 1) Hospital Tab - Doctor Kisi Bhi Hospital Ko Join Request Bhej Payega - Hospital Approval Required 2) Invitation Accept / Reject - Hospital Ki Invitation Yahi Aayegi 3) Emergency Alert - Hospital Ka Emergency Alert Yahi Dikhega + Acknowledge Hoga -->
+<!-- TABS: Home - Appointment - Patient - Prescription - Income - Hospital - Profile -->
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Doctor Dashboard - SehatLive</title>
@@ -58,6 +56,10 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 .prog-bar{height:100%;width:0%;background:#16a34a;border-radius:999px;transition:width .15s}
 .prog-txt{font-size:12px;font-weight:800;color:#166534;display:none;margin-bottom:6px}
 .print-box{border:1px dashed #cbd5e1;border-radius:12px;padding:12px;margin-top:10px}
+.alert-box{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px;margin-top:10px}
+.alert-box b{color:#991b1b;font-size:13px}.alert-box span{font-size:12px;color:#64748b}
+.req-box{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-top:10px}
+.req-box b{font-size:13px}.req-box span{font-size:12px;color:#64748b}
 @media print{ body *{visibility:hidden} .print-box, .print-box *{visibility:visible} .print-box{position:absolute;left:0;top:0;width:100%} }
 </style></head>
 <body>
@@ -68,94 +70,108 @@ input:focus,select:focus,textarea:focus{border-color:#16a34a}
 </div>
 <div class="wrap">
   <div class="card" style="margin-bottom:12px"><div class="online-box">
-    <div><b id="onlineLabel">🟢 Online ho</b><br><span class="sub" id="onlineTxt">Online ho toh Patient Appointment bhej payega</span></div>
+    <div><b id="onlineLabel">🟢 Online</b><br><span class="sub" id="onlineTxt">Online - Patients Can Send Appointments</span></div>
     <div class="switch on" id="onlineSwitch" onclick="toggleOnline()"></div>
   </div></div>
   <div class="stats" id="stats">
-    <div class="stat blue"><b id="sTodayAppt">0</b><span>Aaj Appointment</span></div>
-    <div class="stat orange"><b id="sPending">0</b><span>Pending - Confirm Karo</span></div>
-    <div class="stat green"><b id="sDone">0</b><span>Patient Dekh Liye</span></div>
-    <div class="stat green"><b id="sTodayEarn">₹0</b><span>Aaj Kamai</span></div>
-    <div class="stat blue"><b id="sTotalPat">0</b><span>Total Patient</span></div>
-    <div class="stat orange"><b id="sMonthEarn">₹0</b><span>Is Mahine Kamai</span></div>
-    <div class="stat green"><b id="sTotalEarn">₹0</b><span>Total Kamai</span></div>
-    <div class="stat blue"><b id="sFees">₹0</b><span>Meri Fees</span></div>
+    <div class="stat blue"><b id="sTodayAppt">0</b><span>Today Appointments</span></div>
+    <div class="stat orange"><b id="sPending">0</b><span>Pending - Confirm Now</span></div>
+    <div class="stat green"><b id="sDone">0</b><span>Consultations Completed</span></div>
+    <div class="stat green"><b id="sTodayEarn">₹0</b><span>Today Income</span></div>
+    <div class="stat blue"><b id="sTotalPat">0</b><span>Total Patients</span></div>
+    <div class="stat orange"><b id="sMonthEarn">₹0</b><span>This Month Income</span></div>
+    <div class="stat green"><b id="sTotalEarn">₹0</b><span>Total Revenue</span></div>
+    <div class="stat blue"><b id="sFees">₹0</b><span>Consultation Fees</span></div>
   </div>
   <div class="tabs" id="tabs"></div>
   <div id="tab-home">
-    <div class="card"><h3>📅 Aaj ki Appointment - Pehle Inko Dekho</h3><div id="apptListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('appt')">Sab Appointment Dekho</button></div></div>
-    <div class="card" style="margin-top:12px"><h3>🧑‍🤝‍🧑 Mere Patient - Aakhri wale</h3><div id="patListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('patient')">Sab Patient Dekho</button></div></div>
-    <div class="card" style="margin-top:12px"><h3>📄 Aakhri Prescription</h3><div id="presListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('pres')">Prescription Likho</button></div></div>
+    <div class="card"><h3>📅 Today Appointments - Priority</h3><div id="apptListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('appt')">View All Appointments</button></div></div>
+    <div class="card" style="margin-top:12px"><h3>🧑‍🤝‍🧑 My Patients - Recent</h3><div id="patListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('patient')">View All Patients</button></div></div>
+    <div class="card" style="margin-top:12px"><h3>📄 Recent Prescriptions</h3><div id="presListHome"><p class="empty">Loading...</p></div><div class="btns"><button class="btn dark" onclick="switchTab('pres')">Write Prescription</button></div></div>
   </div>
-  <div id="tab-appt" style="display:none"><div class="card"><h3>📅 Meri Appointment - Confirm Karo</h3><p class="sub">Patient ne ghar se Book ki hai - Confirm karoge tabhi Patient ko Confirm dikhega</p>
-    <div style="display:flex;gap:8px"><input id="apptDate" type="date"><select id="apptStatus"><option value="">Sab Status</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="rejected">Rejected</option></select><button class="btn dark" onclick="loadAppointments()">Dekho</button></div>
+  <div id="tab-appt" style="display:none"><div class="card"><h3>📅 My Appointments - Confirm Now</h3><p class="sub">Patient Booked From Home - Patient Sees Confirmed Only After You Confirm</p>
+    <div style="display:flex;gap:8px"><input id="apptDate" type="date"><select id="apptStatus"><option value="">All Status</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="rejected">Rejected</option></select><button class="btn dark" onclick="loadAppointments()">View</button></div>
     <div id="apptList" style="margin-top:8px"><p class="empty">Loading...</p></div></div></div>
-  <div id="tab-patient" style="display:none"><div class="card"><h3>🧑‍🤝‍🧑 Mere Patient - Appointment + OPD</h3><p class="sub">Ek hi Patient 2 jagah ho toh ek baar dikhega</p><div id="patList"><p class="empty">Loading...</p></div></div></div>
-  <div id="tab-pres" style="display:none"><div class="card"><h3>📄 Prescription Likho - Server pe Save hogi</h3>
-    <!-- FIX V7 - Kis Appointment ki Prescription hai - Hidden me rahega - Doctor ko dikhega nahi, par Server ko jayega -->
+  <div id="tab-patient" style="display:none"><div class="card"><h3>🧑‍🤝‍🧑 My Patients - Appointment + OPD</h3><p class="sub">Same Patient In Two Places Shows Once</p><div id="patList"><p class="empty">Loading...</p></div></div></div>
+  <div id="tab-pres" style="display:none"><div class="card"><h3>📄 Write Prescription - Saved On Server</h3>
     <input id="pApptId" type="hidden">
-    <p class="sub" id="pApptInfo">Kisi Appointment se nahi likh rahe ho - Walk-in Patient ke liye Naam / Phone haath se likho</p>
-    <input id="pName" placeholder="Patient ka Naam *"><input id="pPhone" placeholder="Patient Phone - 10 digit"><input id="pDiag" placeholder="Diagnosis * - Kya hua hai - Jaise Fever / Pet Dard"><textarea id="pMed" rows="2" placeholder="Dawai - Jaise Paracetamol - Subah Sham - 3 Din"></textarea><textarea id="pAdvice" rows="2" placeholder="Salah - Jaise Aaram karo / 7 Din baad aao"></textarea><button class="btn green" onclick="savePres()">+ Prescription Save Karo</button></div>
-    <div class="card" style="margin-top:12px"><h3>📄 Meri Prescription - Sab</h3><input id="presSearch" placeholder="Patient Phone se dhoondo" oninput="loadPres()"><div id="presList"><p class="empty">Loading...</p></div><div id="printArea"></div></div></div>
-  <div id="tab-earn" style="display:none"><div class="card"><h3>💰 Meri Kamai - Real wali</h3><p class="sub">Appointment + OPD - Dono se judi hui - Haath se likhi hui nahi</p>
-    <div class="stats" style="margin-top:8px"><div class="stat green"><b id="eToday">₹0</b><span>Aaj</span></div><div class="stat orange"><b id="eMonth">₹0</b><span>Is Mahine</span></div><div class="stat blue"><b id="eTotal">₹0</b><span>Total</span></div><div class="stat green"><b id="eDonePat">0</b><span>Patient Dekhe</span></div></div></div></div>
-  <div id="tab-profile" style="display:none"><div class="card"><h3>⚙️ Mera Profile - Khud Badal Lo</h3>
-    <label style="font-size:12px;font-weight:800">Tumhari Photo - Patient ko dikhegi</label>
-    <div class="photo-box"><img id="fPhotoPrev" src="" alt="Photo"><div style="flex:1"><input id="fPhotoFile" type="file" accept="image/*" onchange="uploadPhoto()"><span class="sub">Nayi Photo lagao toh Patient ko nayi dikhegi</span></div></div>
+    <p class="sub" id="pApptInfo">Not Writing From Any Appointment - For Walk-in Patient, Enter Name / Phone Manually</p>
+    <input id="pName" placeholder="Patient Name *"><input id="pPhone" placeholder="Patient Phone - 10 Digit"><input id="pDiag" placeholder="Diagnosis * - Example: Fever / Stomach Pain"><textarea id="pMed" rows="2" placeholder="Medicine - Example: Paracetamol - Morning Evening - 3 Days"></textarea><textarea id="pAdvice" rows="2" placeholder="Advice - Example: Take Rest / Visit After 7 Days"></textarea><button class="btn green" onclick="savePres()">+ Save Prescription</button></div>
+    <div class="card" style="margin-top:12px"><h3>📄 My Prescriptions - All</h3><input id="presSearch" placeholder="Search By Patient Phone" oninput="loadPres()"><div id="presList"><p class="empty">Loading...</p></div><div id="printArea"></div></div></div>
+  <div id="tab-earn" style="display:none"><div class="card"><h3>💰 My Income - Revenue Summary</h3><p class="sub">From Appointments + OPD - Server Calculated</p>
+    <div class="stats" style="margin-top:8px"><div class="stat green"><b id="eToday">₹0</b><span>Today</span></div><div class="stat orange"><b id="eMonth">₹0</b><span>This Month</span></div><div class="stat blue"><b id="eTotal">₹0</b><span>Total</span></div><div class="stat green"><b id="eDonePat">0</b><span>Consultations Completed</span></div></div></div></div>
+  <!-- FIX V8 - HOSPITAL TAB - Join Request + Invitation + Emergency Alert -->
+  <div id="tab-hospital" style="display:none">
+    <div class="card"><h3>🏥 Join Hospital - Send Join Request</h3>
+      <p class="sub">Doctor Can Work At Any Hospital - Hospital Approval Is Required - Enter The Hospital ID Shared By The Hospital</p>
+      <input id="joinHospId" placeholder="Hospital ID - Hospital Se Mila Hua ID">
+      <textarea id="joinMsg" rows="2" placeholder="Request Message - Example: I want to join your Hospital as a Consultant."></textarea>
+      <button class="btn green" onclick="sendJoinRequest()">Send Join Request</button></div>
+    <div class="card" style="margin-top:12px"><h3>✉️ Hospital Invitations - Accept / Reject</h3>
+      <p class="sub">Hospitals Can Invite You - Accept To Become Associated With That Hospital</p>
+      <div id="invList"><p class="empty">Loading...</p></div></div>
+    <div class="card" style="margin-top:12px"><h3>🚨 Emergency Alerts - From Hospital</h3>
+      <p class="sub">Emergency Case - Hospital Sent You An Emergency Alert - Acknowledge After Reading</p>
+      <div id="docAlertList"><p class="empty">Loading...</p></div></div>
+    <div class="card" style="margin-top:12px"><h3>🏥 My Associated Hospital</h3>
+      <p class="sub" id="myHospTxt">No Associated Hospital Yet - Send A Join Request Or Accept An Invitation</p>
+      <div class="btns"><button class="btn blue" onclick="viewMyHospital()">View Hospital Profile</button></div></div>
+  </div>
+  <div id="tab-profile" style="display:none"><div class="card"><h3>⚙️ My Profile - Update Details</h3>
+    <label style="font-size:12px;font-weight:800">Your Photo - Visible To Patients</label>
+    <div class="photo-box"><img id="fPhotoPrev" src="" alt="Photo"><div style="flex:1"><input id="fPhotoFile" type="file" accept="image/*" onchange="uploadPhoto()"><span class="sub">New Photo Will Be Visible To Patients</span></div></div>
     <input id="fPhoto" type="hidden">
-    <label style="font-size:12px;font-weight:800">Banner - Upar wali Badi Photo - Patient ke Profile me dikhegi</label>
-    <div class="cover-box" id="fCoverPrev">🖼️ Banner nahi hai</div>
+    <label style="font-size:12px;font-weight:800">Banner - Top Cover Photo - Visible On Patient Profile View</label>
+    <div class="cover-box" id="fCoverPrev">🖼️ No Banner</div>
     <input id="fCoverFile" type="file" accept="image/*" onchange="uploadCover()">
-    <div class="prog-txt" id="coverProgTxt">⏳ Banner Upload ho raha hai... 0%</div>
+    <div class="prog-txt" id="coverProgTxt">⏳ Uploading Banner... 0%</div>
     <div class="prog-wrap" id="coverProgWrap"><div class="prog-bar" id="coverProgBar"></div></div>
-    <span class="sub">Clinic / Hospital ki Photo lagao - Na ho toh khali chhodo - Gradient Banner dikhega</span>
+    <span class="sub">Clinic / Hospital Photo - Leave Empty For Gradient Banner</span>
     <input id="fCover" type="hidden"><br><br>
-    <button class="btn grey" onclick="viewMyPublicProfile()">👁️ Mera Public Profile Dekho - Patient ko kya dikh raha hai</button><br><br>
-    <label style="font-size:12px;font-weight:800">Naam *</label><input id="fName" placeholder="Doctor ka Naam">
+    <button class="btn grey" onclick="viewMyPublicProfile()">👁️ View My Public Profile - What Patient Sees</button><br><br>
+    <label style="font-size:12px;font-weight:800">Name *</label><input id="fName" placeholder="Doctor Name">
     <label style="font-size:12px;font-weight:800">Specialization</label><select id="fSpec"><option value="General">General</option><option value="Child">Child</option><option value="Skin">Skin</option><option value="Heart">Heart</option><option value="Bone">Bone</option><option value="Eye">Eye</option><option value="Dental">Dental</option><option value="Women">Women</option><option value="Physio">Physio</option><option value="Other">Other</option></select>
-    <label style="font-size:12px;font-weight:800">Degree - Jaise MBBS / MD</label><input id="fQuali" placeholder="MBBS / MD / BDS">
-    <label style="font-size:12px;font-weight:800">Apne Baare Me - 2 Line - Patient padhega</label><textarea id="fAbout" rows="2" placeholder="Jaise 10 saal se Bachon ka Doctor hun - Fever / Sardi me best"></textarea>
-    <label style="font-size:12px;font-weight:800">Experience - Saal me</label><input id="fExp" type="number" placeholder="Jaise 10">
-    <label style="font-size:12px;font-weight:800">Fees - ₹ me</label><input id="fFees" type="number" placeholder="Jaise 500">
-    <label style="font-size:12px;font-weight:800">Poora Address - Clinic / Ghar ka - Patient ko dikhega</label><textarea id="fAddress" rows="2" placeholder="Jaise Shop No. 5, Adajan Road, Surat"></textarea>
+    <label style="font-size:12px;font-weight:800">Degree - Example: MBBS / MD</label><input id="fQuali" placeholder="MBBS / MD / BDS">
+    <label style="font-size:12px;font-weight:800">About Me - 2 Lines - Patient Will Read</label><textarea id="fAbout" rows="2" placeholder="Example: Child Specialist With 10 Years Experience"></textarea>
+    <label style="font-size:12px;font-weight:800">Experience - In Years</label><input id="fExp" type="number" placeholder="Example: 10">
+    <label style="font-size:12px;font-weight:800">Consultation Fees - ₹</label><input id="fFees" type="number" placeholder="Example: 500">
+    <label style="font-size:12px;font-weight:800">Full Address - Clinic / Home - Visible To Patient</label><textarea id="fAddress" rows="2" placeholder="Example: Shop No. 5, Adajan Road, Surat"></textarea>
     <label style="font-size:12px;font-weight:800">City</label><input id="fCity" placeholder="City">
-    <label style="font-size:12px;font-weight:800">Area</label><input id="fArea" placeholder="Area - Jaise Adajan / Vesu">
+    <label style="font-size:12px;font-weight:800">Area</label><input id="fArea" placeholder="Area - Example: Adajan / Vesu">
     <label style="font-size:12px;font-weight:800">State</label><input id="fState" placeholder="Gujarat">
     <label style="font-size:12px;font-weight:800">Pincode</label><input id="fPin" placeholder="395009" inputmode="numeric">
-    <button class="btn grey" onclick="takeLocation()">📍 Meri Location Lo - Map ke liye</button><p class="sub" id="locTxt">Location nahi li toh Map Button Address se chalega</p>
+    <button class="btn grey" onclick="takeLocation()">📍 Get My Location - For Map</button><p class="sub" id="locTxt">Without Location, Map Button Works With Address</p>
     <input id="fLat" type="hidden" value="0"><input id="fLng" type="hidden" value="0">
-    <label style="font-size:12px;font-weight:800">Timing - Jaise 10:00 - 13:00</label><input id="fTime" placeholder="10:00 - 13:00">
-    <label style="font-size:12px;font-weight:800">Kin Din Miloge</label><div class="days" id="fDays"></div>
-    <!-- FIX V6 - Slot Duration - Ek Patient Kitne Min Ka - Book Page pe Slot isi hisaab se banenge -->
-    <label style="font-size:12px;font-weight:800">⏱️ Ek Patient Kitne Min Ka - Slot Duration</label>
-    <select id="fSlot"><option value="15">15 Min - Jaldi Jaldi</option><option value="30">30 Min - Normal</option><option value="60">60 Min - Aaram Se</option></select>
-    <p class="sub">Book Page pe Slot isi hisaab se banenge - Jaise 30 Min chuna toh 10:00, 10:30, 11:00...</p>
-    <!-- FIX V6 - Chhutti - Kis Din Nahi Miloge - Server pe Save hogi - Book Page pe Date kati dikhegi -->
-    <label style="font-size:12px;font-weight:800">🏖️ Chhutti - Kis Din Nahi Miloge</label>
-    <div style="display:flex;gap:8px"><input id="leaveDate" type="date" style="flex:1"><button class="btn red" type="button" onclick="addLeave()" style="width:auto;white-space:nowrap">+ Chhutti Lagao</button></div>
-    <p class="sub">Us Din Book Page pe Date kati hui dikhegi - Patient Book nahi kar payega</p>
-    <div id="leaveList" style="margin-top:8px"><p class="sub">Chhutti load ho rahi hai...</p></div>
+    <label style="font-size:12px;font-weight:800">Timing - Example: 10:00 - 13:00</label><input id="fTime" placeholder="10:00 - 13:00">
+    <label style="font-size:12px;font-weight:800">Available Days</label><div class="days" id="fDays"></div>
+    <label style="font-size:12px;font-weight:800">⏱️ Consultation Duration - Slot Duration</label>
+    <select id="fSlot"><option value="15">15 Min - Fast</option><option value="30">30 Min - Normal</option><option value="60">60 Min - Detailed</option></select>
+    <p class="sub">Booking Page Slots Are Created As Per This Duration - Example: 30 Min Means 10:00, 10:30, 11:00...</p>
+    <label style="font-size:12px;font-weight:800">🏖️ Leave - Days You Are Not Available</label>
+    <div style="display:flex;gap:8px"><input id="leaveDate" type="date" style="flex:1"><button class="btn red" type="button" onclick="addLeave()" style="width:auto;white-space:nowrap">+ Add Leave</button></div>
+    <p class="sub">On Leave Date, Booking Page Shows Date As Unavailable - Patient Cannot Book</p>
+    <div id="leaveList" style="margin-top:8px"><p class="sub">Loading Leave Dates...</p></div>
     <button class="btn green" onclick="saveProfile()">Save Profile</button>
   </div></div>
 </div>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: doctor-dashboard - LOGIC - V7 - REAL API - Koi localStorage wala Nakli Data nahi
+// LOCATION: doctor-dashboard - LOGIC - V8 - REAL API - No Demo Data
 const params = new URLSearchParams(location.search);
-// V3: DoctorId sirf URL se - localStorage se nahi - URL me nahi hai toh Server Login wale ke Phone se Doctor dhoondhega
+// RULE: DoctorId Only From URL - Never From localStorage - If Not In URL, Server Finds Doctor From Login Phone
 const doctorId = params.get('doctorId') || params.get('id') || '';
 let TAB = 'home';
 let ME = null;
 let ALL_APPT = []; let ALL_PAT = []; let ALL_PRES = [];
 let ALL_LEAVE = [];
+let ALL_INV = []; let ALL_DOC_ALERTS = [];
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const TABS = [{id:'home',label:'🏠 Home'},{id:'appt',label:'📅 Appointment'},{id:'patient',label:'🧑‍🤝‍🧑 Patient'},{id:'pres',label:'📄 Prescription'},{id:'earn',label:'💰 Kamai'},{id:'profile',label:'⚙️ Profile'}];
-const ALL_TABS = ['home','appt','patient','pres','earn','profile'];
+const TABS = [{id:'home',label:'🏠 Home'},{id:'appt',label:'📅 Appointment'},{id:'patient',label:'🧑‍🤝‍🧑 Patient'},{id:'pres',label:'📄 Prescription'},{id:'earn',label:'💰 Income'},{id:'hospital',label:'🏥 Hospital'},{id:'profile',label:'⚙️ Profile'}];
+const ALL_TABS = ['home','appt','patient','pres','earn','hospital','profile'];
 function renderTabs(){ document.getElementById('tabs').innerHTML = TABS.map(t=>`<button class="${TAB===t.id?'sel':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join(''); }
-function switchTab(id){ TAB=id; renderTabs(); ALL_TABS.forEach(x=>{ document.getElementById('tab-'+x).style.display = (x===id?'block':'none'); }); if(id==='appt') loadAppointments(); if(id==='patient') loadPatients(); if(id==='pres') loadPres(); if(id==='earn') loadEarnings(); }
+function switchTab(id){ TAB=id; renderTabs(); ALL_TABS.forEach(x=>{ document.getElementById('tab-'+x).style.display = (x===id?'block':'none'); }); if(id==='appt') loadAppointments(); if(id==='patient') loadPatients(); if(id==='pres') loadPres(); if(id==='earn') loadEarnings(); if(id==='hospital') loadHospitalSection(); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-// Token - Hospital Dashboard wala hi Rule - AuthCore -> USER_TOKEN -> SL_TOKEN Cookie -> localStorage
-// NOTE: Token localStorage me rehta hai - Ye Login ka System hai - Main App bhi yahi karta hai - Data localStorage me nahi hai
+// RULE: Token From AuthCore Only - Token Is Login System, Data Is Never In localStorage
 function getToken(){
   var t = '';
   try{ if(window.AuthCore && window.AuthCore.getToken) t = window.AuthCore.getToken() || ''; }catch(e){}
@@ -167,32 +183,30 @@ function getToken(){
 function getHeaders(){ var t = getToken(); return t ? {'Content-Type':'application/json','Authorization':'Bearer '+t} : {'Content-Type':'application/json'}; }
 function q(){ return doctorId ? '?doctorId='+encodeURIComponent(doctorId) : ''; }
 function q2(extra){ return (doctorId ? '?doctorId='+encodeURIComponent(doctorId)+'&'+extra : '?'+extra); }
-function badgeFor(s){ if(s==='pending') return '<span class="badge yellow">PENDING</span>'; if(s==='confirmed') return '<span class="badge green">CONFIRMED</span>'; if(s==='completed') return '<span class="badge blue">DONE</span>'; if(s==='cancelled') return '<span class="badge grey">CANCELLED</span>'; if(s==='rejected') return '<span class="badge red">REJECTED</span>'; if(s==='waiting') return '<span class="badge yellow">WAITING</span>'; if(s==='in-room') return '<span class="badge blue">IN ROOM</span>'; if(s==='done') return '<span class="badge green">DONE</span>'; return '<span class="badge grey">'+s+'</span>'; }
+function badgeFor(s){ if(s==='pending') return '<span class="badge yellow">PENDING</span>'; if(s==='confirmed') return '<span class="badge green">CONFIRMED</span>'; if(s==='completed') return '<span class="badge blue">DONE</span>'; if(s==='cancelled') return '<span class="badge grey">CANCELLED</span>'; if(s==='rejected') return '<span class="badge red">REJECTED</span>'; if(s==='waiting') return '<span class="badge yellow">WAITING</span>'; if(s==='in-room') return '<span class="badge blue">IN ROOM</span>'; if(s==='done') return '<span class="badge green">DONE</span>'; if(s==='sent') return '<span class="badge blue">SENT</span>'; if(s==='acknowledged') return '<span class="badge green">ACKNOWLEDGED</span>'; if(s==='accepted') return '<span class="badge green">ACCEPTED</span>'; return '<span class="badge grey">'+s+'</span>'; }
 async function waitForToken(){ for(var i=0;i<6;i++){ if(getToken()) return true; await new Promise(r=>setTimeout(r,500)); } return !!getToken(); }
 async function loadAll(){
   renderTabs();
   var hasToken = await waitForToken();
-  if(!hasToken){ document.getElementById('dSub').innerText='🔐 Login karo - Token nahi mila'; return; }
-  await Promise.all([loadMe(), loadAppointments(), loadPatients(), loadPres(), loadEarnings()]);
+  if(!hasToken){ document.getElementById('dSub').innerText='🔐 Please Login - Token Not Found'; return; }
+  await Promise.all([loadMe(), loadAppointments(), loadPatients(), loadPres(), loadEarnings(), loadHospitalSection()]);
 }
 async function loadMe(){
   try{
     var res = await fetch('/api/hospital/doctor/me'+q(), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     if(!res || !res.success){
-      document.getElementById('dSub').innerText = '❌ '+(res&&res.error||'Doctor Account nahi mila');
-      document.getElementById('apptListHome').innerHTML = '<p class="empty">❌ '+(res&&res.error||'Doctor Account nahi mila - Pehle Register karo ya Hospital se Add karwao')+'</p>';
+      document.getElementById('dSub').innerText = '❌ '+(res&&res.error||'Doctor Account Not Found');
+      document.getElementById('apptListHome').innerHTML = '<p class="empty">❌ '+(res&&res.error||'Doctor Account Not Found - Please Register First Or Get Added By Hospital')+'</p>';
       return;
     }
     ME = res.doctor;
     document.getElementById('dName').innerText = 'Dr. ' + ME.name;
     document.getElementById('dSub').innerText = (ME.specialization||'')+' • '+(ME.qualification||'')+' • '+(ME.city||'')+' • '+(ME.status||'');
-    // Header me Doctor ki Photo - Emoji nahi - Photo nahi hai toh Emoji rahega
     if(ME.photo) document.getElementById('topPhoto').innerHTML = '<img src="' + ME.photo + '">';
     document.getElementById('sPending').innerText = (res.counts && res.counts.pending) || 0;
     document.getElementById('sDone').innerText = (res.counts && res.counts.done) || 0;
     document.getElementById('sFees').innerText = '₹'+(ME.fees||0);
     setOnlineUI(!!ME.isOnline);
-    // Profile Form bharo - Photo + Banner + About + Address + Location ke saath
     document.getElementById('fPhoto').value = ME.photo || '';
     if(ME.photo) document.getElementById('fPhotoPrev').src = ME.photo;
     document.getElementById('fCover').value = ME.coverPhoto || '';
@@ -210,11 +224,12 @@ async function loadMe(){
     document.getElementById('fPin').value = ME.pincode || '';
     document.getElementById('fLat').value = (ME.location && ME.location.lat) || 0;
     document.getElementById('fLng').value = (ME.location && ME.location.lng) || 0;
-    if(ME.location && ME.location.lat) document.getElementById('locTxt').innerText = '✅ Location lagi hui hai - Map chalega';
+    if(ME.location && ME.location.lat) document.getElementById('locTxt').innerText = '✅ Location Saved - Map Will Work';
     document.getElementById('fTime').value = ME.availableTime || '';
     renderDays(ME.availableDays || []);
-    // FIX V6 - Slot Duration bharo + Chhutti wali List bharo - Profile khulte hi
     document.getElementById('fSlot').value = ME.slotDuration || 30;
+    // RULE: Associated Hospital Display - Doctor HospitalId Se Pata Chalega Kis Hospital Se Juda Hai
+    if(ME.hospitalId) document.getElementById('myHospTxt').innerText = '✅ Associated With Hospital ID: ' + ME.hospitalId;
     loadLeave();
   }catch(e){}
 }
@@ -226,14 +241,14 @@ function renderDays(selected){
 }
 function setOnlineUI(on){
   document.getElementById('onlineSwitch').classList.toggle('on', on);
-  document.getElementById('onlineLabel').innerText = on ? '🟢 Online ho' : '⚫ Offline ho';
-  document.getElementById('onlineTxt').innerText = on ? 'Online ho toh Patient Appointment bhej payega' : 'Offline ho - Patient Appointment nahi bhej payega';
+  document.getElementById('onlineLabel').innerText = on ? '🟢 Online' : '⚫ Offline';
+  document.getElementById('onlineTxt').innerText = on ? 'Online - Patients Can Send Appointments' : 'Offline - Patients Cannot Send Appointments';
 }
 async function toggleOnline(){
   var on = !document.getElementById('onlineSwitch').classList.contains('on');
   setOnlineUI(on);
   var res = await fetch('/api/hospital/doctor/online', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', isOnline: on})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ '+res.message); } else { setOnlineUI(!on); alert('❌ '+(res&&res.error||'Online nahi badla')); }
+  if(res && res.success){ alert('✅ '+res.message); } else { setOnlineUI(!on); alert('❌ '+(res&&res.error||'Online Status Not Updated')); }
 }
 // APPOINTMENT
 async function loadAppointments(){
@@ -243,16 +258,16 @@ async function loadAppointments(){
     var url = '/api/hospital/doctor/appointments' + q2('date='+(date||'')+'&status='+(st||''));
     var res = await fetch(url, {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     ALL_APPT = (res && res.appointments) || [];
-    var html = ALL_APPT.length ? ALL_APPT.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.date} ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''} • ₹${a.fees||0} • Age ${a.patientAge||''} ${a.patientGender||''}</span></div><div>${badgeFor(a.status)}<div class="btns">${a.status==='pending'?`<button class="btn green" onclick="apptAction('${a._id}','confirmed')">Confirm Karo</button><button class="btn red" onclick="apptAction('${a._id}','rejected')">Reject Karo</button>`:''}${a.status==='confirmed'?`<button class="btn green" onclick="apptAction('${a._id}','completed')">Dekh Liya</button><button class="btn red" onclick="apptAction('${a._id}','cancelled')">Cancel Karo</button>`:''}${(a.status==='confirmed'||a.status==='completed')?`<button class="btn blue" onclick="writePresForAppt('${a._id}')">📄 Prescription</button>`:''}</div></div></div>`).join('') : '<p class="empty">Koi Appointment nahi aayi - Patient Search se Book karega toh yahan dikhegi</p>';
+    var html = ALL_APPT.length ? ALL_APPT.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.date} ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''} • ₹${a.fees||0} • Age ${a.patientAge||''} ${a.patientGender||''}</span></div><div>${badgeFor(a.status)}<div class="btns">${a.status==='pending'?`<button class="btn green" onclick="apptAction('${a._id}','confirmed')">Confirm Appointment</button><button class="btn red" onclick="apptAction('${a._id}','rejected')">Reject Appointment</button>`:''}${a.status==='confirmed'?`<button class="btn green" onclick="apptAction('${a._id}','completed')">Consultation Done</button><button class="btn red" onclick="apptAction('${a._id}','cancelled')">Cancel Appointment</button>`:''}${(a.status==='confirmed'||a.status==='completed')?`<button class="btn blue" onclick="writePresForAppt('${a._id}')">📄 Prescription</button>`:''}</div></div></div>`).join('') : '<p class="empty">No Appointments Yet - Patient Will Appear Here After Booking From Search</p>';
     if(document.getElementById('apptList')) document.getElementById('apptList').innerHTML = html;
     var todayList = ALL_APPT.filter(function(a){ return a.date === todayStr(); });
-    if(document.getElementById('apptListHome')) document.getElementById('apptListHome').innerHTML = todayList.length ? todayList.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''}</span></div><div>${badgeFor(a.status)}</div></div>`).join('') : '<p class="empty">Aaj koi Appointment nahi hai</p>';
+    if(document.getElementById('apptListHome')) document.getElementById('apptListHome').innerHTML = todayList.length ? todayList.map(a=>`<div class="row"><div><b>${a.patientName} - ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''}</span></div><div>${badgeFor(a.status)}</div></div>`).join('') : '<p class="empty">No Appointments Today</p>';
     document.getElementById('sTodayAppt').innerText = todayList.length;
   }catch(e){}
 }
 async function apptAction(id, status){
   var res = await fetch('/api/hospital/doctor/appointment/status', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', id: id, status: status})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ Appointment '+status); loadAll(); } else alert('❌ '+(res&&res.error||'Status nahi badla'));
+  if(res && res.success){ alert('✅ Appointment '+status); loadAll(); } else alert('❌ '+(res&&res.error||'Status Not Updated'));
 }
 // PATIENT
 async function loadPatients(){
@@ -260,32 +275,32 @@ async function loadPatients(){
     var res = await fetch('/api/hospital/doctor/patients'+q(), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     ALL_PAT = (res && res.patients) || [];
     var html = ALL_PAT.length ? ALL_PAT.map(function(p, i){
-      return `<div class="row"><div><b>${p.name} - ${p.source}</b><br><span>📞 ${p.phone} • Age ${p.age||''} • Last: ${p.lastVisit||''} • ${p.reason||''}</span></div><div>${badgeFor(p.status)}<div class="btns"><button class="btn blue" onclick="writePresFor(${i})">Prescription Likho</button></div></div></div>`;
-    }).join('') : '<p class="empty">Abhi koi Patient nahi hai</p>';
+      return `<div class="row"><div><b>${p.name} - ${p.source}</b><br><span>📞 ${p.phone} • Age ${p.age||''} • Last: ${p.lastVisit||''} • ${p.reason||''}</span></div><div>${badgeFor(p.status)}<div class="btns"><button class="btn blue" onclick="writePresFor(${i})">Write Prescription</button></div></div></div>`;
+    }).join('') : '<p class="empty">No Patients Yet</p>';
     if(document.getElementById('patList')) document.getElementById('patList').innerHTML = html;
-    if(document.getElementById('patListHome')) document.getElementById('patListHome').innerHTML = ALL_PAT.slice(0,5).map(function(p){ return `<div class="row"><div><b>${p.name}</b><br><span>📞 ${p.phone} • ${p.source} • ${p.lastVisit||''}</span></div></div>`; }).join('') || '<p class="empty">Abhi koi Patient nahi hai</p>';
+    if(document.getElementById('patListHome')) document.getElementById('patListHome').innerHTML = ALL_PAT.slice(0,5).map(function(p){ return `<div class="row"><div><b>${p.name}</b><br><span>📞 ${p.phone} • ${p.source} • ${p.lastVisit||''}</span></div></div>`; }).join('') || '<p class="empty">No Patients Yet</p>';
     document.getElementById('sTotalPat').innerText = ALL_PAT.length;
   }catch(e){}
 }
 function writePresFor(i){
   var p = ALL_PAT[i]; if(!p) return;
   document.getElementById('pApptId').value = '';
-  document.getElementById('pApptInfo').innerText = 'Kisi Appointment se nahi likh rahe ho - Walk-in Patient ke liye Naam / Phone haath se likho';
+  document.getElementById('pApptInfo').innerText = 'Not Writing From Any Appointment - For Walk-in Patient, Enter Name / Phone Manually';
   document.getElementById('pName').value = p.name || '';
   document.getElementById('pPhone').value = p.phone || '';
   document.getElementById('pDiag').value = p.reason || '';
   switchTab('pres');
   document.getElementById('pMed').focus();
 }
-// FIX V7 - Appointment se Prescription - Naam + Phone + Appointment ID apne aap bharega - Doctor haath se Phone nahi likhega
+// RULE: Appointment Prescription - Name + Phone + Appointment ID Auto Fill - Doctor Never Enters Phone Manually
 function writePresForAppt(id){
   var a = ALL_APPT.find(function(x){ return String(x._id) === String(id); });
-  if(!a) return alert('Appointment nahi mili');
+  if(!a) return alert('Appointment Not Found');
   document.getElementById('pApptId').value = a._id;
   document.getElementById('pName').value = a.patientName || '';
   document.getElementById('pPhone').value = a.patientPhone || '';
   document.getElementById('pDiag').value = a.reason || '';
-  document.getElementById('pApptInfo').innerText = '✅ ' + a.patientName + ' ki Appointment (' + a.date + ' ' + a.time + ') se likh rahe ho - Naam / Phone Appointment se liya gaya hai';
+  document.getElementById('pApptInfo').innerText = '✅ Writing From Appointment Of ' + a.patientName + ' (' + a.date + ' ' + a.time + ') - Name / Phone Taken From Appointment';
   switchTab('pres');
   document.getElementById('pMed').focus();
 }
@@ -293,10 +308,10 @@ function writePresForAppt(id){
 async function savePres(){
   var n = document.getElementById('pName').value.trim();
   var dg = document.getElementById('pDiag').value.trim();
-  if(!n) return alert('Patient ka Naam dalo');
-  if(!dg) return alert('Diagnosis dalo - Kya hua hai');
+  if(!n) return alert('Please Enter Patient Name');
+  if(!dg) return alert('Please Enter Diagnosis');
   var res = await fetch('/api/hospital/doctor/prescription', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', appointmentId: document.getElementById('pApptId').value, patientName: n, patientPhone: document.getElementById('pPhone').value, diagnosis: dg, medicines: document.getElementById('pMed').value, advice: document.getElementById('pAdvice').value})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ Prescription ban gayi - Server pe Save ho gayi'); document.getElementById('pName').value=''; document.getElementById('pPhone').value=''; document.getElementById('pDiag').value=''; document.getElementById('pMed').value=''; document.getElementById('pAdvice').value=''; document.getElementById('pApptId').value=''; document.getElementById('pApptInfo').innerText='Kisi Appointment se nahi likh rahe ho - Walk-in Patient ke liye Naam / Phone haath se likho'; loadPres(); } else alert('❌ '+(res&&res.error||'Prescription nahi bani'));
+  if(res && res.success){ alert('✅ Prescription Created - Saved On Server'); document.getElementById('pName').value=''; document.getElementById('pPhone').value=''; document.getElementById('pDiag').value=''; document.getElementById('pMed').value=''; document.getElementById('pAdvice').value=''; document.getElementById('pApptId').value=''; document.getElementById('pApptInfo').innerText='Not Writing From Any Appointment - For Walk-in Patient, Enter Name / Phone Manually'; loadPres(); } else alert('❌ '+(res&&res.error||'Prescription Not Created'));
 }
 async function loadPres(){
   try{
@@ -304,18 +319,18 @@ async function loadPres(){
     var url = '/api/hospital/doctor/prescriptions' + q2('phone='+(ph||''));
     var res = await fetch(url, {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     ALL_PRES = (res && res.prescriptions) || [];
-    var html = ALL_PRES.length ? ALL_PRES.map(function(r){ return `<div class="row"><div><b>${r.patientName} - ${r.diagnosis||''}</b><br><span>📞 ${r.patientPhone} • ${r.date||''} • ${r.medicines||''}</span></div><div><button class="btn blue" onclick="printPres('${r._id}')">Print / Dekho</button></div></div>`; }).join('') : '<p class="empty">Koi Prescription nahi - Upar se Likho</p>';
+    var html = ALL_PRES.length ? ALL_PRES.map(function(r){ return `<div class="row"><div><b>${r.patientName} - ${r.diagnosis||''}</b><br><span>📞 ${r.patientPhone} • ${r.date||''} • ${r.medicines||''}</span></div><div><button class="btn blue" onclick="printPres('${r._id}')">Print / View</button></div></div>`; }).join('') : '<p class="empty">No Prescriptions - Write From Above</p>';
     if(document.getElementById('presList')) document.getElementById('presList').innerHTML = html;
-    if(document.getElementById('presListHome')) document.getElementById('presListHome').innerHTML = ALL_PRES.slice(0,3).map(function(r){ return `<div class="row"><div><b>${r.patientName}</b><br><span>${r.diagnosis||''} • ${r.date||''}</span></div></div>`; }).join('') || '<p class="empty">Koi Prescription nahi</p>';
+    if(document.getElementById('presListHome')) document.getElementById('presListHome').innerHTML = ALL_PRES.slice(0,3).map(function(r){ return `<div class="row"><div><b>${r.patientName}</b><br><span>${r.diagnosis||''} • ${r.date||''}</span></div></div>`; }).join('') || '<p class="empty">No Prescriptions</p>';
   }catch(e){}
 }
 function printPres(id){
   var r = ALL_PRES.find(function(x){ return String(x._id) === String(id); });
   if(!r) return;
-  document.getElementById('printArea').innerHTML = '<div class="print-box"><h3>📄 Prescription - Dr. '+(ME ? ME.name : '')+'</h3><p><b>Patient:</b> '+r.patientName+' • 📞 '+r.patientPhone+'</p><p><b>Date:</b> '+r.date+'</p><p><b>Diagnosis:</b> '+r.diagnosis+'</p><p><b>Dawai:</b> '+r.medicines+'</p><p><b>Salah:</b> '+r.advice+'</p><div class="btns"><button class="btn dark" onclick="window.print()">🖨️ Print Karo</button></div></div>';
+  document.getElementById('printArea').innerHTML = '<div class="print-box"><h3>📄 Prescription - Dr. '+(ME ? ME.name : '')+'</h3><p><b>Patient:</b> '+r.patientName+' • 📞 '+r.patientPhone+'</p><p><b>Date:</b> '+r.date+'</p><p><b>Diagnosis:</b> '+r.diagnosis+'</p><p><b>Medicine:</b> '+r.medicines+'</p><p><b>Advice:</b> '+r.advice+'</p><div class="btns"><button class="btn dark" onclick="window.print()">🖨️ Print</button></div></div>';
   document.getElementById('printArea').scrollIntoView();
 }
-// KAMAI
+// INCOME - Professional Revenue Summary
 async function loadEarnings(){
   try{
     var res = await fetch('/api/hospital/doctor/earnings'+q(), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
@@ -329,22 +344,57 @@ async function loadEarnings(){
     document.getElementById('eDonePat').innerText = e.donePatients||0;
   }catch(e){}
 }
-// PROFILE - V5 - Photo + Banner + Progress Bar + About + Address + Location ke saath - Save ka Result ab jhooth nahi bolega
+// ===== FIX V8 - HOSPITAL SECTION - Join Request + Invitation + Emergency Alert =====
+// RULE: Doctor Can Work At Any Hospital - Hospital Approval Required - Join Request Stays Pending Until Hospital Approves
+async function loadHospitalSection(){
+  try{
+    var invRes = await fetch('/api/hospital/doctor-requests/doctor', {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+    ALL_INV = (invRes && (invRes.requests || invRes.invitations || invRes.list)) || [];
+    var invHtml = ALL_INV.filter(function(r){ return r.status === 'pending' && r.type === 'invitation'; }).map(function(r){ return `<div class="req-box"><b>🏥 ${r.hospitalName||'Hospital'} - Invitation</b><br><span>${r.message||''}</span><div class="btns"><button class="btn green" onclick="respondInvite('${r._id}','accepted')">Accept Invitation</button><button class="btn red" onclick="respondInvite('${r._id}','rejected')">Reject Invitation</button></div></div>`; }).join('') || '<p class="empty">No Pending Hospital Invitations</p>';
+    if(document.getElementById('invList')) document.getElementById('invList').innerHTML = invHtml;
+    var alertRes = await fetch('/api/hospital/emergency-alerts/doctor', {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+    ALL_DOC_ALERTS = (alertRes && (alertRes.alerts || alertRes.list)) || [];
+    var alertHtml = ALL_DOC_ALERTS.map(function(a){ return `<div class="alert-box"><b>🚨 ${a.type||'Emergency'} - ${a.hospitalName||'Hospital'}</b><br><span>${a.message||''} • ${a.date||''} ${a.time||''}</span><br>${badgeFor(a.status||'sent')}${a.status==='sent'?`<div class="btns"><button class="btn green" onclick="acknowledgeAlert('${a._id}')">Acknowledge Alert</button></div>`:''}</div>`; }).join('') || '<p class="empty">No Emergency Alerts</p>';
+    if(document.getElementById('docAlertList')) document.getElementById('docAlertList').innerHTML = alertHtml;
+  }catch(e){}
+}
+// RULE: Join Request - Doctor Sends, Hospital Approves - One Pending Request Per Hospital
+async function sendJoinRequest(){
+  var hospId = document.getElementById('joinHospId').value.trim();
+  if(!hospId) return alert('Please Enter Hospital ID - Hospital Shares Its ID');
+  if(!confirm('Send Join Request To This Hospital? Hospital Approval Is Required.')) return;
+  var res = await fetch('/api/hospital/doctor-request', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', hospitalId: hospId, message: document.getElementById('joinMsg').value})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Join Request Sent - Hospital Approval Required'); document.getElementById('joinHospId').value=''; document.getElementById('joinMsg').value=''; loadHospitalSection(); } else alert('❌ '+(res&&res.error||'Join Request Not Sent'));
+}
+// RULE: Invitation Response - Accept = Doctor Becomes Associated With Hospital Immediately
+async function respondInvite(id, status){
+  if(!confirm(status === 'accepted' ? 'Accept This Hospital Invitation? You Will Become Associated With This Hospital.' : 'Reject This Hospital Invitation?')) return;
+  var res = await fetch('/api/hospital/doctor-request/respond', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', id: id, status: status})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Invitation ' + status); loadHospitalSection(); loadMe(); } else alert('❌ '+(res&&res.error||'Response Failed'));
+}
+// RULE: Emergency Alert Acknowledge - Doctor Confirms Alert Read - Hospital Sees Acknowledged Status
+async function acknowledgeAlert(id){
+  var res = await fetch('/api/hospital/emergency-alert/acknowledge', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', id: id})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Emergency Alert Acknowledged'); loadHospitalSection(); } else alert('❌ '+(res&&res.error||'Acknowledge Failed'));
+}
+function viewMyHospital(){
+  if(!ME || !ME.hospitalId) return alert('No Associated Hospital Yet - Send A Join Request Or Accept An Invitation');
+  location.href = '/hospital/hospital-detail.html?id=' + ME.hospitalId;
+}
+// PROFILE - Photo + Banner + Progress Bar + About + Address + Location - Save Returns True / False
 function viewMyPublicProfile(){
-  if(!ME || !ME._id) return alert('Pehle Profile Load hone do');
+  if(!ME || !ME._id) return alert('Please Wait For Profile To Load');
   location.href = '/hospital/doctor-detail.html?id=' + ME._id;
 }
-// Photo Upload - Main App wala hi API - Cloudinary
 async function uploadPhoto(){
   var file = document.getElementById('fPhotoFile').files[0];
   if(!file) return;
   var fd = new FormData(); fd.append('profilePic', file);
   var headers = {}; var t = getToken(); if(t) headers['Authorization'] = 'Bearer ' + t;
   var res = await fetch('/api/common/profile/upload-avatar', {method:'POST', headers: headers, body: fd}).then(r=>r.json()).catch(()=>null);
-  if(res && (res.url || res.photo)){ document.getElementById('fPhoto').value = res.url || res.photo; document.getElementById('fPhotoPrev').src = res.url || res.photo; alert('✅ Photo lag gayi - Save Profile dabao toh pakki Save hogi'); }
-  else alert('❌ Photo Upload nahi hui - ' + (res && (res.message || res.error) || 'Dobara try karo'));
+  if(res && (res.url || res.photo)){ document.getElementById('fPhoto').value = res.url || res.photo; document.getElementById('fPhotoPrev').src = res.url || res.photo; alert('✅ Photo Uploaded - Press Save Profile To Save Permanently'); }
+  else alert('❌ Photo Upload Failed - ' + (res && (res.message || res.error) || 'Please Try Again'));
 }
-// Banner Upload - Main App wala hi API - /upload-cover - Cloudinary - XHR + Progress Bar - fetch me Progress nahi dikhta
 function uploadCover(){
   var file = document.getElementById('fCoverFile').files[0];
   if(!file) return;
@@ -352,18 +402,16 @@ function uploadCover(){
   var bar = document.getElementById('coverProgBar');
   var wrap = document.getElementById('coverProgWrap');
   var txt = document.getElementById('coverProgTxt');
-  // Progress Bar dikhao - 0% se shuru
   wrap.style.display = 'block'; txt.style.display = 'block';
-  bar.style.width = '0%'; txt.innerText = '⏳ Banner Upload ho raha hai... 0%';
+  bar.style.width = '0%'; txt.innerText = '⏳ Uploading Banner... 0%';
   var xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/common/profile/upload-cover', true);
   var t = getToken(); if(t) xhr.setRequestHeader('Authorization', 'Bearer ' + t);
-  // Upload hote waqt - Kitna % gaya - Live
   xhr.upload.onprogress = function(e){
     if(e.lengthComputable){
       var p = Math.round((e.loaded / e.total) * 100);
       bar.style.width = p + '%';
-      txt.innerText = '⏳ Banner Upload ho raha hai... ' + p + '%';
+      txt.innerText = '⏳ Uploading Banner... ' + p + '%';
     }
   };
   xhr.onload = function(){
@@ -373,40 +421,36 @@ function uploadCover(){
       document.getElementById('fCover').value = url;
       document.getElementById('fCoverPrev').innerHTML = '<img src="' + url + '">';
       bar.style.width = '100%';
-      txt.innerText = '✅ Banner Upload ho gaya - 100% - Save ho raha hai...';
-      // Upload hote hi khud Save - Save Profile dabane ki zaroorat nahi - Nahi toh Banner sirf isi Page me dikhega
-      // FIX V5 - Pehle .then me ok check hi nahi hota tha - Fail hone pe bhi '✅ Banner Save ho gaya' bol deta tha - Ab ok=false pe Fail bolega
+      txt.innerText = '✅ Banner Uploaded - 100% - Saving...';
       saveProfile(true).then(function(ok){
-        if(ok){ txt.innerText = '✅ Banner Save ho gaya - Dusre System pe bhi dikhega'; setTimeout(function(){ wrap.style.display = 'none'; txt.style.display = 'none'; }, 2000); }
-        else { txt.innerText = '❌ Banner Save NAHI hua - DB Connect nahi hua - Dobara try karo'; bar.style.width = '0%'; }
+        if(ok){ txt.innerText = '✅ Banner Saved - Visible On Other Devices Too'; setTimeout(function(){ wrap.style.display = 'none'; txt.style.display = 'none'; }, 2000); }
+        else { txt.innerText = '❌ Banner Not Saved - Database Connection Failed - Please Try Again'; bar.style.width = '0%'; }
       });
     } else {
-      txt.innerText = '❌ Banner Upload nahi hua - ' + (res && (res.message || res.error) || 'Dobara try karo');
+      txt.innerText = '❌ Banner Upload Failed - ' + (res && (res.message || res.error) || 'Please Try Again');
       bar.style.width = '0%';
     }
   };
-  xhr.onerror = function(){ txt.innerText = '❌ Net kharab hai - Dobara try karo'; bar.style.width = '0%'; };
+  xhr.onerror = function(){ txt.innerText = '❌ Network Error - Please Try Again'; bar.style.width = '0%'; };
   xhr.send(fd);
 }
-// GPS Location - Map / Direction ke liye
 function takeLocation(){
-  if(!navigator.geolocation){ alert('Is Phone me Location nahi chalegi'); return; }
+  if(!navigator.geolocation){ alert('Location Not Supported On This Device'); return; }
   navigator.geolocation.getCurrentPosition(function(pos){
     document.getElementById('fLat').value = pos.coords.latitude;
     document.getElementById('fLng').value = pos.coords.longitude;
-    document.getElementById('locTxt').innerText = '✅ Location mil gayi - Map chalega - Save Profile dabao';
-  }, function(){ alert('Location nahi mili - Permission do ya Address se kaam chalega'); });
+    document.getElementById('locTxt').innerText = '✅ Location Captured - Map Will Work - Press Save Profile';
+  }, function(){ alert('Location Not Found - Please Allow Permission Or Use Address'); });
 }
 async function saveProfile(silent){
   var days = [];
   document.querySelectorAll('#fDays input:checked').forEach(function(c){ days.push(c.value); });
   var res = await fetch('/api/hospital/doctor/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', photo: document.getElementById('fPhoto').value, coverPhoto: document.getElementById('fCover').value, name: document.getElementById('fName').value, specialization: document.getElementById('fSpec').value, qualification: document.getElementById('fQuali').value, about: document.getElementById('fAbout').value, experienceYears: Number(document.getElementById('fExp').value||0), fees: Number(document.getElementById('fFees').value||0), address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, lat: Number(document.getElementById('fLat').value||0), lng: Number(document.getElementById('fLng').value||0), availableTime: document.getElementById('fTime').value, slotDuration: Number(document.getElementById('fSlot').value || 30), availableDays: days})}).then(r=>r.json()).catch(()=>null);
-  // FIX V5 - Pehle return kuch nahi karta tha - Ab true/false dega - Taaki uploadCover ko pata chale Save hua ya nahi
-  if(res && res.success){ if(!silent) alert('✅ Profile Save ho gaya'); loadMe(); return true; }
-  if(!silent) alert('❌ '+(res&&res.error||'Profile Save nahi hua'));
+  if(res && res.success){ if(!silent) alert('✅ Profile Saved Successfully'); loadMe(); return true; }
+  if(!silent) alert('❌ '+(res&&res.error||'Profile Not Saved'));
   return false;
 }
-// FIX V6 - LEAVE / CHHUTTI - Doctor kis Din nahi milega - Server pe Save hogi - /api/hospital/doctor/leave
+// LEAVE - Doctor Leave Dates - Saved On Server - Booking Page Shows Date As Unavailable
 async function loadLeave(){
   var res = await fetch('/api/hospital/doctor/leave' + q(), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
   ALL_LEAVE = (res && res.leaveDates) || [];
@@ -414,24 +458,24 @@ async function loadLeave(){
 }
 function renderLeave(){
   var box = document.getElementById('leaveList');
-  if(!ALL_LEAVE.length){ box.innerHTML = '<p class="sub">Koi Chhutti nahi lagi hai - Sab Din khule hain</p>'; return; }
+  if(!ALL_LEAVE.length){ box.innerHTML = '<p class="sub">No Leave Applied - All Days Available</p>'; return; }
   box.innerHTML = ALL_LEAVE.map(function(d){
-    return '<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px"><b style="font-size:13px">🏖️ ' + d + '</b><button class="btn red" type="button" onclick="removeLeave(\'' + d + '\')" style="width:auto;padding:6px 10px">❌ Hatao</button></div>';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px"><b style="font-size:13px">🏖️ ' + d + '</b><button class="btn red" type="button" onclick="removeLeave(\'' + d + '\')" style="width:auto;padding:6px 10px">❌ Remove</button></div>';
   }).join('');
 }
 async function addLeave(){
   var d = document.getElementById('leaveDate').value;
-  if(!d) return alert('Pehle Date chuno - Kis Din Chhutti leni hai');
-  if(!confirm(d + ' ko Chhutti lagau? Us Din Patient Book nahi kar payega.')) return;
+  if(!d) return alert('Please Select Date - Which Day Leave Required');
+  if(!confirm(d + ' - Apply Leave? Patients Cannot Book On This Date.')) return;
   var res = await fetch('/api/hospital/doctor/leave', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', date: d, action: 'add'})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ ' + (res.message || 'Chhutti lag gayi')); loadLeave(); }
-  else alert('❌ ' + (res && (res.error || res.message) || 'Chhutti nahi lagi'));
+  if(res && res.success){ alert('✅ ' + (res.message || 'Leave Applied')); loadLeave(); }
+  else alert('❌ ' + (res && (res.error || res.message) || 'Leave Not Applied'));
 }
 async function removeLeave(d){
-  if(!confirm(d + ' ki Chhutti hata du? Us Din fir Book hoga.')) return;
+  if(!confirm(d + ' - Remove Leave? Booking Will Reopen On This Date.')) return;
   var res = await fetch('/api/hospital/doctor/leave', {method:'POST', headers:getHeaders(), body:JSON.stringify({doctorId: doctorId || (ME && ME._id) || '', date: d, action: 'remove'})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ ' + (res.message || 'Chhutti hat gayi')); loadLeave(); }
-  else alert('❌ ' + (res && (res.error || res.message) || 'Chhutti nahi hati'));
+  if(res && res.success){ alert('✅ ' + (res.message || 'Leave Removed')); loadLeave(); }
+  else alert('❌ ' + (res && (res.error || res.message) || 'Leave Not Removed'));
 }
 loadAll();
 </script>

@@ -1,0 +1,175 @@
+<!-- LOCATION: public/hospital/hospital-detail.html - HOSPITAL PUBLIC PROFILE - V1 -->
+<!-- RULE 1: Public Page - No Login Required - Any Patient Or Doctor Can View Hospital Profile -->
+<!-- RULE 2: No Demo Data - All Data From Server - /api/hospital/public -->
+<!-- RULE 3: Professional Terminology Only - Income / Revenue / Consultation / Appointment - No Informal Words In UI Or Comments -->
+<!-- RULE 4: Doctor Profile Is Public - Tap Any Doctor To View Doctor Public Profile -->
+<!-- RULE 5: Hospital ID Is Public - Doctor Copies It To Send Join Request From Doctor Dashboard -->
+<!-- FOOTER: Professional Footer With Navigation Links -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Profile - SehatLive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#f1f5f9;padding-bottom:0}
+.top{max-width:700px;margin:0 auto;background:#0f172a;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+.top .ic{width:44px;height:44px;background:#dc2626;border-radius:12px;display:grid;place-items:center;font-size:24px;overflow:hidden;flex-shrink:0}
+.top .ic img{width:100%;height:100%;object-fit:cover}
+.top b{font-size:18px}.top span{font-size:11px;color:#fca5a5;font-weight:800}
+.top button{margin-left:auto;background:#fff;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
+.wrap{max-width:700px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
+.banner{height:150px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#dc2626,#0f172a);display:grid;place-items:center;font-size:40px;color:#fff;margin-bottom:12px}
+.banner img{width:100%;height:100%;object-fit:cover}
+.logo-row{display:flex;gap:14px;align-items:center;margin-top:-40px;padding:0 8px}
+.logo-row .logo{width:84px;height:84px;border-radius:18px;background:#fff;border:3px solid #fff;object-fit:cover;box-shadow:0 4px 14px rgba(0,0,0,.15);display:grid;place-items:center;font-size:36px;overflow:hidden;flex-shrink:0}
+.logo-row .logo img{width:100%;height:100%;object-fit:cover}
+.logo-row b{font-size:20px}
+.logo-row span{font-size:12px;color:#64748b}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;text-align:center}
+.stat b{font-size:20px;display:block}.stat span{font-size:11px;color:#64748b;font-weight:700}
+.stat.blue b{color:#2563eb}.stat.green b{color:#16a34a}.stat.red b{color:#dc2626}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:10px}
+.row:last-child{border:none}
+.row b{font-size:14px}.row span{font-size:12px;color:#64748b}
+.badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.badge.green{background:#dcfce7;color:#166534}.badge.blue{background:#dbeafe;color:#1e40af}.badge.grey{background:#f1f5f9;color:#475569}
+.btn{border:none;padding:10px 14px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer}
+.btn.green{background:#16a34a;color:#fff}.btn.red{background:#fee2e2;color:#991b1b}.btn.dark{background:#0f172a;color:#fff}.btn.grey{background:#f1f5f9}.btn.blue{background:#dbeafe;color:#1e40af}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
+.info p{font-size:13px;color:#334155;margin-top:8px;line-height:1.6}
+.info b{font-size:13px;color:#0f172a}
+.id-box{background:#f8fafc;border:1px dashed #94a3b8;border-radius:12px;padding:10px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.id-box b{font-size:12px;word-break:break-all}
+.id-box span{font-size:11px;color:#64748b}
+/* ===== FOOTER - Professional Footer - Navigation + Brand + Support ===== */
+.footer{background:#0f172a;color:#cbd5e1;margin-top:24px}
+.footer-inner{max-width:700px;margin:0 auto;padding:22px 16px 16px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px}
+@media(max-width:600px){.footer-grid{grid-template-columns:1fr}}
+.footer b{color:#fff;font-size:15px}
+.footer p{font-size:12px;line-height:1.6;margin-top:8px}
+.footer h4{color:#fff;font-size:13px;margin-bottom:8px}
+.footer a{color:#cbd5e1;font-size:12px;text-decoration:none;display:block;margin-top:6px}
+.footer a:hover{color:#fff}
+.footer-bottom{max-width:700px;margin:0 auto;padding:12px 16px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.footer-bottom span{font-size:11px;color:#94a3b8}
+</style></head>
+<body>
+<div class="top">
+  <div class="ic">🏥</div>
+  <div><b>Hospital Profile</b><br><span>SehatLive</span></div>
+  <button onclick="location.href='/hospital/'">🏠 Home</button>
+</div>
+<div class="wrap">
+  <!-- ===== BANNER + LOGO + NAME ===== -->
+  <div class="banner" id="bannerBox">🏥</div>
+  <div class="logo-row">
+    <div class="logo" id="logoBox">🏥</div>
+    <div><b id="hName">Loading...</b><br><span id="hSub">Loading...</span></div>
+  </div>
+
+  <!-- ===== STATS - Doctors / Beds / Emergency ===== -->
+  <div class="stats">
+    <div class="stat blue"><b id="sDoctors">0</b><span>Associated Doctors</span></div>
+    <div class="stat green"><b id="sBeds">0</b><span>Total Beds</span></div>
+    <div class="stat red"><b id="sEmergency">24x7</b><span>Emergency Service</span></div>
+  </div>
+
+  <!-- ===== ABOUT + ADDRESS + CONTACT ===== -->
+  <div class="card" style="margin-top:12px"><h3>🏥 About Hospital</h3>
+    <div class="info">
+      <p id="hAbout">Loading...</p>
+      <p><b>📍 Address:</b> <span id="hAddress">Loading...</span></p>
+      <p><b>📞 Contact:</b> <span id="hPhone">Loading...</span></p>
+      <p><b>🚨 Emergency:</b> <span id="hEmergency">Loading...</span></p>
+    </div>
+    <div class="btns">
+      <button class="btn green" id="callBtn" onclick="callHospital()">📞 Call Hospital</button>
+      <button class="btn red" id="emBtn" onclick="callEmergency()">🚨 Emergency Call</button>
+      <button class="btn grey" onclick="shareHospital()">🔗 Share Profile</button>
+    </div>
+    <!-- RULE: Hospital ID Is Public - Doctor Copies It To Send Join Request From Doctor Dashboard -->
+    <div class="id-box"><div><span>Hospital ID - For Doctor Join Request</span><br><b id="hIdTxt">Loading...</b></div><button class="btn dark" onclick="copyHospId()">Copy ID</button></div>
+    <div class="btns"><button class="btn blue" onclick="goJoinRequest()">✉️ Send Join Request - Doctor</button></div>
+  </div>
+
+  <!-- ===== ASSOCIATED DOCTORS - Public List - Tap To View Doctor Profile ===== -->
+  <div class="card" style="margin-top:12px"><h3>🩺 Doctors At This Hospital</h3>
+    <p class="sub">Tap View Profile To See Doctor Details - Consultation Fees, Experience, Availability</p>
+    <div id="docList" style="margin-top:8px"><p class="empty">Loading...</p></div></div>
+
+  <!-- ===== SERVICES ===== -->
+  <div class="card" style="margin-top:12px"><h3>🛎️ Hospital Services</h3>
+    <div class="info">
+      <p>✅ <b>OPD Consultation</b> - Book Appointment With Associated Doctors</p>
+      <p>✅ <b>Emergency Service</b> - 24x7 Emergency Support</p>
+      <p>✅ <b>Prescription</b> - Digital Prescription After Consultation</p>
+    </div>
+    <div class="btns"><button class="btn dark" onclick="location.href='/hospital/search.html'">🔍 Search Doctors</button><button class="btn grey" onclick="location.href='/hospital/my.html'">📅 My Booking</button></div></div>
+</div>
+
+<!-- ===== FOOTER - Professional Footer - Brand + Navigation + Support ===== -->
+<footer class="footer">
+  <div class="footer-inner"><div class="footer-grid">
+    <div><b>🏥 SehatLive Hospital</b><p>Complete Healthcare Platform - Hospitals, Doctors, Patients, Pharmacy, Lab, Diagnostics, Ambulance and Blood Bank - All in one place.</p></div>
+    <div><h4>Quick Links</h4><a href="/hospital/">🏠 Hospital Home</a><a href="/hospital/search.html">🔍 Search Doctors</a><a href="/hospital/my.html">📅 My Booking</a></div>
+    <div><h4>Support</h4><a href="/hospital/search.html">🔍 Find Doctor</a><a href="/hospital/my.html">📅 My Appointments</a><a href="/hospital/">🏥 Hospital Services</a></div>
+  </div></div>
+  <div class="footer-bottom"><span>© 2026 SehatLive - All Rights Reserved</span><span>Hospital Profile - Professional Healthcare Directory</span></div>
+</footer>
+
+<script>
+// LOCATION: hospital-detail - LOGIC - V1 - PUBLIC PAGE - No Login Required
+const params = new URLSearchParams(location.search);
+const hospId = params.get('id') || params.get('hospitalId') || '';
+let HOSP = null;
+let DOCS = [];
+
+// RULE: Public API - No Token Required - Anyone Can View Hospital Profile
+async function load(){
+  if(!hospId){ document.getElementById('hName').innerText = 'Hospital Not Found'; return; }
+  var res = await fetch('/api/hospital/public?id=' + encodeURIComponent(hospId)).then(r=>r.json()).catch(()=>null);
+  if(!res || !res.success){ document.getElementById('hName').innerText = '❌ ' + (res && res.error || 'Hospital Not Found'); return; }
+  HOSP = res.hospital;
+  DOCS = res.doctors || [];
+  document.getElementById('hName').innerText = HOSP.name || 'Hospital';
+  document.getElementById('hSub').innerText = (HOSP.city || '') + ' • ' + (HOSP.area || '') + ' • ' + (HOSP.state || '');
+  document.getElementById('hAbout').innerText = HOSP.about || 'No Information Available About This Hospital.';
+  document.getElementById('hAddress').innerText = (HOSP.address || '') + ', ' + (HOSP.city || '') + ', ' + (HOSP.state || '') + ' - ' + (HOSP.pincode || '');
+  document.getElementById('hPhone').innerText = HOSP.phone || 'Not Available';
+  document.getElementById('hEmergency').innerText = HOSP.emergencyNumber || HOSP.phone || 'Not Available';
+  document.getElementById('hIdTxt').innerText = HOSP._id || hospId;
+  document.getElementById('sDoctors').innerText = DOCS.length;
+  document.getElementById('sBeds').innerText = HOSP.totalBeds || 0;
+  if(HOSP.logo) document.getElementById('logoBox').innerHTML = '<img src="' + HOSP.logo + '">';
+  if(HOSP.coverPhoto || HOSP.banner) document.getElementById('bannerBox').innerHTML = '<img src="' + (HOSP.coverPhoto || HOSP.banner) + '">';
+  // RULE: Associated Doctors - Public List - Doctor Profile Is Public, Anyone Can View It
+  document.getElementById('docList').innerHTML = DOCS.length ? DOCS.map(function(d){
+    return `<div class="row"><div><b>Dr. ${d.name} - ${d.specialization || ''}</b><br><span>${d.qualification || ''} • ${d.experienceYears || 0} Years Experience • ₹${d.fees || 0} Consultation Fees • ${d.city || ''}</span></div><div><span class="badge ${d.isOnline ? 'green' : 'grey'}">${d.isOnline ? 'ONLINE' : 'OFFLINE'}</span><div class="btns"><button class="btn blue" onclick="location.href='/hospital/doctor-detail.html?id=${d._id}'">View Profile</button><button class="btn green" onclick="location.href='/hospital/doctor-detail.html?id=${d._id}'">Book Appointment</button></div></div></div>`;
+  }).join('') : '<p class="empty">No Associated Doctors Yet</p>';
+}
+function callHospital(){ if(HOSP && HOSP.phone) location.href = 'tel:' + HOSP.phone; else alert('Contact Number Not Available'); }
+function callEmergency(){ if(HOSP && (HOSP.emergencyNumber || HOSP.phone)) location.href = 'tel:' + (HOSP.emergencyNumber || HOSP.phone); else alert('Emergency Number Not Available'); }
+function copyHospId(){
+  var id = HOSP ? (HOSP._id || hospId) : hospId;
+  if(navigator.clipboard) navigator.clipboard.writeText(id).then(function(){ alert('✅ Hospital ID Copied - Paste It In Doctor Dashboard Hospital Tab'); });
+  else { prompt('Copy Hospital ID:', id); }
+}
+function shareHospital(){
+  var url = location.href;
+  if(navigator.share) navigator.share({ title: (HOSP ? HOSP.name : 'Hospital') + ' - SehatLive', url: url }).catch(function(){});
+  else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ alert('✅ Profile Link Copied'); });
+  else prompt('Copy Profile Link:', url);
+}
+// RULE: Doctor Join Request - Doctor Dashboard Hospital Tab Opens - Hospital ID Is Copied From This Page
+function goJoinRequest(){
+  var id = HOSP ? (HOSP._id || hospId) : hospId;
+  if(confirm('Doctor Join Request - Hospital ID Is: ' + id + ' - Copy ID And Paste In Doctor Dashboard Hospital Tab?')) copyHospId();
+  location.href = '/hospital/dashboard/doctor-dashboard.html';
+}
+load();
+</script>
+</body></html>
