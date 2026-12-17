@@ -1,11 +1,14 @@
-// LOCATION: server/routes/hospital/hospital.js - SEHATLIVE - HOSPITAL API - V3
+// LOCATION: server/routes/hospital/hospital.js - SEHATLIVE - HOSPITAL API - V4
 // RULE 1: Hospital Only Accesses Its Own Data - Never Another Hospital's Data
 // RULE 2: Hospital Identity Is Phone Number - Login User Phone Must Match Hospital Phone
 // RULE 3: Doctor Association Requires Approval - Join Request Approve OR Invitation Accept - No Direct Add
 // RULE 4: Professional Terminology Only - Income / Revenue / Consultation / Invitation / Emergency Alert
 // RULE 5: All Amount Calculations On Server - Browser Never Calculates Income
-// FIX V2: 1) GET /doctor-requests/doctor - Doctor Ki Apni Requests + Invitations - Doctor Dashboard Hospital Tab Ke Liye 2) GET /emergency-alerts/doctor - Doctor Ke Apne Emergency Alerts - Doctor Dashboard Hospital Tab Ke Liye
+// RULE 6: Profile Media - Logo + Cover Photo + Banner - Saved From Dashboard, Shown On Public Detail Page
+// RULE 7: Remaining Profile Fields Sync From Main App User Profile - Hospital Never Types Them Twice
+// FIX V2: 1) GET /doctor-requests/doctor - Doctor's Own Requests + Invitations - Doctor Dashboard Hospital Tab 2) GET /emergency-alerts/doctor - Doctor's Own Emergency Alerts - Doctor Dashboard Hospital Tab
 // FIX V3: GET /public - Public Hospital Profile + Associated Doctors - No Login Required - Anyone Can View Hospital Profile - Only Public Fields Returned
+// FIX V4: 1) POST /update - Now Saves Logo + Cover Photo + Banner + Full Profile 2) GET /prefill - Main App User Profile Prefill - Same Pattern As Doctor Register Prefill
 // MOUNT: server.js - app.use('/api/hospital', require('./routes/hospital/hospital'));
 // NOTE: If /api/hospital Is Already Mounted To Another File In server.js, Mount This File And Remove Duplicate Routes From The Old File
 
@@ -22,6 +25,8 @@ const router = express.Router();
 function normPhone(p){ return String(p || '').replace(/\D/g,'').slice(-10); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function timeStr(){ var d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+// Media URL is valid only if it is an absolute link, a site path, or an uploaded image
+function isMediaUrl(v){ var s = String(v || '').trim(); return s.startsWith('http') || s.startsWith('/') || s.startsWith('data:image'); }
 
 // ===== HOSPITAL AUTH - Every API First - Login User Must Be This Hospital =====
 async function loadMyHospital(req, res, next){
@@ -53,7 +58,7 @@ async function loadMyDoctor(req, res, next){
       if(doc && normPhone(doc.phone) !== myPhone) return res.status(403).json({ success: false, error: 'This Doctor Does Not Belong To You' });
     }
     if(!doc) doc = await Doctor.findOne({ phone: myPhone }).lean();
-    if(!doc) return res.status(403).json({ success: false, error: 'Doctor Account Not Found - Please Register First' });
+    if(!doc) return res.status(404).json({ success: false, error: 'Doctor Account Not Found - Please Register First' });
     req.doctor = doc;
     next();
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
@@ -67,7 +72,29 @@ router.get('/me', authenticateToken, loadMyHospital, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// POST /api/hospital/update - Update Hospital Profile - Name / Address / Beds / Emergency Number
+// GET /api/hospital/prefill - Main App User Profile Prefill - Dashboard Profile Tab Uses This
+// RULE: Remaining Profile Fields Come From Main App - Hospital Never Types Them Twice
+// RULE: Dashboard Fills Only Empty Fields - Filled Fields Are Never Overwritten
+router.get('/prefill', authenticateToken, async (req, res) => {
+  try{
+    const User = require('../../models/User');
+    const u = await User.findById(req.user._id || req.user.id).lean();
+    if(!u) return res.json({ success: true, prefill: {} });
+    res.json({ success: true, prefill: {
+      name: u.name || '',
+      photo: u.photo || u.avatar || '',
+      coverPhoto: u.coverPhoto || u.banner || u.cover || '',
+      city: u.city || '',
+      area: u.area || '',
+      address: u.address || '',
+      state: u.state || '',
+      pincode: u.pincode || '',
+      phone: u.phone || ''
+    }});
+  }catch(e){ res.status(500).json({ success: false, error: e.message }); }
+});
+
+// POST /api/hospital/update - Update Hospital Profile - Name / Address / Beds / Emergency Number / Logo / Banner
 router.post('/update', authenticateToken, loadMyHospital, async (req, res) => {
   try{
     var b = req.body;
@@ -82,7 +109,14 @@ router.post('/update', authenticateToken, loadMyHospital, async (req, res) => {
     if(b.phone !== undefined) upd.phone = String(b.phone || '');
     if(b.totalBeds !== undefined) upd.totalBeds = Number(b.totalBeds) || 0;
     if(b.emergencyNumber !== undefined) upd.emergencyNumber = String(b.emergencyNumber || '');
-    if(b.logo !== undefined && String(b.logo).startsWith('http')) upd.logo = String(b.logo);
+    if(b.photo !== undefined && isMediaUrl(b.photo)) upd.photo = String(b.photo);
+    if(b.logo !== undefined && isMediaUrl(b.logo)) upd.logo = String(b.logo);
+    if(b.cover !== undefined && isMediaUrl(b.cover)) upd.cover = String(b.cover);
+    if(b.coverPhoto !== undefined && isMediaUrl(b.coverPhoto)) upd.coverPhoto = String(b.coverPhoto);
+    if(b.banner !== undefined && isMediaUrl(b.banner)) upd.banner = String(b.banner);
+    // Banner and Cover Photo stay in sync - Customer page reads either one
+    if(upd.coverPhoto && !upd.banner) upd.banner = upd.coverPhoto;
+    if(upd.banner && !upd.coverPhoto) upd.coverPhoto = upd.banner;
     var h = await Hospital.findByIdAndUpdate(req.hospital._id, upd, { new: true });
     res.json({ success: true, hospital: h, message: 'Profile Saved Successfully' });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
@@ -308,11 +342,11 @@ router.get('/income', authenticateToken, loadMyHospital, async (req, res) => {
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// ===== FIX V2 - DOCTOR SIDE GET APIs - Doctor Dashboard Hospital Tab Ke Liye =====
+// ===== FIX V2 - DOCTOR SIDE GET APIs - Doctor Dashboard Hospital Tab =====
 // RULE: Doctor Only Sees His Own Requests + Alerts - Never Another Doctor's Data
 
-// GET /api/hospital/doctor-requests/doctor - DOCTOR Ki Apni Requests + Invitations - Doctor Side API
-// RULE: Doctor Sees All His Requests - Join Requests He Sent + Invitations Hospital Sent - Pending + Answered, Sab Dikhega
+// GET /api/hospital/doctor-requests/doctor - DOCTOR's Own Requests + Invitations - Doctor Side API
+// RULE: Doctor Sees All His Requests - Join Requests He Sent + Invitations Hospital Sent - Pending + Answered, All Visible
 router.get('/doctor-requests/doctor', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
     var list = await DoctorHospitalRequest.find({ doctorId: String(req.doctor._id) }).sort({ createdAt: -1 }).lean();
@@ -320,8 +354,8 @@ router.get('/doctor-requests/doctor', authenticateToken, loadMyDoctor, async (re
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// GET /api/hospital/emergency-alerts/doctor - DOCTOR Ke Apne Emergency Alerts - Doctor Side API
-// RULE: Doctor Sees Only Alerts Sent To Him - Hospital Ke Baaki Doctor Ke Alerts Kabhi Nahi Dikhenge
+// GET /api/hospital/emergency-alerts/doctor - DOCTOR's Own Emergency Alerts - Doctor Side API
+// RULE: Doctor Sees Only Alerts Sent To Him - Other Doctors' Alerts Of The Same Hospital Never Visible
 router.get('/emergency-alerts/doctor', authenticateToken, loadMyDoctor, async (req, res) => {
   try{
     var list = await EmergencyAlert.find({ doctorId: String(req.doctor._id) }).sort({ createdAt: -1 }).lean();
@@ -355,8 +389,11 @@ router.get('/public', async (req, res) => {
       phone: hosp.phone || '',
       emergencyNumber: hosp.emergencyNumber || '',
       totalBeds: hosp.totalBeds || 0,
+      photo: hosp.photo || '',
       logo: hosp.logo || '',
-      coverPhoto: hosp.coverPhoto || hosp.banner || ''
+      cover: hosp.cover || '',
+      coverPhoto: hosp.coverPhoto || hosp.banner || '',
+      banner: hosp.banner || hosp.coverPhoto || ''
     }, doctors: docs });
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });

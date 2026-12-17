@@ -1,7 +1,9 @@
-// LOCATION: server/models/hospital/Hospital.js - SEHATLIVE - V1
-// RULE: Phone hi pehchan hai - aakhri 10 digit. Email kabhi pehchan nahi hai.
-// RULE: Ek Phone pe Ek se Zyada Hospital ho sakta hai - isliye phone unique NAHI hai.
-// CHANGE: Sirf documents joda hai - Baaki sab same hai
+// LOCATION: server/models/hospital/Hospital.js - SEHATLIVE - V2
+// RULE: Phone is the identity - Last 10 digits. Email is never the identity.
+// RULE: One phone can have multiple Hospitals - Phone is NOT unique.
+// RULE: Profile media - Logo + Cover Photo + Banner + Gallery - Customer sees Banner on Detail Page.
+// RULE: Remaining profile fields sync from Main App User Profile - Hospital never types them twice.
+// CHANGE V2: Added - about, state, logo, coverPhoto, banner, emergencyNumber, totalBeds - Old fields untouched.
 
 const mongoose = require('mongoose');
 
@@ -22,21 +24,29 @@ const hospitalSchema = new mongoose.Schema({
   city: { type: String, trim: true, default: '' },
   area: { type: String, trim: true, default: '' },
   address: { type: String, trim: true, default: '' },
+  state: { type: String, trim: true, default: '' },
   pincode: { type: String, trim: true, default: '' },
+  about: { type: String, trim: true, default: '' },
+  // PROFILE MEDIA - Customer sees these on Detail Page + List
   photo: { type: String, default: '' },
+  logo: { type: String, default: '' },
   cover: { type: String, default: '' },
+  coverPhoto: { type: String, default: '' },
+  banner: { type: String, default: '' },
   gallery: [{ type: String }],
-  // Hospital ki suvidha
+  // Facilities
   facilities: [{ type: String }], // ICU, OT, Emergency, Ward, X-Ray, Lab
   bedCount: { type: Number, default: 0 },
+  totalBeds: { type: Number, default: 0 },
   hasICU: { type: Boolean, default: false },
   hasEmergency: { type: Boolean, default: false },
   hasAmbulance: { type: Boolean, default: false },
-  // Time
+  emergencyNumber: { type: String, trim: true, default: '' },
+  // Timing
   openTime: { type: String, default: '09:00' },
   closeTime: { type: String, default: '21:00' },
   openDays: [{ type: String }], // Mon, Tue, Wed...
-  // DOCUMENTS - NAYA - Sirf ye joda hai - Hospital Registration, License, Aadhar, Photo - Admin yahi dekh ke Approve karega
+  // DOCUMENTS - Hospital Registration, License, Aadhar, Photo - Admin approves after verification
   documents: [{
     label: { type: String, default: '', trim: true },
     name: { type: String, default: '', trim: true },

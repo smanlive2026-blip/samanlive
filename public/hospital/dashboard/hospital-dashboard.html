@@ -1,9 +1,11 @@
-<!-- LOCATION: public/hospital/dashboard/hospital-dashboard.html - HOSPITAL DASHBOARD - V4 - FINAL -->
+<!-- LOCATION: public/hospital/dashboard/hospital-dashboard.html - HOSPITAL DASHBOARD - V5 - FINAL -->
 <!-- RULE 1: No Demo Data - All Data From Server - /api/hospital/* + /api/hospital/dashboard/* -->
 <!-- RULE 2: Professional Terminology Only - Income / Revenue / Consultation / Appointment / Payment - No Informal Words In UI Or Comments -->
 <!-- RULE 3: Hospital Can Approve Doctor Join Requests, Invite Doctors, And Send Emergency Alerts -->
 <!-- RULE 4: Doctor Profile Is Public - Any Hospital Or Patient Can View It -->
 <!-- RULE 5: OPD + Bed + IPD + Billing + Staff + Department + OT + Report Use Existing Backend - /api/hospital/dashboard/* - No Duplicate Backend Created -->
+<!-- RULE 6: Profile Media - Logo + Banner - Saved From Profile Tab, Shown On Public Detail Page -->
+<!-- RULE 7: Remaining Profile Fields Sync From Main App User Profile - Hospital Never Types Them Twice -->
 <!-- TABS: Overview - Doctors - Appointments - OPD - Beds - IPD - Billing - Staff - Departments - OT - Reports - Emergency - Income - Profile -->
 <!-- FOOTER: Professional Footer With Navigation Links - Present On Dashboard -->
 <!DOCTYPE html>
@@ -122,7 +124,7 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
   <!-- ===== TAB: OPD - Counter Token System - Existing Backend - /api/hospital/dashboard/opd/* ===== -->
   <div id="tab-opd" style="display:none">
     <div class="card"><h3>🎫 OPD Counter - Issue Token</h3>
-      <p class="sub">Walk-in Patient - Counter se Token katega - Token Number Automatic aayega - Aaj ka Last Token + 1</p>
+      <p class="sub">Walk-in Patient - Token is issued from the counter - Token number is generated automatically - Last token of today + 1</p>
       <input id="oName" placeholder="Patient Name *">
       <input id="oPhone" placeholder="Patient Phone - 10 Digit" inputmode="numeric">
       <input id="oAge" type="number" placeholder="Patient Age">
@@ -130,33 +132,33 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
       <input id="oReason" placeholder="Reason - Example: Fever / Checkup">
       <button class="btn green" onclick="addOpdToken()">Issue OPD Token</button></div>
     <div class="card" style="margin-top:12px"><h3>🎫 OPD Queue - Today</h3>
-      <p class="sub">Waiting = Line me hai - In Room = Doctor ke paas hai - Done = Consultation Complete</p>
+      <p class="sub">Waiting = Patient is in queue - In Room = Patient is with the doctor - Done = Consultation completed</p>
       <div id="opdList" style="margin-top:8px"><p class="empty">Loading...</p></div></div>
   </div>
 
   <!-- ===== TAB: BEDS - Bed Management - Existing Backend - /api/hospital/dashboard/beds/* ===== -->
   <div id="tab-bed" style="display:none">
     <div class="card"><h3>🛏️ Add Bed</h3>
-      <p class="sub">New Bed Add karo - Bed Number Duplicate nahi hona chahiye</p>
+      <p class="sub">Add a new bed - Bed number must be unique in this Hospital</p>
       <input id="bedNo" placeholder="Bed Number * - Example: B-101">
       <select id="bedType"><option value="General">General</option><option value="Private">Private</option><option value="ICU">ICU</option><option value="Emergency">Emergency</option></select>
       <input id="bedWard" placeholder="Ward - Example: Ward A / Floor 2">
       <button class="btn green" onclick="addBed()">Add Bed</button></div>
-    <div class="card" style="margin-top:12px"><h3>🛏️ Allot Bed - Patient Ko Bed Do</h3>
-      <p class="sub">Free Bed hi Allot hoga - Allot hote hi Bed Full ho jayega</p>
+    <div class="card" style="margin-top:12px"><h3>🛏️ Allot Bed - Assign Bed To Patient</h3>
+      <p class="sub">Only a free bed can be allotted - Bed becomes Full on allotment</p>
       <select id="allotBed"><option value="">Select Free Bed...</option></select>
       <input id="allotName" placeholder="Patient Name *">
       <input id="allotPhone" placeholder="Patient Phone - 10 Digit" inputmode="numeric">
       <button class="btn green" onclick="allotBed()">Allot Bed</button></div>
     <div class="card" style="margin-top:12px"><h3>🛏️ Bed Status - All Beds</h3>
-      <p class="sub">Free = Khali hai - Full = Patient hai - Cleaning = Safai chal rahi hai</p>
+      <p class="sub">Free = Bed is vacant - Full = Patient admitted - Cleaning = Cleaning in progress</p>
       <div id="bedList" style="margin-top:8px"><p class="empty">Loading...</p></div></div>
   </div>
 
   <!-- ===== TAB: IPD - In-Patient Admission - Existing Backend - /api/hospital/dashboard/ipd/* ===== -->
   <div id="tab-ipd" style="display:none">
     <div class="card"><h3>🏥 IPD Admission - Admit Patient</h3>
-      <p class="sub">Patient Admit hoga toh Free Bed Full ho jayega - Discharge hote hi Bed Free ho jayega</p>
+      <p class="sub">On admission the free bed becomes Full - On discharge the bed becomes Free again</p>
       <input id="ipdName" placeholder="Patient Name *">
       <input id="ipdPhone" placeholder="Patient Phone - 10 Digit" inputmode="numeric">
       <input id="ipdAge" type="number" placeholder="Patient Age">
@@ -165,14 +167,14 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
       <input id="ipdDiag" placeholder="Diagnosis - Example: Dengue / Fracture">
       <button class="btn green" onclick="admitIpd()">Admit Patient</button></div>
     <div class="card" style="margin-top:12px"><h3>🏥 IPD - Admitted Patients</h3>
-      <p class="sub">Admitted = Hospital me hai - Discharge = Ghar ja raha hai</p>
+      <p class="sub">Admitted = Patient is in Hospital - Discharged = Patient has left</p>
       <div id="ipdList" style="margin-top:8px"><p class="empty">Loading...</p></div></div>
   </div>
 
   <!-- ===== TAB: BILLING - Bill Create + Payment - Existing Backend - /api/hospital/dashboard/bills/* ===== -->
   <div id="tab-bill" style="display:none">
     <div class="card"><h3>💰 Create Bill - Patient Bill</h3>
-      <p class="sub">Bill Item Add karo - Total Automatic banega - Bill Number Automatic aayega</p>
+      <p class="sub">Add bill items - Total is calculated automatically - Bill number is generated automatically</p>
       <input id="bName" placeholder="Patient Name *">
       <input id="bPhone" placeholder="Patient Phone - 10 Digit" inputmode="numeric">
       <div id="billItems"><div style="display:flex;gap:8px"><input id="biLabel0" placeholder="Item - Example: Bed Charge"><input id="biAmt0" type="number" placeholder="₹ Amount"></div></div>
@@ -180,14 +182,14 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
       <select id="bMode"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank">Bank Transfer</option></select>
       <button class="btn green" onclick="createBill()">Create Bill</button></div>
     <div class="card" style="margin-top:12px"><h3>💰 Bills - All Bills</h3>
-      <p class="sub">Total = Bill Amount - Paid = Jama hua - Due = Baki hai</p>
+      <p class="sub">Total = Bill amount - Paid = Amount received - Due = Amount remaining</p>
       <div id="billList" style="margin-top:8px"><p class="empty">Loading...</p></div></div>
   </div>
 
   <!-- ===== TAB: STAFF - Staff Management - Existing Backend - /api/hospital/dashboard/staff/* ===== -->
   <div id="tab-staff" style="display:none">
     <div class="card"><h3>👨‍⚕️ Add Staff - Nurse / Receptionist / Support Staff</h3>
-      <p class="sub">Hospital Staff Add karo - Role + Shift + Salary - Duty On / Off yahin se hogi</p>
+      <p class="sub">Add Hospital Staff - Role, shift and salary - Duty status is managed from here</p>
       <input id="stName" placeholder="Staff Name *">
       <input id="stPhone" placeholder="Staff Phone - 10 Digit" inputmode="numeric">
       <select id="stRole"><option value="Nurse">Nurse</option><option value="Receptionist">Receptionist</option><option value="Lab Technician">Lab Technician</option><option value="Pharmacist">Pharmacist</option><option value="Ward Boy">Ward Boy</option><option value="Security">Security</option><option value="Housekeeping">Housekeeping</option><option value="Other">Other</option></select>
@@ -195,14 +197,14 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
       <input id="stSalary" type="number" placeholder="Monthly Salary ₹">
       <button class="btn green" onclick="addStaff()">Add Staff</button></div>
     <div class="card" style="margin-top:12px"><h3>👨‍⚕️ Staff List - Duty Status</h3>
-      <p class="sub">On Duty = Duty pe hai - Off Duty = Duty pe nahi hai</p>
+      <p class="sub">On Duty = Staff is on duty - Off Duty = Staff is off duty</p>
       <div id="staffList" style="margin-top:8px"><p class="empty">Loading...</p></div></div>
   </div>
 
   <!-- ===== TAB: DEPARTMENTS - Department Management - Existing Backend - /api/hospital/dashboard/departments/* ===== -->
   <div id="tab-dept" style="display:none">
     <div class="card"><h3>🏥 Add Department</h3>
-      <p class="sub">New Department Add karo - Head Doctor + OPD Consultation Fees + Description</p>
+      <p class="sub">Add a new department - Head doctor, OPD consultation fees and description</p>
       <input id="deptName" placeholder="Department Name * - Example: Cardiology">
       <input id="deptHead" placeholder="Head Doctor Name">
       <input id="deptFees" type="number" placeholder="OPD Consultation Fees ₹">
@@ -215,7 +217,7 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
   <!-- ===== TAB: OT - OT / Surgery Schedule - Existing Backend - /api/hospital/dashboard/surgeries/* ===== -->
   <div id="tab-ot" style="display:none">
     <div class="card"><h3>🔪 Book Surgery - OT Schedule</h3>
-      <p class="sub">Surgery Book karo - OT Number + Date + Time + Doctor - OT Shuru / Complete yahin se hoga</p>
+      <p class="sub">Book a surgery - OT number, date, time and doctor - Start and complete OT from here</p>
       <input id="otName" placeholder="Patient Name *">
       <input id="otPhone" placeholder="Patient Phone - 10 Digit" inputmode="numeric">
       <input id="otType" placeholder="Surgery Type * - Example: Appendix / Knee Replacement">
@@ -226,14 +228,14 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
       <textarea id="otNotes" rows="2" placeholder="Notes - Example: Patient fasting since morning."></textarea>
       <button class="btn green" onclick="addSurgery()">Book Surgery</button></div>
     <div class="card" style="margin-top:12px"><h3>🔪 OT Schedule - All Surgeries</h3>
-      <p class="sub">Scheduled = Book hui hai - In Progress = OT chal raha hai - Completed = Ho gayi</p>
+      <p class="sub">Scheduled = Surgery is booked - In Progress = Surgery is running - Completed = Surgery finished</p>
       <div id="otList" style="margin-top:8px"><p class="empty">Loading...</p></div></div>
   </div>
 
   <!-- ===== TAB: REPORTS - Prescription + Discharge Summary - Existing Backend - /api/hospital/dashboard/reports/* ===== -->
   <div id="tab-report" style="display:none">
     <div class="card"><h3>📄 Create Report - Prescription / Discharge Summary</h3>
-      <p class="sub">Hospital se Report banao - Doctor ka Naam + Diagnosis + Medicine + Advice</p>
+      <p class="sub">Create a report from the Hospital - Doctor name, diagnosis, medicines and advice</p>
       <select id="rpType"><option value="prescription">Prescription</option><option value="discharge">Discharge Summary</option></select>
       <input id="rpName" placeholder="Patient Name *">
       <input id="rpPhone" placeholder="Patient Phone - 10 Digit" inputmode="numeric">
@@ -243,7 +245,7 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
       <textarea id="rpAdvice" rows="2" placeholder="Advice - Example: Take Rest / Visit After 7 Days"></textarea>
       <button class="btn green" onclick="addReport()">Create Report</button></div>
     <div class="card" style="margin-top:12px"><h3>📄 Reports - All</h3>
-      <p class="sub">Search By Patient Phone - Print Bhi Kar Sakte Ho</p>
+      <p class="sub">Search by patient phone - Reports can also be printed</p>
       <input id="rpSearch" placeholder="Search By Patient Phone" oninput="loadReports()">
       <div id="rpList" style="margin-top:8px"><p class="empty">Loading...</p></div>
       <div id="rpPrintArea"></div></div>
@@ -266,7 +268,7 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
     <div class="stats" style="margin-top:8px"><div class="stat green"><b id="eToday">₹0</b><span>Today Income</span></div><div class="stat orange"><b id="eMonth">₹0</b><span>This Month Income</span></div><div class="stat blue"><b id="eTotal">₹0</b><span>Total Revenue</span></div><div class="stat green"><b id="eConsulted">0</b><span>Consultations Completed</span></div></div>
     <div id="incomeList" style="margin-top:10px"><p class="empty">Loading...</p></div></div></div>
 
-  <!-- ===== TAB: PROFILE ===== -->
+  <!-- ===== TAB: PROFILE - Banner + Logo + Main App Sync - V5 ===== -->
   <div id="tab-profile" style="display:none"><div class="card"><h3>⚙️ Hospital Profile - Update Details</h3>
     <label style="font-size:12px;font-weight:800">Hospital Name *</label><input id="fName" placeholder="Hospital Name">
     <label style="font-size:12px;font-weight:800">About - Hospital Introduction</label><textarea id="fAbout" rows="2" placeholder="Example: Multi-speciality Hospital serving the city since 2010."></textarea>
@@ -278,6 +280,13 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
     <label style="font-size:12px;font-weight:800">Contact Number</label><input id="fPhone" placeholder="Hospital Contact Number" inputmode="numeric">
     <label style="font-size:12px;font-weight:800">Total Beds</label><input id="fBeds" type="number" placeholder="Example: 50">
     <label style="font-size:12px;font-weight:800">Emergency Contact Number</label><input id="fEmergency" placeholder="24x7 Emergency Number" inputmode="numeric">
+    <label style="font-size:12px;font-weight:800">Hospital Logo URL</label><input id="fLogo" placeholder="Paste Logo Image Link">
+    <div id="fLogoPrev" style="margin:6px 0"></div>
+    <label style="font-size:12px;font-weight:800">Hospital Banner URL</label><input id="fBanner" placeholder="Paste Banner Image Link">
+    <div id="fBannerPrev" style="margin:6px 0"></div>
+    <p class="sub">Logo and Banner are shown to customers on the Hospital Detail Page. Banner appears at the top, Logo appears next to the Hospital Name.</p>
+    <button class="btn blue" onclick="syncFromMainApp()">Sync From Main App Profile</button>
+    <p class="sub">Profile details sync from Main App Profile. Filled fields are never overwritten.</p>
     <button class="btn green" onclick="saveProfile()">Save Profile</button>
   </div></div>
 </div>
@@ -294,7 +303,7 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
 
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: hospital-dashboard - LOGIC - V4 - FINAL - REAL API - No Demo Data
+// LOCATION: hospital-dashboard - LOGIC - V5 - FINAL - REAL API - No Demo Data
 const params = new URLSearchParams(location.search);
 // RULE: HospitalId Only From URL - Never From localStorage - If Not In URL, Server Finds Hospital From Login Phone
 const hospitalId = params.get('hospitalId') || params.get('id') || '';
@@ -349,6 +358,10 @@ async function loadMe(){
     document.getElementById('fPhone').value = ME.phone || '';
     document.getElementById('fBeds').value = ME.totalBeds || 0;
     document.getElementById('fEmergency').value = ME.emergencyNumber || '';
+    document.getElementById('fLogo').value = ME.logo || '';
+    document.getElementById('fBanner').value = ME.coverPhoto || ME.banner || '';
+    if(ME.logo) document.getElementById('fLogoPrev').innerHTML = '<img src="' + ME.logo + '" style="width:64px;height:64px;border-radius:12px;object-fit:cover">';
+    if(ME.coverPhoto || ME.banner) document.getElementById('fBannerPrev').innerHTML = '<img src="' + (ME.coverPhoto || ME.banner) + '" style="width:100%;max-height:140px;border-radius:12px;object-fit:cover">';
   }catch(e){}
 }
 // ===== DOCTORS - Join Requests + Invitations + Associated Doctors =====
@@ -460,7 +473,7 @@ async function addBed(){
   var res = await fetch('/api/hospital/dashboard/beds/add', {method:'POST', headers:getHeaders(), body:JSON.stringify({hospitalId: myHospId(), bedNo: n, type: document.getElementById('bedType').value, ward: document.getElementById('bedWard').value})}).then(r=>r.json()).catch(()=>null);
   if(res && res.success){ alert('✅ Bed Added Successfully'); document.getElementById('bedNo').value=''; document.getElementById('bedWard').value=''; loadBeds(); } else alert('❌ '+(res&&res.error||'Bed Not Added'));
 }
-// RULE: Allot Bed - Free Bed Only - Allot Hote Hi Bed Full Ho Jayega
+// RULE: Allot Bed - Free Bed Only - Bed Becomes Full On Allotment
 async function allotBed(){
   var bid = document.getElementById('allotBed').value;
   var n = document.getElementById('allotName').value.trim();
@@ -651,35 +664,34 @@ async function addReport(){
 function printReport(id){
   var r = ALL_REPORTS.find(function(x){ return String(x._id) === String(id); });
   if(!r) return;
-  document.getElementById('rpPrintArea').innerHTML = '<div class="print-box"><h3>📄 ' + (r.type === 'discharge' ? 'Discharge Summary' : 'Prescription') + ' - ' + (ME ? ME.name : 'Hospital') + '</h3><p><b>Patient:</b> ' + r.patientName + ' • 📞 ' + (r.patientPhone || '') + '</p><p><b>Doctor:</b> ' + (r.doctorName || '') + '</p><p><b>Date:</b> ' + (r.date || '') + '</p><p><b>Diagnosis:</b> ' + (r.diagnosis || '') + '</p><p><b>Medicine:</b> ' + (r.medicines || '') + '</p><p><b>Advice:</b> ' + (r.advice || '') + '</p><div class="btns"><button class="btn dark" onclick="window.print()">🖨️ Print</button></div></div>';
-  document.getElementById('rpPrintArea').scrollIntoView();
+  document.getElementById('rpPrintArea').innerHTML = '<div class="print-box"><h3>📄 ' + (r.type === 'discharge' ? 'Discharge Summary' : 'Prescription') + ' - ' + (ME ? ME.name : 'Hospital') + '</h3><p><b>Patient:</b> ' + r.patientName + ' • 📞 ' + (r.patientPhone || '') + '</p><p><b>Doctor:</b> ' + (r.doctorName || '') + '</p><p><b>Date:</b> ' + (r.date || '') + '</p><p><b>Diagnosis:</b> ' + (r.diagnosis || '') + '</p><p><b>Medicines:</b> ' + (r.medicines || '') + '</p><p><b>Advice:</b> ' + (r.advice || '') + '</p></div>';
+  window.print();
 }
 // ===== EMERGENCY - Emergency Alert To Doctor =====
 async function loadEmergency(){
   try{
     var res = await fetch('/api/hospital/emergency-alerts'+q(), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     ALL_ALERTS = (res && (res.alerts || res.list)) || [];
-    var html = ALL_ALERTS.length ? ALL_ALERTS.map(function(a){ return `<div class="alert-box"><b>🚨 ${a.type||'Emergency'} - Dr. ${a.doctorName||''}</b><br><span>${a.message||''} • ${a.date||''} ${a.time||''}</span><br>${badgeFor(a.status||'sent')}</div>`; }).join('') : '<p class="empty">No Emergency Alerts</p>';
+    var html = ALL_ALERTS.length ? ALL_ALERTS.map(function(a){ return `<div class="alert-box"><b>🚨 ${a.type||''} - Dr. ${a.doctorName||''}</b><br><span>${a.message||''} • ${a.date||''} ${a.time||''}</span><br>${badgeFor(a.status)}</div>`; }).join('') : '<p class="empty">No Emergency Alerts</p>';
     if(document.getElementById('alertList')) document.getElementById('alertList').innerHTML = html;
-    if(document.getElementById('alertListHome')) document.getElementById('alertListHome').innerHTML = ALL_ALERTS.slice(0,3).map(function(a){ return `<div class="row"><div><b>🚨 ${a.type||'Emergency'} - Dr. ${a.doctorName||''}</b><br><span>${a.message||''}</span></div><div>${badgeFor(a.status||'sent')}</div></div>`; }).join('') || '<p class="empty">No Emergency Alerts</p>';
+    if(document.getElementById('alertListHome')) document.getElementById('alertListHome').innerHTML = ALL_ALERTS.slice(0,3).map(function(a){ return `<div class="row"><div><b>🚨 ${a.type||''} - Dr. ${a.doctorName||''}</b><br><span>${a.message||''}</span></div><div>${badgeFor(a.status)}</div></div>`; }).join('') || '<p class="empty">No Emergency Alerts</p>';
     document.getElementById('sEmergency').innerText = ALL_ALERTS.length;
   }catch(e){}
 }
-// RULE: Emergency Alert - Hospital Sends, Doctor Receives Immediately - Case Details Are Mandatory
+// RULE: Emergency Alert - Doctor Must Be Associated - Case Details Are Mandatory
 async function sendEmergency(){
   var docId = document.getElementById('emDoctor').value;
-  if(!docId) return alert('Please Select Doctor');
   var msg = document.getElementById('emMsg').value.trim();
+  if(!docId) return alert('Please Select Doctor');
   if(!msg) return alert('Please Enter Case Details');
-  if(!confirm('Send Emergency Alert to this Doctor?')) return;
   var res = await fetch('/api/hospital/emergency-alert', {method:'POST', headers:getHeaders(), body:JSON.stringify({hospitalId: hospitalId || (ME && ME._id) || '', doctorId: docId, type: document.getElementById('emType').value, message: msg})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ Emergency Alert Sent'); document.getElementById('emMsg').value=''; loadEmergency(); } else alert('❌ '+(res&&res.error||'Emergency Alert Not Sent'));
+  if(res && res.success){ alert('✅ Emergency Alert Sent To Doctor'); document.getElementById('emMsg').value=''; loadEmergency(); } else alert('❌ '+(res&&res.error||'Alert Not Sent'));
 }
 // ===== INCOME - Professional Revenue Summary - Server Calculated =====
 async function loadIncome(){
   try{
     var res = await fetch('/api/hospital/income'+q(), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
-    var e = (res && (res.income || res.earnings)) || {};
+    var e = (res && res.income) || {};
     document.getElementById('sTodayIncome').innerText = '₹'+(e.today||0);
     document.getElementById('sMonthIncome').innerText = '₹'+(e.month||0);
     document.getElementById('sTotalIncome').innerText = '₹'+(e.total||0);
@@ -691,10 +703,25 @@ async function loadIncome(){
     if(document.getElementById('incomeList')) document.getElementById('incomeList').innerHTML = list.length ? list.map(function(t){ return `<div class="row"><div><b>${t.title||t.reason||'Appointment Payment'}</b><br><span>${t.date||''} • ${t.patientName||''}</span></div><div><b>₹${t.amount||0}</b></div></div>`; }).join('') : '<p class="empty">No Income Records Yet</p>';
   }catch(e){}
 }
-// ===== PROFILE =====
+// ===== PROFILE - Save + Main App Sync =====
 async function saveProfile(){
-  var res = await fetch('/api/hospital/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({hospitalId: hospitalId || (ME && ME._id) || '', name: document.getElementById('fName').value, about: document.getElementById('fAbout').value, address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, phone: document.getElementById('fPhone').value, totalBeds: Number(document.getElementById('fBeds').value||0), emergencyNumber: document.getElementById('fEmergency').value})}).then(r=>r.json()).catch(()=>null);
+  var res = await fetch('/api/hospital/update', {method:'POST', headers:getHeaders(), body:JSON.stringify({hospitalId: hospitalId || (ME && ME._id) || '', name: document.getElementById('fName').value, about: document.getElementById('fAbout').value, address: document.getElementById('fAddress').value, city: document.getElementById('fCity').value, area: document.getElementById('fArea').value, state: document.getElementById('fState').value, pincode: document.getElementById('fPin').value, phone: document.getElementById('fPhone').value, totalBeds: Number(document.getElementById('fBeds').value||0), emergencyNumber: document.getElementById('fEmergency').value, logo: document.getElementById('fLogo').value, coverPhoto: document.getElementById('fBanner').value, banner: document.getElementById('fBanner').value})}).then(r=>r.json()).catch(()=>null);
   if(res && res.success){ alert('✅ Profile Saved Successfully'); loadMe(); } else alert('❌ '+(res&&res.error||'Profile Not Saved'));
+}
+// RULE: Sync From Main App Profile - Fills Only Empty Fields - Filled Fields Are Never Overwritten
+async function syncFromMainApp(){
+  var res = await fetch('/api/hospital/prefill', {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
+  var p = (res && res.prefill) || {};
+  if(p.name && !document.getElementById('fName').value) document.getElementById('fName').value = p.name;
+  if(p.photo && document.getElementById('fLogo') && !document.getElementById('fLogo').value) document.getElementById('fLogo').value = p.photo;
+  if(p.coverPhoto && !document.getElementById('fBanner').value) document.getElementById('fBanner').value = p.coverPhoto;
+  if(p.city && !document.getElementById('fCity').value) document.getElementById('fCity').value = p.city;
+  if(p.area && !document.getElementById('fArea').value) document.getElementById('fArea').value = p.area;
+  if(p.address && !document.getElementById('fAddress').value) document.getElementById('fAddress').value = p.address;
+  if(p.state && !document.getElementById('fState').value) document.getElementById('fState').value = p.state;
+  if(p.pincode && !document.getElementById('fPin').value) document.getElementById('fPin').value = p.pincode;
+  if(p.phone && !document.getElementById('fPhone').value) document.getElementById('fPhone').value = p.phone;
+  alert('Main App Profile Synced - Press Save Profile To Save');
 }
 loadAll();
 </script>
