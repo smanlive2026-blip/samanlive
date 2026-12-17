@@ -1,7 +1,6 @@
-<!-- LOCATION: public/hospital/detail.html - HOSPITAL DETAIL - CUSTOMER VIEW - V2 -->
+<!-- LOCATION: public/hospital/detail.html - HOSPITAL DETAIL - CUSTOMER VIEW - V3 - PREMIUM -->
 <!-- RULE: Public Page - No Login Required - Customer Opens Hospital From Search / List / Share Link -->
-<!-- RULE: Banner First - Customer Sees Hospital Banner + Logo Before Anything Else -->
-<!-- RULE: Banner Source - coverPhoto / banner / cover / photo - First Available One Wins -->
+<!-- RULE: Banner First - coverPhoto > banner > cover > photo - First Available One Wins -->
 <!-- RULE: All Data From /api/hospital/detail - No Demo Data -->
 <!-- RULE: Professional English Only - No Informal Language In UI Or Comments -->
 <!DOCTYPE html>
@@ -9,52 +8,84 @@
 <title>Hospital Detail - SehatLive</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
-body{background:#f0fdf4;padding-bottom:90px}
-.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-.top b{font-size:16px}.top span{font-size:11px;color:#64748b;font-weight:700;display:block}
-.cover{height:200px;background:linear-gradient(135deg,#dcfce7,#bbf7d0);display:grid;place-items:center;font-size:60px;overflow:hidden;position:relative}
-.cover img{width:100%;height:100%;object-fit:cover}
-.body{margin:-30px 14px 0;background:#fff;border-radius:18px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.08);position:relative}
-.body-top{display:flex;gap:12px;align-items:flex-start}
-.logo{width:72px;height:72px;min-width:72px;border-radius:16px;background:#dcfce7;display:grid;place-items:center;font-size:32px;overflow:hidden;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.12);margin-top:-50px}
+body{background:#f8fafc;padding-bottom:96px;color:#0f172a}
+.hero{position:relative;height:260px;background:linear-gradient(135deg,#14532d,#16a34a 55%,#22c55e);overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.35),transparent 40%,rgba(15,23,42,.55))}
+.hero-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;padding:14px}
+.circle{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);display:grid;place-items:center;font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18);border:none}
+.hero-top .sp{flex:1}
+.badge-open{position:absolute;z-index:3;left:14px;bottom:52px;background:#16a34a;color:#fff;font-size:11px;font-weight:900;padding:6px 11px;border-radius:999px;box-shadow:0 6px 16px rgba(22,163,74,.45)}
+.card{margin:-42px 14px 0;background:#fff;border-radius:22px;padding:18px;box-shadow:0 16px 40px rgba(15,23,42,.12);position:relative;z-index:4}
+.head{display:flex;gap:14px;align-items:flex-start}
+.logo{width:76px;height:76px;min-width:76px;border-radius:20px;background:linear-gradient(135deg,#dcfce7,#bbf7d0);display:grid;place-items:center;font-size:34px;overflow:hidden;border:3px solid #fff;box-shadow:0 10px 24px rgba(15,23,42,.16);margin-top:-56px}
 .logo img{width:100%;height:100%;object-fit:cover}
-.body h1{font-size:19px;line-height:1.3}.body p{font-size:12px;color:#64748b;margin-top:4px;line-height:1.5}
-.pill{display:inline-block;margin:6px 6px 0 0;background:#dcfce7;color:#166534;font-size:11px;font-weight:900;padding:5px 9px;border-radius:999px}
-.sec{margin:16px 14px 0;background:#fff;border-radius:16px;padding:14px}
-.sec h3{font-size:15px;margin-bottom:8px}
-.sec p{font-size:13px;color:#334155;line-height:1.6}
-.doc{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;margin-top:8px;cursor:pointer}
-.doc img{width:44px;height:44px;border-radius:50%;object-fit:cover}
-.doc b{font-size:14px}.doc span{font-size:12px;color:#64748b}
-.gal{display:flex;gap:8px;overflow-x:auto;margin-top:8px}
-.gal img{width:120px;height:90px;border-radius:12px;object-fit:cover;cursor:pointer;flex-shrink:0}
-.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.abtn{border:none;padding:11px 16px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
-.abtn.red{background:#dc2626;color:#fff}.abtn.grey{background:#f1f5f9;color:#0f172a}.abtn.green{background:#16a34a;color:#fff}
-.btn{position:fixed;bottom:0;left:0;right:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8f0}
-.btn button{width:100%;background:#16a34a;color:#fff;border:none;padding:14px;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer}
+h1{font-size:21px;line-height:1.25;letter-spacing:-.3px}
+.meta{font-size:12px;color:#64748b;margin-top:4px;font-weight:700}
+.rate{display:inline-flex;align-items:center;gap:4px;background:#fef9c3;color:#854d0e;font-size:12px;font-weight:900;padding:4px 9px;border-radius:999px;margin-top:7px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px}
+.stat{background:#f8fafc;border:1px solid #eef2f7;border-radius:16px;padding:12px 6px;text-align:center}
+.stat b{font-size:17px;display:block}.stat span{font-size:10px;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.addr{font-size:13px;color:#334155;line-height:1.65;margin-top:14px}
+.pills{margin-top:10px}
+.pill{display:inline-block;margin:0 6px 6px 0;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:11px;font-weight:900;padding:6px 10px;border-radius:999px}
+.actions{display:flex;gap:9px;margin-top:14px}
+.abtn{flex:1;border:none;padding:13px 8px;border-radius:14px;font-weight:900;font-size:13px;cursor:pointer}
+.abtn.red{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;box-shadow:0 8px 20px rgba(220,38,38,.35)}
+.abtn.dark{background:#0f172a;color:#fff}
+.abtn.light{background:#f1f5f9;color:#0f172a}
+.sec{margin:18px 14px 0}
+.sec h3{font-size:16px;margin-bottom:4px;letter-spacing:-.2px}
+.sec .sub{font-size:12px;color:#64748b;margin-bottom:10px}
+.about{background:#fff;border-radius:18px;padding:16px;font-size:13.5px;color:#334155;line-height:1.75;box-shadow:0 6px 20px rgba(15,23,42,.05)}
+.gal{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.gal img{width:150px;height:110px;border-radius:16px;object-fit:cover;cursor:pointer;flex-shrink:0;box-shadow:0 8px 20px rgba(15,23,42,.12)}
+.doc{background:#fff;border-radius:18px;padding:14px;display:flex;gap:13px;align-items:center;margin-top:10px;cursor:pointer;box-shadow:0 6px 20px rgba(15,23,42,.05);border:1px solid #f1f5f9}
+.doc .ph{width:58px;height:58px;min-width:58px;border-radius:50%;background:linear-gradient(135deg,#dcfce7,#bbf7d0);display:grid;place-items:center;font-size:27px;overflow:hidden}
+.doc .ph img{width:100%;height:100%;object-fit:cover}
+.doc b{font-size:15px}.doc span{font-size:12px;color:#64748b;line-height:1.5}
+.doc .fee{margin-left:auto;text-align:right}
+.doc .fee b{color:#16a34a;font-size:15px}.doc .fee span{font-size:10px;font-weight:800}
+.online{color:#16a34a;font-weight:900;font-size:11px}.offline{color:#94a3b8;font-weight:900;font-size:11px}
+.empty{background:#fff;border-radius:18px;padding:22px;text-align:center;color:#64748b;font-size:13px}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid #e2e8f0}
+.bottom .call{width:54px;border:none;border-radius:15px;background:#fee2e2;font-size:21px;cursor:pointer}
+.bottom .book{flex:1;border:none;border-radius:15px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;padding:16px;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 10px 24px rgba(22,163,74,.4)}
 </style></head>
 <body>
-<div class="top"><span style="font-size:22px;cursor:pointer" onclick="history.back()">←</span><div><b>SehatLive</b><span>Hospital Detail</span></div></div>
-<div class="cover" id="cover">🏥</div>
-<div class="body">
-  <div class="body-top">
-    <div class="logo" id="hospLogo">🏥</div>
-    <div><h1 id="name">Loading...</h1><p id="meta"></p></div>
+<div class="hero" id="hero">
+  <div class="hero-top">
+    <button class="circle" onclick="history.back()">←</button><div class="sp"></div>
+    <button class="circle" onclick="shareHospital()">🔗</button>
   </div>
-  <div id="pills"></div>
-  <p id="addr"></p>
+  <div class="badge-open" id="openBadge" style="display:none">● OPEN NOW</div>
+</div>
+<div class="card">
+  <div class="head">
+    <div class="logo" id="hospLogo">🏥</div>
+    <div><h1 id="name">Loading...</h1><p class="meta" id="meta"></p><span class="rate" id="rate"></span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stDoctors">0</b><span>Doctors</span></div>
+    <div class="stat"><b id="stBeds">0</b><span>Beds</span></div>
+    <div class="stat"><b id="stRating">New</b><span>Rating</span></div>
+  </div>
+  <p class="addr" id="addr"></p>
+  <div class="pills" id="pills"></div>
   <div class="actions">
-    <button class="abtn red" id="emgBtn" style="display:none" onclick="callEmergency()">🚨 Emergency Call</button>
-    <button class="abtn grey" onclick="shareHospital()">🔗 Share Hospital</button>
-    <button class="abtn grey" onclick="copyHospId()">📋 Copy Hospital ID</button>
+    <button class="abtn red" id="emgBtn" style="display:none" onclick="callEmergency()">🚨 Emergency</button>
+    <button class="abtn dark" onclick="shareHospital()">🔗 Share</button>
+    <button class="abtn light" onclick="copyHospId()">📋 Hospital ID</button>
   </div>
 </div>
-<div class="sec" id="aboutSec" style="display:none"><h3>ℹ️ About Hospital</h3><p id="about"></p></div>
-<div class="sec" id="galSec" style="display:none"><h3>🖼️ Hospital Gallery</h3><div class="gal" id="gallery"></div></div>
-<div class="sec"><h3>👨‍⚕️ Doctors At This Hospital</h3><div id="doctors"><p style="color:#64748b;font-size:13px">Loading...</p></div></div>
-<div class="sec"><h3>🕒 Visiting Hours</h3><p id="time" style="font-size:13px;color:#334155"></p></div>
-<div class="btn"><button id="bookBtn" onclick="goBook()">📅 Book Appointment</button></div>
+<div class="sec" id="aboutSec" style="display:none"><h3>About Hospital</h3><p class="sub">Introduction and services</p><div class="about" id="about"></div></div>
+<div class="sec" id="galSec" style="display:none"><h3>Gallery</h3><p class="sub">Tap any photo to view full size</p><div class="gal" id="gallery"></div></div>
+<div class="sec"><h3>Doctors At This Hospital</h3><p class="sub">Tap a doctor to book an appointment</p><div id="doctors"><div class="empty">Loading doctors...</div></div></div>
+<div class="sec"><h3>Visiting Hours</h3><p class="sub" id="time"></p></div>
+<div class="bottom">
+  <button class="call" onclick="callHospital()">📞</button>
+  <button class="book" onclick="goBook()">📅 Book Appointment</button>
+</div>
 <script>
 const id = new URLSearchParams(location.search).get('id') || '';
 let H = null;
@@ -67,38 +98,45 @@ async function load(){
     const data = await res.json();
     H = data.hospital;
     if(!H){ document.getElementById('name').innerText = 'Hospital Not Found'; return; }
+    const docs = data.doctors || [];
     document.getElementById('name').innerText = H.name || '';
-    document.getElementById('meta').innerText = (H.kind || '') + ' • ' + (H.city || '') + ' • ⭐ ' + (H.rating || 'New');
-    document.getElementById('addr').innerText = '📍 ' + (H.address || '') + ' ' + (H.area || '') + ' ' + (H.city || '') + ' ' + (H.pincode || '') + '\n📞 ' + (H.phone || '');
-    document.getElementById('pills').innerHTML = (H.facilities || []).map(f => `<span class="pill">${f}</span>`).join('') + (H.hasICU ? '<span class="pill">ICU</span>' : '') + (H.hasEmergency ? '<span class="pill">Emergency</span>' : '') + ((H.bedCount || H.totalBeds) ? `<span class="pill">🛏️ ${H.bedCount || H.totalBeds} Beds</span>` : '');
-    // BANNER - Customer Sees This First
+    document.getElementById('meta').innerText = ((H.kind || 'hospital') + ' • ' + (H.area || '') + (H.area && H.city ? ', ' : '') + (H.city || '')).replace(/^ • /,'');
+    document.getElementById('rate').innerText = '⭐ ' + (H.rating || 'New') + (H.ratingCount ? ' (' + H.ratingCount + ' reviews)' : '');
+    document.getElementById('addr').innerText = '📍 ' + [H.address, H.area, H.city, H.state, H.pincode].filter(Boolean).join(', ') + (H.phone ? '\n📞 ' + H.phone : '');
+    document.getElementById('stDoctors').innerText = docs.length;
+    document.getElementById('stBeds').innerText = H.bedCount || H.totalBeds || 0;
+    document.getElementById('stRating').innerText = H.rating || 'New';
+    if(H.isOpen !== false) document.getElementById('openBadge').style.display = 'block';
+    var pills = (H.facilities || []).map(f => `<span class="pill">${f}</span>`).join('');
+    if(H.hasICU) pills += '<span class="pill">🏥 ICU</span>';
+    if(H.hasEmergency) pills += '<span class="pill">🚨 Emergency 24x7</span>';
+    if(H.hasAmbulance) pills += '<span class="pill">🚑 Ambulance</span>';
+    document.getElementById('pills').innerHTML = pills;
     var bUrl = bannerUrl(H);
-    if(bUrl) document.getElementById('cover').innerHTML = `<img src="${bUrl}">`;
-    // LOGO - Next To Hospital Name
+    if(bUrl){ var im = document.createElement('img'); im.src = bUrl; document.getElementById('hero').prepend(im); }
     if(H.logo) document.getElementById('hospLogo').innerHTML = `<img src="${H.logo}">`;
-    // ABOUT - Only If Hospital Wrote It
     if(H.about){ document.getElementById('aboutSec').style.display = 'block'; document.getElementById('about').innerText = H.about; }
-    // GALLERY - Banner + Photo + Gallery Images - No Duplicates
     var galImgs = [];
     if(bUrl) galImgs.push(bUrl);
     if(H.photo && galImgs.indexOf(H.photo) < 0) galImgs.push(H.photo);
     if(Array.isArray(H.gallery)) H.gallery.forEach(function(g){ if(g && galImgs.indexOf(g) < 0) galImgs.push(g); });
     if(galImgs.length > 1){ document.getElementById('galSec').style.display = 'block'; document.getElementById('gallery').innerHTML = galImgs.map(function(g){ return `<img src="${g}" onclick="window.open('${g}','_blank')">`; }).join(''); }
-    // EMERGENCY - Only If Emergency Number Exists
-    if(H.emergencyNumber || H.phone) document.getElementById('emgBtn').style.display = 'inline-block';
-    document.getElementById('time').innerText = (H.openTime || '09:00') + ' - ' + (H.closeTime || '21:00') + ' • ' + ((H.openDays || []).join(', ') || 'Open Every Day');
-    const docs = data.doctors || [];
+    if(H.emergencyNumber || H.phone) document.getElementById('emgBtn').style.display = 'block';
+    document.getElementById('time').innerText = '🕒 ' + (H.openTime || '09:00') + ' - ' + (H.closeTime || '21:00') + ' • ' + ((H.openDays || []).join(', ') || 'Open Every Day');
     document.getElementById('doctors').innerHTML = docs.length ? docs.map(d => `
-      <div class="doc" onclick="location.href='/hospital/book.html?hospitalId=${H._id}&doctorId=${d._id}&doctorName=${encodeURIComponent(d.name)}&fees=${d.fees}'">
-        ${d.photo ? `<img src="${d.photo}">` : '<div style="font-size:28px">👨‍⚕️</div>'}<div><b>Dr. ${d.name}</b><br><span>${d.specialization} • ${d.qualification || ''} • ₹${d.fees} Fees</span></div><div style="margin-left:auto">›</div>
-      </div>`).join('') : '<p style="color:#64748b;font-size:13px">No Doctor Has Been Added To This Hospital Yet.</p>';
+      <div class="doc" onclick="location.href='/hospital/book.html?hospitalId=${H._id}&doctorId=${d._id}&doctorName=${encodeURIComponent(d.name)}&fees=${d.fees || 0}'">
+        <div class="ph">${d.photo ? `<img src="${d.photo}">` : '👨‍⚕️'}</div>
+        <div><b>Dr. ${d.name}</b> <span class="${d.isOnline ? 'online' : 'offline'}">${d.isOnline ? '● Online' : '● Offline'}</span><br><span>${d.specialization || ''} • ${d.qualification || ''}<br>${d.experienceYears || 0} Years Experience</span></div>
+        <div class="fee"><b>₹${d.fees || 0}</b><br><span>CONSULTATION</span></div>
+      </div>`).join('') : '<div class="empty">👨‍⚕️<br><br>No Doctor Has Been Added To This Hospital Yet.</div>';
   }catch(e){ document.getElementById('name').innerText = 'Unable To Connect To Server'; }
 }
 function goBook(){ if(H) location.href = '/hospital/book.html?hospitalId=' + H._id; }
+function callHospital(){ if(H && H.phone) location.href = 'tel:' + H.phone; }
 function callEmergency(){ if(H && (H.emergencyNumber || H.phone)) location.href = 'tel:' + (H.emergencyNumber || H.phone); }
 function copyHospId(){
   if(!H) return;
-  if(navigator.clipboard) navigator.clipboard.writeText(H._id).then(function(){ alert('Hospital ID Copied - Paste It In Doctor Dashboard Hospital Tab'); });
+  if(navigator.clipboard) navigator.clipboard.writeText(H._id).then(function(){ alert('Hospital ID Copied'); });
   else prompt('Copy Hospital ID:', H._id);
 }
 function shareHospital(){
