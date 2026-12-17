@@ -52,7 +52,7 @@ router.get('/detail', async (req, res) => {
 
 // ===== 3 - GET /api/hospital/doctors?q=&specialization=&city= - PUBLIC - Doctor Search =====
 // RULE: Blocked / Rejected Doctor Never Shows In Search
-router.get('/doctors', async (req, res) => {
+router.get('/doctor-search', async (req, res) => {
   try{
     const { q, specialization, city } = req.query;
     const filter = { status: { $nin: ['blocked', 'rejected'] } };

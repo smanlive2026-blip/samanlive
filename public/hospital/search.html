@@ -64,7 +64,7 @@ async function load(){
   box.innerHTML = '<p style="padding:10px;color:#64748b">Loading...</p>';
   try{
     if(sel === 'doctor'){
-      const res = await fetch('/api/hospital/doctors?q=' + encodeURIComponent(q));
+      const res = await fetch('/api/hospital/doctor-search?q=' + encodeURIComponent(q));
       const data = await res.json();
       const arr = data.doctors || [];
       if(!arr.length){ box.innerHTML = '<p style="padding:10px;color:#64748b">No Doctor Found.</p>'; return; }
