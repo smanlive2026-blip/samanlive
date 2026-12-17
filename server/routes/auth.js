@@ -1,10 +1,11 @@
-// LOCATION: server/routes/auth.js - FULL - V3 - SINGLE AUTH - 1 LOGIN = SAB BUSINESS + SEHATLIVE
-// RULE: Login 1 baar - Main App me. Token 1 hi - AuthCore me.
-// login-phone ab sirf User nahi dega, usi Phone pe jo Business hai wo bhi de dega - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
-// Product Manager / Area Manager ka alag token kabhi nahi banega.
-// SEHATLIVE RULE: Account 1 baar banta hai - Main App Login se. Business Request se judta hai. Approve hone ke baad hi Business me aayega.
-// SEHATLIVE RULE: Pending wala Hospital Business me kabhi nahi aayega - Sirf Approved wala aayega - taaki Mera SehatLive card sirf Approve wale ko dikhe.
-
+// LOCATION: server/routes/auth.js - FULL - V4 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
+// RULE: Login Once - In Main App Only. One Token Only - In AuthCore.
+// RULE: login-phone Returns User + Every Business On That Phone - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
+// RULE: Product Manager / Area Manager Never Gets A Separate Token.
+// SEHATLIVE RULE: Account Created Once - From Main App Login. Business Joins Through Request.
+// SEHATLIVE RULE: Pending Hospital Never Appears In Business - Approved Only - My SehatLive Card Shows Only After Approval.
+// FIX V4: Doctor Lookup - Pending Doctor Also Gets Dashboard Link On Profile - Only Blocked / Rejected Doctor Is Hidden
+// FIX V4: Doctor Phone Match - 9876543210 / 919876543210 / +919876543210 - All Formats Match
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
@@ -14,12 +15,15 @@ const router = express.Router();
 function normPhone(p) {
   return String(p || '').replace(/\D/g, '').slice(-10);
 }
+// Phone stored in any format must match - plain / 91 prefix / +91 prefix
+function phoneVariants(phone) {
+  return [phone, '91' + phone, '+91' + phone];
+}
 
-// Ek Phone pe kya-kya Business hai - yahi Profile ka Hub hai
+// Every Business On One Phone - This Is The Profile Hub
 async function getBusinessForPhone(phone) {
   const out = {
     shops: [], manager: null, productManager: null, delivery: null, executive: null,
-    // SEHATLIVE - NAYA - Hospital / Clinic / Lab / Pharmacy / Doctor / Ambulance / Blood Bank
     hospitals: [], clinics: [], labs: [], pharmacies: [], doctor: null, ambulance: null, bloodBank: null,
     requests: [], roles: ['customer']
   };
@@ -48,25 +52,22 @@ async function getBusinessForPhone(phone) {
     const BusinessRequest = require('../models/BusinessRequest');
     const reqs = await BusinessRequest.find({ phone: phone }).sort({ createdAt: -1 }).lean().catch(() => []);
     out.requests = (reqs || []).map((r) => ({ _id: r._id, role: r.role || '', status: r.status || 'pending', city: r.city || r.area || '' }));
-    // Request pending hai toh bhi role pata chale, par Dashboard nahi khulega - Approve ke baad hi khulega
     out.requests.forEach((r) => { if (r.role && !out.roles.includes(r.role + '_requested')) out.roles.push(r.role + '_requested'); });
   } catch (e) {}
-  // Executive alag table me hai toh wahan bhi dekh lo, na mile toh skip
   try {
     const Executive = require('../models/Executive');
     const ex = await Executive.findOne({ phone: phone }).lean().catch(() => null);
     if (ex) { out.executive = { _id: ex._id, name: ex.name || '', status: ex.status || '' }; out.roles.push('executive'); }
   } catch (e) {}
 
-  // ================= SEHATLIVE - START - Hospital / Clinic / Lab / Doctor / Pharmacy / Ambulance / Blood Bank =================
-  // RULE: Sirf Approved wala hi Business me aayega - Pending wala kabhi nahi aayega
-  // RULE: Phone hi pehchan hai - ownerPhone / phone dono se dhundho - Ek Phone pe Ek se Zyada Hospital ho sakta hai
-  // RULE: Koi bhi Model na mile toh catch me skip ho jayega - Server crash nahi hoga
+  // ================= SEHATLIVE - START =================
+  // RULE: Approved Hospital / Clinic / Lab / Pharmacy / Ambulance / Blood Bank Only
+  // RULE: Doctor Is Different - Pending Doctor Also Gets Dashboard Link - Only Blocked / Rejected Is Hidden
+  // RULE: Phone Is The Identity - Search By ownerPhone / phone Both
   try {
     const Hospital = require('../models/hospital/Hospital');
     const hosp = await Hospital.find({ $or: [{ ownerPhone: phone }, { phone: phone }], status: 'approved' }).lean().catch(() => []);
     const allHosp = hosp || [];
-    // kind se alag karo - hospital / clinic / pharmacy / diagnostics - Sab Hospital Table me hi hain
     out.hospitals = allHosp.filter((h) => !h.kind || h.kind === 'hospital').map((h) => ({ _id: h._id, name: h.name || '', kind: 'hospital', city: h.city || '', area: h.area || '', phone: h.phone || h.ownerPhone || '', status: h.status || '', photo: h.photo || '' }));
     out.clinics = allHosp.filter((h) => h.kind === 'clinic').map((h) => ({ _id: h._id, name: h.name || '', kind: 'clinic', city: h.city || '', area: h.area || '', phone: h.phone || h.ownerPhone || '', status: h.status || '', photo: h.photo || '' }));
     out.pharmacies = allHosp.filter((h) => h.kind === 'pharmacy' || h.kind === 'diagnostics').map((h) => ({ _id: h._id, name: h.name || '', kind: h.kind || 'pharmacy', city: h.city || '', area: h.area || '', phone: h.phone || h.ownerPhone || '', status: h.status || '', photo: h.photo || '' }));
@@ -82,7 +83,9 @@ async function getBusinessForPhone(phone) {
   } catch (e) {}
   try {
     const Doctor = require('../models/hospital/Doctor');
-    const doc = await Doctor.findOne({ phone: phone, status: 'approved' }).lean().catch(() => null);
+    // FIX V4: status 'approved' removed - pending doctor was not getting dashboard link on profile
+    // FIX V4: phone matched in all formats - doctor record may hold +91 prefix
+    const doc = await Doctor.findOne({ phone: { $in: phoneVariants(phone) }, status: { $nin: ['blocked', 'rejected'] } }).lean().catch(() => null);
     if (doc) { out.doctor = { _id: doc._id, name: doc.name || '', specialization: doc.specialization || 'General', city: doc.city || '', phone: doc.phone || '', status: doc.status || '', fees: doc.fees || 0 }; out.roles.push('doctor'); }
   } catch (e) {}
   try {
@@ -100,13 +103,13 @@ async function getBusinessForPhone(phone) {
   return out;
 }
 
-// POST /api/auth/login-phone - PUBLIC - Main App se hi login hoga
+// POST /api/auth/login-phone - PUBLIC - Login From Main App Only
 router.post('/login-phone', async (req, res) => {
   try {
     const phone = normPhone(req.body.phone);
     const name = String(req.body.name || '').trim();
-    if (!phone || phone.length !== 10) return res.status(400).json({ success: false, error: 'Valid 10 digit phone dalo' });
-    if (!name) return res.status(400).json({ success: false, error: 'Name dalo' });
+    if (!phone || phone.length !== 10) return res.status(400).json({ success: false, error: 'Valid 10 Digit Phone Required' });
+    if (!name) return res.status(400).json({ success: false, error: 'Name Required' });
 
     let user = await User.findOne({ phone });
     if (!user) {
@@ -130,7 +133,6 @@ router.post('/login-phone', async (req, res) => {
       { expiresIn: '30d' }
     );
 
-    // Main Role kya hai - Shop hai toh shop_owner, Hospital hai toh hospital, nahi toh customer
     let mainRole = 'customer';
     if (business.shops.length) mainRole = 'shop_owner';
     else if (business.hospitals && business.hospitals.length) mainRole = 'hospital';
@@ -149,20 +151,20 @@ router.post('/login-phone', async (req, res) => {
         hasHospital: (business.hospitals && business.hospitals.length > 0) || false,
         hasClinic: (business.clinics && business.clinics.length > 0) || false,
         hasLab: (business.labs && business.labs.length > 0) || false,
+        hasDoctor: !!business.doctor,
         language: user.preferences?.language || 'hi'
       },
-      // YEHI HAI HUB - Profile isi se sab card banayega
       business: business,
       roles: business.roles
     });
   } catch (err) {
     console.error('Login Error:', err);
-    if (err.code === 11000) return res.status(400).json({ success: false, error: 'Ye phone already registered hai' });
-    res.status(500).json({ success: false, error: 'Server error: ' + err.message });
+    if (err.code === 11000) return res.status(400).json({ success: false, error: 'This Phone Is Already Registered' });
+    res.status(500).json({ success: false, error: 'Server Error: ' + err.message });
   }
 });
 
-// GET /api/auth/me - PROTECTED - Refresh pe bhi Business wapas milega
+// GET /api/auth/me - PROTECTED - Business Returns On Refresh Also
 router.get('/me', authenticateToken, async (req, res) => {
   try {
     const phone = normPhone(req.user.phone);
@@ -184,6 +186,7 @@ router.get('/me', authenticateToken, async (req, res) => {
         hasHospital: (business.hospitals && business.hospitals.length > 0) || false,
         hasClinic: (business.clinics && business.clinics.length > 0) || false,
         hasLab: (business.labs && business.labs.length > 0) || false,
+        hasDoctor: !!business.doctor,
         language: req.user.preferences?.language || 'hi',
         address: req.user.addresses?.find((a) => a.isDefault)?.line1 || ''
       },
@@ -192,7 +195,7 @@ router.get('/me', authenticateToken, async (req, res) => {
     });
   } catch (err) {
     console.error('Get User Error:', err);
-    res.status(500).json({ success: false, error: 'Server error' });
+    res.status(500).json({ success: false, error: 'Server Error' });
   }
 });
 
