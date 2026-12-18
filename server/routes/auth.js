@@ -1,9 +1,10 @@
-// LOCATION: server/routes/auth.js - FULL - V6 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
+// LOCATION: server/routes/auth.js - FULL - V7 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
 // RULE: Login Once - In Main App Only. One Token Only - In AuthCore.
 // RULE: login-phone Returns User + Every Business On That Phone - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
 // RULE: Product Manager / Area Manager Never Gets A Separate Token.
 // SEHATLIVE RULE: Account Created Once - From Main App Login. Business Joins Through Request.
 // SEHATLIVE RULE: Pending Hospital Never Appears In Business - Approved Only - My SehatLive Card Shows Only After Approval.
+// RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega
 // FIX V4: Doctor Lookup - Pending Doctor Also Gets Dashboard Link On Profile - Only Blocked / Rejected Doctor Is Hidden
 // FIX V4: Doctor Phone Match - 9876543210 / 919876543210 / +919876543210 - All Formats Match
 // FIX V5: Doctor List - One Phone Can Hold Many Doctors For Now - All Doctors Return In doctors[] List
@@ -11,6 +12,8 @@
 // FIX V6: Ambulance List - One Owner Can Hold Many Ambulances - All Return In ambulances[] List
 // FIX V6: Pending Ambulance Also Gets Dashboard Link - Owner Fills Photo + Rate While Waiting For Approval
 // FIX V6: Old ambulance Field Kept As First Approved Ambulance - Old Pages Will Not Break
+// FIX V7: Login - Purana account +91 / 91 / 0 wale format me pada ho toh bhi mil jayega
+// FIX V7: Nakli email banana band - Wahi takra ke "Already Registered" wala jhootha error de raha tha
 // NOTE: One Phone = One Doctor Rule Will Be Applied Later After Project Completion
 const express = require('express');
 const jwt = require('jsonwebtoken');
@@ -138,14 +141,25 @@ router.post('/login-phone', async (req, res) => {
     if (!phone || phone.length !== 10) return res.status(400).json({ success: false, error: 'Valid 10 Digit Phone Required' });
     if (!name) return res.status(400).json({ success: false, error: 'Name Required' });
 
-    let user = await User.findOne({ phone });
+    // FIX V7: Purana account +91 / 91 / 0 wale format me pada ho sakta hai - Sab format me dhoondho
+    // FIX V7: Nakli email se bhi dhoondho - Wahi takra raha tha aur galat error aa raha tha
+    let user = await User.findOne({
+      $or: [
+        { phone: { $in: phoneVariants(phone).concat(['0' + phone]) } },
+        { email: phone + '@samanlive.local' }
+      ]
+    });
     if (!user) {
+      // FIX V7: Nakli email banana band - User model me email zaroori nahi hai
+      // Nakli email hi takra ke "Already Registered" wala jhootha error de raha tha
       user = await User.create({
-        phone, name, email: phone + '@samanlive.local',
+        phone, name,
         password: 'OTP_LOGIN_' + Date.now(), avatar: '',
         status: 'active', isVerified: true, loginCount: 1, lastLogin: new Date()
       });
     } else {
+      // Purana number dusre format me tha toh usko 10 digit me theek kar do
+      if (user.phone !== phone) user.phone = phone;
       user.name = name;
       user.loginCount = (user.loginCount || 0) + 1;
       user.lastLogin = new Date();
@@ -171,7 +185,7 @@ router.post('/login-phone', async (req, res) => {
     res.json({
       success: true, token,
       user: {
-        _id: user._id, name: user.name, phone: user.phone, email: user.email,
+        _id: user._id, name: user.name, phone: user.phone, email: user.email || '',
         userId: 'SL' + user._id.toString().slice(-6).toUpperCase(),
         profilePic: user.avatar || '/assets/default-avatar.png',
         role: mainRole,
@@ -190,7 +204,11 @@ router.post('/login-phone', async (req, res) => {
     });
   } catch (err) {
     console.error('Login Error:', err);
-    if (err.code === 11000) return res.status(400).json({ success: false, error: 'This Phone Is Already Registered' });
+    // FIX V7: Kaun si cheez takrayi, wahi batao - Pehle har baar phone ka naam lag jata tha
+    if (err.code === 11000) {
+      const field = Object.keys(err.keyPattern || err.keyValue || {})[0] || 'phone';
+      return res.status(400).json({ success: false, error: 'Ye ' + field + ' pehle se registered hai - Dusra number try karo ya purane number se login karo' });
+    }
     res.status(500).json({ success: false, error: 'Server Error: ' + err.message });
   }
 });
@@ -210,7 +228,7 @@ router.get('/me', authenticateToken, async (req, res) => {
     res.json({
       success: true,
       user: {
-        _id: req.user._id, name: req.user.name, phone: req.user.phone, email: req.user.email,
+        _id: req.user._id, name: req.user.name, phone: req.user.phone, email: req.user.email || '',
         userId: 'SL' + req.user._id.toString().slice(-6).toUpperCase(),
         profilePic: req.user.avatar || '/assets/default-avatar.png',
         role: mainRole,
