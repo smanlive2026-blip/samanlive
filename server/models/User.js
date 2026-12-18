@@ -1,5 +1,6 @@
-// LOCATION: server/models/User.js - USER MODEL - V27 FINAL - CUSTOMER + SHOP_OWNER
+// LOCATION: server/models/User.js - USER MODEL - V28 - CUSTOMER + SHOP_OWNER
 // CHANGE V27: 1) email required NAHI + unique NAHI (sparse) - family me 1 email 4 log use kar sakte hai, bina email ke bhi account banega 2) password required NAHI - OTP wale ka account bhi banega 3) phone hamesha aakhri 10 digit (setter se) - +91 / 0 kat jayega 4) email khali ho toh undefined jayega, '' nahi - warna khali email wale 100 log E11000 de denge 5) gender hamesha chhota - Male -> male
+// CHANGE V28: userId field joda - Database me userId par purani unique rok lagi thi, code bhej hi nahi raha tha, null ja raha tha aur dusra account bante hi takra jata tha. Ab userId khud ban jayega, har account ka alag.
 // FLOW: Customer / Shop Owner dashboard -> UnifiedProfile (common/profile/profile-core.js) -> /api/common/profile/upload-avatar -> Cloudinary -> User.photo / avatar / profilePic me URL
 // RULE: Customer ki pehchan = PHONE (aakhri 10 digit). Email kabhi pehchan nahi hai.
 
@@ -22,6 +23,10 @@ function normEmailSetter(v) {
 function normGenderSetter(v) {
     if (v === undefined || v === null) return '';
     return String(v).toLowerCase().trim();
+}
+// V28: Har account ka alag userId - Khali gaya toh null takra jata hai
+function makeUserId() {
+    return 'SL' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
 }
 
 const addressSchema = new mongoose.Schema({
@@ -71,6 +76,9 @@ const userSchema = new mongoose.Schema({
     email: { type: String, required: false, default: undefined, lowercase: true, trim: true, set: normEmailSetter },
     // V27: phone hi pehchan hai - unique + setter se hamesha 10 digit
     phone: { type: String, required: true, unique: true, trim: true, set: normPhoneSetter },
+    // V28: Database me userId par purani unique rok lagi hai - Khali gaya toh null takra jata hai
+    // Isliye userId khud ban jayega, har account ka alag
+    userId: { type: String, unique: true, sparse: true, trim: true, default: makeUserId },
     // V27: password required NAHI - OTP se login karne wale ke paas password hota hi nahi
     password: { type: String, required: false, default: '', select: false },
 
@@ -127,8 +135,9 @@ const userSchema = new mongoose.Schema({
     toObject: { virtuals: true }
 });
 
-// ===== INDEX - V27 FINAL =====
+// ===== INDEX - V28 =====
 // phone pe unique Mongoose upar wale unique:true se ban jayega, dobara mat likhna
+// userId pe unique bhi upar wale unique:true se ban jayega, dobara mat likhna
 // email pe sparse unique - khali email wale skip honge, bhara hua email dobara nahi aayega
 userSchema.index({ email: 1 }, { unique: true, sparse: true });
 userSchema.index({ phone: 1 });
@@ -161,6 +170,8 @@ userSchema.methods.removeFromWishlist = function(productId) {
 // ✅ Async function use kiya, next() hataya - tera purana wala same rakha hai
 // ✅ ADD: avatar / profilePic / photo teeno ko sync rakho - kahin se bhi photo aaye, teeno me same URL mile
 userSchema.pre('save', async function() {
+    // V28: userId khali hai toh bana do - Purane account ka bhi bhar jayega
+    if (!this.userId) this.userId = makeUserId();
     // V27: Normalize - setter miss bhi ho jaye toh yahan pakka ho jayega
     if (this.phone) this.phone = normPhoneSetter(this.phone);
     if (this.email) this.email = normEmailSetter(this.email);

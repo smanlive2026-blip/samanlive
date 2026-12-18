@@ -1,4 +1,4 @@
-// LOCATION: server/routes/auth.js - FULL - V8 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
+// LOCATION: server/routes/auth.js - FULL - V9 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
 // RULE: Login Once - In Main App Only. One Token Only - In AuthCore.
 // RULE: login-phone Returns User + Every Business On That Phone - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
 // RULE: Product Manager / Area Manager Never Gets A Separate Token.
@@ -15,6 +15,7 @@
 // FIX V7: Login - Purana account +91 / 91 / 0 wale format me pada ho toh bhi mil jayega
 // FIX V7: Nakli email banana band - Wahi takra ke "Already Registered" wala jhootha error de raha tha
 // FIX V8: ABHI KE LIYE - Kuch bhi daalo, login ho jayega - Number galat ho, naam khali ho, koi rok nahi
+// FIX V9: userId bhej diya - Database me userId par purani unique rok thi, null ja raha tha aur takra jata tha
 // NOTE: One Phone = One Doctor Rule Will Be Applied Later After Project Completion
 const express = require('express');
 const jwt = require('jsonwebtoken');
@@ -28,6 +29,10 @@ function normPhone(p) {
 // Phone stored in any format must match - plain / 91 prefix / +91 prefix
 function phoneVariants(phone) {
   return [phone, '91' + phone, '+91' + phone];
+}
+// FIX V9: Har account ka alag userId - Khali gaya toh null takra jata hai
+function makeUserId() {
+  return 'SL' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
 }
 
 // Every Business On One Phone - This Is The Profile Hub
@@ -155,6 +160,8 @@ router.post('/login-phone', async (req, res) => {
       try {
         user = await User.create({
           phone: phone, name: name,
+          // FIX V9: userId bhejna zaroori hai - Khali gaya toh null takra jata hai
+          userId: makeUserId(),
           password: 'OTP_LOGIN_' + Date.now(), avatar: '',
           status: 'active', isVerified: true, loginCount: 1, lastLogin: new Date()
         });
@@ -167,6 +174,8 @@ router.post('/login-phone', async (req, res) => {
       }
     }
 
+    // FIX V9: Purane account ka userId khali hai toh bhar do
+    if (!user.userId) user.userId = makeUserId();
     user.name = name;
     user.loginCount = (user.loginCount || 0) + 1;
     user.lastLogin = new Date();
@@ -192,7 +201,7 @@ router.post('/login-phone', async (req, res) => {
       success: true, token,
       user: {
         _id: user._id, name: user.name, phone: user.phone, email: user.email || '',
-        userId: 'SL' + user._id.toString().slice(-6).toUpperCase(),
+        userId: user.userId || ('SL' + user._id.toString().slice(-6).toUpperCase()),
         profilePic: user.avatar || '/assets/default-avatar.png',
         role: mainRole,
         hasShop: business.shops.length > 0,
@@ -230,7 +239,7 @@ router.get('/me', authenticateToken, async (req, res) => {
       success: true,
       user: {
         _id: req.user._id, name: req.user.name, phone: req.user.phone, email: req.user.email || '',
-        userId: 'SL' + req.user._id.toString().slice(-6).toUpperCase(),
+        userId: req.user.userId || ('SL' + req.user._id.toString().slice(-6).toUpperCase()),
         profilePic: req.user.avatar || '/assets/default-avatar.png',
         role: mainRole,
         hasShop: business.shops.length > 0,
