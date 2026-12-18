@@ -1,4 +1,4 @@
-<!-- LOCATION: public/hospital/dashboard/hospital-dashboard.html - HOSPITAL DASHBOARD - V5 - FINAL -->
+<!-- LOCATION: public/hospital/dashboard/hospital-dashboard.html - HOSPITAL DASHBOARD - V6 - FINAL -->
 <!-- RULE 1: No Demo Data - All Data From Server - /api/hospital/* + /api/hospital/dashboard/* -->
 <!-- RULE 2: Professional Terminology Only - Income / Revenue / Consultation / Appointment / Payment - No Informal Words In UI Or Comments -->
 <!-- RULE 3: Hospital Can Approve Doctor Join Requests, Invite Doctors, And Send Emergency Alerts -->
@@ -6,6 +6,7 @@
 <!-- RULE 5: OPD + Bed + IPD + Billing + Staff + Department + OT + Report Use Existing Backend - /api/hospital/dashboard/* - No Duplicate Backend Created -->
 <!-- RULE 6: Profile Media - Logo + Banner - Saved From Profile Tab, Shown On Public Detail Page -->
 <!-- RULE 7: Remaining Profile Fields Sync From Main App User Profile - Hospital Never Types Them Twice -->
+<!-- RULE 8: Appointment Requests Booked From Hospital Profile Arrive Without A Doctor - Hospital Assigns The Doctor -->
 <!-- TABS: Overview - Doctors - Appointments - OPD - Beds - IPD - Billing - Staff - Departments - OT - Reports - Emergency - Income - Profile -->
 <!-- FOOTER: Professional Footer With Navigation Links - Present On Dashboard -->
 <!DOCTYPE html>
@@ -117,7 +118,8 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
   </div>
 
   <!-- ===== TAB: APPOINTMENTS ===== -->
-  <div id="tab-appt" style="display:none"><div class="card"><h3>📅 Hospital Appointments - All Doctors</h3>
+  <div id="tab-appt" style="display:none"><div class="card"><h3>📅 Hospital Appointments - Hospital Profile Requests</h3>
+    <p class="sub">Requests booked from this Hospital profile arrive without a Doctor. Select a Doctor and tap Assign + Confirm.</p>
     <div style="display:flex;gap:8px"><input id="apptDate" type="date"><select id="apptStatus"><option value="">All Status</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="rejected">Rejected</option></select><button class="btn dark" onclick="loadAppointments()">View</button></div>
     <div id="apptList" style="margin-top:8px"><p class="empty">Loading...</p></div></div></div>
 
@@ -158,7 +160,7 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
   <!-- ===== TAB: IPD - In-Patient Admission - Existing Backend - /api/hospital/dashboard/ipd/* ===== -->
   <div id="tab-ipd" style="display:none">
     <div class="card"><h3>🏥 IPD Admission - Admit Patient</h3>
-      <p class="sub">On admission the free bed becomes Full - On discharge the bed becomes Free again</p>
+            <p class="sub">On admission the free bed becomes Full - On discharge the bed becomes Free again</p>
       <input id="ipdName" placeholder="Patient Name *">
       <input id="ipdPhone" placeholder="Patient Phone - 10 Digit" inputmode="numeric">
       <input id="ipdAge" type="number" placeholder="Patient Age">
@@ -303,7 +305,7 @@ input:focus,select:focus,textarea:focus{border-color:#dc2626}
 
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: hospital-dashboard - LOGIC - V5 - FINAL - REAL API - No Demo Data
+// LOCATION: hospital-dashboard - LOGIC - V6 - FINAL - REAL API - No Demo Data
 const params = new URLSearchParams(location.search);
 // RULE: HospitalId Only From URL - Never From localStorage - If Not In URL, Server Finds Hospital From Login Phone
 const hospitalId = params.get('hospitalId') || params.get('id') || '';
@@ -409,6 +411,7 @@ async function removeDoctor(id){
   if(res && res.success){ alert('✅ Doctor Removed'); loadDoctors(); } else alert('❌ '+(res&&res.error||'Remove Failed'));
 }
 // ===== APPOINTMENTS =====
+// RULE: Requests booked from hospital profile arrive without a doctor - Hospital assigns the doctor here
 async function loadAppointments(){
   try{
     var date = document.getElementById('apptDate') ? document.getElementById('apptDate').value : '';
@@ -416,13 +419,33 @@ async function loadAppointments(){
     var url = '/api/hospital/appointments' + q2('date='+(date||'')+'&status='+(st||''));
     var res = await fetch(url, {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
     ALL_APPT = (res && (res.appointments || res.list)) || [];
-    var html = ALL_APPT.length ? ALL_APPT.map(a=>`<div class="row"><div><b>${a.patientName} - Dr. ${a.doctorName||''} - ${a.date} ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''} • ₹${a.fees||0} Consultation Fees</span></div><div>${badgeFor(a.status)}</div></div>`).join('') : '<p class="empty">No Appointments Found</p>';
+    var html = ALL_APPT.length ? ALL_APPT.map(function(a){
+      var needDoctor = !a.assignedDoctorId && !a.doctorId && a.status === 'pending';
+      var docLine = a.assignedDoctorName ? 'Dr. ' + a.assignedDoctorName : (a.doctorName ? 'Dr. ' + a.doctorName : 'Doctor Not Assigned Yet');
+      var assignHtml = needDoctor
+        ? '<div style="display:flex;gap:8px;margin-top:8px"><select id="assign-' + a._id + '" style="flex:1"><option value="">Select Doctor</option>' + ALL_DOCS.map(function(d){ return '<option value="' + d._id + '">Dr. ' + d.name + ' - ' + (d.specialization||'') + ' - ₹' + (d.fees||0) + '</option>'; }).join('') + '</select><button class="btn green" onclick="assignDoctor(\'' + a._id + '\')">Assign + Confirm</button></div>'
+        : '';
+      return '<div class="row"><div style="flex:1"><b>' + a.patientName + ' - ' + docLine + ' - ' + a.date + ' ' + a.time + '</b><br><span>📞 ' + a.patientPhone + ' • ' + (a.reason||'') + ' • ₹' + (a.fees||0) + ' Consultation Fees</span>' + assignHtml + '</div><div>' + badgeFor(a.status) + '</div></div>';
+    }).join('') : '<p class="empty">No Appointments Found</p>';
     if(document.getElementById('apptList')) document.getElementById('apptList').innerHTML = html;
     var todayList = ALL_APPT.filter(function(a){ return a.date === todayStr(); });
-    if(document.getElementById('apptListHome')) document.getElementById('apptListHome').innerHTML = todayList.length ? todayList.map(a=>`<div class="row"><div><b>${a.patientName} - Dr. ${a.doctorName||''} - ${a.time}</b><br><span>📞 ${a.patientPhone} • ${a.reason||''}</span></div><div>${badgeFor(a.status)}</div></div>`).join('') : '<p class="empty">No Appointments Today</p>';
+    if(document.getElementById('apptListHome')) document.getElementById('apptListHome').innerHTML = todayList.length ? todayList.map(function(a){
+      var docLine = a.assignedDoctorName ? 'Dr. ' + a.assignedDoctorName : (a.doctorName ? 'Dr. ' + a.doctorName : 'Doctor Not Assigned Yet');
+      return '<div class="row"><div><b>' + a.patientName + ' - ' + docLine + ' - ' + a.time + '</b><br><span>📞 ' + a.patientPhone + ' • ' + (a.reason||'') + '</span></div><div>' + badgeFor(a.status) + '</div></div>';
+    }).join('') : '<p class="empty">No Appointments Today</p>';
     document.getElementById('sTodayAppt').innerText = todayList.length;
     document.getElementById('sTotalAppt').innerText = ALL_APPT.length;
   }catch(e){}
+}
+// RULE: Hospital assigns the doctor - appointment gets confirmed and reaches that doctor dashboard
+async function assignDoctor(apptId){
+  var sel = document.getElementById('assign-' + apptId);
+  var doctorId = sel ? sel.value : '';
+  if(!doctorId) return alert('Please Select A Doctor First');
+  if(!confirm('Assign this doctor and confirm the appointment?')) return;
+  var res = await fetch('/api/hospital/appointment/assign', {method:'POST', headers:getHeaders(), body:JSON.stringify({id: apptId, doctorId: doctorId})}).then(r=>r.json()).catch(()=>null);
+  if(res && res.success){ alert('✅ Doctor Assigned - Appointment Confirmed'); loadAppointments(); }
+  else alert('❌ ' + (res && res.error || 'Doctor Not Assigned'));
 }
 // ===== OPD - Counter Token System - Existing Backend - /api/hospital/dashboard/opd/* =====
 // RULE: Token Number Is Server Generated - Last Token Of Today + 1 - Browser Never Calculates Token Number
@@ -478,7 +501,7 @@ async function allotBed(){
   var bid = document.getElementById('allotBed').value;
   var n = document.getElementById('allotName').value.trim();
   if(!bid || !n) return alert('Please Select Bed + Enter Patient Name');
-  var res = await fetch('/api/hospital/dashboard/beds/status', {method:'POST', headers:getHeaders(), body:JSON.stringify({id: bid, status: 'full', patientName: n, patientPhone: String(document.getElementById('allotPhone').value || '').replace(/\D/g,'').slice(-10)})}).then(r=>r.json()).catch(()=>null);
+    var res = await fetch('/api/hospital/dashboard/beds/status', {method:'POST', headers:getHeaders(), body:JSON.stringify({id: bid, status: 'full', patientName: n, patientPhone: String(document.getElementById('allotPhone').value || '').replace(/\D/g,'').slice(-10)})}).then(r=>r.json()).catch(()=>null);
   if(res && res.success){ alert('✅ Bed Allotted Successfully'); document.getElementById('allotName').value=''; document.getElementById('allotPhone').value=''; loadBeds(); } else alert('❌ '+(res&&res.error||'Bed Not Allotted'));
 }
 // RULE: Bed Status - free / full / cleaning - Vacate = Patient Discharged, Bed Free Again

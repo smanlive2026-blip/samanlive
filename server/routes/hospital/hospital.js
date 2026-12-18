@@ -1,4 +1,4 @@
-// LOCATION: server/routes/hospital/hospital.js - SEHATLIVE - HOSPITAL API - V4
+// LOCATION: server/routes/hospital/hospital.js - SEHATLIVE - HOSPITAL API - V5
 // RULE 1: Hospital Only Accesses Its Own Data - Never Another Hospital's Data
 // RULE 2: Hospital Identity Is Phone Number - Login User Phone Must Match Hospital Phone
 // RULE 3: Doctor Association Requires Approval - Join Request Approve OR Invitation Accept - No Direct Add
@@ -9,6 +9,7 @@
 // FIX V2: 1) GET /doctor-requests/doctor - Doctor's Own Requests + Invitations - Doctor Dashboard Hospital Tab 2) GET /emergency-alerts/doctor - Doctor's Own Emergency Alerts - Doctor Dashboard Hospital Tab
 // FIX V3: GET /public - Public Hospital Profile + Associated Doctors - No Login Required - Anyone Can View Hospital Profile - Only Public Fields Returned
 // FIX V4: 1) POST /update - Now Saves Logo + Cover Photo + Banner + Full Profile 2) GET /prefill - Main App User Profile Prefill - Same Pattern As Doctor Register Prefill
+// FIX V5: GET /appointments - Hospital Sees Only Requests Booked From Its Own Profile - Doctor Profile Requests Stay With The Doctor
 // MOUNT: server.js - app.use('/api/hospital', require('./routes/hospital/hospital'));
 // NOTE: If /api/hospital Is Already Mounted To Another File In server.js, Mount This File And Remove Duplicate Routes From The Old File
 
@@ -26,7 +27,7 @@ function normPhone(p){ return String(p || '').replace(/\D/g,'').slice(-10); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function timeStr(){ var d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 // Media URL is valid only if it is an absolute link, a site path, or an uploaded image
-function isMediaUrl(v){ var s = String(v || '').trim(); return s.startsWith('http') || s.startsWith('/') || s.startsWith('data:image'); }
+function isMediaUrl(v){ var s = String(v || '').trim(); return s.startsWith('http') || s.startsWith('/') || s.startsWith('data' + ':image'); }
 
 // ===== HOSPITAL AUTH - Every API First - Login User Must Be This Hospital =====
 async function loadMyHospital(req, res, next){
@@ -251,13 +252,18 @@ router.post('/doctor-request/respond', authenticateToken, loadMyDoctor, async (r
   }catch(e){ res.status(500).json({ success: false, error: e.message }); }
 });
 
-// ===== APPOINTMENTS - All Doctors Of This Hospital =====
-// GET /api/hospital/appointments?date=&status= - Appointments Of Associated Doctors
+// ===== APPOINTMENTS - Hospital Profile Requests =====
+// GET /api/hospital/appointments?date=&status= - Requests Booked From This Hospital Profile
+// RULE: Hospital Sees Only Its Own Profile Requests - Hospital Then Assigns The Doctor
+// RULE: Requests Booked From A Doctor Profile Stay With That Doctor, Never Shown Here
+// RULE: Old Appointments Without Source Stay Visible Through hospitalId
 router.get('/appointments', authenticateToken, loadMyHospital, async (req, res) => {
   try{
-    var docs = await Doctor.find({ hospitalId: String(req.hospital._id) }).select('_id').lean();
-    var ids = docs.map(function(d){ return String(d._id); });
-    var filter = { doctorId: { $in: ids } };
+    var hid = String(req.hospital._id);
+    var filter = { $or: [
+      { sourceType: { $in: ['hospital','clinic'] }, sourceId: hid },
+      { hospitalId: hid, sourceId: { $in: ['', null] } }
+    ]};
     if(req.query.date) filter.date = req.query.date;
     if(req.query.status) filter.status = req.query.status;
     var list = await Appointment.find(filter).sort({ date: 1, time: 1 }).lean();

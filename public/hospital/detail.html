@@ -1,8 +1,10 @@
-<!-- LOCATION: public/hospital/detail.html - HOSPITAL DETAIL - CUSTOMER VIEW - V3 - PREMIUM -->
+<!-- LOCATION: public/hospital/detail.html - HOSPITAL DETAIL - CUSTOMER VIEW - V4 - PREMIUM -->
 <!-- RULE: Public Page - No Login Required - Customer Opens Hospital From Search / List / Share Link -->
 <!-- RULE: Banner First - coverPhoto > banner > cover > photo - First Available One Wins -->
 <!-- RULE: All Data From /api/hospital/detail - No Demo Data -->
 <!-- RULE: Professional English Only - No Informal Language In UI Or Comments -->
+<!-- FIX V4: Booking Flow - Book Button Sends Request To Hospital, Hospital Decides The Doctor -->
+<!-- FIX V4: Doctor Card Sends Request To That Doctor Only -->
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hospital Detail - SehatLive</title>
@@ -80,7 +82,7 @@ h1{font-size:21px;line-height:1.25;letter-spacing:-.3px}
 </div>
 <div class="sec" id="aboutSec" style="display:none"><h3>About Hospital</h3><p class="sub">Introduction and services</p><div class="about" id="about"></div></div>
 <div class="sec" id="galSec" style="display:none"><h3>Gallery</h3><p class="sub">Tap any photo to view full size</p><div class="gal" id="gallery"></div></div>
-<div class="sec"><h3>Doctors At This Hospital</h3><p class="sub">Tap a doctor to book an appointment</p><div id="doctors"><div class="empty">Loading doctors...</div></div></div>
+<div class="sec"><h3>Doctors At This Hospital</h3><p class="sub">Tap a doctor to book with that doctor, or use Book Appointment below and the hospital will assign a doctor</p><div id="doctors"><div class="empty">Loading doctors...</div></div></div>
 <div class="sec"><h3>Visiting Hours</h3><p class="sub" id="time"></p></div>
 <div class="bottom">
   <button class="call" onclick="callHospital()">📞</button>
@@ -123,15 +125,17 @@ async function load(){
     if(galImgs.length > 1){ document.getElementById('galSec').style.display = 'block'; document.getElementById('gallery').innerHTML = galImgs.map(function(g){ return `<img src="${g}" onclick="window.open('${g}','_blank')">`; }).join(''); }
     if(H.emergencyNumber || H.phone) document.getElementById('emgBtn').style.display = 'block';
     document.getElementById('time').innerText = '🕒 ' + (H.openTime || '09:00') + ' - ' + (H.closeTime || '21:00') + ' • ' + ((H.openDays || []).join(', ') || 'Open Every Day');
+    // FIX V4 - Doctor Card: Request goes to that doctor only
     document.getElementById('doctors').innerHTML = docs.length ? docs.map(d => `
-      <div class="doc" onclick="location.href='/hospital/book.html?hospitalId=${H._id}&doctorId=${d._id}&doctorName=${encodeURIComponent(d.name)}&fees=${d.fees || 0}'">
+      <div class="doc" onclick="location.href='/hospital/book.html?sourceType=doctor&sourceId=${d._id}&doctorId=${d._id}&doctorName=${encodeURIComponent(d.name)}&fees=${d.fees || 0}'">
         <div class="ph">${d.photo ? `<img src="${d.photo}">` : '👨‍⚕️'}</div>
         <div><b>Dr. ${d.name}</b> <span class="${d.isOnline ? 'online' : 'offline'}">${d.isOnline ? '● Online' : '● Offline'}</span><br><span>${d.specialization || ''} • ${d.qualification || ''}<br>${d.experienceYears || 0} Years Experience</span></div>
         <div class="fee"><b>₹${d.fees || 0}</b><br><span>CONSULTATION</span></div>
       </div>`).join('') : '<div class="empty">👨‍⚕️<br><br>No Doctor Has Been Added To This Hospital Yet.</div>';
   }catch(e){ document.getElementById('name').innerText = 'Unable To Connect To Server'; }
 }
-function goBook(){ if(H) location.href = '/hospital/book.html?hospitalId=' + H._id; }
+// FIX V4 - Book Button: Request goes to the hospital, hospital decides the doctor
+function goBook(){ if(H) location.href = '/hospital/book.html?sourceType=' + (H.kind === 'clinic' ? 'clinic' : 'hospital') + '&sourceId=' + H._id + '&hospitalId=' + H._id + '&hospitalName=' + encodeURIComponent(H.name || ''); }
 function callHospital(){ if(H && H.phone) location.href = 'tel:' + H.phone; }
 function callEmergency(){ if(H && (H.emergencyNumber || H.phone)) location.href = 'tel:' + (H.emergencyNumber || H.phone); }
 function copyHospId(){

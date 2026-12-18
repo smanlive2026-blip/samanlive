@@ -1,7 +1,10 @@
-// LOCATION: server/models/hospital/Appointment.js - SEHATLIVE - V1
+// LOCATION: server/models/hospital/Appointment.js - SEHATLIVE - V3
 // RULE: Appointment Order jaisa hai, par Order nahi hai. Order me saman aata hai, isme aadmi jata hai.
 // RULE: Phone hi pehchan hai - Patient ka Phone aakhri 10 digit.
-// FIX V2: token field joda - SL-XXXXXX wala Token - Clinic pe dikhane ke liye - Step 3 wali Success Slip isi Token se chalegi - Pehle Model me Token ka Field hi nahi tha, isliye Token Save hi nahi hota tha - Ab Appointment banate waqt token bhi Save hoga
+// FIX V2: token field joda - SL-XXXXXX wala Token - Clinic pe dikhane ke liye
+// FIX V3: sourceType + sourceId joda - Customer kahan se aaya, Request usi ko jayegi
+// RULE V3: Doctor ki profile se Book = Request Doctor ko. Hospital ki profile se Book = Request Hospital ko,
+//          fir Hospital decide karega konsa Doctor dekhega - assignedDoctorId me wahi Doctor likha jayega.
 
 const mongoose = require('mongoose');
 function normPhone(v){
@@ -12,6 +15,9 @@ function normPhone(v){
 }
 
 const appointmentSchema = new mongoose.Schema({
+  // FIX V3 - Customer kahan se aaya - Request isi ko jayegi, Accept / Reject yahi karega
+  sourceType: { type: String, enum: ['doctor','hospital','clinic'], default: 'doctor' },
+  sourceId: { type: String, default: '' }, // Doctor ki profile se aaya toh Doctor ki Id, Hospital se aaya toh Hospital ki Id
   // Kis Hospital / Clinic / Doctor ke paas ja raha hai
   hospitalId: { type: String, default: '' },
   hospitalName: { type: String, trim: true, default: '' },
@@ -19,6 +25,11 @@ const appointmentSchema = new mongoose.Schema({
   doctorId: { type: String, default: '' },
   doctorName: { type: String, trim: true, default: '' },
   specialization: { type: String, default: 'General' },
+  // FIX V3 - Hospital ne konsa Doctor chuna - Hospital wali Request me pehle khaali rahega,
+  // Hospital Doctor chunega tab bharega. Doctor wali Request me doctorId hi kaafi hai.
+  assignedDoctorId: { type: String, default: '' },
+  assignedDoctorName: { type: String, trim: true, default: '' },
+  assignedAt: { type: Date, default: null },
   // Kaun ja raha hai - Patient
   patientName: { type: String, required: true, trim: true },
   patientPhone: { type: String, required: true, trim: true, set: normPhone },
@@ -29,11 +40,11 @@ const appointmentSchema = new mongoose.Schema({
   date: { type: String, required: true }, // 2026-12-13
   time: { type: String, required: true }, // 10:00 - 10:30
   reason: { type: String, trim: true, default: '' }, // Bukhar, Pet dard, Checkup
-  // Status - Doctor / Hospital wala badlega
+  // Status - Jiski profile se aayi hai wahi badlega
   status: { type: String, enum: ['pending','confirmed','completed','cancelled','rejected'], default: 'pending' },
   fees: { type: Number, default: 0 },
   paymentMode: { type: String, enum: ['cash','upi','online'], default: 'cash' },
-  // FIX V2 - Token - Clinic pe dikhane ke liye - SL-XXXXXX - Book karte waqt appointments.js me banega
+  // Token - SL-XXXXXX - Clinic pe dikhane ke liye - Book karte waqt appointments.js me banega
   token: { type: String, trim: true, default: '' },
   notes: { type: String, default: '' }, // Doctor ka Note - Baad me likhega
 }, { timestamps: true });
@@ -43,7 +54,9 @@ appointmentSchema.index({ hospitalId: 1 });
 appointmentSchema.index({ doctorId: 1 });
 appointmentSchema.index({ date: 1 });
 appointmentSchema.index({ status: 1 });
-// FIX V2 - Token pe Index - Clinic wala Token daal ke Appointment jaldi dhoondh lega
 appointmentSchema.index({ token: 1 });
+// FIX V3 - Dashboard jaldi dhundh lega - Meri profile se aayi Request kaunsi hain
+appointmentSchema.index({ sourceType: 1, sourceId: 1 });
+appointmentSchema.index({ assignedDoctorId: 1 });
 
 module.exports = mongoose.models.Appointment || mongoose.model('Appointment', appointmentSchema);
