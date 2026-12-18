@@ -1,4 +1,4 @@
-// LOCATION: server/routes/auth.js - FULL - V4 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
+// LOCATION: server/routes/auth.js - FULL - V5 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
 // RULE: Login Once - In Main App Only. One Token Only - In AuthCore.
 // RULE: login-phone Returns User + Every Business On That Phone - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
 // RULE: Product Manager / Area Manager Never Gets A Separate Token.
@@ -6,6 +6,9 @@
 // SEHATLIVE RULE: Pending Hospital Never Appears In Business - Approved Only - My SehatLive Card Shows Only After Approval.
 // FIX V4: Doctor Lookup - Pending Doctor Also Gets Dashboard Link On Profile - Only Blocked / Rejected Doctor Is Hidden
 // FIX V4: Doctor Phone Match - 9876543210 / 919876543210 / +919876543210 - All Formats Match
+// FIX V5: Doctor List - One Phone Can Hold Many Doctors For Now - All Doctors Return In doctors[] List
+// FIX V5: Old doctor Field Kept As First Doctor - Old Pages Will Not Break
+// NOTE: One Phone = One Doctor Rule Will Be Applied Later After Project Completion
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
@@ -24,7 +27,7 @@ function phoneVariants(phone) {
 async function getBusinessForPhone(phone) {
   const out = {
     shops: [], manager: null, productManager: null, delivery: null, executive: null,
-    hospitals: [], clinics: [], labs: [], pharmacies: [], doctor: null, ambulance: null, bloodBank: null,
+    hospitals: [], clinics: [], labs: [], pharmacies: [], doctor: null, doctors: [], ambulance: null, bloodBank: null,
     requests: [], roles: ['customer']
   };
   try {
@@ -83,10 +86,12 @@ async function getBusinessForPhone(phone) {
   } catch (e) {}
   try {
     const Doctor = require('../models/hospital/Doctor');
-    // FIX V4: status 'approved' removed - pending doctor was not getting dashboard link on profile
-    // FIX V4: phone matched in all formats - doctor record may hold +91 prefix
-    const doc = await Doctor.findOne({ phone: { $in: phoneVariants(phone) }, status: { $nin: ['blocked', 'rejected'] } }).lean().catch(() => null);
-    if (doc) { out.doctor = { _id: doc._id, name: doc.name || '', specialization: doc.specialization || 'General', city: doc.city || '', phone: doc.phone || '', status: doc.status || '', fees: doc.fees || 0 }; out.roles.push('doctor'); }
+    // FIX V5: findOne removed - find() brings every doctor on this phone, newest first
+    const docs = await Doctor.find({ phone: { $in: phoneVariants(phone) }, status: { $nin: ['blocked', 'rejected'] } }).sort({ createdAt: -1 }).lean().catch(() => []);
+    out.doctors = (docs || []).map((doc) => ({ _id: doc._id, name: doc.name || '', specialization: doc.specialization || 'General', city: doc.city || '', area: doc.area || '', phone: doc.phone || '', status: doc.status || '', fees: doc.fees || 0, photo: doc.photo || '' }));
+    // Old field kept - first doctor - old pages using business.doctor will keep working
+    out.doctor = out.doctors.length ? out.doctors[0] : null;
+    if (out.doctors.length) out.roles.push('doctor');
   } catch (e) {}
   try {
     const Ambulance = require('../models/hospital/Ambulance');
@@ -138,7 +143,7 @@ router.post('/login-phone', async (req, res) => {
     else if (business.hospitals && business.hospitals.length) mainRole = 'hospital';
     else if (business.clinics && business.clinics.length) mainRole = 'clinic';
     else if (business.labs && business.labs.length) mainRole = 'lab';
-    else if (business.doctor) mainRole = 'doctor';
+    else if (business.doctors && business.doctors.length) mainRole = 'doctor';
 
     res.json({
       success: true, token,
@@ -151,7 +156,8 @@ router.post('/login-phone', async (req, res) => {
         hasHospital: (business.hospitals && business.hospitals.length > 0) || false,
         hasClinic: (business.clinics && business.clinics.length > 0) || false,
         hasLab: (business.labs && business.labs.length > 0) || false,
-        hasDoctor: !!business.doctor,
+        hasDoctor: !!(business.doctors && business.doctors.length),
+        doctorCount: business.doctors ? business.doctors.length : 0,
         language: user.preferences?.language || 'hi'
       },
       business: business,
@@ -174,7 +180,7 @@ router.get('/me', authenticateToken, async (req, res) => {
     else if (business.hospitals && business.hospitals.length) mainRole = 'hospital';
     else if (business.clinics && business.clinics.length) mainRole = 'clinic';
     else if (business.labs && business.labs.length) mainRole = 'lab';
-    else if (business.doctor) mainRole = 'doctor';
+    else if (business.doctors && business.doctors.length) mainRole = 'doctor';
     res.json({
       success: true,
       user: {
@@ -186,7 +192,8 @@ router.get('/me', authenticateToken, async (req, res) => {
         hasHospital: (business.hospitals && business.hospitals.length > 0) || false,
         hasClinic: (business.clinics && business.clinics.length > 0) || false,
         hasLab: (business.labs && business.labs.length > 0) || false,
-        hasDoctor: !!business.doctor,
+        hasDoctor: !!(business.doctors && business.doctors.length),
+        doctorCount: business.doctors ? business.doctors.length : 0,
         language: req.user.preferences?.language || 'hi',
         address: req.user.addresses?.find((a) => a.isDefault)?.line1 || ''
       },

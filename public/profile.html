@@ -1,5 +1,6 @@
-<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V3 -->
+<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V4 -->
 <!-- FIX V3: loadSehatBusiness - Purana saved data Server ko rokta tha, naya Doctor Profile par aata hi nahi tha -->
+<!-- FIX V4: Doctor List - Ek Phone ke saare Doctor ke alag-alag Card banenge - business.doctors[] se -->
 <!-- RULE: Baaki sab same hai - Photo / Wallet / Orders / Logout me kuch nahi chheda -->
 <!DOCTYPE html>
 <html lang="en">
@@ -219,24 +220,30 @@ button{font-family:inherit;cursor:pointer;border:0}
       push(business.clinics, 'clinic', '🩺');
       push(business.pharmacies, 'pharmacy', '💊');
       push(business.labs, 'lab', '🧪');
-      if(business.doctor) list.push({ _id: business.doctor._id || '', name: business.doctor.name || 'Doctor', kind: 'doctor', city: business.doctor.city || '', area: '', status: business.doctor.status || 'approved', icon: '👨‍⚕️' });
+      // FIX V4: Doctor List - Saare Doctor ke Card banenge
+      // Purana data ho jisme doctors[] na ho, wahan akela doctor wala Card banega - kuch tootega nahi
+      if(business.doctors && business.doctors.length){
+        push(business.doctors, 'doctor', '👨‍⚕️');
+      } else if(business.doctor){
+        list.push({ _id: business.doctor._id || '', name: business.doctor.name || 'Doctor', kind: 'doctor', city: business.doctor.city || '', area: business.doctor.area || '', status: business.doctor.status || 'approved', icon: '👨‍⚕️' });
+      }
       if(business.ambulance) list.push({ _id: business.ambulance._id || '', name: business.ambulance.driverName || 'Ambulance', kind: 'ambulance', city: business.ambulance.city || '', area: '', status: 'approved', icon: '🚑' });
       if(business.bloodBank) list.push({ _id: business.bloodBank._id || '', name: business.bloodBank.name || 'Blood Bank', kind: 'blood', city: '', area: '', status: 'approved', icon: '🩸' });
       if(!list.length){ sec.style.display = 'none'; box.innerHTML = ''; return; }
       var label = { hospital: 'Hospital', clinic: 'Clinic', pharmacy: 'Pharmacy', lab: 'Lab', doctor: 'Doctor', ambulance: 'Ambulance', blood: 'Blood Bank' };
       box.innerHTML = list.map(function(it){
         var url = getDashboardUrl(it.kind, it._id);
+        var statusText = it.status === 'pending' ? '⏳ Pending - Account Kholo' : '✅ Account Kholo';
         return '<a href="' + url + '" class="option-card" style="display:flex">'
                     + '<div class="option-left"><div class="option-icon sehat">' + it.icon + '</div>'
                     + '<div class="option-text"><h3>' + it.name + ' - ' + (label[it.kind] || it.kind) + '</h3>'
-                    + '<p>' + (label[it.kind] || '') + ' • ' + it.city + (it.area ? ' • ' + it.area : '') + ' • ✅ Account Kholo</p></div></div>'
+                    + '<p>' + (label[it.kind] || '') + (it.city ? ' • ' + it.city : '') + (it.area ? ' • ' + it.area : '') + ' • ' + statusText + '</p></div></div>'
                     + '<div class="option-arrow">›</div></a>';
       }).join('');
       sec.style.display = 'block';
     }catch(e){}
   }
   // FIX V3: Purana saved data pehle dikha do, par Server se taaza data laana kabhi band mat karo
-  // Pehle khaali list [] bhi sach maani jaati thi, isliye naya Doctor kabhi aata hi nahi tha
   async function loadSehatBusiness(token){
     try{
       var b = null;
