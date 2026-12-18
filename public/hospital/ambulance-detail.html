@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ambulance - SehatLive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
+body{background:#fff7ed;padding-bottom:96px;color:#1e293b}
+.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top .ic{width:42px;height:42px;background:#ea580c;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:23px;cursor:pointer}
+.top b{font-size:16px}.top span{font-size:11px;color:#ea580c;font-weight:800}
+.top button{margin-left:auto;border:none;background:#ffedd5;color:#9a3412;padding:9px 13px;border-radius:10px;font-weight:900;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:18px;padding:16px;margin-top:12px}
+.card h3{font-size:16px;margin-bottom:8px}
+.sub{font-size:12px;color:#64748b;line-height:1.6}
+.cover{height:230px;border-radius:18px;overflow:hidden;background:#ffedd5;display:grid;place-items:center;font-size:70px;position:relative}
+.cover img{width:100%;height:100%;object-fit:cover}
+.duty{position:absolute;top:12px;left:12px;font-size:12px;font-weight:900;padding:7px 13px;border-radius:999px;color:#fff}
+.duty.available{background:#16a34a}.duty.busy{background:#dc2626}.duty.offline{background:#64748b}
+.head{display:flex;gap:14px;align-items:center;margin-top:14px}
+.head img,.head .noimg{width:74px;height:74px;border-radius:50%;object-fit:cover;background:#ffedd5;display:grid;place-items:center;font-size:34px;flex-shrink:0}
+.head b{font-size:19px}.head span{font-size:12px;color:#64748b;line-height:1.7}
+.info{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px;text-align:center}
+.info div{background:#f8fafc;border-radius:12px;padding:11px 4px}
+.info b{display:block;font-size:15px}.info span{font-size:10px;color:#64748b;font-weight:800}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chips span{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px;font-weight:800;padding:7px 12px;border-radius:999px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gal img{width:100%;height:104px;object-fit:cover;border-radius:12px;cursor:pointer}
+.partner{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #fff1e6;cursor:pointer}
+.partner:last-child{border:none}
+.partner .noimg{width:50px;height:50px;border-radius:12px;background:#ffedd5;display:grid;place-items:center;font-size:24px;flex-shrink:0}
+.partner b{font-size:14px}.partner span{font-size:12px;color:#64748b}
+.rateRow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #fff1e6;font-size:13px}
+.rateRow:last-child{border:none}.rateRow b{font-size:14px}
+label{font-size:12px;font-weight:800;display:block;margin-top:11px}
+input,select,textarea{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:11px;margin:6px 0;font-size:14px;outline:none;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:#ea580c}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:none;padding:13px 16px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;text-align:center;text-decoration:none;display:inline-block}
+.btn.green{background:#16a34a;color:#fff}.btn.orange{background:#ea580c;color:#fff}
+.btn.grey{background:#f1f5f9;color:#334155}.btn.red{background:#fee2e2;color:#991b1b}
+.btn.wide{width:100%}
+.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.fareBox{background:#fff7ed;border:1px dashed #ea580c;border-radius:13px;padding:13px;margin-top:12px;font-size:13px;line-height:1.8}
+.fareBox b{font-size:19px;color:#9a3412}
+.tripBox{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:15px;line-height:1.8;font-size:13px}
+.tripBox b{font-size:16px}
+.steps{display:flex;gap:5px;margin:12px 0}
+.steps div{flex:1;height:7px;border-radius:999px;background:#e2e8f0}
+.steps div.on{background:#16a34a}
+.review{padding:11px 0;border-bottom:1px solid #fff1e6;font-size:13px;line-height:1.7}
+.review:last-child{border:none}
+.empty{padding:16px;text-align:center;color:#64748b;font-size:13px;line-height:1.7}
+.sticky{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #fed7aa;padding:11px 14px calc(11px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:10}
+.sticky .btn{flex:1}
+@media(max-width:600px){.info{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div class="top">
+  <div class="ic" onclick="location.href='/hospital/ambulance.html'">🚑</div>
+  <div><b id="topName">Ambulance</b><br><span id="topSub">Loading...</span></div>
+  <button onclick="location.href='/hospital/ambulance.html'">Sab Ambulance</button>
+</div>
+
+<div class="wrap"><div id="box"><p class="empty">Ambulance ki jaankari aa rahi hai...</p></div>
+
+  <!-- BULANA -->
+  <div class="card" id="book">
+    <h3>🚑 Ambulance Bulao</h3>
+    <p class="sub" id="bookNote">Neeche bhar ke bhejo, Driver Accept karega toh yahi dikh jayega.</p>
+    <div id="tripBox"></div>
+    <div id="bookForm">
+      <label>Patient ka Naam *</label><input id="pName" placeholder="Jisko le jaana hai">
+      <label>Phone Number *</label><input id="pPhone" inputmode="numeric" placeholder="10 digit mobile number">
+      <div class="grid2">
+        <div><label>Umar</label><input id="pAge" type="number" placeholder="Jaise 55"></div>
+        <div><label>Mahila / Purush</label>
+          <select id="pGender"><option value="">Chuno</option><option>Mahila</option><option>Purush</option></select></div>
+      </div>
+      <label>Kya hua hai *</label>
+      <input id="pCondition" placeholder="Jaise Saans phool rahi hai / Chot lagi hai / Bukhaar hai">
+      <label>Kahan se lena hai *</label>
+      <textarea id="pFrom" rows="2" placeholder="Poora pata likho - Ghar number, gali, area"></textarea>
+      <button class="btn grey" onclick="takeLocation()">📍 Meri Jagah Bhejo</button>
+      <span class="sub" id="locTxt"> Jagah bhejoge toh Driver ko dhoondhna nahi padega.</span>
+      <label>Kahan le jaana hai *</label>
+      <input id="pTo" placeholder="Hospital ka naam ya pata">
+      <label>Kitne KM hoga, andaza</label>
+      <input id="pKm" type="number" placeholder="Jaise 8" oninput="showFare()">
+      <label>Paise kaise doge</label>
+      <select id="pPay"><option value="cash">💵 Cash - Driver ko doge</option>
+      <option value="upi">📱 UPI - Driver ko doge</option></select>
+      <div class="fareBox" id="fareBox">KM likhoge toh andaza Fare yahi dikh jayega.</div>
+      <div class="btns">
+        <button class="btn orange wide" id="bookBtn" onclick="bookNow()">🚑 Abhi Bulao</button>
+      </div>
+      <p class="sub">Bulane par paise nahi kat-te. Paise Driver ko dene hain.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sticky" id="stickyBar" style="display:none">
+  <a class="btn green" id="callBtn" href="#">📞 Driver Ko Call</a>
+  <button class="btn orange" onclick="document.getElementById('book').scrollIntoView({behavior:'smooth'})">🚑 Bulao</button>
+</div>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<script>
+// LOCATION: public/hospital/ambulance-detail.html - CUSTOMER PROFILE - V1
+// RULE: Photo + Driver + Rate + Kisse judi hai, sab ek jagah - Customer dekh ke faisla karega
+// RULE: Bulane ke baad Driver kahan tak pahuncha, yahi dikhega - Baar-baar Call nahi karna padega
+const params = new URLSearchParams(location.search);
+const ambId = params.get('id') || params.get('ambulanceId') || '';
+let AMB = null, PARTNERS = [], LAT = 0, LNG = 0, MY_TRIP = null;
+const STATUS_HI = {
+  'pending':'⏳ Driver ka jawaab baaki hai','accepted':'✅ Driver ne Accept kar liya',
+  'driver-on-way':'🚑 Driver nikal gaya hai','patient-picked':'🧑 Patient ko le liya hai',
+  'reached':'🏥 Hospital pahuncha diya','on-trip':'🚑 Trip chal rahi hai',
+  'completed':'🏁 Trip poori ho gayi','cancelled':'❌ Trip rok di gayi',
+  'rejected':'❌ Driver ne mana kar diya'
+};
+const STEP_NO = {'pending':1,'accepted':2,'driver-on-way':3,'patient-picked':4,'reached':5,'completed':5};
+
+function esc(s){ return String(s || '').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function getToken(){
+  var t = '';
+  try{ if(window.AuthCore && window.AuthCore.getToken) t = window.AuthCore.getToken() || ''; }catch(e){}
+  if(!t){ try{ var m=document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/); if(m) t=decodeURIComponent(m[1]); }catch(e){} }
+  if(!t) t = localStorage.getItem('TOKEN') || localStorage.getItem('token') || '';
+  return t || '';
+}
+function getHeaders(){ var t=getToken(); return t ? {'Content-Type':'application/json','Authorization':'Bearer '+t} : {'Content-Type':'application/json'}; }
+function dutyOf(a){ return a.dutyStatus || (a.isAvailable ? 'available' : 'offline'); }
+
+async function load(){
+  if(!ambId){ document.getElementById('box').innerHTML = '<p class="empty">Ambulance nahi mili - List se aao</p>'; return; }
+  try{
+    var u = window.AuthCore && window.AuthCore.getUser ? window.AuthCore.getUser() : null;
+    if(u){
+      if(u.name) document.getElementById('pName').value = u.name;
+      if(u.phone) document.getElementById('pPhone').value = u.phone;
+    }
+  }catch(e){}
+  var res = await fetch('/api/hospital/ambulance/detail?id=' + encodeURIComponent(ambId))
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(!res || !res.success){
+    document.getElementById('box').innerHTML = '<p class="empty">❌ ' +
+      esc(res && res.error || 'Ambulance nahi mili') + '</p>';
+    return;
+  }
+  AMB = res.ambulance; PARTNERS = res.partners || [];
+  render(res.reviews || []);
+  showFare();
+  loadMyTrip();
+  if(location.hash === '#book')
+    setTimeout(function(){ document.getElementById('book').scrollIntoView(); }, 300);
+}
+
+function render(reviews){
+  var a = AMB, duty = dutyOf(a);
+  document.getElementById('topName').innerText = a.serviceName || a.vehicleNo;
+  document.getElementById('topSub').innerText = a.type + ' • ' + (a.area||'') + ' • ' + (a.city||'');
+  document.getElementById('stickyBar').style.display = 'flex';
+  document.getElementById('callBtn').href = 'tel:' + (a.driverPhone || '');
+  document.getElementById('bookNote').innerText =
+    duty === 'available' ? 'Available hai - Neeche bhar ke bhejo, Driver Accept karega toh yahi dikh jayega.'
+    : duty === 'busy' ? '🔴 Abhi Trip pe hai. Call karke pooch lo kab khali hogi, ya dusri Ambulance dekho.'
+    : '⚫ Abhi Offline hai. Call karke pooch lo, ya dusri Ambulance dekho.';
+
+  var cover = a.coverPhoto || a.photo;
+  var gal = [];
+  [a.coverPhoto, a.photo].concat(a.gallery || []).forEach(function(g){
+    if(g && gal.indexOf(g) < 0) gal.push(g);
+  });
+  var fac = (a.facilities || []).map(function(f){ return '<span>✅ ' + esc(f) + '</span>'; }).join('');
+  var areas = (a.serviceAreas || []).map(function(x){ return '<span>📍 ' + esc(x) + '</span>'; }).join('');
+
+  var partnerHtml = PARTNERS.length ? PARTNERS.map(function(p){
+    var icon = p.partnerType==='doctor' ? '👨‍⚕️' : p.partnerType==='clinic' ? '🩺' : '🏥';
+    var kind = p.partnerType==='doctor' ? 'Doctor' : p.partnerType==='clinic' ? 'Clinic' : 'Hospital';
+    return '<div class="partner" onclick="viewPartner(\''+p.partnerType+'\',\''+p.partnerId+'\')">' +
+      '<div class="noimg">' + icon + '</div><div style="flex:1">' +
+      '<b>' + esc(p.partnerName) + '</b><br><span>' + kind +
+      (p.specialization ? ' • ' + esc(p.specialization) : '') +
+      ' • ' + esc(p.partnerArea) + ' • ' + esc(p.partnerCity) + '</span></div>' +
+      '<span>›</span></div>';
+  }).join('') : '<p class="empty">Abhi kisi Hospital ya Doctor se nahi judi hai.<br>Seedha Customer ke liye chalti hai.</p>';
+
+  var reviewHtml = reviews.length ? reviews.map(function(r){
+    return '<div class="review"><b>' + '⭐'.repeat(r.rating || 0) + ' ' + esc(r.patientName) +
+      '</b><br>' + esc(r.review) + '<br><span class="sub">' + esc(r.date) + '</span></div>';
+  }).join('') : '<p class="empty">Abhi koi Review nahi aaya hai.</p>';
+
+  document.getElementById('box').innerHTML =
+    '<div class="cover">' + (cover ? '<img src="'+esc(cover)+'">' : '🚑') +
+      '<span class="duty '+duty+'">' +
+      (duty==='available' ? '🟢 Available - Abhi Khali Hai' : duty==='busy' ? '🔴 Trip Pe Hai' : '⚫ Offline Hai') +
+      '</span></div>' +
+    '<div class="card" style="margin-top:12px">' +
+      '<div class="head" style="margin-top:0">' +
+        (a.driverPhoto ? '<img src="'+esc(a.driverPhoto)+'">' : '<div class="noimg">👨</div>') +
+        '<div><b>' + esc(a.serviceName || a.vehicleNo) + '</b><br>' +
+        '<span>🚑 ' + esc(a.vehicleNo) + ' • ' + esc(a.type) + ' Ambulance' +
+        (a.vehicleModel ? ' • ' + esc(a.vehicleModel) : '') + '<br>' +
+        'Driver: ' + esc(a.driverName || '') +
+        (a.driverExperienceYears ? ' • ' + a.driverExperienceYears + ' saal ka Experience' : '') + '<br>' +
+        '📍 ' + esc([a.address, a.area, a.city, a.pincode].filter(function(x){ return x; }).join(', ')) +
+        '</span></div></div>' +
+      (a.about ? '<p style="margin-top:12px;font-size:13px;line-height:1.7">' + esc(a.about) + '</p>' : '') +
+      '<div class="info">' +
+        '<div><b>₹' + (a.basePrice||0) + '</b><span>SHURU KE ' + (a.baseKm||5) + ' KM</span></div>' +
+        '<div><b>₹' + (a.pricePerKm||0) + '</b><span>PER KM</span></div>' +
+        '<div><b>⭐ ' + (a.rating||0) + '</b><span>' + (a.ratingCount||0) + ' REVIEW</span></div>' +
+        '<div><b>' + (a.totalTrips||0) + '</b><span>TRIP POORI</span></div>' +
+      '</div>' +
+      '<div class="btns">' +
+        '<button class="btn grey" onclick="shareAmb()">🔗 Share Karo</button>' +
+        '<button class="btn grey" onclick="shareWhatsApp()">💬 WhatsApp</button>' +
+      '</div></div>' +
+
+    '<div class="card"><h3>🩺 Gaadi Me Kya-Kya Hai</h3>' +
+      (fac ? '<div class="chips">' + fac + '</div>'
+           : '<p class="sub">Suvidha nahi likhi hai - Call karke pooch lo.</p>') +
+      (a.hasParamedic ? '<p class="sub" style="margin-top:9px">👨‍⚕️ Paramedic Staff saath aata hai.</p>' : '') +
+    '</div>' +
+
+    '<div class="card"><h3>🤝 Kisse Judi Hai</h3>' +
+      '<p class="sub">In jagah se jude hone ka matlab hai, wahan ke Patient ko yehi Ambulance le jaati hai.</p>' +
+      partnerHtml + '</div>' +
+
+    '<div class="card"><h3>💰 Rate Card - Pehle Se Saaf</h3>' +
+      '<div class="rateRow"><span>Shuru ke ' + (a.baseKm||5) + ' KM</span><b>₹' + (a.basePrice||0) + '</b></div>' +
+      '<div class="rateRow"><span>Uske upar har KM</span><b>₹' + (a.pricePerKm||0) + '</b></div>' +
+      (a.oxygenCharge ? '<div class="rateRow"><span>Oxygen ka Extra</span><b>₹' + a.oxygenCharge + '</b></div>' : '') +
+      (a.nightCharge ? '<div class="rateRow"><span>Raat ka Extra - Raat 10 se Subah 6</span><b>₹' + a.nightCharge + '</b></div>' : '') +
+      (a.waitingChargePerHour ? '<div class="rateRow"><span>Waiting - Per Ghanta</span><b>₹' + a.waitingChargePerHour + '</b></div>' : '') +
+    '</div>' +
+
+    (areas ? '<div class="card"><h3>📍 Kin Area Me Jaati Hai</h3><div class="chips">' + areas + '</div>' +
+      (a.serviceRadiusKm ? '<p class="sub" style="margin-top:9px">Lagbhag ' + a.serviceRadiusKm + ' KM tak jaati hai.</p>' : '') +
+      '</div>' : '') +
+
+    (gal.length ? '<div class="card"><h3>🖼️ Gaadi Ki Photo</h3><div class="gal">' +
+      gal.map(function(g){ return '<img src="'+esc(g)+'" onclick="window.open(\''+esc(g)+'\',\'_blank\')">'; }).join('') +
+      '</div></div>' : '') +
+
+    '<div class="card"><h3>⭐ Patient Ne Kya Kaha</h3>' + reviewHtml + '</div>' +
+
+    '<div class="card"><h3>❓ Aam Sawal</h3>' +
+      '<p class="sub" style="font-size:13px;line-height:1.9">' +
+      '<b>Paise kab dene hain?</b> Bulane par paise nahi kat-te. Trip ke baad Driver ko Cash ya UPI de do.<br>' +
+      '<b>Driver kitni der me aayega?</b> Accept karte hi yahi dikh jayega ki Driver nikal gaya hai. Phone par bhi baat kar sakte ho.<br>' +
+      '<b>Galti se bula liya toh?</b> Patient ko lene se pehle yahi se Trip rok sakte ho.<br>' +
+      '<b>Bahut zyada Emergency hai?</b> Pehle 108 ya 112 par Call karo.</p></div>';
+}
+function viewPartner(type, id){
+  location.href = type === 'doctor'
+    ? '/hospital/doctor-detail.html?id=' + id
+    : '/hospital/detail.html?id=' + id;
+}
+function shareAmb(){
+  var text = '🚑 ' + (AMB.serviceName || AMB.vehicleNo) + ' - ' + AMB.type +
+    ' Ambulance, ' + (AMB.area||'') + ' ' + (AMB.city||'') + ' - ' + location.href;
+  if(navigator.share) navigator.share({ title:'Ambulance - SehatLive', text:text, url:location.href });
+  else alert('Ye Link bhej do:\n' + location.href);
+}
+function shareWhatsApp(){
+  var text = '🚑 ' + (AMB.serviceName || AMB.vehicleNo) + ' - ' + AMB.type +
+    ' Ambulance\n📍 ' + (AMB.area||'') + ' ' + (AMB.city||'') +
+    '\n💰 Shuru ke ' + (AMB.baseKm||5) + ' KM ₹' + (AMB.basePrice||0) +
+    '\n' + location.href;
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+// ===== FARE KA ANDAZA - Asli Fare Server ginega =====
+function showFare(){
+  if(!AMB) return;
+  var km = Number(document.getElementById('pKm').value) || 0;
+  var box = document.getElementById('fareBox');
+  if(!km){ box.innerHTML = 'KM likhoge toh andaza Fare yahi dikh jayega.<br>' +
+    'Shuru ke ' + (AMB.baseKm||5) + ' KM ka <b>₹' + (AMB.basePrice||0) + '</b>'; return; }
+  var extraKm = Math.max(0, km - (Number(AMB.baseKm) || 5));
+  var total = (Number(AMB.basePrice)||0) + Math.round(extraKm * (Number(AMB.pricePerKm)||0));
+  var extra = 0;
+  if(AMB.type === 'Oxygen' || AMB.type === 'ICU') extra += Number(AMB.oxygenCharge) || 0;
+  var hour = new Date().getHours();
+  if(hour >= 22 || hour < 6) extra += Number(AMB.nightCharge) || 0;
+  box.innerHTML = 'Andaza Fare: <b>₹' + (total + extra) + '</b><br>' +
+    'Shuru ka ₹' + (AMB.basePrice||0) +
+    (extraKm ? ' + ' + extraKm + ' KM ka ₹' + Math.round(extraKm * (Number(AMB.pricePerKm)||0)) : '') +
+    (extra ? ' + Extra ₹' + extra : '') +
+    '<br><span class="sub">Asli doori ke hisaab se thoda upar-neeche ho sakta hai.</span>';
+}
+function takeLocation(){
+  if(!navigator.geolocation) return alert('Is phone me Location nahi mil rahi');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    LAT = pos.coords.latitude; LNG = pos.coords.longitude;
+    document.getElementById('locTxt').innerText = ' ✅ Jagah mil gayi, Driver ko chali jayegi.';
+  }, function(){ alert('Location ki ijaazat do, tabhi jagah jayegi'); });
+}
+
+// ===== BULANA =====
+async function bookNow(){
+  if(!AMB) return;
+  if(dutyOf(AMB) !== 'available')
+    return alert('Ye Ambulance abhi khali nahi hai - Call karke pooch lo ya dusri dekho');
+  if(!getToken()){
+    if(window.AuthCore && window.AuthCore.requireLogin) window.AuthCore.requireLogin();
+    else location.href = '/?login=1&redirect=' + encodeURIComponent(location.pathname + location.search);
+    return;
+  }
+  var name = document.getElementById('pName').value.trim();
+  var phone = String(document.getElementById('pPhone').value || '').replace(/\D/g,'').slice(-10);
+  var from = document.getElementById('pFrom').value.trim();
+  var to = document.getElementById('pTo').value.trim();
+  var condition = document.getElementById('pCondition').value.trim();
+  if(!name) return alert('Patient ka Naam dalo');
+  if(phone.length !== 10) return alert('10 digit Phone dalo');
+  if(!condition) return alert('Kya hua hai, ye likho - Driver ko taiyaari rahegi');
+  if(!from) return alert('Kahan se lena hai, ye dalo');
+  if(!to) return alert('Kahan le jaana hai, ye dalo');
+
+  var btn = document.getElementById('bookBtn');
+  btn.disabled = true; btn.innerText = '⏳ Driver ko Call ja rahi hai...';
+  var res = await fetch('/api/hospital/ambulance/book', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({
+      ambulanceId:ambId, sourceType:'customer',
+      patientName:name, patientPhone:phone,
+      patientAge:Number(document.getElementById('pAge').value) || 0,
+      patientGender:document.getElementById('pGender').value,
+      condition:condition, from:from, to:to,
+      fromLat:LAT, fromLng:LNG,
+      distanceKm:Number(document.getElementById('pKm').value) || 0,
+      city:AMB.city || '', area:AMB.area || '',
+      paymentMode:document.getElementById('pPay').value
+    })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  btn.disabled = false; btn.innerText = '🚑 Abhi Bulao';
+  if(res && res.success){
+    MY_TRIP = res.trip;
+    renderMyTrip();
+    alert('✅ ' + res.message);
+  } else alert('❌ ' + (res && res.error || 'Call nahi gayi - Driver ko seedha Call karo'));
+}
+
+// ===== MERI TRIP - Driver kahan tak pahuncha =====
+async function loadMyTrip(){
+  if(!getToken()) return;
+  var res = await fetch('/api/hospital/ambulance/trips/my', {headers:getHeaders()})
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  var list = ((res && res.trips) || []).filter(function(t){
+    return String(t.ambulanceId) === String(ambId);
+  });
+  MY_TRIP = list.find(function(t){
+    return ['pending','accepted','driver-on-way','patient-picked','reached'].indexOf(t.status) >= 0;
+  }) || null;
+  renderMyTrip();
+}
+function renderMyTrip(){
+  var box = document.getElementById('tripBox');
+  if(!MY_TRIP){ box.innerHTML = ''; return; }
+  var step = STEP_NO[MY_TRIP.status] || 0;
+  var bars = '';
+  for(var i=1;i<=5;i++) bars += '<div class="'+(i<=step?'on':'')+'"></div>';
+  var canCancel = ['pending','accepted','driver-on-way'].indexOf(MY_TRIP.status) >= 0;
+  box.innerHTML = '<div class="tripBox">' +
+    '<b>' + (STATUS_HI[MY_TRIP.status] || MY_TRIP.status) + '</b>' +
+    '<div class="steps">' + bars + '</div>' +
+    '🚑 ' + esc(MY_TRIP.vehicleNo) + ' • Driver: ' + esc(MY_TRIP.driverName) + '<br>' +
+    '📍 ' + esc(MY_TRIP.from) + ' → ' + esc(MY_TRIP.to) + '<br>' +
+    '💰 Fare lagbhag ₹' + (MY_TRIP.fare || 0) +
+    (MY_TRIP.paymentStatus === 'paid' ? ' • Paise Mil Gaye' : ' • Driver ko dene hain') +
+    '<div class="btns">' +
+      '<a class="btn green" href="tel:' + esc(MY_TRIP.driverPhone) + '">📞 Driver Ko Call</a>' +
+      (canCancel ? '<button class="btn red" onclick="cancelTrip()">Trip Rok Do</button>' : '') +
+    '</div></div>';
+  document.getElementById('bookForm').style.display = 'none';
+}
+async function cancelTrip(){
+  if(!MY_TRIP || !confirm('Trip rok dein? Driver ko khabar chali jayegi.')) return;
+  var res = await fetch('/api/hospital/ambulance/trip/cancel', {
+    method:'POST', headers:getHeaders(), body:JSON.stringify({ id:MY_TRIP._id })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){
+    MY_TRIP = null;
+    document.getElementById('tripBox').innerHTML = '';
+    document.getElementById('bookForm').style.display = 'block';
+    alert('✅ ' + res.message);
+    load();
+  } else alert('❌ ' + (res && res.error || 'Trip nahi ruki'));
+}
+
+load();
+// Driver kahan tak pahuncha, apne aap taaza hoga
+setInterval(function(){ if(MY_TRIP) loadMyTrip(); }, 12000);
+</script>
+</body></html>

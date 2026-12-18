@@ -1,175 +1,763 @@
-<!-- LOCATION: public/hospital/dashboard/ambulance-dashboard.html - AMBULANCE DASHBOARD - REAL API - V2 -->
-<!-- RULE: Sirf Ambulance ka hai - Demo Trip HATA diya - Sab /api/hospital/ambulance se aayega -->
 <!DOCTYPE html>
-<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ambulance Dashboard - SehatLive</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Outfit,system-ui,sans-serif}
-body{background:#fff7ed;padding-bottom:90px}
-.top{max-width:900px;margin:0 auto;background:#7c2d12;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
-.top .ic{width:44px;height:44px;background:#fff;color:#7c2d12;border-radius:12px;display:grid;place-items:center;font-size:24px}
-.top b{font-size:18px}.top span{font-size:11px;color:#fed7aa;font-weight:800}
-.top button{margin-left:auto;background:#fff;color:#7c2d12;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer}
-.wrap{max-width:900px;margin:0 auto;padding:14px}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
-h3{font-size:15px;margin-bottom:10px}.sub{font-size:12px;color:#64748b}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
-@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
-.stat{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;text-align:center}
-.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:#64748b;font-weight:700}
-.stat.green b{color:#16a34a}.stat.red b{color:#dc2626}.stat.blue b{color:#2563eb}.stat.orange b{color:#d97706}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
-.tabs button{white-space:nowrap;border:1px solid #e2e8f0;background:#fff;padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer}
-.tabs button.sel{background:#7c2d12;color:#fff}
+body{background:#fff7ed;padding-bottom:40px;color:#1e293b}
+.top{background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top .ic{width:44px;height:44px;background:#ea580c;color:#fff;display:grid;place-items:center;border-radius:12px;font-size:24px;overflow:hidden;flex-shrink:0}
+.top .ic img{width:100%;height:100%;object-fit:cover}
+.top b{font-size:16px}.top span{font-size:11px;color:#ea580c;font-weight:800}
+.top button{margin-left:auto;border:none;background:#ffedd5;color:#9a3412;padding:9px 13px;border-radius:10px;font-weight:900;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:16px}
+.card h3{font-size:16px;margin-bottom:6px}
+.sub{font-size:12px;color:#64748b;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.stat{background:#fff;border:1px solid #fed7aa;border-radius:14px;padding:13px;text-align:center}
+.stat b{font-size:20px;display:block}.stat span{font-size:11px;color:#64748b;font-weight:800}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+.tabs button{white-space:nowrap;border:1px solid #fed7aa;background:#fff;padding:10px 15px;border-radius:999px;font-weight:900;font-size:12px;cursor:pointer}
+.tabs button.sel{background:#ea580c;color:#fff;border-color:#ea580c}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:600px){.grid2{grid-template-columns:1fr}}
-.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}
-.row:last-child{border:none}.row b{font-size:14px}.row span{font-size:12px;color:#64748b}
-.badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px}
-.badge.green{background:#dcfce7;color:#166534}.badge.yellow{background:#fef9c3;color:#854d0e}.badge.red{background:#fee2e2;color:#991b1b}.badge.blue{background:#dbeafe;color:#1e40af}.badge.grey{background:#f1f5f9;color:#475569}.badge.orange{background:#ffedd5;color:#9a3412}
-.btn{border:none;padding:9px 12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer}
-.btn.green{background:#16a34a;color:#fff}.btn.red{background:#fee2e2;color:#991b1b}.btn.dark{background:#7c2d12;color:#fff}.btn.grey{background:#f1f5f9}.btn.orange{background:#f97316;color:#fff}.btn.blue{background:#dbeafe;color:#1e40af}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #fff1e6}
+.row:last-child{border:none}.row b{font-size:14px}.row span{font-size:12px;color:#64748b;line-height:1.6}
+.badge{display:inline-block;font-size:10px;font-weight:900;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.badge.green{background:#dcfce7;color:#166534}.badge.yellow{background:#fef9c3;color:#854d0e}
+.badge.red{background:#fee2e2;color:#991b1b}.badge.blue{background:#dbeafe;color:#1e40af}
+.badge.grey{background:#f1f5f9;color:#475569}.badge.orange{background:#ffedd5;color:#9a3412}
+.btn{border:none;padding:10px 14px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer}
+.btn.green{background:#16a34a;color:#fff}.btn.red{background:#fee2e2;color:#991b1b}
+.btn.dark{background:#9a3412;color:#fff}.btn.grey{background:#f1f5f9;color:#334155}
+.btn.orange{background:#ea580c;color:#fff}.btn.blue{background:#dbeafe;color:#1d4ed8}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-input,select,textarea{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none}
-input:focus{border-color:#7c2d12}
-.live-box{background:linear-gradient(135deg,#7c2d12,#ea580c);color:#fff;border-radius:16px;padding:18px;text-align:center}
-.live-box b{font-size:28px;display:block}.live-box span{font-size:13px;opacity:.9}
-.empty{padding:16px;text-align:center;color:#64748b;font-size:13px}
-.switch{width:52px;height:28px;background:#e2e8f0;border-radius:999px;position:relative;cursor:pointer;flex-shrink:0}
-.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.2s}
-.switch.on{background:#16a34a}.switch.on i{left:27px}
+label{font-size:12px;font-weight:800;display:block;margin-top:10px}
+input,select,textarea{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:14px;outline:none;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:#ea580c}
+.live-box{background:linear-gradient(135deg,#9a3412,#ea580c);color:#fff;border-radius:16px;padding:18px;text-align:center}
+.live-box b{font-size:24px;display:block;margin:6px 0}.live-box span{font-size:13px;opacity:.92;line-height:1.6}
+.empty{padding:18px;text-align:center;color:#64748b;font-size:13px;line-height:1.6}
+.switch{width:56px;height:30px;background:#e2e8f0;border-radius:999px;position:relative;cursor:pointer;flex-shrink:0}
+.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s}
+.switch.on{background:#16a34a}.switch.on i{left:29px}
+.switch.busy{background:#dc2626}.switch.busy i{left:29px}
+.photo-box{display:flex;gap:12px;align-items:center;margin:8px 0}
+.photo-box img{width:76px;height:76px;border-radius:14px;object-fit:cover;background:#ffedd5}
+.cover-box{width:100%;height:150px;border-radius:14px;background:#ffedd5;display:grid;place-items:center;overflow:hidden;color:#9a3412;font-weight:900;margin:8px 0}
+.cover-box img{width:100%;height:100%;object-fit:cover}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips label{margin:0;border:1px solid #fed7aa;border-radius:999px;padding:8px 12px;cursor:pointer;font-size:12px}
+.chips label.sel{background:#ea580c;color:#fff}
+.chips input{display:none}
+.partner{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #fff1e6}
+.partner:last-child{border:none}
+.partner img,.partner .noimg{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#ffedd5;display:grid;place-items:center;font-size:24px;flex-shrink:0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
 </style></head>
 <body>
 <div class="top">
-  <div class="ic">🚑</div>
+  <div class="ic" id="topPhoto">🚑</div>
   <div><b id="aName">Ambulance Dashboard</b><br><span id="aSub">Loading...</span></div>
   <button onclick="location.href='/hospital/'">🏠 Home</button>
 </div>
+
 <div class="wrap">
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-    <div><b style="font-size:15px">🟢 Available ho ya Offline?</b><br><span class="sub" id="availTxt">Available ho toh Emergency Call aayegi</span></div>
-    <div style="display:flex;gap:10px;align-items:center"><b id="availLabel">AVAILABLE</b><div class="switch on" id="availSwitch" onclick="toggleAvail()"><i></i></div></div>
-  </div>
-  <div class="stats">
-    <div class="stat green"><b id="sTodayTrip">0</b><span>Total Trip</span></div>
-    <div class="stat orange"><b id="sPending">0</b><span>Pending Call</span></div>
-    <div class="stat blue"><b id="sOnTrip">0</b><span>Trip Pe Hai</span></div>
-    <div class="stat green"><b id="sEarn">₹0</b><span>Total Kamai</span></div>
-    <div class="stat blue"><b id="sTotalTrip">0</b><span>Total Trip</span></div>
-    <div class="stat orange"><b id="sPerKm">₹0</b><span>Per Km Rate</span></div>
-    <div class="stat red"><b id="sCancel">0</b><span>Cancel</span></div>
-    <div class="stat green"><b id="sRating">0 ★</b><span>Rating</span></div>
-  </div>
-  <div class="tabs" id="tabs"></div>
-  <div id="tab-home">
-    <div class="grid2">
-      <div class="live-box"><span>🚨 LIVE TRIP - ABHI KA</span><b id="liveTrip">Koi Trip Nahi</b><span id="liveTripSub">Emergency Call aate hi yahan dikhega</span><div class="btns" style="justify-content:center"><button class="btn green" style="background:#fff;color:#7c2d12" onclick="acceptFirstTrip()">✅ Trip Accept Karo</button><button class="btn orange" onclick="completeFirstTrip()">🏁 Trip Complete</button></div></div>
-      <div class="card"><h3>📞 Nayi Emergency Call - Turant Accept Karo</h3><div id="newCall"><p class="empty">Koi Nayi Call nahi hai</p></div></div>
+  <!-- Meri Gaadiyan - Ek malik, kai gaadi -->
+  <div class="card" id="fleetCard" style="display:none">
+    <h3>🚑 Meri Ambulance</h3>
+    <p class="sub">Ek se zyada gaadi hai toh yahan se badlo. Neeche jo dikhega, usi gaadi ka hoga.</p>
+    <select id="fleetSel" onchange="pickAmbulance(this.value)"></select>
+    <div class="btns">
+      <button class="btn orange" onclick="showApply()">➕ Nayi Ambulance Jodo</button>
+      <button class="btn grey" onclick="viewPublic()">👁️ Customer ko kaisa dikhta hai</button>
     </div>
-    <div class="card" style="margin-top:12px"><h3>📍 Sab Trip - Kahan se Kahan</h3><div id="todayTrip"><p class="empty">Loading...</p></div></div>
   </div>
-  <div id="tab-trip" style="display:none"><div class="card"><h3>🚑 Sab Trip - History</h3><div id="allTrip"><p class="empty">Loading...</p></div></div></div>
-  <div id="tab-rate" style="display:none"><div class="card"><h3>💰 Rate Card - Patient ko yahi dikhega</h3>
-    <label style="font-size:12px;font-weight:800">Base Price (₹) - Starting</label><input id="rBase" type="number" placeholder="Jaise 500">
-    <label style="font-size:12px;font-weight:800">Per Km Price (₹)</label><input id="rKm" type="number" placeholder="Jaise 20">
-    <label style="font-size:12px;font-weight:800">Ambulance Type</label><select id="rType"><option value="Normal">Normal Ambulance</option><option value="ICU">ICU Ambulance</option><option value="Oxygen">Oxygen Ambulance</option><option value="Dead Body">Dead Body</option></select>
-    <button class="btn dark" onclick="saveRate()">Save Rate Card</button>
+
+  <!-- Nayi Ambulance ke liye Apply -->
+  <div class="card" id="applyCard" style="display:none;margin-top:12px">
+    <h3>🚑 Nayi Ambulance Jodo</h3>
+    <p class="sub">Admin Approve karega tabhi Customer ko dikhegi. Baaki photo aur rate baad me Dashboard se bhar sakte ho.</p>
+    <label>Gaadi Number *</label><input id="apVehicle" placeholder="Jaise GJ05-AB-1234">
+    <label>Service ka Naam</label><input id="apService" placeholder="Jaise Sharma Ambulance Service">
+    <label>Driver ka Naam *</label><input id="apDriver" placeholder="Driver ka poora naam">
+    <label>Driver ka Phone *</label><input id="apPhone" inputmode="numeric" placeholder="10 digit mobile number">
+    <label>Ambulance Type</label>
+    <select id="apType"><option>Normal</option><option>ICU</option><option>Oxygen</option><option>Cardiac</option><option>Dead Body</option></select>
+    <label>City</label><input id="apCity" placeholder="Jaise Surat">
+    <label>Area</label><input id="apArea" placeholder="Jaise Adajan">
+    <div class="btns">
+      <button class="btn green" onclick="applyAmbulance()">Request Bhejo</button>
+      <button class="btn grey" onclick="hideApply()">Band Karo</button>
+    </div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>🚑 Gaadi + Driver Detail - Server se</h3>
-    <input id="vNo" placeholder="Vehicle No * - Jaise GJ05-AB-1234" readonly>
-    <input id="vDriver" placeholder="Driver ka Naam *">
-    <input id="vPhone" placeholder="Driver Phone *">
-    <input id="vCity" placeholder="City">
-    <div id="vehicleShow" style="margin-top:10px"></div>
-    <p class="sub">Gaadi No Request wale Form se aata hai - Yahan se Rate + Type hi badlega.</p>
-  </div></div>
-  <div id="tab-earn" style="display:none"><div class="card"><h3>💰 Kamai - Har Trip ki - Server se</h3><div id="earnList"><p class="empty">Koi Kamai nahi</p></div><p class="sub">Kamai Trip Complete hone pe apne aap judegi - Haath se Add nahi hogi.</p></div></div>
+
+  <div id="dashBox" style="display:none">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+      <div><b style="font-size:15px" id="availTitle">🟢 Available ho ya Offline?</b><br>
+      <span class="sub" id="availTxt">Available ho toh Emergency Call aayegi</span></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <b id="availLabel">OFFLINE</b>
+        <div class="switch" id="availSwitch" onclick="toggleAvail()"><i></i></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="sTodayTrip">0</b><span>Aaj ki Trip</span></div>
+      <div class="stat"><b id="sPending">0</b><span>Nayi Call</span></div>
+      <div class="stat"><b id="sJoined">0</b><span>Kisse Jude Ho</span></div>
+      <div class="stat"><b id="sEarn">₹0</b><span>Aaj ki Kamai</span></div>
+      <div class="stat"><b id="sTotalTrip">0</b><span>Total Trip</span></div>
+      <div class="stat"><b id="sRating">0 ★</b><span>Rating</span></div>
+      <div class="stat"><b id="sPerKm">₹0</b><span>Per KM Rate</span></div>
+      <div class="stat"><b id="sDue">₹0</b><span>Paise Baaki</span></div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <!-- HOME -->
+    <div id="tab-home">
+      <div class="grid2">
+        <div class="live-box">
+          <span>🚨 ABHI KI TRIP</span>
+          <b id="liveTrip">Koi Trip Nahi</b>
+          <span id="liveTripSub">Emergency Call aate hi yahan dikhega</span>
+          <div class="btns" id="liveBtns" style="justify-content:center"></div>
+        </div>
+        <div class="card"><h3>📞 Nayi Emergency Call</h3>
+          <div id="newCall"><p class="empty">Koi Nayi Call nahi hai</p></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px"><h3>📍 Aaj ki Trip</h3>
+        <div id="todayTrip"><p class="empty">Loading...</p></div>
+      </div>
+    </div>
+
+    <!-- TRIP -->
+    <div id="tab-trip" style="display:none">
+      <div class="card"><h3>🚑 Sab Trip</h3>
+        <p class="sub">Customer, Hospital, Clinic aur Doctor, chaaron ki Trip yahan dikhegi.</p>
+        <div id="allTrip"><p class="empty">Loading...</p></div>
+      </div>
+    </div>
+
+    <!-- JUDNA -->
+    <div id="tab-partner" style="display:none">
+      <div class="card"><h3>🤝 Kisse Jude Ho</h3>
+        <p class="sub">Jisse jude hoge, wahi tumhe Patient ke liye bhej payega. Ek saath kai jagah jud sakte ho.</p>
+        <div id="joinedList"><p class="empty">Loading...</p></div>
+      </div>
+      <div class="card" style="margin-top:12px"><h3>✉️ Aayi Hui Request</h3>
+        <p class="sub">Hospital, Clinic ya Doctor ne tumhe bulaya hai toh yahan dikhega.</p>
+        <div id="inviteList"><p class="empty">Koi Request nahi aayi</p></div>
+      </div>
+      <div class="card" style="margin-top:12px"><h3>🔍 Hospital / Clinic / Doctor Dhoondho</h3>
+        <select id="pType">
+          <option value="">Teeno Dhoondho</option>
+          <option value="hospital">🏥 Hospital</option>
+          <option value="clinic">🩺 Clinic</option>
+          <option value="doctor">👨‍⚕️ Doctor</option>
+        </select>
+        <input id="pSearch" placeholder="Naam likho - Jaise Sharma Hospital">
+        <input id="pCity" placeholder="City - Jaise Surat">
+        <button class="btn orange" onclick="searchPartners()">Dhoondho</button>
+        <div id="partnerSearch" style="margin-top:8px"><p class="empty">Naam ya City likh ke Dhoondho dabao</p></div>
+      </div>
+    </div>
+
+    <!-- MERI GAADI -->
+    <div id="tab-profile" style="display:none">
+      <div class="card"><h3>🚑 Meri Gaadi - Customer ko yahi dikhega</h3>
+        <label>Gaadi ki Badi Photo - Upar dikhegi</label>
+        <div class="cover-box" id="coverPrev">🚑 Photo nahi lagayi</div>
+        <input type="file" accept="image/*" onchange="uploadPhoto(this,'coverPhoto')">
+        <input id="fCover" type="hidden">
+        <label>Gaadi ki Photo</label>
+        <div class="photo-box"><img id="photoPrev" alt=""><input type="file" accept="image/*" onchange="uploadPhoto(this,'photo')"></div>
+        <input id="fPhoto" type="hidden">
+        <label>Driver ki Photo</label>
+        <div class="photo-box"><img id="driverPrev" alt=""><input type="file" accept="image/*" onchange="uploadPhoto(this,'driverPhoto')"></div>
+        <input id="fDriverPhoto" type="hidden">
+
+        <label>Service ka Naam</label><input id="fService" placeholder="Jaise Sharma Ambulance Service">
+        <label>Gaadi Number</label><input id="fVehicle" readonly>
+        <label>Gaadi ka Model</label><input id="fModel" placeholder="Jaise Maruti Eeco / Force Traveller">
+        <label>Ambulance Type</label>
+        <select id="fType"><option>Normal</option><option>ICU</option><option>Oxygen</option><option>Cardiac</option><option>Dead Body</option></select>
+        <label>Apne Baare Me - 2 Line</label>
+        <textarea id="fAbout" rows="2" placeholder="Jaise 10 saal se Surat me Ambulance chala rahe hain, raat ko bhi milti hai"></textarea>
+
+        <label>Suvidha - Jo hai wahi chuno, jhooth mat likho</label>
+        <div class="chips" id="facilityChips"></div>
+
+        <label>Driver ka Naam</label><input id="fDriver" placeholder="Driver ka poora naam">
+        <label>Driver ka Phone</label><input id="fDriverPhone" inputmode="numeric" placeholder="10 digit mobile number">
+        <label>Driver ka Experience - Saal me</label><input id="fDriverExp" type="number" placeholder="Jaise 8">
+        <label>Paramedic Staff saath aata hai?</label>
+        <select id="fParamedic"><option value="no">Nahi</option><option value="yes">Haan, aata hai</option></select>
+
+        <label>Poora Address</label><textarea id="fAddress" rows="2" placeholder="Gaadi kahan khadi rehti hai"></textarea>
+        <label>City</label><input id="fCity" placeholder="Jaise Surat">
+        <label>Area</label><input id="fArea" placeholder="Jaise Adajan">
+        <label>State</label><input id="fState" placeholder="Jaise Gujarat">
+        <label>Pincode</label><input id="fPin" inputmode="numeric" placeholder="395009">
+        <label>Kin Area me jaate ho - Comma laga ke likho</label>
+        <input id="fServiceAreas" placeholder="Adajan, Vesu, Pal, Rander">
+        <label>Kitne KM tak jaate ho</label><input id="fRadius" type="number" placeholder="Jaise 50">
+        <div class="btns">
+          <button class="btn grey" onclick="takeLocation()">📍 Meri Jagah Lo</button>
+          <button class="btn green" onclick="saveProfile()">Save Karo</button>
+        </div>
+        <p class="sub" id="locTxt">Jagah loge toh paas wale Customer ko pehle dikhoge.</p>
+      </div>
+    </div>
+
+    <!-- RATE -->
+    <div id="tab-rate" style="display:none">
+      <div class="card"><h3>💰 Rate Card - Customer ko pehle se dikhega</h3>
+        <p class="sub">Rate saaf likha hoga toh baad me paise par jhagda nahi hoga.</p>
+        <label>Base Price ₹ - Shuru ka</label><input id="rBase" type="number" placeholder="Jaise 500">
+        <label>Base Price me kitne KM shaamil</label><input id="rBaseKm" type="number" placeholder="Jaise 5">
+        <label>Uske upar Per KM ₹</label><input id="rKm" type="number" placeholder="Jaise 25">
+        <label>Oxygen ka Extra ₹</label><input id="rOxygen" type="number" placeholder="Jaise 300">
+        <label>Raat ka Extra ₹ - Raat 10 se Subah 6</label><input id="rNight" type="number" placeholder="Jaise 200">
+        <label>Waiting Charge ₹ - Per Ghanta</label><input id="rWaiting" type="number" placeholder="Jaise 150">
+        <div class="btns"><button class="btn dark" onclick="saveRate()">Rate Card Save Karo</button></div>
+      </div>
+    </div>
+
+    <!-- KAMAI -->
+    <div id="tab-earn" style="display:none">
+      <div class="card"><h3>💰 Meri Kamai</h3>
+        <p class="sub">Kamai sirf wahi gini jayegi jiske paise mil gaye hain.</p>
+        <div id="earnBox"><p class="empty">Loading...</p></div>
+      </div>
+      <div class="card" style="margin-top:12px"><h3>⭐ Customer ne kya kaha</h3>
+        <div id="reviewList"><p class="empty">Abhi koi Review nahi aaya</p></div>
+      </div>
+    </div>
+  </div>
 </div>
+<script src="/shop-templates/common/core/auth-core.js"></script>
 <script>
-// LOCATION: public/hospital/dashboard/ambulance-dashboard.html - LOGIC - REAL API - V2
-// RULE: Demo Trip HATA diya - Sab /api/hospital/ambulance se aayega - localStorage me Trip / Kamai nahi rakhenge
+// LOCATION: public/hospital/dashboard/ambulance-dashboard.html - LOGIC - V3
+// RULE: Demo Data kabhi nahi - Sab /api/hospital/ambulance se aayega
+// RULE: Ek Malik, Kai Gaadi - Upar se gaadi badlo, neeche usi ka sab dikhega
+// RULE: Trip ki haalat server badlega - Browser sirf button dabayega
 const params = new URLSearchParams(location.search);
-const ambId = params.get('ambulanceId') || params.get('id') || '';
-let TAB='home';
-let ALL_TRIPS=[]; let AMB=null;
-const TABS=[{id:'home',label:'🏠 Home'},{id:'trip',label:'🚑 Sab Trip'},{id:'rate',label:'💰 Rate + Gaadi'},{id:'earn',label:'💰 Kamai'}];
-function renderTabs(){ document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="${TAB===t.id?'sel':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join(''); }
-function switchTab(id){ TAB=id; renderTabs(); ['home','trip','rate','earn'].forEach(x=>{ document.getElementById('tab-'+x).style.display=(x===id?'block':'none'); }); if(id==='trip') renderTrips(); }
-function getHeaders(){ var t=''; try{ t=(window.AuthCore&&window.AuthCore.getToken()?window.AuthCore.getToken():'')||localStorage.getItem('TOKEN')||localStorage.getItem('token')||''; }catch(e){} return t?{'Content-Type':'application/json','Authorization':'Bearer '+t}:{'Content-Type':'application/json'}; }
-function badgeFor(s){ if(s==='pending') return '<span class="badge yellow">PENDING</span>'; if(s==='accepted'||s==='on-trip') return '<span class="badge blue">TRIP PE</span>'; if(s==='completed') return '<span class="badge green">COMPLETE</span>'; return '<span class="badge red">CANCEL</span>'; }
-function setAvailUI(on){
-  var sw=document.getElementById('availSwitch');
-  if(on){ sw.classList.add('on'); document.getElementById('availLabel').innerText='AVAILABLE'; document.getElementById('availTxt').innerText='Available ho toh Emergency Call aayegi'; }
-  else{ sw.classList.remove('on'); document.getElementById('availLabel').innerText='OFFLINE'; document.getElementById('availTxt').innerText='Offline ho - Call nahi aayegi'; }
+let AMB_ID = params.get('ambulanceId') || params.get('id') || '';
+let AMB = null, FLEET = [], ALL_TRIPS = [], RELATIONS = [];
+let TAB = 'home', LAT = 0, LNG = 0;
+const TABS = [
+  {id:'home',label:'🏠 Home'},{id:'trip',label:'🚑 Trip'},
+  {id:'partner',label:'🤝 Judna'},{id:'profile',label:'🚑 Meri Gaadi'},
+  {id:'rate',label:'💰 Rate'},{id:'earn',label:'💰 Kamai'}
+];
+const FACILITIES = ['Oxygen','Ventilator','Monitor','Stretcher','AC','Paramedic Staff','Suction Machine','First Aid','Wheelchair'];
+const STATUS_HI = {
+  'pending':'NAYI CALL','accepted':'ACCEPT KIYA','driver-on-way':'RAASTE ME',
+  'patient-picked':'PATIENT LIYA','reached':'PAHUNCHA DIYA','on-trip':'TRIP PE',
+  'completed':'COMPLETE','cancelled':'CANCEL','rejected':'MANA KIYA'
+};
+const SOURCE_HI = {'customer':'👤 Customer','hospital':'🏥 Hospital','clinic':'🩺 Clinic','doctor':'👨‍⚕️ Doctor'};
+
+function esc(s){ return String(s || '').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function getToken(){
+  var t = '';
+  try{ if(window.AuthCore && window.AuthCore.getToken) t = window.AuthCore.getToken() || ''; }catch(e){}
+  if(!t){ try{ var m=document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/); if(m) t=decodeURIComponent(m[1]); }catch(e){} }
+  if(!t) t = localStorage.getItem('TOKEN') || localStorage.getItem('token') || '';
+  return t || '';
+}
+function getHeaders(){ var t=getToken(); return t ? {'Content-Type':'application/json','Authorization':'Bearer '+t} : {'Content-Type':'application/json'}; }
+function badgeFor(s){
+  var cls = s==='pending' ? 'yellow' : s==='completed' ? 'green' :
+            (s==='cancelled' || s==='rejected') ? 'red' : 'blue';
+  return '<span class="badge '+cls+'">'+(STATUS_HI[s] || s)+'</span>';
+}
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = TABS.map(function(t){
+    return '<button class="'+(TAB===t.id?'sel':'')+'" onclick="switchTab(\''+t.id+'\')">'+t.label+'</button>';
+  }).join('');
+}
+function switchTab(id){
+  TAB = id; renderTabs();
+  TABS.forEach(function(t){
+    document.getElementById('tab-'+t.id).style.display = t.id===id ? 'block' : 'none';
+  });
+  if(id==='partner') loadPartners();
+  if(id==='earn') loadEarnings();
+}
+
+// ===== MERI GAADIYAN - Ek malik, kai gaadi =====
+async function loadFleet(){
+  renderTabs(); renderFacilities([]);
+  if(!getToken()){ document.getElementById('aSub').innerText='🔐 Pehle Login karo'; return; }
+  var res = await fetch('/api/hospital/ambulance/my', {headers:getHeaders()})
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  FLEET = (res && res.ambulances) || [];
+  if(!FLEET.length){
+    document.getElementById('aName').innerText = 'Ambulance Dashboard';
+    document.getElementById('aSub').innerText = 'Abhi koi Ambulance nahi jodi hai';
+    showApply();
+    return;
+  }
+  document.getElementById('fleetCard').style.display = 'block';
+  document.getElementById('fleetSel').innerHTML = FLEET.map(function(a){
+    return '<option value="'+a._id+'">🚑 '+esc(a.vehicleNo)+' - '+esc(a.type)+
+      ' - '+esc(a.driverName||'')+(a.status!=='approved' ? ' ('+a.status+')' : '')+'</option>';
+  }).join('');
+  var pick = FLEET.find(function(a){ return String(a._id) === String(AMB_ID); }) || FLEET[0];
+  document.getElementById('fleetSel').value = pick._id;
+  await pickAmbulance(pick._id);
+}
+async function pickAmbulance(id){
+  AMB_ID = id;
+  AMB = FLEET.find(function(a){ return String(a._id) === String(id); }) || null;
+  if(!AMB) return;
+  document.getElementById('dashBox').style.display = 'block';
+  fillAmbulance();
+  await Promise.all([loadTrips(), loadPartners(), loadEarnings()]);
+}
+function fillAmbulance(){
+  document.getElementById('aName').innerText =
+    (AMB.serviceName || AMB.vehicleNo || 'Ambulance') + ' - ' + (AMB.type || '');
+  document.getElementById('aSub').innerText =
+    (AMB.vehicleNo||'') + ' • ' + (AMB.city||'') + ' • ' + (AMB.area||'') +
+    (AMB.status !== 'approved' ? ' • ⏳ Admin ka Approve baaki hai' : '');
+  document.getElementById('topPhoto').innerHTML = AMB.photo
+    ? '<img src="'+esc(AMB.photo)+'">' : '🚑';
+  document.getElementById('sRating').innerText = (AMB.rating || 0) + ' ★';
+  document.getElementById('sPerKm').innerText = '₹' + (AMB.pricePerKm || 0);
+  document.getElementById('sTotalTrip').innerText = AMB.totalTrips || 0;
+  setAvailUI(AMB.dutyStatus || (AMB.isAvailable ? 'available' : 'offline'));
+
+  document.getElementById('fCover').value = AMB.coverPhoto || '';
+  document.getElementById('coverPrev').innerHTML = AMB.coverPhoto
+    ? '<img src="'+esc(AMB.coverPhoto)+'">' : '🚑 Photo nahi lagayi';
+  document.getElementById('fPhoto').value = AMB.photo || '';
+  document.getElementById('photoPrev').src = AMB.photo || '';
+  document.getElementById('fDriverPhoto').value = AMB.driverPhoto || '';
+  document.getElementById('driverPrev').src = AMB.driverPhoto || '';
+  document.getElementById('fService').value = AMB.serviceName || '';
+  document.getElementById('fVehicle').value = AMB.vehicleNo || '';
+  document.getElementById('fModel').value = AMB.vehicleModel || '';
+  document.getElementById('fType').value = AMB.type || 'Normal';
+  document.getElementById('fAbout').value = AMB.about || '';
+  renderFacilities(AMB.facilities || []);
+  document.getElementById('fDriver').value = AMB.driverName || '';
+  document.getElementById('fDriverPhone').value = AMB.driverPhone || '';
+  document.getElementById('fDriverExp').value = AMB.driverExperienceYears || '';
+  document.getElementById('fParamedic').value = AMB.hasParamedic ? 'yes' : 'no';
+  document.getElementById('fAddress').value = AMB.address || '';
+  document.getElementById('fCity').value = AMB.city || '';
+  document.getElementById('fArea').value = AMB.area || '';
+  document.getElementById('fState').value = AMB.state || '';
+  document.getElementById('fPin').value = AMB.pincode || '';
+  document.getElementById('fServiceAreas').value = (AMB.serviceAreas || []).join(', ');
+  document.getElementById('fRadius').value = AMB.serviceRadiusKm || '';
+
+  document.getElementById('rBase').value = AMB.basePrice || '';
+  document.getElementById('rBaseKm').value = AMB.baseKm || 5;
+  document.getElementById('rKm').value = AMB.pricePerKm || '';
+  document.getElementById('rOxygen').value = AMB.oxygenCharge || '';
+  document.getElementById('rNight').value = AMB.nightCharge || '';
+  document.getElementById('rWaiting').value = AMB.waitingChargePerHour || '';
+}
+function renderFacilities(selected){
+  document.getElementById('facilityChips').innerHTML = FACILITIES.map(function(f){
+    var on = selected.indexOf(f) >= 0;
+    return '<label class="'+(on?'sel':'')+'" onclick="this.classList.toggle(\'sel\')">' +
+      '<input type="checkbox" value="'+f+'" '+(on?'checked':'')+'>'+f+'</label>';
+  }).join('');
+}
+function viewPublic(){
+  if(!AMB_ID) return;
+  location.href = '/hospital/ambulance-detail.html?id=' + AMB_ID;
+}
+
+// ===== NAYI GAADI JODNA =====
+function showApply(){ document.getElementById('applyCard').style.display = 'block'; }
+function hideApply(){ document.getElementById('applyCard').style.display = 'none'; }
+async function applyAmbulance(){
+  var vehicle = document.getElementById('apVehicle').value.trim();
+  var driver = document.getElementById('apDriver').value.trim();
+  var phone = String(document.getElementById('apPhone').value || '').replace(/\D/g,'').slice(-10);
+  if(!vehicle) return alert('Gaadi Number dalo');
+  if(!driver) return alert('Driver ka Naam dalo');
+  if(phone.length !== 10) return alert('Driver ka 10 digit Phone dalo');
+  var res = await fetch('/api/hospital/ambulance/request', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({
+      vehicleNo:vehicle, serviceName:document.getElementById('apService').value,
+      driverName:driver, driverPhone:phone, type:document.getElementById('apType').value,
+      city:document.getElementById('apCity').value, area:document.getElementById('apArea').value
+    })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){ alert('✅ ' + res.message); hideApply(); loadFleet(); }
+  else alert('❌ ' + (res && res.error || 'Request nahi gayi'));
+}
+
+// ===== AVAILABLE / OFFLINE / BUSY =====
+function setAvailUI(state){
+  var sw = document.getElementById('availSwitch');
+  sw.className = 'switch' + (state==='available' ? ' on' : state==='busy' ? ' busy' : '');
+  document.getElementById('availLabel').innerText =
+    state==='available' ? 'AVAILABLE' : state==='busy' ? 'TRIP PE' : 'OFFLINE';
+  document.getElementById('availTitle').innerText =
+    state==='available' ? '🟢 Available ho' :
+    state==='busy' ? '🔴 Trip pe ho' : '⚫ Offline ho';
+  document.getElementById('availTxt').innerText =
+    state==='available' ? 'Emergency Call aayegi - Phone paas rakho' :
+    state==='busy' ? 'Trip Complete karte hi phir Available ho jaoge' :
+    'Call nahi aayegi - Available karoge tab aayegi';
 }
 async function toggleAvail(){
-  var sw=document.getElementById('availSwitch'); var willOn=!sw.classList.contains('on');
-  var res = await fetch('/api/hospital/ambulance/available', {method:'POST', headers:getHeaders(), body:JSON.stringify({id:ambId, isAvailable:willOn})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ setAvailUI(willOn); alert(willOn?'✅ Available ho gaye - Call aayegi':'✅ Offline ho gaye - Call nahi aayegi'); }
-  else alert('❌ '+(res&&res.error||'Status nahi badla'));
+  if(AMB && AMB.dutyStatus === 'busy') return alert('Trip chal rahi hai - Pehle Trip Complete karo');
+  var willOn = !(AMB && AMB.dutyStatus === 'available');
+  var res = await fetch('/api/hospital/ambulance/available', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({ id:AMB_ID, dutyStatus: willOn ? 'available' : 'offline' })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){
+    AMB = res.ambulance;
+    FLEET = FLEET.map(function(a){ return String(a._id)===String(AMB._id) ? AMB : a; });
+    setAvailUI(AMB.dutyStatus);
+    alert('✅ ' + res.message);
+  } else alert('❌ ' + (res && res.error || 'Status nahi badla'));
 }
-async function loadAll(){
-  renderTabs();
-  if(!ambId){ document.getElementById('aSub').innerText='Ambulance ID nahi mila - Profile se kholo'; return; }
-  try{
-    var dr = await fetch('/api/hospital/ambulance/detail?id='+encodeURIComponent(ambId), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
-    AMB = dr && dr.ambulance ? dr.ambulance : null;
-    if(AMB){
-      document.getElementById('aName').innerText=(AMB.vehicleNo||'Ambulance')+' - '+ (AMB.driverName||'Driver');
-      document.getElementById('aSub').innerText=(AMB.city||'')+' • '+(AMB.type||'')+' • Trip + Rate + Gaadi';
-      document.getElementById('sPerKm').innerText='₹'+(AMB.pricePerKm||0);
-      document.getElementById('sRating').innerText=(AMB.rating||0)+' ★';
-      document.getElementById('rBase').value=AMB.basePrice||0;
-      document.getElementById('rKm').value=AMB.pricePerKm||0;
-      document.getElementById('rType').value=AMB.type||'Normal';
-      document.getElementById('vNo').value=AMB.vehicleNo||'';
-      document.getElementById('vDriver').value=AMB.driverName||'';
-      document.getElementById('vPhone').value=AMB.driverPhone||'';
-      document.getElementById('vCity').value=AMB.city||'';
-      document.getElementById('vehicleShow').innerHTML=`<div class="row"><div><b>🚑 ${AMB.vehicleNo} - ${AMB.type}</b><br><span>Driver: ${AMB.driverName} • ${AMB.driverPhone} • ${AMB.city||''}</span></div><span class="badge green">${AMB.status||'approved'}</span></div>`;
-      setAvailUI(AMB.isAvailable!==false);
-    }
-    await loadTrips();
-  }catch(e){ console.log(e); }
-}
+
+// ===== TRIP =====
 async function loadTrips(){
-  try{
-    var res = await fetch('/api/hospital/ambulance/trips?ambulanceId='+encodeURIComponent(ambId), {headers:getHeaders()}).then(r=>r.json()).catch(()=>null);
-    ALL_TRIPS = (res && res.trips) || [];
-    document.getElementById('sTotalTrip').innerText=ALL_TRIPS.length;
-    document.getElementById('sTodayTrip').innerText=ALL_TRIPS.length;
-    document.getElementById('sPending').innerText=ALL_TRIPS.filter(t=>t.status==='pending').length;
-    document.getElementById('sOnTrip').innerText=ALL_TRIPS.filter(t=>t.status==='accepted'||t.status==='on-trip').length;
-    document.getElementById('sCancel').innerText=ALL_TRIPS.filter(t=>t.status==='cancelled'||t.status==='rejected').length;
-    var earn = ALL_TRIPS.filter(t=>t.status==='completed').reduce((a,b)=>a+Number(b.fare||0),0);
-    document.getElementById('sEarn').innerText='₹'+earn;
-    document.getElementById('earnList').innerHTML=ALL_TRIPS.filter(t=>t.status==='completed').slice(-10).reverse().map(t=>`<div class="row"><div><b>₹${t.fare||0} - ${t.from} → ${t.to}</b><br><span>${t.patientName||''} • ${t.date||''}</span></div><span class="badge green">COMPLETE</span></div>`).join('')||'<p class="empty">Koi Kamai nahi - Trip Complete karo</p>';
-    // Live Trip - Sabse pehla Pending ya Accepted
-    var live = ALL_TRIPS.find(t=>t.status==='accepted'||t.status==='on-trip') || ALL_TRIPS.find(t=>t.status==='pending');
-    document.getElementById('liveTrip').innerText=live?live.from+' → '+live.to:'Koi Trip Nahi';
-    document.getElementById('liveTripSub').innerText=live?(live.patientName+' • ₹'+(live.fare||0)+' • '+live.patientPhone):'Emergency Call aate hi yahan dikhega';
-    var pending=ALL_TRIPS.filter(t=>t.status==='pending');
-    document.getElementById('newCall').innerHTML=pending.length?pending.map(t=>`<div class="row"><div><b>🚨 ${t.from} → ${t.to}</b><br><span>${t.patientName} • 📞 ${t.patientPhone} • ₹${t.fare||0}</span></div><button class="btn green" onclick="changeTrip('${t._id}','accepted')">Accept</button></div>`).join(''):'<p class="empty">Koi Nayi Call nahi hai - Available raho</p>';
-    renderTrips();
-  }catch(e){ console.log(e); }
+  var res = await fetch('/api/hospital/ambulance/trips?ambulanceId=' + encodeURIComponent(AMB_ID),
+    {headers:getHeaders()}).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  ALL_TRIPS = (res && res.trips) || [];
+  renderTrips();
+}
+function tripButtons(t){
+  var b = '';
+  if(t.status === 'pending')
+    b += '<button class="btn green" onclick="tripStatus(\''+t._id+'\',\'accepted\')">✅ Accept Karo</button>' +
+         '<button class="btn red" onclick="tripStatus(\''+t._id+'\',\'rejected\')">❌ Mana Karo</button>';
+  if(t.status === 'accepted')
+    b += '<button class="btn blue" onclick="tripStatus(\''+t._id+'\',\'driver-on-way\')">🚑 Nikal Gaya</button>';
+  if(t.status === 'driver-on-way')
+    b += '<button class="btn blue" onclick="tripStatus(\''+t._id+'\',\'patient-picked\')">🧑 Patient Ko Liya</button>';
+  if(t.status === 'patient-picked')
+    b += '<button class="btn orange" onclick="tripStatus(\''+t._id+'\',\'reached\')">🏥 Pahucha Diya</button>';
+  if(t.status === 'reached' || t.status === 'on-trip')
+    b += '<button class="btn green" onclick="completeTrip(\''+t._id+'\')">🏁 Trip Complete</button>';
+  if(t.patientPhone)
+    b += '<a class="btn grey" style="text-decoration:none" href="tel:'+esc(t.patientPhone)+'">📞 Patient Ko Call</a>';
+  if(t.from)
+    b += '<a class="btn grey" style="text-decoration:none" target="_blank" href="https://www.google.com/maps/search/?api=1&query=' +
+         encodeURIComponent(t.from) + '">📍 Raasta Dekho</a>';
+  return b ? '<div class="btns">' + b + '</div>' : '';
+}
+function tripRow(t){
+  return '<div class="row"><div style="flex:1">' +
+    '<b>' + esc(t.patientName) + ' • ' + (SOURCE_HI[t.sourceType] || '') +
+    (t.sourceName ? ' - ' + esc(t.sourceName) : '') + '</b><br>' +
+    '<span>📍 ' + esc(t.from) + ' → ' + esc(t.to) + '<br>' +
+    '📞 ' + esc(t.patientPhone) + (t.condition ? ' • ' + esc(t.condition) : '') +
+    ' • ' + (t.distanceKm || 0) + ' KM • <b>₹' + (t.fare || 0) + '</b>' +
+    (t.paymentStatus === 'paid' ? ' • Paise Mil Gaye' : ' • Paise Baaki') +
+    '<br>' + esc(t.date) + ' ' + esc(t.time) + '</span>' + tripButtons(t) +
+    '</div><div>' + badgeFor(t.status) + '</div></div>';
 }
 function renderTrips(){
-  var html = ALL_TRIPS.length ? ALL_TRIPS.map(t=>`<div class="row"><div><b>${t.from} → ${t.to}</b><br><span>${t.patientName} • 📞 ${t.patientPhone} • ₹${t.fare||0} • ${t.date||''} ${t.time||''}</span></div><div>${badgeFor(t.status)}<div class="btns">${t.status==='pending'?`<button class="btn green" onclick="changeTrip('${t._id}','accepted')">Accept</button>`:''}${t.status==='accepted'||t.status==='on-trip'?`<button class="btn orange" onclick="changeTrip('${t._id}','completed')">Complete</button>`:''}<button class="btn red" onclick="changeTrip('${t._id}','cancelled')">Cancel</button></div></div></div>`).join('') : '<p class="empty">Koi Trip nahi - Patient ne Call kiya toh yahan dikhega</p>';
-  if(document.getElementById('todayTrip')) document.getElementById('todayTrip').innerHTML=html;
-  if(document.getElementById('allTrip')) document.getElementById('allTrip').innerHTML=html;
+  var pending = ALL_TRIPS.filter(function(t){ return t.status === 'pending'; });
+  var live = ALL_TRIPS.find(function(t){
+    return ['accepted','driver-on-way','patient-picked','reached','on-trip'].indexOf(t.status) >= 0;
+  });
+  var today = ALL_TRIPS.filter(function(t){ return t.date === todayStr(); });
+
+  document.getElementById('sPending').innerText = pending.length;
+  document.getElementById('sTodayTrip').innerText = today.length;
+  document.getElementById('newCall').innerHTML = pending.length
+    ? pending.map(tripRow).join('')
+    : '<p class="empty">Koi Nayi Call nahi hai</p>';
+  document.getElementById('todayTrip').innerHTML = today.length
+    ? today.map(tripRow).join('')
+    : '<p class="empty">Aaj koi Trip nahi hui</p>';
+  document.getElementById('allTrip').innerHTML = ALL_TRIPS.length
+    ? ALL_TRIPS.map(tripRow).join('')
+    : '<p class="empty">Abhi koi Trip nahi hai</p>';
+
+  if(live){
+    document.getElementById('liveTrip').innerText = live.patientName;
+    document.getElementById('liveTripSub').innerHTML =
+      esc(live.from) + ' → ' + esc(live.to) + '<br>₹' + (live.fare || 0) +
+      ' • ' + (STATUS_HI[live.status] || live.status);
+    document.getElementById('liveBtns').innerHTML = tripButtons(live);
+  } else if(pending.length){
+    document.getElementById('liveTrip').innerText = '🚨 Nayi Call Aayi Hai';
+    document.getElementById('liveTripSub').innerHTML =
+      esc(pending[0].patientName) + '<br>' + esc(pending[0].from) + ' → ' + esc(pending[0].to);
+    document.getElementById('liveBtns').innerHTML = tripButtons(pending[0]);
+  } else {
+    document.getElementById('liveTrip').innerText = 'Koi Trip Nahi';
+    document.getElementById('liveTripSub').innerText = 'Emergency Call aate hi yahan dikhega';
+    document.getElementById('liveBtns').innerHTML = '';
+  }
 }
-async function changeTrip(id,status){
-  var res = await fetch('/api/hospital/ambulance/trip/status', {method:'POST', headers:getHeaders(), body:JSON.stringify({id:id, status:status})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert(status==='accepted'?'✅ Trip Accept ho gaya - Jaldi pahuncho':status==='completed'?'✅ Trip Complete - Kamai jud gayi':'✅ Trip Cancel ho gayi'); loadAll(); }
-  else alert('❌ '+(res&&res.error||'Status nahi badla'));
+async function tripStatus(id, status){
+  if(status === 'rejected' && !confirm('Is Call ko mana kar dein?')) return;
+  var res = await fetch('/api/hospital/ambulance/trip/status', {
+    method:'POST', headers:getHeaders(), body:JSON.stringify({ id:id, status:status })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){
+    if(res.ambulance){ AMB = res.ambulance; setAvailUI(AMB.dutyStatus); }
+    loadTrips();
+  } else alert('❌ ' + (res && res.error || 'Trip nahi badli'));
 }
-function acceptFirstTrip(){ var p=ALL_TRIPS.find(t=>t.status==='pending'); if(!p) return alert('Koi Pending Trip nahi hai'); changeTrip(p._id,'accepted'); }
-function completeFirstTrip(){ var p=ALL_TRIPS.find(t=>t.status==='accepted'||t.status==='on-trip'); if(!p) return alert('Koi Trip Pe wali Trip nahi hai'); changeTrip(p._id,'completed'); }
+async function completeTrip(id){
+  var paid = confirm('Paise mil gaye?\n\nOK = Haan, mil gaye\nCancel = Abhi baaki hain');
+  var res = await fetch('/api/hospital/ambulance/trip/status', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({ id:id, status:'completed', paymentStatus: paid ? 'paid' : 'pending' })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){
+    if(res.ambulance){ AMB = res.ambulance; setAvailUI(AMB.dutyStatus); fillAmbulance(); }
+    alert('✅ Trip Complete - Ab phir Available ho');
+    loadTrips(); loadEarnings();
+  } else alert('❌ ' + (res && res.error || 'Trip Complete nahi hui'));
+}
+// ===== JUDNA - Hospital / Clinic / Doctor =====
+async function loadPartners(){
+  if(!AMB_ID) return;
+  var res = await fetch('/api/hospital/ambulance/partner/my?ambulanceId=' + encodeURIComponent(AMB_ID),
+    {headers:getHeaders()}).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  RELATIONS = (res && res.relations) || [];
+  var joined = RELATIONS.filter(function(r){ return ['approved','accepted'].indexOf(r.status) >= 0; });
+  var invites = RELATIONS.filter(function(r){ return r.status === 'pending' && r.type === 'invitation'; });
+  var sent = RELATIONS.filter(function(r){ return r.status === 'pending' && r.type === 'join-request'; });
+  document.getElementById('sJoined').innerText = joined.length;
+
+  document.getElementById('joinedList').innerHTML = joined.length
+    ? joined.map(function(r){
+        return '<div class="partner"><div class="noimg">' +
+          (r.partnerType==='doctor' ? '👨‍⚕️' : r.partnerType==='clinic' ? '🩺' : '🏥') + '</div>' +
+          '<div style="flex:1"><b>' + esc(r.partnerName) + '</b><br>' +
+          '<span class="sub">' + esc(r.partnerArea) + ' • ' + esc(r.partnerCity) +
+          (r.specialization ? ' • ' + esc(r.specialization) : '') + '</span>' +
+          '<div class="btns"><button class="btn grey" onclick="viewPartner(\''+r.partnerType+'\',\''+r.partnerId+'\')">Profile Dekho</button>' +
+          '<button class="btn red" onclick="removePartner(\''+r._id+'\')">Alag Ho Jao</button></div></div>' +
+          '<span class="badge green">JUDE HO</span></div>';
+      }).join('')
+    : '<p class="empty">Abhi kisi se nahi jude ho.<br>Neeche se Hospital, Clinic ya Doctor dhoondh ke request bhejo.</p>';
+
+  var inviteHtml = invites.map(function(r){
+    return '<div class="partner"><div class="noimg">✉️</div>' +
+      '<div style="flex:1"><b>' + esc(r.partnerName) + ' ne bulaya hai</b><br>' +
+      '<span class="sub">' + esc(r.partnerArea) + ' • ' + esc(r.partnerCity) +
+      (r.message ? '<br>' + esc(r.message) : '') + '</span>' +
+      '<div class="btns"><button class="btn green" onclick="partnerAction(\''+r._id+'\',\'accepted\')">✅ Jud Jao</button>' +
+      '<button class="btn red" onclick="partnerAction(\''+r._id+'\',\'rejected\')">❌ Mana Karo</button></div></div></div>';
+  }).join('');
+  var sentHtml = sent.map(function(r){
+    return '<div class="partner"><div class="noimg">⏳</div>' +
+      '<div style="flex:1"><b>' + esc(r.partnerName) + '</b><br>' +
+      '<span class="sub">Request gayi hai - Jawaab baaki hai</span></div>' +
+      '<span class="badge yellow">INTEZAAR</span></div>';
+  }).join('');
+  document.getElementById('inviteList').innerHTML =
+    (inviteHtml + sentHtml) || '<p class="empty">Koi Request nahi aayi, koi bheji bhi nahi</p>';
+}
+function viewPartner(type, id){
+  location.href = type === 'doctor'
+    ? '/hospital/doctor-detail.html?id=' + id
+    : '/hospital/detail.html?id=' + id;
+}
+async function searchPartners(){
+  var q = document.getElementById('pSearch').value.trim();
+  var city = document.getElementById('pCity').value.trim();
+  var type = document.getElementById('pType').value;
+  var box = document.getElementById('partnerSearch');
+  box.innerHTML = '<p class="empty">Dhoondh rahe hain...</p>';
+  var url = '/api/hospital/ambulance/partners/search?ambulanceId=' + encodeURIComponent(AMB_ID) +
+    '&q=' + encodeURIComponent(q) + '&city=' + encodeURIComponent(city) +
+    '&type=' + encodeURIComponent(type);
+  var res = await fetch(url, {headers:getHeaders()})
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  var list = (res && res.partners) || [];
+  if(!list.length){ box.innerHTML = '<p class="empty">Kuch nahi mila - Naam ya City badal ke dekho</p>'; return; }
+  box.innerHTML = list.map(function(p){
+    var btn = p.relation === 'joined'
+      ? '<span class="badge green">JUDE HO</span>'
+      : p.relation === 'pending'
+      ? '<span class="badge yellow">REQUEST GAYI</span>'
+      : '<button class="btn orange" onclick="joinPartner(\''+p.partnerType+'\',\''+p.partnerId+'\')">🤝 Judne ki Request Bhejo</button>';
+    return '<div class="partner">' +
+      (p.photo ? '<img src="'+esc(p.photo)+'">'
+               : '<div class="noimg">'+(p.partnerType==='doctor'?'👨‍⚕️':p.partnerType==='clinic'?'🩺':'🏥')+'</div>') +
+      '<div style="flex:1"><b>' + esc(p.partnerName) + '</b><br>' +
+      '<span class="sub">' + (p.partnerType==='doctor'?'Doctor':p.partnerType==='clinic'?'Clinic':'Hospital') +
+      (p.specialization ? ' • ' + esc(p.specialization) : '') +
+      ' • ' + esc(p.partnerArea) + ' • ' + esc(p.partnerCity) + '</span>' +
+      '<div class="btns">' + btn + '</div></div></div>';
+  }).join('');
+}
+async function joinPartner(partnerType, partnerId){
+  var msg = prompt('Kuch likhna hai toh likho - Jaise: Raat ko bhi Available rehta hoon', '');
+  if(msg === null) return;
+  var res = await fetch('/api/hospital/ambulance/partner/join', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({ ambulanceId:AMB_ID, partnerType:partnerType, partnerId:partnerId, message:msg })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){ alert('✅ ' + res.message); loadPartners(); searchPartners(); }
+  else alert('❌ ' + (res && res.error || 'Request nahi gayi'));
+}
+async function partnerAction(id, status){
+  var res = await fetch('/api/hospital/ambulance/partner/action', {
+    method:'POST', headers:getHeaders(), body:JSON.stringify({ id:id, status:status })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){ alert('✅ ' + res.message); loadPartners(); }
+  else alert('❌ ' + (res && res.error || 'Faisla nahi hua'));
+}
+async function removePartner(id){
+  if(!confirm('Is jagah se alag ho jayein? Phir ye tumhe Patient ke liye nahi bhej payega.')) return;
+  var res = await fetch('/api/hospital/ambulance/partner/remove', {
+    method:'POST', headers:getHeaders(), body:JSON.stringify({ id:id })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){ alert('✅ ' + res.message); loadPartners(); }
+  else alert('❌ ' + (res && res.error || 'Alag nahi hue'));
+}
+
+// ===== PHOTO UPLOAD - Main App wala hi rasta =====
+async function uploadPhoto(input, field){
+  var file = input.files && input.files[0];
+  if(!file) return;
+  var fd = new FormData();
+  fd.append('file', file);
+  fd.append('avatar', file);
+  var t = getToken();
+  var res = await fetch('/api/common/profile/upload-avatar', {
+    method:'POST',
+    headers: t ? {'Authorization':'Bearer '+t} : {},
+    body:fd
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  var url = res && (res.url || res.photo || res.avatar ||
+    (res.data && (res.data.url || res.data.photo)) ||
+    (res.user && (res.user.photo || res.user.avatar)));
+  if(!url) return alert('❌ Photo nahi chadhi - Dobara try karo');
+  if(field === 'coverPhoto'){
+    document.getElementById('fCover').value = url;
+    document.getElementById('coverPrev').innerHTML = '<img src="'+esc(url)+'">';
+  }
+  if(field === 'photo'){
+    document.getElementById('fPhoto').value = url;
+    document.getElementById('photoPrev').src = url;
+    document.getElementById('topPhoto').innerHTML = '<img src="'+esc(url)+'">';
+  }
+  if(field === 'driverPhoto'){
+    document.getElementById('fDriverPhoto').value = url;
+    document.getElementById('driverPrev').src = url;
+  }
+  alert('✅ Photo chadh gayi - Ab Save Karo dabana mat bhoolna');
+}
+function takeLocation(){
+  if(!navigator.geolocation) return alert('Is phone me Location nahi mil rahi');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    LAT = pos.coords.latitude; LNG = pos.coords.longitude;
+    document.getElementById('locTxt').innerText =
+      '📍 Jagah mil gayi - Ab Save Karo dabao, Customer ko paas dikhoge';
+  }, function(){ alert('Location ki ijaazat do, tabhi jagah milegi'); });
+}
+
+// ===== PROFILE + RATE SAVE =====
+async function saveProfile(){
+  var facilities = [];
+  document.querySelectorAll('#facilityChips input:checked').forEach(function(x){
+    facilities.push(x.value);
+  });
+  var phone = String(document.getElementById('fDriverPhone').value || '').replace(/\D/g,'').slice(-10);
+  if(phone.length !== 10) return alert('Driver ka 10 digit Phone dalo');
+  var body = {
+    id:AMB_ID,
+    coverPhoto:document.getElementById('fCover').value,
+    photo:document.getElementById('fPhoto').value,
+    driverPhoto:document.getElementById('fDriverPhoto').value,
+    serviceName:document.getElementById('fService').value,
+    vehicleModel:document.getElementById('fModel').value,
+    type:document.getElementById('fType').value,
+    about:document.getElementById('fAbout').value,
+    facilities:facilities,
+    driverName:document.getElementById('fDriver').value,
+    driverPhone:phone,
+    driverExperienceYears:Number(document.getElementById('fDriverExp').value) || 0,
+    hasParamedic:document.getElementById('fParamedic').value === 'yes',
+    address:document.getElementById('fAddress').value,
+    city:document.getElementById('fCity').value,
+    area:document.getElementById('fArea').value,
+    state:document.getElementById('fState').value,
+    pincode:document.getElementById('fPin').value,
+    serviceAreas:document.getElementById('fServiceAreas').value
+      .split(',').map(function(x){ return x.trim(); }).filter(function(x){ return x; }),
+    serviceRadiusKm:Number(document.getElementById('fRadius').value) || 0
+  };
+  if(LAT && LNG){ body.lat = LAT; body.lng = LNG; }
+  var res = await fetch('/api/hospital/ambulance/update', {
+    method:'POST', headers:getHeaders(), body:JSON.stringify(body)
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){
+    AMB = res.ambulance;
+    FLEET = FLEET.map(function(a){ return String(a._id)===String(AMB._id) ? AMB : a; });
+    fillAmbulance();
+    alert('✅ ' + res.message);
+  } else alert('❌ ' + (res && res.error || 'Save nahi hua'));
+}
 async function saveRate(){
-  var res = await fetch('/api/hospital/ambulance/rate', {method:'POST', headers:getHeaders(), body:JSON.stringify({id:ambId, basePrice:Number(document.getElementById('rBase').value||0), pricePerKm:Number(document.getElementById('rKm').value||0), type:document.getElementById('rType').value})}).then(r=>r.json()).catch(()=>null);
-  if(res && res.success){ alert('✅ Rate Card Save ho gaya - Patient ko yahi dikhega'); loadAll(); } else alert('❌ '+(res&&res.error||'Rate Save nahi hua - Server wala File bhi Paste kiya?'));
+  var res = await fetch('/api/hospital/ambulance/rate', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({
+      id:AMB_ID,
+      basePrice:Number(document.getElementById('rBase').value) || 0,
+      baseKm:Number(document.getElementById('rBaseKm').value) || 5,
+      pricePerKm:Number(document.getElementById('rKm').value) || 0,
+      oxygenCharge:Number(document.getElementById('rOxygen').value) || 0,
+      nightCharge:Number(document.getElementById('rNight').value) || 0,
+      waitingChargePerHour:Number(document.getElementById('rWaiting').value) || 0
+    })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){
+    AMB = res.ambulance; fillAmbulance();
+    alert('✅ Rate Card Save ho gaya - Customer ko yahi dikhega');
+  } else alert('❌ ' + (res && res.error || 'Rate Save nahi hua'));
 }
-function loadRate(){ /* Rate loadAll me hi aa jata hai */ }
-loadAll();
+
+// ===== KAMAI + REVIEW =====
+async function loadEarnings(){
+  if(!AMB_ID) return;
+  var res = await fetch('/api/hospital/ambulance/earnings?ambulanceId=' + encodeURIComponent(AMB_ID),
+    {headers:getHeaders()}).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  var e = (res && res.earnings) || {};
+  document.getElementById('sEarn').innerText = '₹' + (e.today || 0);
+  document.getElementById('sDue').innerText = '₹' + (e.due || 0);
+  document.getElementById('earnBox').innerHTML =
+    '<div class="row"><div><b>Aaj ki Kamai</b></div><b>₹' + (e.today||0) + '</b></div>' +
+    '<div class="row"><div><b>Is Mahine ki Kamai</b></div><b>₹' + (e.month||0) + '</b></div>' +
+    '<div class="row"><div><b>Total Kamai</b><br><span>' + (e.totalTrips||0) + ' Trip poori hui</span></div><b>₹' + (e.total||0) + '</b></div>' +
+    '<div class="row"><div><b>Paise Baaki</b><br><span>Trip ho gayi, paise nahi mile</span></div><b>₹' + (e.due||0) + '</b></div>' +
+    '<div class="row"><div><b>👤 Customer se</b></div><b>₹' + (e.fromCustomer||0) + '</b></div>' +
+    '<div class="row"><div><b>🏥 Hospital se</b></div><b>₹' + (e.fromHospital||0) + '</b></div>' +
+    '<div class="row"><div><b>🩺 Clinic se</b></div><b>₹' + (e.fromClinic||0) + '</b></div>' +
+    '<div class="row"><div><b>👨‍⚕️ Doctor se</b></div><b>₹' + (e.fromDoctor||0) + '</b></div>';
+
+  var reviews = ALL_TRIPS.filter(function(t){ return t.rating > 0; });
+  document.getElementById('reviewList').innerHTML = reviews.length
+    ? reviews.map(function(t){
+        return '<div class="row"><div><b>' + '⭐'.repeat(t.rating) + ' ' + esc(t.patientName) + '</b><br>' +
+          '<span>' + esc(t.review) + ' • ' + esc(t.date) + '</span></div></div>';
+      }).join('')
+    : '<p class="empty">Abhi koi Review nahi aaya</p>';
+}
+
+loadFleet();
+// Nayi Call apne aap dikhe - Har 15 second me Trip aur Request taaza hogi
+setInterval(function(){
+  if(AMB_ID && getToken()){ loadTrips(); loadPartners(); }
+}, 15000);
 </script>
 </body></html>

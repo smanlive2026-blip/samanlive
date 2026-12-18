@@ -1,6 +1,8 @@
-<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V4 -->
+<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V5 -->
 <!-- FIX V3: loadSehatBusiness - Purana saved data Server ko rokta tha, naya Doctor Profile par aata hi nahi tha -->
 <!-- FIX V4: Doctor List - Ek Phone ke saare Doctor ke alag-alag Card banenge - business.doctors[] se -->
+<!-- FIX V5: Ambulance List - Ek Malik ki saari Ambulance ke alag-alag Card banenge - business.ambulances[] se -->
+<!-- RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega, yahan nahi -->
 <!-- RULE: Baaki sab same hai - Photo / Wallet / Orders / Logout me kuch nahi chheda -->
 <!DOCTYPE html>
 <html lang="en">
@@ -187,6 +189,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     if(user.isVerified) document.getElementById('profVerified').style.display = 'inline-block';
   }
   // RULE: Har Kind apne Dashboard pe jayega - Sab Hospital pe nahi jayega
+  // RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega
   function getDashboardUrl(kind, id){
     kind = String(kind || 'hospital').toLowerCase();
     if(kind === 'blood_bank') kind = 'blood';
@@ -227,7 +230,33 @@ button{font-family:inherit;cursor:pointer;border:0}
       } else if(business.doctor){
         list.push({ _id: business.doctor._id || '', name: business.doctor.name || 'Doctor', kind: 'doctor', city: business.doctor.city || '', area: business.doctor.area || '', status: business.doctor.status || 'approved', icon: '👨‍⚕️' });
       }
-      if(business.ambulance) list.push({ _id: business.ambulance._id || '', name: business.ambulance.driverName || 'Ambulance', kind: 'ambulance', city: business.ambulance.city || '', area: '', status: 'approved', icon: '🚑' });
+      // FIX V5: Ambulance List - Ek Malik ki saari Ambulance ke alag-alag Card banenge
+      // Card par Gaadi Number dikhega - Driver ke naam se pata nahi chalta tha kaun si gaadi hai
+      // Pending wali par Pending likha aayega - Pehle sab par Approved jaisa dikhta tha
+      if(business.ambulances && business.ambulances.length){
+        business.ambulances.forEach(function(a){
+          list.push({
+            _id: a._id || '',
+            name: (a.vehicleNo || 'Ambulance') + (a.serviceName ? ' - ' + a.serviceName : ''),
+            kind: 'ambulance',
+            city: a.city || '',
+            area: a.area || '',
+            status: a.status || 'pending',
+            icon: '🚑'
+          });
+        });
+      } else if(business.ambulance){
+        // Purana data ho jisme ambulances[] na ho, wahan akela wala Card banega - kuch tootega nahi
+        list.push({
+          _id: business.ambulance._id || '',
+          name: business.ambulance.vehicleNo || business.ambulance.driverName || 'Ambulance',
+          kind: 'ambulance',
+          city: business.ambulance.city || '',
+          area: business.ambulance.area || '',
+          status: business.ambulance.status || 'approved',
+          icon: '🚑'
+        });
+      }
       if(business.bloodBank) list.push({ _id: business.bloodBank._id || '', name: business.bloodBank.name || 'Blood Bank', kind: 'blood', city: '', area: '', status: 'approved', icon: '🩸' });
       if(!list.length){ sec.style.display = 'none'; box.innerHTML = ''; return; }
       var label = { hospital: 'Hospital', clinic: 'Clinic', pharmacy: 'Pharmacy', lab: 'Lab', doctor: 'Doctor', ambulance: 'Ambulance', blood: 'Blood Bank' };

@@ -1,4 +1,4 @@
-// LOCATION: server/routes/auth.js - FULL - V5 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
+// LOCATION: server/routes/auth.js - FULL - V6 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
 // RULE: Login Once - In Main App Only. One Token Only - In AuthCore.
 // RULE: login-phone Returns User + Every Business On That Phone - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
 // RULE: Product Manager / Area Manager Never Gets A Separate Token.
@@ -8,6 +8,9 @@
 // FIX V4: Doctor Phone Match - 9876543210 / 919876543210 / +919876543210 - All Formats Match
 // FIX V5: Doctor List - One Phone Can Hold Many Doctors For Now - All Doctors Return In doctors[] List
 // FIX V5: Old doctor Field Kept As First Doctor - Old Pages Will Not Break
+// FIX V6: Ambulance List - One Owner Can Hold Many Ambulances - All Return In ambulances[] List
+// FIX V6: Pending Ambulance Also Gets Dashboard Link - Owner Fills Photo + Rate While Waiting For Approval
+// FIX V6: Old ambulance Field Kept As First Approved Ambulance - Old Pages Will Not Break
 // NOTE: One Phone = One Doctor Rule Will Be Applied Later After Project Completion
 const express = require('express');
 const jwt = require('jsonwebtoken');
@@ -27,7 +30,8 @@ function phoneVariants(phone) {
 async function getBusinessForPhone(phone) {
   const out = {
     shops: [], manager: null, productManager: null, delivery: null, executive: null,
-    hospitals: [], clinics: [], labs: [], pharmacies: [], doctor: null, doctors: [], ambulance: null, bloodBank: null,
+    hospitals: [], clinics: [], labs: [], pharmacies: [], doctor: null, doctors: [],
+    ambulance: null, ambulances: [], bloodBank: null,
     requests: [], roles: ['customer']
   };
   try {
@@ -64,8 +68,8 @@ async function getBusinessForPhone(phone) {
   } catch (e) {}
 
   // ================= SEHATLIVE - START =================
-  // RULE: Approved Hospital / Clinic / Lab / Pharmacy / Ambulance / Blood Bank Only
-  // RULE: Doctor Is Different - Pending Doctor Also Gets Dashboard Link - Only Blocked / Rejected Is Hidden
+  // RULE: Approved Hospital / Clinic / Lab / Pharmacy / Blood Bank Only
+  // RULE: Doctor + Ambulance Are Different - Pending Also Gets Dashboard Link - Only Blocked / Rejected Is Hidden
   // RULE: Phone Is The Identity - Search By ownerPhone / phone Both
   try {
     const Hospital = require('../models/hospital/Hospital');
@@ -95,8 +99,26 @@ async function getBusinessForPhone(phone) {
   } catch (e) {}
   try {
     const Ambulance = require('../models/hospital/Ambulance');
-    const amb = await Ambulance.findOne({ $or: [{ driverPhone: phone }, { ownerPhone: phone }], status: 'approved' }).lean().catch(() => null);
-    if (amb) { out.ambulance = { _id: amb._id, vehicleNo: amb.vehicleNo || '', driverName: amb.driverName || '', type: amb.type || 'Normal', city: amb.city || '', phone: amb.driverPhone || '', status: amb.status || '', isAvailable: amb.isAvailable }; out.roles.push('ambulance'); }
+    // FIX V6: findOne removed - One owner can hold many ambulances, all of them return
+    // FIX V6: Pending also returns - Owner opens Dashboard and fills photo + rate before approval
+    // FIX V6: Driver phone OR owner phone - Driver login and owner login both reach the same vehicle
+    const ambs = await Ambulance.find({
+      $or: [
+        { driverPhone: { $in: phoneVariants(phone) } },
+        { ownerPhone: { $in: phoneVariants(phone) } }
+      ],
+      status: { $in: ['approved', 'pending'] }
+    }).sort({ createdAt: -1 }).lean().catch(() => []);
+    out.ambulances = (ambs || []).map((a) => ({
+      _id: a._id, vehicleNo: a.vehicleNo || '', serviceName: a.serviceName || '',
+      driverName: a.driverName || '', type: a.type || 'Normal',
+      city: a.city || '', area: a.area || '', photo: a.photo || '',
+      phone: a.driverPhone || '', status: a.status || '',
+      isAvailable: a.isAvailable, dutyStatus: a.dutyStatus || ''
+    }));
+    // Old field kept - first approved ambulance - old pages using business.ambulance will keep working
+    out.ambulance = out.ambulances.find((a) => a.status === 'approved') || out.ambulances[0] || null;
+    if (out.ambulances.length) out.roles.push('ambulance');
   } catch (e) {}
   try {
     const { BloodBank } = require('../models/hospital/BloodBank');
@@ -144,6 +166,7 @@ router.post('/login-phone', async (req, res) => {
     else if (business.clinics && business.clinics.length) mainRole = 'clinic';
     else if (business.labs && business.labs.length) mainRole = 'lab';
     else if (business.doctors && business.doctors.length) mainRole = 'doctor';
+    else if (business.ambulances && business.ambulances.length) mainRole = 'ambulance';
 
     res.json({
       success: true, token,
@@ -158,6 +181,8 @@ router.post('/login-phone', async (req, res) => {
         hasLab: (business.labs && business.labs.length > 0) || false,
         hasDoctor: !!(business.doctors && business.doctors.length),
         doctorCount: business.doctors ? business.doctors.length : 0,
+        hasAmbulance: !!(business.ambulances && business.ambulances.length),
+        ambulanceCount: business.ambulances ? business.ambulances.length : 0,
         language: user.preferences?.language || 'hi'
       },
       business: business,
@@ -181,6 +206,7 @@ router.get('/me', authenticateToken, async (req, res) => {
     else if (business.clinics && business.clinics.length) mainRole = 'clinic';
     else if (business.labs && business.labs.length) mainRole = 'lab';
     else if (business.doctors && business.doctors.length) mainRole = 'doctor';
+    else if (business.ambulances && business.ambulances.length) mainRole = 'ambulance';
     res.json({
       success: true,
       user: {
@@ -194,6 +220,8 @@ router.get('/me', authenticateToken, async (req, res) => {
         hasLab: (business.labs && business.labs.length > 0) || false,
         hasDoctor: !!(business.doctors && business.doctors.length),
         doctorCount: business.doctors ? business.doctors.length : 0,
+        hasAmbulance: !!(business.ambulances && business.ambulances.length),
+        ambulanceCount: business.ambulances ? business.ambulances.length : 0,
         language: req.user.preferences?.language || 'hi',
         address: req.user.addresses?.find((a) => a.isDefault)?.line1 || ''
       },

@@ -477,6 +477,267 @@ async function removeLeave(d){
   if(res && res.success){ alert('✅ ' + (res.message || 'Leave Removed')); loadLeave(); }
   else alert('❌ ' + (res && (res.error || res.message) || 'Leave Not Removed'));
 }
+// ===== AMBULANCE - Doctor se judna + Patient ke liye bhejna =====
+// RULE: Doctor sirf usi Ambulance ko bhej payega jo usse judi ho
+// RULE: Judai dono taraf se hogi - Ambulance request bheje ya Doctor bulaye
+var DOC_AMB_JOINED = [], DOC_AMB_ALL = [];
+
+function docAmbId(){ return (ME && ME._id) || doctorId || ''; }
+function docAmbEsc(s){ return String(s || '').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function buildDocAmbulanceTab(){
+  if(document.getElementById('tab-ambulance')) return;
+  var wrap = document.querySelector('.wrap') || document.body;
+  var sec = document.createElement('div');
+  sec.id = 'tab-ambulance';
+  sec.style.display = 'none';
+  sec.innerHTML =
+    '<div class="card"><h3>🚑 Meri Judi Hui Ambulance</h3>' +
+    '<p class="sub">Ye Ambulance tumhare Patient ko le jaati hai. Patient ko tumhari profile par bhi dikhegi.</p>' +
+    '<div id="docAmbJoined"><p class="empty">Loading...</p></div></div>' +
+
+    '<div class="card" style="margin-top:12px"><h3>✉️ Judne Ki Request</h3>' +
+    '<p class="sub">Ambulance wale ne judne ko kaha hai. Approve karoge tabhi judegi.</p>' +
+    '<div id="docAmbRequests"><p class="empty">Koi Request nahi aayi</p></div></div>' +
+
+    '<div class="card" style="margin-top:12px"><h3>🚨 Patient Ke Liye Ambulance Bhejo</h3>' +
+    '<p class="sub">Clinic par Patient ki haalat bigde toh yahi se bhej do. Sirf judi hui Ambulance jayegi.</p>' +
+    '<label style="font-size:12px;font-weight:800">Ambulance Chuno</label>' +
+    '<select id="docAmbSel"><option value="">Pehle Ambulance jodo</option></select>' +
+    '<label style="font-size:12px;font-weight:800">Patient ka Naam *</label>' +
+    '<input id="docAmbPatName" placeholder="Patient ka poora naam">' +
+    '<label style="font-size:12px;font-weight:800">Patient ka Phone *</label>' +
+    '<input id="docAmbPatPhone" inputmode="numeric" placeholder="10 digit mobile number">' +
+    '<label style="font-size:12px;font-weight:800">Kya hua hai *</label>' +
+    '<input id="docAmbCondition" placeholder="Jaise Chest Pain hai, ECG me badlaav hai">' +
+    '<label style="font-size:12px;font-weight:800">Kahan se lena hai *</label>' +
+    '<input id="docAmbFrom" placeholder="Clinic ka pata ya Patient kahan hai">' +
+    '<label style="font-size:12px;font-weight:800">Kahan le jaana hai *</label>' +
+    '<input id="docAmbTo" placeholder="Kis Hospital bhejna hai">' +
+    '<label style="font-size:12px;font-weight:800">Kitne KM, andaza</label>' +
+    '<input id="docAmbKm" type="number" placeholder="Jaise 6">' +
+    '<div class="btns"><button class="btn green" onclick="docSendAmbulance()">🚑 Ambulance Bhejo</button></div>' +
+    '<div id="docAmbTrips" style="margin-top:10px"></div></div>' +
+
+    '<div class="card" style="margin-top:12px"><h3>🔍 Ambulance Dhoondho - Judne Ke Liye Bulao</h3>' +
+    '<input id="docAmbSearchQ" placeholder="Area, City ya Gaadi Number">' +
+    '<div class="btns"><button class="btn blue" onclick="docSearchAmbulances()">Dhoondho</button></div>' +
+    '<div id="docAmbSearchList" style="margin-top:8px"><p class="empty">Dhoondho dabao, Ambulance dikhegi</p></div></div>';
+  wrap.appendChild(sec);
+
+  var tabs = document.getElementById('tabs');
+  if(tabs){
+    var btn = document.createElement('button');
+    btn.id = 'docAmbTabBtn';
+    btn.innerText = '🚑 Ambulance';
+    btn.onclick = function(ev){
+      ev.stopPropagation();
+      document.querySelectorAll('[id^="tab-"]').forEach(function(x){ x.style.display = 'none'; });
+      sec.style.display = 'block';
+      tabs.querySelectorAll('button').forEach(function(b){ b.classList.remove('sel'); });
+      btn.classList.add('sel');
+      loadDocAmbulance();
+    };
+    tabs.appendChild(btn);
+    tabs.addEventListener('click', function(ev){
+      if(ev.target !== btn) sec.style.display = 'none';
+    });
+  }
+}
+
+async function loadDocAmbulance(){
+  buildDocAmbulanceTab();
+  if(!docAmbId()){ setTimeout(loadDocAmbulance, 800); return; }
+  var url = '/api/hospital/ambulance/partner/for-me?partnerType=doctor&partnerId=' +
+    encodeURIComponent(docAmbId());
+  var res = await fetch(url, {headers:getHeaders()})
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  var list = (res && res.relations) || [];
+  DOC_AMB_JOINED = list.filter(function(r){ return ['approved','accepted'].indexOf(r.status) >= 0; });
+  var requests = list.filter(function(r){ return r.status === 'pending' && r.type === 'join-request'; });
+  var invited = list.filter(function(r){ return r.status === 'pending' && r.type === 'invitation'; });
+
+  document.getElementById('docAmbJoined').innerHTML = DOC_AMB_JOINED.length
+    ? DOC_AMB_JOINED.map(function(r){
+        return '<div class="row"><div><b>🚑 ' + docAmbEsc(r.vehicleNo) + ' - ' + docAmbEsc(r.ambulanceType) + '</b><br>' +
+          '<span>Driver: ' + docAmbEsc(r.driverName) + ' • 📞 ' + docAmbEsc(r.driverPhone) + '</span></div>' +
+          '<div><span class="badge green">JUDI HAI</span><div class="btns">' +
+          '<a class="btn blue" style="text-decoration:none" href="tel:' + docAmbEsc(r.driverPhone) + '">📞 Call</a>' +
+          '<button class="btn red" onclick="docRemoveAmbulance(\'' + r._id + '\')">Alag Karo</button>' +
+          '</div></div></div>';
+      }).join('')
+    : '<p class="empty">Abhi koi Ambulance nahi judi hai.<br>Neeche se dhoondh ke bulao.</p>';
+
+  var reqHtml = requests.map(function(r){
+    return '<div class="req-box"><b>🚑 ' + docAmbEsc(r.vehicleNo) + ' - ' + docAmbEsc(r.ambulanceType) + '</b><br>' +
+      '<span>Driver: ' + docAmbEsc(r.driverName) + ' • 📞 ' + docAmbEsc(r.driverPhone) +
+      (r.message ? '<br>' + docAmbEsc(r.message) : '') + '</span>' +
+      '<div class="btns">' +
+      '<button class="btn green" onclick="docAmbulanceAction(\'' + r._id + '\',\'approved\')">✅ Approve Karo</button>' +
+      '<button class="btn red" onclick="docAmbulanceAction(\'' + r._id + '\',\'rejected\')">❌ Mana Karo</button>' +
+      '<button class="btn blue" onclick="window.open(\'/hospital/ambulance-detail.html?id=' + r.ambulanceId + '\',\'_blank\')">Profile Dekho</button>' +
+      '</div></div>';
+  }).join('');
+  var invHtml = invited.map(function(r){
+    return '<div class="row"><div><b>⏳ ' + docAmbEsc(r.vehicleNo) + '</b><br>' +
+      '<span>Bulaya hai - Jawaab baaki hai</span></div>' +
+      '<span class="badge yellow">INTEZAAR</span></div>';
+  }).join('');
+  document.getElementById('docAmbRequests').innerHTML =
+    (reqHtml + invHtml) || '<p class="empty">Koi Request nahi aayi</p>';
+
+  document.getElementById('docAmbSel').innerHTML = DOC_AMB_JOINED.length
+    ? '<option value="">Ambulance Chuno</option>' + DOC_AMB_JOINED.map(function(r){
+        return '<option value="' + r.ambulanceId + '">🚑 ' + docAmbEsc(r.vehicleNo) +
+          ' - ' + docAmbEsc(r.ambulanceType) + ' - ' + docAmbEsc(r.driverName) + '</option>';
+      }).join('')
+    : '<option value="">Pehle Ambulance jodo</option>';
+
+  // Kahan se lena hai, wahan Clinic ka pata pehle se bhar do
+  var fromBox = document.getElementById('docAmbFrom');
+  if(fromBox && !fromBox.value && ME){
+    fromBox.value = [ME.address, ME.area, ME.city].filter(function(x){ return x; }).join(', ');
+  }
+  loadDocAmbulanceTrips();
+}
+
+async function docAmbulanceAction(id, status){
+  if(status === 'rejected' && !confirm('Is Ambulance ko mana kar dein?')) return;
+  var res = await fetch('/api/hospital/ambulance/partner/action', {
+    method:'POST', headers:getHeaders(), body:JSON.stringify({ id:id, status:status })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){ alert('✅ ' + res.message); loadDocAmbulance(); }
+  else alert('❌ ' + (res && res.error || 'Faisla nahi hua'));
+}
+async function docRemoveAmbulance(id){
+  if(!confirm('Is Ambulance ko alag kar dein?')) return;
+  var res = await fetch('/api/hospital/ambulance/partner/remove', {
+    method:'POST', headers:getHeaders(), body:JSON.stringify({ id:id })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){ alert('✅ ' + res.message); loadDocAmbulance(); }
+  else alert('❌ ' + (res && res.error || 'Alag nahi hui'));
+}
+// ===== AMBULANCE DHOONDHNA + BULANA - Doctor =====
+async function docSearchAmbulances(){
+  var q = document.getElementById('docAmbSearchQ').value.trim();
+  var box = document.getElementById('docAmbSearchList');
+  box.innerHTML = '<p class="empty">Ambulance dhoondh rahe hain...</p>';
+  var res = await fetch('/api/hospital/ambulance/list?q=' + encodeURIComponent(q))
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  DOC_AMB_ALL = (res && res.ambulances) || [];
+  if(!DOC_AMB_ALL.length && q){
+    var res2 = await fetch('/api/hospital/ambulance/list?city=' + encodeURIComponent(q))
+      .then(function(r){ return r.json(); }).catch(function(){ return null; });
+    DOC_AMB_ALL = (res2 && res2.ambulances) || [];
+  }
+  if(!DOC_AMB_ALL.length){
+    box.innerHTML = '<p class="empty">Koi Ambulance nahi mili - Area ya City badal ke dekho</p>';
+    return;
+  }
+  var joinedIds = DOC_AMB_JOINED.map(function(r){ return String(r.ambulanceId); });
+  box.innerHTML = DOC_AMB_ALL.map(function(a){
+    var duty = a.dutyStatus || (a.isAvailable ? 'available' : 'offline');
+    var dutyTxt = duty === 'available' ? '🟢 Available' : duty === 'busy' ? '🔴 Trip Pe' : '⚫ Offline';
+    var btn = joinedIds.indexOf(String(a._id)) >= 0
+      ? '<span class="badge green">JUDI HAI</span>'
+      : '<button class="btn green" onclick="docInviteAmbulance(\'' + a._id + '\')">🤝 Judne Ke Liye Bulao</button>';
+    return '<div class="row"><div style="display:flex;gap:11px;align-items:center">' +
+      (a.photo ? '<img src="' + docAmbEsc(a.photo) + '" style="width:56px;height:56px;border-radius:12px;object-fit:cover">'
+               : '<div style="width:56px;height:56px;border-radius:12px;background:#ffedd5;display:grid;place-items:center;font-size:26px">🚑</div>') +
+      '<div><b>' + docAmbEsc(a.serviceName || a.vehicleNo) + ' - ' + docAmbEsc(a.type) + '</b><br>' +
+      '<span>🚑 ' + docAmbEsc(a.vehicleNo) + ' • ' + docAmbEsc(a.driverName || '') +
+      ' • 📍 ' + docAmbEsc(a.area || '') + ' ' + docAmbEsc(a.city || '') + '<br>' +
+      dutyTxt + ' • ₹' + (a.basePrice || 0) + ' / ' + (a.baseKm || 5) + ' KM' +
+      (a.rating ? ' • ⭐ ' + a.rating : '') + '</span></div></div>' +
+      '<div><div class="btns">' + btn +
+      '<button class="btn blue" onclick="window.open(\'/hospital/ambulance-detail.html?id=' + a._id + '\',\'_blank\')">Profile</button>' +
+      '</div></div></div>';
+  }).join('');
+}
+
+async function docInviteAmbulance(ambulanceId){
+  var msg = prompt('Kuch likhna hai toh likho - Jaise: Mere Clinic se roz Patient Hospital jaate hain', '');
+  if(msg === null) return;
+  var res = await fetch('/api/hospital/ambulance/partner/invite', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({
+      partnerType:'doctor', partnerId:docAmbId(),
+      ambulanceId:ambulanceId, message:msg
+    })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  if(res && res.success){ alert('✅ ' + res.message); loadDocAmbulance(); }
+  else alert('❌ ' + (res && res.error || 'Bulawa nahi gaya'));
+}
+
+// ===== PATIENT KE LIYE AMBULANCE BHEJNA - Doctor =====
+async function docSendAmbulance(){
+  var ambulanceId = document.getElementById('docAmbSel').value;
+  var name = document.getElementById('docAmbPatName').value.trim();
+  var phone = String(document.getElementById('docAmbPatPhone').value || '').replace(/\D/g,'').slice(-10);
+  var condition = document.getElementById('docAmbCondition').value.trim();
+  var from = document.getElementById('docAmbFrom').value.trim();
+  var to = document.getElementById('docAmbTo').value.trim();
+  if(!ambulanceId) return alert('Pehle Ambulance chuno - Judi hui honi chahiye');
+  if(!name) return alert('Patient ka Naam dalo');
+  if(phone.length !== 10) return alert('Patient ka 10 digit Phone dalo');
+  if(!condition) return alert('Kya hua hai, ye likho - Driver ko taiyaari rahegi');
+  if(!from) return alert('Kahan se lena hai, ye dalo');
+  if(!to) return alert('Kahan le jaana hai, ye dalo');
+  if(!confirm('Ambulance bhej dein?\n\n' + name + '\n' + from + ' → ' + to)) return;
+
+  var res = await fetch('/api/hospital/ambulance/book', {
+    method:'POST', headers:getHeaders(),
+    body:JSON.stringify({
+      ambulanceId:ambulanceId, sourceType:'doctor', sourceId:docAmbId(),
+      patientName:name, patientPhone:phone, condition:condition,
+      from:from, to:to,
+      distanceKm:Number(document.getElementById('docAmbKm').value) || 0,
+      city:(ME && ME.city) || '', area:(ME && ME.area) || '',
+      paymentMode:'cash'
+    })
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+
+  if(res && res.success){
+    alert('✅ ' + res.message);
+    document.getElementById('docAmbPatName').value = '';
+    document.getElementById('docAmbPatPhone').value = '';
+    document.getElementById('docAmbCondition').value = '';
+    document.getElementById('docAmbTo').value = '';
+    document.getElementById('docAmbKm').value = '';
+    loadDocAmbulanceTrips();
+  } else alert('❌ ' + (res && res.error || 'Ambulance nahi gayi'));
+}
+
+// ===== BHEJI HUI TRIP - Doctor =====
+async function loadDocAmbulanceTrips(){
+  var box = document.getElementById('docAmbTrips');
+  if(!box || !docAmbId()) return;
+  var url = '/api/hospital/ambulance/trips/partner?partnerType=doctor&partnerId=' +
+    encodeURIComponent(docAmbId());
+  var res = await fetch(url, {headers:getHeaders()})
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  var list = ((res && res.trips) || []).slice(0, 10);
+  if(!list.length){ box.innerHTML = ''; return; }
+  var STATUS_HI = {
+    'pending':'⏳ Driver ka jawaab baaki','accepted':'✅ Accept kar liya',
+    'driver-on-way':'🚑 Nikal gaya','patient-picked':'🧑 Patient ko liya',
+    'reached':'🏥 Pahuncha diya','on-trip':'🚑 Trip pe hai',
+    'completed':'🏁 Complete','cancelled':'❌ Cancel','rejected':'❌ Mana kiya'
+  };
+  box.innerHTML = '<h3 style="margin-top:14px">📍 Bheji Hui Trip</h3>' + list.map(function(t){
+    return '<div class="row"><div><b>' + docAmbEsc(t.patientName) + ' - 🚑 ' + docAmbEsc(t.vehicleNo) + '</b><br>' +
+      '<span>' + docAmbEsc(t.from) + ' → ' + docAmbEsc(t.to) + '<br>' +
+      'Driver: ' + docAmbEsc(t.driverName) + ' • 📞 ' + docAmbEsc(t.driverPhone) +
+      ' • ₹' + (t.fare || 0) + ' • ' + docAmbEsc(t.date) + ' ' + docAmbEsc(t.time) + '</span></div>' +
+      '<div><span style="font-size:11px;font-weight:800">' +
+      (STATUS_HI[t.status] || t.status) + '</span></div></div>';
+  }).join('');
+}
+
+// Dashboard khulne ke baad Ambulance tab banao
+setInterval(function(){
+  if(!document.getElementById('docAmbTabBtn')) buildDocAmbulanceTab();
+}, 2000);
 loadAll();
 </script>
 </body></html>

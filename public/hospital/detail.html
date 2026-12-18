@@ -151,4 +151,78 @@ function shareHospital(){
 }
 load();
 </script>
+<script>
+// ===== JUDI HUI AMBULANCE - Hospital / Clinic ki profile par =====
+// RULE: Sirf judi hui Ambulance dikhegi - Har Ambulance yahan nahi ghusegi
+(function(){
+  var hid = new URLSearchParams(location.search).get('id') || '';
+  if(!hid) return;
+  function esc(s){ return String(s || '').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  async function loadJoinedAmbulance(){
+    // Pehle pata karo ye Hospital hai ya Clinic
+    var kind = 'hospital';
+    try{
+      var hr = await fetch('/api/hospital/detail?id=' + encodeURIComponent(hid))
+        .then(function(r){ return r.json(); });
+      var h = hr && (hr.hospital || hr.data);
+      if(h && h.kind === 'clinic') kind = 'clinic';
+    }catch(e){}
+
+    var res = await fetch('/api/hospital/ambulance/list?partnerType=' + kind +
+      '&partnerId=' + encodeURIComponent(hid))
+      .then(function(r){ return r.json(); }).catch(function(){ return null; });
+    var list = (res && res.ambulances) || [];
+    if(!list.length) return; // Judi hi nahi hai toh khali dabba mat dikhao
+
+    var order = { available:0, busy:1, offline:2 };
+    list.sort(function(a,b){
+      return (order[a.dutyStatus] ?? 2) - (order[b.dutyStatus] ?? 2);
+    });
+
+    var sec = document.createElement('div');
+    sec.style.cssText = 'max-width:760px;margin:12px auto;padding:0 14px';
+    sec.innerHTML =
+      '<div style="background:#fff;border:1px solid #fed7aa;border-radius:18px;padding:16px">' +
+      '<h3 style="font-size:16px;margin-bottom:4px">🚑 Yahan Ki Ambulance</h3>' +
+      '<p style="font-size:12px;color:#64748b;line-height:1.6;margin-bottom:8px">' +
+      'Ye Ambulance yahi ke Patient ko le jaati hai. Yahi se bula sakte ho.</p>' +
+      list.map(function(a){
+        var duty = a.dutyStatus || (a.isAvailable ? 'available' : 'offline');
+        var dutyTxt = duty === 'available' ? '🟢 Available - Abhi Khali Hai'
+                    : duty === 'busy' ? '🔴 Trip Pe Hai' : '⚫ Offline Hai';
+        var dutyColor = duty === 'available' ? '#16a34a' : duty === 'busy' ? '#dc2626' : '#64748b';
+        return '<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #fff1e6;cursor:pointer" ' +
+          'onclick="location.href=\'/hospital/ambulance-detail.html?id=' + a._id + '\'">' +
+          (a.photo
+            ? '<img src="' + esc(a.photo) + '" style="width:72px;height:72px;border-radius:14px;object-fit:cover;flex-shrink:0">'
+            : '<div style="width:72px;height:72px;border-radius:14px;background:#ffedd5;display:grid;place-items:center;font-size:32px;flex-shrink:0">🚑</div>') +
+          '<div style="flex:1"><b style="font-size:15px">' + esc(a.serviceName || a.vehicleNo) +
+          ' - ' + esc(a.type) + '</b><br>' +
+          '<span style="font-size:12px;color:#64748b;line-height:1.7">' +
+          '🚑 ' + esc(a.vehicleNo) + ' • Driver: ' + esc(a.driverName || '') + '<br>' +
+          '<b style="color:' + dutyColor + '">' + dutyTxt + '</b>' +
+          ' • ₹' + (a.basePrice || 0) + ' / ' + (a.baseKm || 5) + ' KM' +
+          ' • ₹' + (a.pricePerKm || 0) + ' per KM' +
+          (a.rating ? ' • ⭐ ' + a.rating : '') + '</span>' +
+          '<div style="display:flex;gap:8px;margin-top:9px">' +
+          '<a href="tel:' + esc(a.driverPhone) + '" onclick="event.stopPropagation()" ' +
+          'style="background:#16a34a;color:#fff;padding:10px 15px;border-radius:10px;font-weight:900;font-size:12px;text-decoration:none">📞 Call Karo</a>' +
+          (duty === 'available'
+            ? '<button onclick="event.stopPropagation();location.href=\'/hospital/ambulance-detail.html?id=' + a._id + '#book\'" ' +
+              'style="background:#ea580c;color:#fff;border:none;padding:10px 15px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer">🚑 Bulao</button>'
+            : '<button onclick="event.stopPropagation()" ' +
+              'style="background:#e2e8f0;color:#64748b;border:none;padding:10px 15px;border-radius:10px;font-weight:900;font-size:12px">Abhi Khali Nahi</button>') +
+          '</div></div></div>';
+      }).join('') + '</div>';
+
+    // Neeche wale chipke hue button ke upar rakho, warna dab jayega
+    var bottom = document.querySelector('.bottom');
+    if(bottom && bottom.parentNode) bottom.parentNode.insertBefore(sec, bottom);
+    else document.body.appendChild(sec);
+  }
+  loadJoinedAmbulance();
+  setInterval(loadJoinedAmbulance, 30000);
+})();
+</script>
 </body></html>
