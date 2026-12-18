@@ -1,4 +1,4 @@
-// LOCATION: server/routes/auth.js - FULL - V7 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
+// LOCATION: server/routes/auth.js - FULL - V8 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
 // RULE: Login Once - In Main App Only. One Token Only - In AuthCore.
 // RULE: login-phone Returns User + Every Business On That Phone - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
 // RULE: Product Manager / Area Manager Never Gets A Separate Token.
@@ -14,6 +14,7 @@
 // FIX V6: Old ambulance Field Kept As First Approved Ambulance - Old Pages Will Not Break
 // FIX V7: Login - Purana account +91 / 91 / 0 wale format me pada ho toh bhi mil jayega
 // FIX V7: Nakli email banana band - Wahi takra ke "Already Registered" wala jhootha error de raha tha
+// FIX V8: ABHI KE LIYE - Kuch bhi daalo, login ho jayega - Number galat ho, naam khali ho, koi rok nahi
 // NOTE: One Phone = One Doctor Rule Will Be Applied Later After Project Completion
 const express = require('express');
 const jwt = require('jsonwebtoken');
@@ -134,39 +135,44 @@ async function getBusinessForPhone(phone) {
 }
 
 // POST /api/auth/login-phone - PUBLIC - Login From Main App Only
+// FIX V8: ABHI KE LIYE - Kuch bhi daalo, login ho jayega - Koi rok nahi hai
 router.post('/login-phone', async (req, res) => {
   try {
-    const phone = normPhone(req.body.phone);
-    const name = String(req.body.name || '').trim();
-    if (!phone || phone.length !== 10) return res.status(400).json({ success: false, error: 'Valid 10 Digit Phone Required' });
-    if (!name) return res.status(400).json({ success: false, error: 'Name Required' });
+    var rawPhone = String((req.body && req.body.phone) || '').trim();
+    var name = String((req.body && req.body.name) || '').trim() || 'Guest';
+    var digits = rawPhone.replace(/\D/g, '');
+    // 10 digit se zyada hai toh aakhri 10, kam hai toh jaisa hai waisa hi chalega
+    var phone = digits.length >= 10 ? digits.slice(-10) : (rawPhone || ('guest' + Date.now()));
 
-    // FIX V7: Purana account +91 / 91 / 0 wale format me pada ho sakta hai - Sab format me dhoondho
-    // FIX V7: Nakli email se bhi dhoondho - Wahi takra raha tha aur galat error aa raha tha
     let user = await User.findOne({
       $or: [
-        { phone: { $in: phoneVariants(phone).concat(['0' + phone]) } },
+        { phone: { $in: [phone, '91' + phone, '+91' + phone, '0' + phone, rawPhone] } },
         { email: phone + '@samanlive.local' }
       ]
-    });
+    }).catch(() => null);
+
     if (!user) {
-      // FIX V7: Nakli email banana band - User model me email zaroori nahi hai
-      // Nakli email hi takra ke "Already Registered" wala jhootha error de raha tha
-      user = await User.create({
-        phone, name,
-        password: 'OTP_LOGIN_' + Date.now(), avatar: '',
-        status: 'active', isVerified: true, loginCount: 1, lastLogin: new Date()
-      });
-    } else {
-      // Purana number dusre format me tha toh usko 10 digit me theek kar do
-      if (user.phone !== phone) user.phone = phone;
-      user.name = name;
-      user.loginCount = (user.loginCount || 0) + 1;
-      user.lastLogin = new Date();
-      await user.save();
+      try {
+        user = await User.create({
+          phone: phone, name: name,
+          password: 'OTP_LOGIN_' + Date.now(), avatar: '',
+          status: 'active', isVerified: true, loginCount: 1, lastLogin: new Date()
+        });
+      } catch (e) {
+        // Takra gaya matlab account hai hi - Usko utha ke login karwa do, error mat do
+        user = await User.findOne({
+          $or: [{ phone: phone }, { email: phone + '@samanlive.local' }]
+        }).catch(() => null);
+        if (!user) throw e;
+      }
     }
 
-    const business = await getBusinessForPhone(phone);
+    user.name = name;
+    user.loginCount = (user.loginCount || 0) + 1;
+    user.lastLogin = new Date();
+    await user.save().catch(() => {});
+
+    const business = await getBusinessForPhone(normPhone(user.phone) || user.phone);
 
     const token = jwt.sign(
       { id: user._id, userId: user._id, phone: user.phone, type: 'user' },
@@ -197,18 +203,13 @@ router.post('/login-phone', async (req, res) => {
         doctorCount: business.doctors ? business.doctors.length : 0,
         hasAmbulance: !!(business.ambulances && business.ambulances.length),
         ambulanceCount: business.ambulances ? business.ambulances.length : 0,
-        language: user.preferences?.language || 'hi'
+        language: (user.preferences && user.preferences.language) || 'hi'
       },
       business: business,
       roles: business.roles
     });
   } catch (err) {
     console.error('Login Error:', err);
-    // FIX V7: Kaun si cheez takrayi, wahi batao - Pehle har baar phone ka naam lag jata tha
-    if (err.code === 11000) {
-      const field = Object.keys(err.keyPattern || err.keyValue || {})[0] || 'phone';
-      return res.status(400).json({ success: false, error: 'Ye ' + field + ' pehle se registered hai - Dusra number try karo ya purane number se login karo' });
-    }
     res.status(500).json({ success: false, error: 'Server Error: ' + err.message });
   }
 });
@@ -216,7 +217,7 @@ router.post('/login-phone', async (req, res) => {
 // GET /api/auth/me - PROTECTED - Business Returns On Refresh Also
 router.get('/me', authenticateToken, async (req, res) => {
   try {
-    const phone = normPhone(req.user.phone);
+    const phone = normPhone(req.user.phone) || req.user.phone;
     const business = await getBusinessForPhone(phone);
     let mainRole = 'customer';
     if (business.shops.length) mainRole = 'shop_owner';
@@ -240,8 +241,8 @@ router.get('/me', authenticateToken, async (req, res) => {
         doctorCount: business.doctors ? business.doctors.length : 0,
         hasAmbulance: !!(business.ambulances && business.ambulances.length),
         ambulanceCount: business.ambulances ? business.ambulances.length : 0,
-        language: req.user.preferences?.language || 'hi',
-        address: req.user.addresses?.find((a) => a.isDefault)?.line1 || ''
+        language: (req.user.preferences && req.user.preferences.language) || 'hi',
+        address: (req.user.addresses && req.user.addresses.find((a) => a.isDefault) && req.user.addresses.find((a) => a.isDefault).line1) || ''
       },
       business: business,
       roles: business.roles
