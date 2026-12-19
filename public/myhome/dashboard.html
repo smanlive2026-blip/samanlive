@@ -1,168 +1,175 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mera My Home Dashboard | SamanLive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mera My Home Dashboard - SAMANLIVE</title>
 <link rel="stylesheet" href="/myhome/assets/myhome.css">
 <style>
-.bk{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:15px;margin-bottom:12px}
-.bk-actions{display:flex;gap:9px;margin-top:13px}
-.bk-actions button{flex:1;padding:13px;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer;border:none}
-.act-yes{background:linear-gradient(135deg,#22c55e,var(--green));color:#fff}
-.act-no{background:#fee2e2;color:#991b1b}
-.act-call{background:#f0fdf4;color:#166534;flex:0 0 56px !important}
-.prop-row{display:flex;gap:12px;align-items:center;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:13px;margin-bottom:11px}
-.prop-row img{width:70px;height:70px;border-radius:14px;object-fit:cover;background:#e2e8f0;flex-shrink:0}
-.switch{width:52px;height:30px;border-radius:99px;background:#cbd5e1;position:relative;cursor:pointer;flex-shrink:0;border:none}
-.switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-.switch.on{background:var(--green)}
-.switch.on::after{left:25px}
-.menu{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.menu a{background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:17px 14px;font-weight:900;font-size:15px}
-.menu a span{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-top:4px}
-.new-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-left:6px}
+*{box-sizing:border-box}
+body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sans-serif;padding-bottom:30px}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:10px;padding:14px 0 0}
+.back{width:38px;height:38px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:22px;font-weight:900;display:grid;place-items:center}
+.hero{margin-top:14px;padding:20px 18px;background:linear-gradient(135deg,#7c2d12,#ea580c 70%,#f59e0b 130%);color:#fff;border-radius:24px}
+.hero h1{font-size:22px;margin:0}
+.hero p{font-size:13px;opacity:.9;margin:6px 0 0;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;text-align:center}
+.stat b{display:block;font-size:17px}
+.stat span{font-size:10px;color:#64748b;font-weight:800}
+.sec{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;margin:20px 0 10px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;overflow:hidden;margin-bottom:14px}
+.cover{position:relative;height:210px;background:#ffedd5;display:grid;place-items:center}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover .noimg{text-align:center;color:#9a3412;font-weight:900;font-size:14px;line-height:1.6}
+.cover .badge{position:absolute;top:12px;left:12px;background:#fff;font-size:11px;font-weight:900;padding:6px 10px;border-radius:999px}
+.cover .price{position:absolute;bottom:12px;right:12px;background:#0f172a;color:#fff;font-size:13px;font-weight:900;padding:7px 11px;border-radius:999px}
+.body{padding:14px}
+.body h3{margin:0;font-size:17px}
+.sub{font-size:12px;color:#64748b;font-weight:700;margin-top:3px}
+.gallery{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 0}
+.gallery img{width:74px;height:74px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;flex-shrink:0}
+.addphoto{width:74px;height:74px;flex-shrink:0;border:2px dashed #fdba74;background:#fff7ed;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:11px;font-weight:900;color:#9a3412;cursor:pointer;line-height:1.4}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px}
+.btn{border:0;border-radius:12px;padding:13px;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit}
+.btn-main{background:#ea580c;color:#fff;grid-column:span 2;font-size:14px}
+.btn-soft{background:#f1f5f9;color:#0f172a}
+.btn-green{background:#16a34a;color:#fff}
+.btn-red{background:#fee2e2;color:#991b1b}
+.book{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:10px}
+.book b{font-size:15px}
+.book .row{display:flex;gap:8px;margin-top:10px}
+.book .row .btn{flex:1}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu a{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:15px;text-decoration:none;color:#0f172a;font-weight:900;font-size:14px}
+.menu a span{display:block;font-size:11px;color:#64748b;font-weight:700;margin-top:3px}
+.empty{background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:22px;text-align:center;font-weight:800;color:#64748b;line-height:1.7}
+.small{font-size:11px;color:#64748b;font-weight:700}
 </style>
 </head>
 <body>
-
-<div class="mh-top">
-  <div class="mh-top-row">
-    <button class="mh-back" onclick="location.href='/profile.html'">‹</button>
-    <div class="mh-logo">🏠</div>
-    <div>
-      <h1>Mera My Home</h1>
-      <p id="dSub">Room malik ka dashboard</p>
-    </div>
-  </div>
-</div>
-
 <div class="wrap">
-
-  <div class="stats" style="margin-top:-6px">
-    <div class="stat"><b id="stToday">0</b><span>🏠 Aaj Aane Wale</span></div>
-    <div class="stat"><b id="stPending">0</b><span>⏳ Jawab Baaki</span></div>
-    <div class="stat"><b id="stEarn">₹0</b><span>💰 Is Mahine Kamai</span></div>
+  <div class="top">
+    <button class="back" onclick="location.href='/profile.html'">‹</button>
+    <b style="font-size:16px">🏠 Mera My Home</b>
   </div>
 
-  <div class="sec" id="pendingTitle">Nayi Booking - Haan ya Na Bolo</div>
-  <div id="pendingList">
-    <div class="empty"><div class="big">⏳</div>Booking aa rahi hai...</div>
+  <div class="hero">
+    <h1 id="dTitle">Mera Dashboard</h1>
+    <p id="dSub">Room, booking aur kamai, sab yahin</p>
   </div>
 
-  <div class="sec">Aane Wale Mehman</div>
+  <div class="stats">
+    <div class="stat"><b id="stEarn">₹0</b><span>💰 Is mahine ki kamai</span></div>
+    <div class="stat"><b id="stPending">0</b><span>⏳ Jawab dena hai</span></div>
+    <div class="stat"><b id="stUpcoming">0</b><span>📅 Aane wali booking</span></div>
+    <div class="stat"><b id="stRooms">0</b><span>🏠 Mere room</span></div>
+  </div>
+
+  <div class="sec">⏳ Booking aayi hai, jawab do</div>
+  <div id="pendingList"><div class="empty">Loading...</div></div>
+
+  <div class="sec">🏠 Mere Room, Flat, Hotel</div>
+  <div id="propList"><div class="empty">Loading...</div></div>
+  <button class="btn btn-soft" style="width:100%" onclick="location.href='/myhome/business.html'">➕ Ek Aur Room / Flat Jodo</button>
+
+  <div class="sec">📅 Pakki booking, jo aane wali hai</div>
   <div id="upcomingList"></div>
 
-  <div class="sec">Mere Room</div>
-  <div id="propList"></div>
-  <button class="btn btn-ghost" onclick="location.href='/myhome/business.html'">➕ Ek Aur Room / Flat Jodo</button>
-
-  <div class="sec">Aur Kaam</div>
+  <div class="sec">⚙️ Baaki kaam</div>
   <div class="menu">
-    <a href="/myhome/calendar.html">📅 Calendar<span>Khaali / bhara dekho, date band karo</span></a>
+    <a href="/myhome/calendar.html">📅 Calendar<span>Kaunsi date bhari hai, kaunsi khaali. Date band bhi yahin se hogi</span></a>
     <a href="/myhome/earnings.html">💰 Kamai<span>Kitna aaya, kitna baaki hai</span></a>
-    <a href="/myhome/index.html">👀 Logo ko Kaisa Dikhta Hai<span>Customer wali list dekho</span></a>
-    <a href="/profile/help.html">🆘 Madad<span>Koi dikkat ho toh yahan</span></a>
+    <a href="/myhome/index.html">👀 User View<span>Customer ko tumhara room kaisa dikhta hai</span></a>
+    <a href="/myhome/business.html">🆘 Madad / Naya Room<span>Request ka status, naya room jodo</span></a>
   </div>
-
 </div>
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V1
-var hostBookings = [];
-var hostProps = [];
+// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V2 PROPER
+// FIX V2: Photo aur Gallery dashboard par hi dikhegi, edit ke andar chhupi nahi rahegi
+var hostBookings = [], hostProps = [];
 
-function bookingCard(b, showActions){
-  var nights = b.nights || MH.nights(b.checkIn, b.checkOut);
-  var badge = {
-    pending:'<span class="badge pending">⏳ Jawab baaki</span>',
-    confirmed:'<span class="badge confirmed">✅ Pakki</span>',
-    completed:'<span class="badge completed">🏁 Ho gayi</span>',
-    cancelled:'<span class="badge cancelled">❌ Radd</span>'
-  }[b.status] || '';
-
-  return '<div class="bk">' +
-    '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
-      '<div><b style="font-size:17px">' + MH.esc(b.guestName) + '</b>' +
-      '<div class="small">🏠 ' + MH.esc(b.propertyTitle || '') + '</div></div>' + badge +
-    '</div>' +
-    '<div class="bill-line" style="margin-top:8px"><span>📅 ' + MH.fmtDate(b.checkIn) +
-      ' → ' + MH.fmtDate(b.checkOut) + '</span><span>' + nights + (nights===1?' raat':' raatein') + '</span></div>' +
-    '<div class="bill-line"><span>👥 ' + (b.guests || 1) + ' aadmi</span><span>' + MH.money(b.totalAmount) + '</span></div>' +
-    (b.payMode === 'advance'
-      ? '<div class="bill-line"><span>Advance</span><span>' + MH.money(b.advanceAmount) + '</span></div>'
-      : '<div class="bill-line"><span>Paisa</span><span>Aane par poora</span></div>') +
-    (b.note ? '<p class="small" style="margin-top:10px">💬 ' + MH.esc(b.note) + '</p>' : '') +
-    '<div class="bk-actions">' +
-      (b.guestPhone ? '<a class="act-call" style="display:grid;place-items:center;border-radius:12px;text-decoration:none;font-size:18px" href="tel:' + MH.esc(b.guestPhone) + '">📞</a>' : '') +
-      (showActions
-        ? '<button class="act-no" onclick="decide(\'' + b._id + '\',\'rejected\')">❌ Na</button>' +
-          '<button class="act-yes" onclick="decide(\'' + b._id + '\',\'confirmed\')">✅ Haan, Pakki Karo</button>'
-        : '') +
-    '</div></div>';
+function statusBadge(p){
+  if(p.status === 'pending') return '⏳ Pending, admin dekh raha hai';
+  if(p.status === 'rejected') return '❌ Mana ho gaya';
+  return p.isActive === false ? '⏸️ Band kiya hua hai' : '✅ Chalu hai, logo ko dikh raha hai';
 }
 
-function render(){
-  var today = new Date(); today.setHours(0,0,0,0);
+function renderProps(){
+  var box = document.getElementById('propList');
+  document.getElementById('stRooms').innerText = hostProps.length;
+  if(!hostProps.length){
+    box.innerHTML = '<div class="empty">🏠<br>Abhi koi room approve nahi hua.<br>' +
+      '<span class="small">Request bheji hai toh admin approve karega, phir room yahin dikhega.</span></div>';
+    return;
+  }
+  box.innerHTML = hostProps.map(function(p){
+    var imgs = p.images || [];
+    var cover = imgs.length
+      ? '<img src="' + imgs[0] + '">'
+      : '<div class="noimg">📷<br>Abhi photo nahi lagi<br><span class="small">Photo wala room zyada bikta hai</span></div>';
+    var thumbs = imgs.map(function(u){ return '<img src="' + u + '">'; }).join('');
+    return '<div class="card">' +
+      '<div class="cover">' + cover +
+        '<span class="badge">' + statusBadge(p) + '</span>' +
+        '<span class="price">₹' + (p.pricePerNight || 0) + ' / raat</span>' +
+      '</div>' +
+      '<div class="body"><h3>' + MH.esc(p.title) + '</h3>' +
+        '<div class="sub">' + MH.typeLabel(p.type) + ' • ' + MH.esc(p.city) +
+        (p.area ? ' • ' + MH.esc(p.area) : '') + ' • ' + (p.maxGuests || 2) + ' log</div>' +
+        '<div class="sub">📷 ' + imgs.length + ' photo lagi hai</div></div>' +
+      '<div class="gallery">' + thumbs +
+        '<div class="addphoto" onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">➕<br>Photo<br>Lagao</div>' +
+      '</div>' +
+      '<div class="btns">' +
+        '<button class="btn btn-main" onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">📷 Photo / Gallery Lagao, Daam Badlo</button>' +
+        '<button class="btn btn-soft" onclick="location.href=\'/myhome/calendar.html?id=' + p._id + '\'">📅 Calendar</button>' +
+        '<button class="btn btn-soft" onclick="location.href=\'/myhome/property.html?id=' + p._id + '\'">👀 User View</button>' +
+        (p.isActive === false
+          ? '<button class="btn btn-green" style="grid-column:span 2" onclick="toggleProp(\'' + p._id + '\',true)">▶️ Room Chalu Karo</button>'
+          : '<button class="btn btn-red" style="grid-column:span 2" onclick="toggleProp(\'' + p._id + '\',false)">⏸️ Room Band Karo, logo ko na dikhe</button>') +
+      '</div></div>';
+  }).join('');
+}
+
+function bookCard(b, withButtons){
+  return '<div class="book"><b>' + MH.esc(b.guestName) + '</b> ' +
+    '<span class="small">📞 ' + MH.esc(b.guestPhone) + '</span>' +
+    '<div class="sub">' + MH.esc(b.propertyTitle) + '</div>' +
+    '<div class="sub">📅 ' + MH.fmtDate(b.checkIn) + ' se ' + MH.fmtDate(b.checkOut) +
+    ' • ' + b.nights + ' raat • ' + (b.guests || 1) + ' log</div>' +
+    '<div class="sub">💰 Kul ' + MH.money(b.totalAmount) + ' • Tumhe milega ' + MH.money(b.ownerAmount) + '</div>' +
+    (b.note ? '<div class="sub">💬 ' + MH.esc(b.note) + '</div>' : '') +
+    (withButtons
+      ? '<div class="row"><button class="btn btn-green" onclick="decide(\'' + b._id + '\',\'confirmed\')">✅ Haan, Pakka Karo</button>' +
+        '<button class="btn btn-red" onclick="decide(\'' + b._id + '\',\'rejected\')">❌ Mana Karo</button></div>'
+      : '') +
+    '</div>';
+}
+
+function renderBookings(){
   var pending = hostBookings.filter(function(b){ return b.status === 'pending'; });
   var upcoming = hostBookings.filter(function(b){
-    return b.status === 'confirmed' && new Date(b.checkOut) > today;
-  }).sort(function(a,b){ return new Date(a.checkIn) - new Date(b.checkIn); });
-  var arrivingToday = upcoming.filter(function(b){
-    var d = new Date(b.checkIn); d.setHours(0,0,0,0);
-    return d.getTime() === today.getTime();
+    return b.status === 'confirmed' && new Date(b.checkOut) >= new Date();
   });
-
-  document.getElementById('stToday').innerText = arrivingToday.length;
   document.getElementById('stPending').innerText = pending.length;
-  document.getElementById('pendingTitle').innerHTML =
-    'Nayi Booking - Haan ya Na Bolo' + (pending.length ? '<span class="new-dot"></span>' : '');
-
+  document.getElementById('stUpcoming').innerText = upcoming.length;
   document.getElementById('pendingList').innerHTML = pending.length
-    ? pending.map(function(b){ return bookingCard(b, true); }).join('')
-    : '<div class="empty"><div class="big">😌</div>Abhi koi nayi booking nahi hai.<br>Booking aate hi yahin dikhegi.</div>';
-
+    ? pending.map(function(b){ return bookCard(b, true); }).join('')
+    : '<div class="empty">✅ Koi booking jawab ke liye nahi ruki hai</div>';
   document.getElementById('upcomingList').innerHTML = upcoming.length
-    ? upcoming.slice(0,5).map(function(b){ return bookingCard(b, false); }).join('')
-    : '<div class="empty"><div class="big">📅</div>Abhi koi mehman aane wala nahi hai.</div>';
-
-  document.getElementById('propList').innerHTML = hostProps.length
-    ? hostProps.map(function(p){
-        var img = (p.images && p.images[0]) || p.image || '';
-        var live = p.status === 'approved' && p.isActive !== false;
-        return '<div class="prop-row">' +
-          (img ? '<img src="' + MH.esc(img) + '">' : '<img>') +
-          '<div style="flex:1;min-width:0">' +
-            '<b style="font-size:15px;line-height:1.25;display:block;cursor:pointer" ' +
-           'onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">' +
-            MH.esc(p.title) + ' ✏️</b>' +
-            '<span class="small">' + MH.typeLabel(p.type) + ' • ' + MH.money(p.pricePerNight) + ' / raat</span><br>' +
-            (p.status === 'pending'
-              ? '<span class="badge pending">⏳ Admin ke paas hai</span>'
-              : p.status === 'rejected'
-                ? '<span class="badge rejected">❌ Mana ho gaya</span>'
-                : '<span class="badge ' + (live ? 'approved' : 'pending') + '">' +
-                  (live ? '✅ Logo ko dikh raha hai' : '⏸️ Band kiya hua hai') + '</span>') +
-          '</div>' +
-          (p.status === 'approved'
-            ? '<button class="switch' + (live ? ' on' : '') + '" onclick="toggleProp(\'' + p._id + '\',' + (!live) + ')"></button>'
-            : '') +
-        '</div>';
-      }).join('')
-    : '<div class="empty"><div class="big">🏠</div>Abhi koi room nahi juda hai.</div>';
+    ? upcoming.map(function(b){ return bookCard(b, false); }).join('')
+    : '<div class="empty">📅 Abhi koi pakki booking aane wali nahi hai</div>';
 }
 
 async function decide(id, status){
-  var b = hostBookings.find(function(x){ return x._id === id; });
-  var msg = status === 'confirmed'
-    ? (b.guestName + ' ki booking pakki kar dun?\n' + MH.fmtDate(b.checkIn) + ' ko aayega.')
-    : (b.guestName + ' ko mana kar dun?\nUsse khabar chali jayegi.');
-  if(!confirm(msg)) return;
   try{
     await MH.api('/api/myhome/host/bookings/' + id + '/status', {
-      method:'POST',
-      body: JSON.stringify({ phone: MH.phone(), status: status })
+      method:'POST', body: JSON.stringify({ phone: MH.phone(), status: status })
     });
     alert(status === 'confirmed' ? '✅ Booking pakki ho gayi' : 'Mana kar diya');
     load();
@@ -173,8 +180,7 @@ async function toggleProp(id, makeLive){
   if(!makeLive && !confirm('Room band kar dun?\nLogo ko dikhna band ho jayega, purani booking waise hi rahegi.')) return;
   try{
     await MH.api('/api/myhome/host/properties/' + id + '/toggle', {
-      method:'POST',
-      body: JSON.stringify({ phone: MH.phone(), isActive: makeLive })
+      method:'POST', body: JSON.stringify({ phone: MH.phone(), isActive: makeLive })
     });
     load();
   }catch(e){ alert('❌ ' + e.message); }
@@ -186,14 +192,14 @@ async function load(){
     hostBookings = data.bookings || [];
     hostProps = data.properties || [];
     document.getElementById('stEarn').innerText = MH.money(data.monthEarning || 0);
-    if(MH.name()) document.getElementById('dSub').innerText = 'Namaste, ' + MH.name();
-    render();
+    if(MH.name()) document.getElementById('dSub').innerText = 'Namaste, ' + MH.name() + ' • Room, booking aur kamai sab yahin';
+    renderProps();
+    renderBookings();
   }catch(e){
-    document.getElementById('pendingList').innerHTML =
-      '<div class="empty"><div class="big">🏠</div>Abhi dashboard nahi khul raha.<br>' +
-      '<span class="small">Server bante hi ye chal padega.</span></div>';
+    document.getElementById('propList').innerHTML =
+      '<div class="empty">🏠<br>Dashboard nahi khul raha.<br><span class="small">' + MH.esc(e.message) + '</span></div>';
+    document.getElementById('pendingList').innerHTML = '';
     document.getElementById('upcomingList').innerHTML = '';
-    document.getElementById('propList').innerHTML = '';
   }
 }
 
