@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Booking Pakki Karo | My Home</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+body{padding-bottom:110px}
+.prop-mini{display:flex;gap:12px;align-items:center}
+.prop-mini img{width:84px;height:84px;border-radius:15px;object-fit:cover;background:#e2e8f0;flex-shrink:0}
+.pay-opt{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:15px;padding:14px;margin-bottom:10px;cursor:pointer;background:#fff}
+.pay-opt.sel{border-color:var(--brand);background:#fff7ed}
+.pay-opt .dot{width:22px;height:22px;border-radius:50%;border:2px solid #cbd5e1;flex-shrink:0;display:grid;place-items:center}
+.pay-opt.sel .dot{border-color:var(--brand)}
+.pay-opt.sel .dot::after{content:'';width:12px;height:12px;border-radius:50%;background:var(--brand)}
+.done{text-align:center;padding:36px 20px}
+.done .tick{width:88px;height:88px;margin:0 auto 16px;border-radius:50%;background:#dcfce7;display:grid;place-items:center;font-size:46px}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="history.back()">‹</button>
+    <div class="mh-logo">🏠</div>
+    <div>
+      <h1>Booking Pakki Karo</h1>
+      <p>Ek minute lagega bas</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="bBody">
+  <div class="empty"><div class="big">⏳</div>Jaankari aa rahi hai...</div>
+</div>
+
+<div class="sticky-bar" id="bBar" style="display:none">
+  <div class="inner">
+    <div>
+      <div class="price" id="bBarTotal">₹0</div>
+      <span class="small" id="bBarSub">kul dena hai</span>
+    </div>
+    <button class="btn" id="bSubmit" onclick="submitBooking()">Booking Bhejo ›</button>
+  </div>
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/booking.html - BOOKING - V1
+// RULE: Paisa abhi online nahi katega. Pehle booking, paisa jaake ya UPI se.
+//       Online payment baad me judega, page nahi badlega.
+var q = new URLSearchParams(location.search);
+var propId = q.get('id') || '';
+var prop = null;
+var payMode = 'advance';
+
+function fmt(d){ return d.toISOString().slice(0,10); }
+
+function render(p){
+  prop = p;
+  var img = (p.images && p.images[0]) || p.image || '';
+  var today = fmt(new Date());
+  var inVal = q.get('in') || today;
+  var outVal = q.get('out') || fmt(new Date(Date.now() + 86400000));
+  var guests = q.get('guests') || '2';
+
+  document.getElementById('bBody').innerHTML =
+    '<div class="card prop-mini">' +
+      (img ? '<img src="' + MH.esc(img) + '">' : '<img>') +
+      '<div><b style="font-size:16px;line-height:1.25;display:block">' + MH.esc(p.title) + '</b>' +
+      '<span class="small">📍 ' + MH.esc(p.area || '') + (p.area && p.city ? ', ' : '') + MH.esc(p.city || '') + '</span><br>' +
+      '<span class="small">' + MH.typeLabel(p.type) + ' • ' + MH.money(p.pricePerNight) + ' / raat</span></div>' +
+    '</div>' +
+
+    '<div class="sec">Kab Aaoge?</div>' +
+    '<div class="card">' +
+      '<div class="row">' +
+        '<div><label>Aane ki Date</label><input type="date" id="bIn" value="' + inVal + '" min="' + today + '"></div>' +
+        '<div><label>Jaane ki Date</label><input type="date" id="bOut" value="' + outVal + '"></div>' +
+      '</div>' +
+      '<label>Kitne Aadmi?</label>' +
+      '<select id="bGuests">' +
+        [1,2,3,4,5,6].map(function(n){
+          return '<option value="' + n + '"' + (String(n) === String(guests) ? ' selected' : '') + '>' +
+            n + (n === 6 ? ' ya zyada' : ' aadmi') + '</option>';
+        }).join('') +
+      '</select>' +
+      '<p class="small">Zyada se zyada ' + (p.maxGuests || 2) + ' aadmi reh sakte hain.</p>' +
+    '</div>' +
+
+    '<div class="sec">Tumhari Jaankari</div>' +
+    '<div class="card">' +
+      '<label>Naam *</label><input id="bName" placeholder="Apna naam" value="' + MH.esc(MH.name()) + '">' +
+      '<label>Phone *</label><input id="bPhone" inputmode="numeric" maxlength="10" placeholder="10 digit wala number" value="' + MH.esc(MH.phone()) + '">' +
+      '<label>Malik ko kuch bolna hai?</label>' +
+      '<textarea id="bNote" rows="2" placeholder="Jaise - Raat 10 baje pahunchenge, khana chahiye"></textarea>' +
+    '</div>' +
+
+    '<div class="sec">Paisa Kaise Doge?</div>' +
+    '<div id="payOpts">' +
+      '<div class="pay-opt sel" data-mode="advance"><span class="dot"></span><div>' +
+        '<b>Advance dekar pakka karo</b><div class="small" id="advText">Kul ka 20% pehle, baaki wahan jaake</div></div></div>' +
+      '<div class="pay-opt" data-mode="at_property"><span class="dot"></span><div>' +
+        '<b>Wahan jaake poora do</b><div class="small">Malik haan bole tabhi booking pakki hogi</div></div></div>' +
+    '</div>' +
+
+    '<div class="sec">Hisaab</div>' +
+    '<div class="card" id="bBill"></div>' +
+
+    '<p class="small" style="margin-top:12px">↩️ ' +
+      MH.esc(p.cancellation || 'Aane se 1 din pehle radd karo toh poora paisa wapas.') +
+      '<br>🪪 Aane par ID dikhana padega.</p>';
+
+  document.getElementById('bBar').style.display = 'block';
+
+  document.querySelectorAll('.pay-opt').forEach(function(o){
+    o.onclick = function(){
+      document.querySelectorAll('.pay-opt').forEach(function(x){ x.classList.remove('sel'); });
+      o.classList.add('sel');
+      payMode = o.dataset.mode;
+      updateBill();
+    };
+  });
+
+  var inEl = document.getElementById('bIn');
+  var outEl = document.getElementById('bOut');
+  inEl.onchange = function(){
+    var next = fmt(new Date(new Date(inEl.value).getTime() + 86400000));
+    outEl.min = next;
+    if(outEl.value <= inEl.value) outEl.value = next;
+    updateBill();
+  };
+  outEl.onchange = updateBill;
+  updateBill();
+}
+
+function bill(){
+  var inVal = document.getElementById('bIn').value;
+  var outVal = document.getElementById('bOut').value;
+  var nights = MH.nights(inVal, outVal);
+  var rent = nights * (prop.pricePerNight || 0);
+  var advance = Math.round(rent * 0.2);
+  return {inVal:inVal, outVal:outVal, nights:nights, rent:rent, advance:advance};
+}
+
+function updateBill(){
+  var b = bill();
+  document.getElementById('bBill').innerHTML =
+    '<div class="bill-line"><span>' + MH.money(prop.pricePerNight) + ' × ' + b.nights +
+      (b.nights === 1 ? ' raat' : ' raatein') + '</span><span>' + MH.money(b.rent) + '</span></div>' +
+    '<div class="bill-line"><span>' + MH.fmtDate(b.inVal) + ' → ' + MH.fmtDate(b.outVal) + '</span><span></span></div>' +
+    (payMode === 'advance'
+      ? '<div class="bill-line"><span>Abhi advance (20%)</span><span>' + MH.money(b.advance) + '</span></div>' +
+        '<div class="bill-line"><span>Wahan jaake baaki</span><span>' + MH.money(b.rent - b.advance) + '</span></div>'
+      : '<div class="bill-line"><span>Wahan jaake poora</span><span>' + MH.money(b.rent) + '</span></div>') +
+    '<div class="bill-line total"><span>Kul</span><span>' + MH.money(b.rent) + '</span></div>';
+
+  document.getElementById('advText').innerText =
+    'Abhi ' + MH.money(b.advance) + ' do, baaki ' + MH.money(b.rent - b.advance) + ' wahan jaake';
+  document.getElementById('bBarTotal').innerText =
+    MH.money(payMode === 'advance' ? b.advance : b.rent);
+  document.getElementById('bBarSub').innerText =
+    payMode === 'advance' ? 'abhi advance dena hai' : 'wahan jaake dena hai';
+}
+
+async function submitBooking(){
+  var name = document.getElementById('bName').value.trim();
+  var phone = document.getElementById('bPhone').value.replace(/\D/g,'').slice(-10);
+  var guests = Number(document.getElementById('bGuests').value);
+  var note = document.getElementById('bNote').value.trim();
+  var b = bill();
+
+  if(!name){ alert('Naam likho'); return; }
+  if(phone.length !== 10){ alert('Phone 10 digit ka hona chahiye'); return; }
+  if(b.nights < 1){ alert('Date theek karo, kam se kam 1 raat'); return; }
+  if(guests > (prop.maxGuests || 2)){
+    alert('Is room me zyada se zyada ' + (prop.maxGuests || 2) + ' aadmi reh sakte hain');
+    return;
+  }
+
+  var btn = document.getElementById('bSubmit');
+  btn.disabled = true;
+  btn.innerText = 'Bhej raha hai...';
+
+  try{
+    var data = await MH.api('/api/myhome/bookings', {
+      method:'POST',
+      body: JSON.stringify({
+        propertyId: prop._id,
+        guestName: name,
+        guestPhone: phone,
+        checkIn: b.inVal,
+        checkOut: b.outVal,
+        guests: guests,
+        note: note,
+        payMode: payMode
+      })
+    });
+    var bk = data.booking || data.data || {};
+    document.getElementById('bBar').style.display = 'none';
+    document.getElementById('bBody').innerHTML =
+      '<div class="card done">' +
+        '<div class="tick">✅</div>' +
+        '<h2 style="font-size:22px;font-weight:900">Booking bhej di!</h2>' +
+        '<p class="small" style="margin:10px 0 4px;font-size:14px">' +
+          'Malik haan bolega toh booking pakki ho jayegi.<br>Khabar tumhe yahin milegi.</p>' +
+        (bk.bookingCode ? '<p style="font-weight:900;margin:12px 0">Booking No: ' + MH.esc(bk.bookingCode) + '</p>' : '') +
+        '<div class="bill-line"><span>' + MH.esc(prop.title) + '</span><span></span></div>' +
+        '<div class="bill-line"><span>' + MH.fmtDate(b.inVal) + ' → ' + MH.fmtDate(b.outVal) + '</span><span>' + b.nights + (b.nights===1?' raat':' raatein') + '</span></div>' +
+        '<div class="bill-line total"><span>Kul</span><span>' + MH.money(b.rent) + '</span></div>' +
+        '<button class="btn" style="margin-top:18px" onclick="location.href=\'/myhome/my-bookings.html\'">Meri Booking Dekho</button>' +
+        '<button class="btn btn-ghost" style="margin-top:10px" onclick="location.href=\'/myhome/index.html\'">Aur Room Dekho</button>' +
+      '</div>';
+    window.scrollTo(0,0);
+  }catch(e){
+    alert('❌ ' + e.message);
+    btn.disabled = false;
+    btn.innerText = 'Booking Bhejo ›';
+  }
+}
+
+(async function(){
+  if(!MH.needLogin(location.pathname + location.search)) return;
+  if(!propId){
+    document.getElementById('bBody').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>Room nahi mila.<br><a href="/myhome/index.html" style="font-weight:900">Wapas list par jao</a></div>';
+    return;
+  }
+  try{
+    var data = await MH.api('/api/myhome/properties/' + propId);
+    render(data.property || data.data);
+  }catch(e){
+    document.getElementById('bBody').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>Ye room abhi nahi mil raha.<br>' +
+      '<span class="small">Server bante hi ye page chal padega.</span></div>';
+  }
+})();
+</script>
+</body>
+</html>

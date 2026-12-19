@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Home - Room Jodo, Kamai Karo | SamanLive</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.role{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px 13px;cursor:pointer;box-shadow:var(--shadow)}
+.role.sel{border-color:var(--brand);background:#fff7ed}
+.role .ic{font-size:32px;margin-bottom:8px}
+.role b{font-size:15px;display:block;line-height:1.25}
+.role p{font-size:12px;color:var(--sub);font-weight:600;margin-top:4px;line-height:1.45}
+.role .earn{font-size:12px;font-weight:900;color:var(--green);margin-top:8px}
+.doc-box{background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:15px;padding:14px;margin-bottom:11px}
+.doc-box input{margin:9px 0 0;padding:10px;background:#fff}
+.doc-preview img{width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:10px}
+.req{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:15px;margin-bottom:12px}
+.hint{display:none;border-radius:13px;padding:13px;font-weight:800;font-size:14px;margin-top:12px}
+.hint.good{display:block;background:#dcfce7;color:#166534}
+.hint.bad{display:block;background:#fee2e2;color:#991b1b}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="location.href='/myhome/index.html'">‹</button>
+    <div class="mh-logo">🏠</div>
+    <div>
+      <h1>My Home - Join &amp; Earn</h1>
+      <p>Room jodo, booking pao, kamai karo</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <p class="small" style="font-size:14px;margin-bottom:4px">
+    Khaali room, flat ya hotel hai? Neeche chuno, form bharo, document do.
+    Request admin ke paas jayegi. <b>Approve hote hi dashboard ka button yahin mil jayega.</b>
+  </p>
+
+  <div class="sec">Kya Kiraye Par Dena Hai?</div>
+  <div class="roles" id="roleGrid"></div>
+
+  <div class="sec" id="formTitle">📝 Request Form</div>
+  <div class="card">
+    <label>Tumhara Naam *</label>
+    <input id="fName" placeholder="Jaise - Ramesh Patel">
+    <label>Phone * (10 digit)</label>
+    <input id="fPhone" inputmode="numeric" maxlength="10" placeholder="93162XXXXX">
+    <label id="fTitleLabel">Room ka Naam *</label>
+    <input id="fTitle" placeholder="Jaise - Patel Niwas, Station ke paas">
+    <div class="row">
+      <div><label>Sheher *</label><input id="fCity" placeholder="Jaise - Surat"></div>
+      <div><label>Area</label><input id="fArea" placeholder="Jaise - Adajan"></div>
+    </div>
+    <label>Poora Pata</label>
+    <textarea id="fAddr" rows="2" placeholder="Ghar number, gali, paas ki pehchan"></textarea>
+    <div class="row">
+      <div><label>Ek Raat ka Daam ₹ *</label><input id="fPrice" inputmode="numeric" placeholder="Jaise - 800"></div>
+      <div><label>Kitne Aadmi?</label>
+        <select id="fGuests">
+          <option value="1">1</option><option value="2" selected>2</option>
+          <option value="3">3</option><option value="4">4</option>
+          <option value="6">6</option><option value="10">10 ya zyada</option>
+        </select>
+      </div>
+    </div>
+    <label>Ek Line me Apne Room ke Baare me</label>
+    <textarea id="fMsg" rows="2" placeholder="Jaise - AC room hai, station se 5 minute, khana mil jayega"></textarea>
+
+    <div class="sec" style="margin-top:6px">Document</div>
+    <div id="docList"></div>
+
+    <button class="btn" id="fSubmit" onclick="submitReq()">📩 Document ke saath Request Bhejo</button>
+    <div class="hint" id="fHint"></div>
+    <p class="small" style="margin-top:11px">
+      ✅ Request bhejne par koi paisa nahi katega. Admin document dekh ke approve karega,
+      tabhi room logo ko dikhega.
+    </p>
+  </div>
+
+  <div class="sec">📋 Meri Request - Status Yahan Dekho</div>
+  <button class="btn btn-ghost" onclick="loadMyRequests()" style="margin-bottom:12px">🔄 Status Refresh Karo</button>
+  <div id="myReqs">
+    <div class="empty"><div class="big">📋</div>Abhi koi request nahi hai.<br>Upar se chuno aur form bharo.</div>
+  </div>
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/business.html - MY HOME APPLY - V1
+// RULE: Hospital wale page jaisa hi hai. Card chuno, form, document, request.
+//       Approve hote hi dashboard ka button yahin aur Profile me milega.
+var TYPES = [
+  { id:'room', icon:'🛏️', title:'Ghar ka Room',
+    desc:'Ghar ka ek kamra kiraye par do. Yatri, kaam se aaye log rukenge.',
+    earn:'💰 Har raat ki kamai', titleLabel:'Room ka Naam *',
+    titlePh:'Jaise - Patel Niwas, Station ke paas',
+    docs:['Aadhar Card','Ghar ka Saboot - Bijli Bill / Registry','Room ki Photo'] },
+  { id:'flat', icon:'🏢', title:'Poora Flat',
+    desc:'Poora flat do. Parivaar wale, zyada din rukne wale aayenge.',
+    earn:'💰 Flat ki kamai', titleLabel:'Flat ka Naam *',
+    titlePh:'Jaise - Shree Heights, 2BHK Flat',
+    docs:['Aadhar Card','Flat ka Saboot - Registry / Bijli Bill','Flat ki Photo'] },
+  { id:'pg', icon:'👥', title:'PG / Hostel',
+    desc:'Bed ke hisaab se do. Student aur naukri wale rukenge.',
+    earn:'💰 Har bed ki kamai', titleLabel:'PG ka Naam *',
+    titlePh:'Jaise - Shree PG, College ke saamne',
+    docs:['Aadhar Card','Ghar ka Saboot - Bijli Bill / Registry','PG ki Photo'] },
+  { id:'hotel', icon:'🏨', title:'Hotel / Lodge',
+    desc:'Apna hotel ya lodge jodo. Saare room ek jagah se chalao.',
+    earn:'💰 Hotel ki kamai', titleLabel:'Hotel ka Naam *',
+    titlePh:'Jaise - Hotel Shree Palace',
+    docs:['Hotel License','Aadhar Card','Hotel ki Photo'] }
+];
+var selType = 'room';
+var uploadedDocs = {};
+
+function cur(){ return TYPES.find(function(t){ return t.id === selType; }); }
+
+function renderTypes(){
+  document.getElementById('roleGrid').innerHTML = TYPES.map(function(t){
+    return '<div class="role' + (t.id === selType ? ' sel' : '') + '" onclick="pickType(\'' + t.id + '\')">' +
+      '<div class="ic">' + t.icon + '</div><b>' + t.title + '</b>' +
+      '<p>' + t.desc + '</p><div class="earn">' + t.earn + '</div></div>';
+  }).join('');
+  var c = cur();
+  document.getElementById('formTitle').innerText = '📝 Request Form - ' + c.title;
+  document.getElementById('fTitleLabel').innerText = c.titleLabel;
+  document.getElementById('fTitle').placeholder = c.titlePh;
+  renderDocs();
+}
+
+function pickType(id){ selType = id; renderTypes(); }
+
+function renderDocs(){
+  uploadedDocs = {};
+  document.getElementById('docList').innerHTML = cur().docs.map(function(label, i){
+    return '<div class="doc-box"><b>' + (i+1) + '. ' + label + ' *</b><br>' +
+      '<span class="small">Photo lo / Gallery se chuno - Apne aap chhota ho jayega</span>' +
+      '<input type="file" accept="image/*" onchange="onDocPick(this,\'' + label + '\')">' +
+      '<div class="doc-preview" id="prev-' + i + '"></div></div>';
+  }).join('');
+}
+
+// Photo chhota karna - Business page wala hi tareeka
+function compressImage(file){
+  return new Promise(function(resolve){
+    var rd = new FileReader();
+    rd.onload = function(e){
+      var img = new Image();
+      img.onload = function(){
+        var max = 1000, w = img.width, h = img.height;
+        if(w > max || h > max){
+          var ratio = Math.min(max / w, max / h);
+          w = Math.round(w * ratio); h = Math.round(h * ratio);
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.65));
+      };
+      img.onerror = function(){ resolve(e.target.result); };
+      img.src = e.target.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+
+async function onDocPick(input, label){
+  var f = input.files && input.files[0];
+  if(!f) return;
+  if(f.size > 10 * 1024 * 1024){ showHint('❌ Photo bahut bada hai, 10MB se chhota lo', false); input.value=''; return; }
+  var smallUrl = await compressImage(f);
+  uploadedDocs[label] = { label:label, name:f.name, url:smallUrl };
+  var idx = cur().docs.indexOf(label);
+  var p = document.getElementById('prev-' + idx);
+  if(p) p.innerHTML = '<img src="' + smallUrl + '"><span class="small">✅ ' + MH.esc(f.name) +
+    ' - Pehle ' + Math.round(f.size/1024) + 'KB tha, ab ' + Math.round(smallUrl.length/1024) + 'KB ho gaya</span>';
+}
+
+function showHint(msg, good){
+  var h = document.getElementById('fHint');
+  h.textContent = msg;
+  h.className = 'hint ' + (good ? 'good' : 'bad');
+}
+
+async function submitReq(){
+  var name = document.getElementById('fName').value.trim();
+  var phone = document.getElementById('fPhone').value.replace(/\D/g,'').slice(-10);
+  var title = document.getElementById('fTitle').value.trim();
+  var city = document.getElementById('fCity').value.trim();
+  var price = Number(document.getElementById('fPrice').value.replace(/\D/g,''));
+
+  if(!name) return showHint('❌ Apna naam likho', false);
+  if(phone.length !== 10) return showHint('❌ Phone 10 digit ka hona chahiye', false);
+  if(!title) return showHint('❌ ' + cur().titleLabel.replace(' *','') + ' likho', false);
+  if(!city) return showHint('❌ Sheher likho', false);
+  if(!price) return showHint('❌ Ek raat ka daam likho', false);
+
+  var missing = cur().docs.filter(function(d){ return !uploadedDocs[d]; });
+  if(missing.length) return showHint('❌ Ye document baaki hai: ' + missing.join(', '), false);
+
+  var btn = document.getElementById('fSubmit');
+  btn.disabled = true; btn.innerText = 'Bhej raha hai...';
+
+  try{
+    await MH.api('/api/myhome/request', {
+      method:'POST',
+      body: JSON.stringify({
+        ownerName:name, ownerPhone:phone, type:selType, title:title,
+        city:city,
+        area:document.getElementById('fArea').value.trim(),
+        address:document.getElementById('fAddr').value.trim(),
+        pricePerNight:price,
+        maxGuests:Number(document.getElementById('fGuests').value),
+        message:document.getElementById('fMsg').value.trim(),
+        documents:Object.keys(uploadedDocs).map(function(k){ return uploadedDocs[k]; })
+      })
+    });
+    showHint('✅ Request bhej di! Admin document dekh ke approve karega, phir dashboard ka button yahin mil jayega.', true);
+    loadMyRequests();
+  }catch(e){
+    showHint('❌ ' + e.message, false);
+  }
+  btn.disabled = false;
+  btn.innerText = '📩 Document ke saath Request Bhejo';
+}
+
+async function loadMyRequests(){
+  var phone = document.getElementById('fPhone').value.replace(/\D/g,'').slice(-10) || MH.phone();
+  var box = document.getElementById('myReqs');
+  if(phone.length !== 10){
+    box.innerHTML = '<div class="empty"><div class="big">📋</div>Upar phone number daalo, tumhari request yahan dikhegi.</div>';
+    return;
+  }
+  try{
+    var data = await MH.api('/api/myhome/my-requests?phone=' + phone);
+    var list = data.requests || data.data || [];
+    if(!list.length){
+      box.innerHTML = '<div class="empty"><div class="big">📋</div>Abhi koi request nahi hai.<br>Upar se chuno aur form bharo.</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(r){
+      var t = TYPES.find(function(x){ return x.id === r.type; }) || TYPES[0];
+      var badge = r.status === 'approved' ? '<span class="badge approved">✅ APPROVED</span>'
+        : r.status === 'rejected' ? '<span class="badge rejected">❌ REJECTED</span>'
+        : '<span class="badge pending">⏳ PENDING</span>';
+      var btn = '';
+      if(r.status === 'approved'){
+        btn = '<button class="btn btn-green" style="margin-top:12px" ' +
+          'onclick="location.href=\'/myhome/dashboard.html\'">🏠 Mera My Home Dashboard Kholo</button>';
+      } else if(r.status === 'rejected' && r.adminNote){
+        btn = '<p class="small" style="margin-top:10px">Admin ka jawab: ' + MH.esc(r.adminNote) + '</p>';
+      } else {
+        btn = '<p class="small" style="margin-top:10px">Admin document dekh raha hai. Approve hote hi yahin dashboard ka button aa jayega.</p>';
+      }
+      return '<div class="req"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
+        '<div><b style="font-size:16px">' + t.icon + ' ' + MH.esc(r.title) + '</b>' +
+        '<div class="small">' + t.title + ' • ' + MH.esc(r.area || '') +
+        (r.area && r.city ? ', ' : '') + MH.esc(r.city || '') + '</div>' +
+        '<div class="small">Request: ' + MH.fmtDate(r.createdAt) + '</div></div>' + badge +
+        '</div>' + btn + '</div>';
+    }).join('');
+  }catch(e){
+    box.innerHTML = '<div class="empty"><div class="big">📋</div>Abhi status nahi aa raha.<br>' +
+      '<span class="small">Server bante hi yahan dikhega.</span></div>';
+  }
+}
+
+// Login hai toh naam-phone pehle se bhara mile
+document.getElementById('fName').value = MH.name();
+document.getElementById('fPhone').value = MH.phone();
+renderTypes();
+loadMyRequests();
+</script>
+</body>
+</html>

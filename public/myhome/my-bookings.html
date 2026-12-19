@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meri Booking | My Home</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+.bk{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.bk-head{display:flex;gap:12px;padding:14px;align-items:center}
+.bk-head img{width:76px;height:76px;border-radius:14px;object-fit:cover;background:#e2e8f0;flex-shrink:0}
+.bk-body{padding:0 14px 14px}
+.bk-actions{display:flex;gap:9px;margin-top:13px}
+.bk-actions button,.bk-actions a{flex:1;padding:12px;border-radius:12px;font-weight:900;font-size:14px;cursor:pointer;text-align:center;border:none}
+.act-call{background:#f0fdf4;color:#166534}
+.act-cancel{background:#fee2e2;color:#991b1b}
+.act-again{background:var(--ink);color:#fff}
+.when{display:flex;gap:10px;margin-top:4px}
+.when div{flex:1;background:#f8fafc;border:1.5px solid var(--line);border-radius:13px;padding:10px;text-align:center}
+.when b{display:block;font-size:14px}
+.when span{font-size:11px;color:var(--sub);font-weight:800;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="location.href='/myhome/index.html'">‹</button>
+    <div class="mh-logo">📋</div>
+    <div>
+      <h1>Meri Booking</h1>
+      <p id="bkSub">My Home par ki gayi booking</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="chips" id="bkChips">
+    <button class="chip sel" data-tab="upcoming">Aane Wali</button>
+    <button class="chip" data-tab="past">Ho Chuki</button>
+    <button class="chip" data-tab="cancelled">Radd Hui</button>
+  </div>
+  <div id="bkList">
+    <div class="empty"><div class="big">⏳</div>Booking aa rahi hai...</div>
+  </div>
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/my-bookings.html - MERI BOOKING - V1
+var allBookings = [];
+var tab = 'upcoming';
+
+var STATUS_TEXT = {
+  pending:'⏳ Malik ke jawab ka intezaar',
+  confirmed:'✅ Pakki ho gayi',
+  completed:'🏁 Reh ke aa gaye',
+  cancelled:'❌ Radd ho gayi',
+  rejected:'❌ Malik ne mana kiya'
+};
+
+function bucket(b){
+  if(b.status === 'cancelled' || b.status === 'rejected') return 'cancelled';
+  var today = new Date(); today.setHours(0,0,0,0);
+  if(new Date(b.checkOut) <= today || b.status === 'completed') return 'past';
+  return 'upcoming';
+}
+
+function card(b){
+  var p = b.property || {};
+  var img = (p.images && p.images[0]) || b.propertyImage || '';
+  var nights = b.nights || MH.nights(b.checkIn, b.checkOut);
+  var where = bucket(b);
+
+  var actions = '';
+  if(where === 'upcoming'){
+    if(b.ownerPhone) actions += '<a class="act-call" href="tel:' + MH.esc(b.ownerPhone) + '">📞 Malik ko Call</a>';
+    if(b.status === 'pending' || b.status === 'confirmed'){
+      actions += '<button class="act-cancel" onclick="cancelBooking(\'' + b._id + '\')">Radd Karo</button>';
+    }
+  } else if(where === 'past'){
+    actions += '<button class="act-again" onclick="location.href=\'/myhome/property.html?id=' +
+      (p._id || b.propertyId) + '\'">Phir Se Book Karo</button>';
+  }
+
+  return '<div class="bk">' +
+    '<div class="bk-head">' +
+      (img ? '<img src="' + MH.esc(img) + '">' : '<img>') +
+      '<div style="flex:1;min-width:0">' +
+        '<b style="font-size:16px;line-height:1.25;display:block">' +
+          MH.esc(p.title || b.propertyTitle || 'My Home Room') + '</b>' +
+        '<span class="small">📍 ' + MH.esc(p.area || b.area || '') +
+          ((p.area || b.area) && (p.city || b.city) ? ', ' : '') + MH.esc(p.city || b.city || '') + '</span><br>' +
+        '<span class="badge ' + b.status + '" style="margin-top:6px;display:inline-block">' +
+          (STATUS_TEXT[b.status] || b.status) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="bk-body">' +
+      '<div class="when">' +
+        '<div><span>Aana</span><b>' + MH.fmtDate(b.checkIn) + '</b></div>' +
+        '<div><span>' + nights + (nights === 1 ? ' Raat' : ' Raatein') + '</span><b>👥 ' + (b.guests || 1) + '</b></div>' +
+        '<div><span>Jaana</span><b>' + MH.fmtDate(b.checkOut) + '</b></div>' +
+      '</div>' +
+      '<div class="bill-line" style="margin-top:8px"><span>Booking No</span><span>' + MH.esc(b.bookingCode || '-') + '</span></div>' +
+      '<div class="bill-line"><span>Kul</span><span>' + MH.money(b.totalAmount) + '</span></div>' +
+      (b.advanceAmount ? '<div class="bill-line"><span>Advance diya</span><span>' + MH.money(b.advanceAmount) + '</span></div>' : '') +
+      (b.status === 'cancelled' && b.refundAmount
+        ? '<div class="bill-line"><span>Paisa wapas</span><span>' + MH.money(b.refundAmount) + '</span></div>' : '') +
+      (actions ? '<div class="bk-actions">' + actions + '</div>' : '') +
+    '</div></div>';
+}
+
+function render(){
+  var items = allBookings.filter(function(b){ return bucket(b) === tab; });
+  var box = document.getElementById('bkList');
+  if(!items.length){
+    var msg = {
+      upcoming:'Abhi koi aane wali booking nahi hai.',
+      past:'Abhi tak kahin rehe nahi ho.',
+      cancelled:'Koi booking radd nahi hui. Acchi baat hai.'
+    }[tab];
+    box.innerHTML = '<div class="empty"><div class="big">🏠</div>' + msg +
+      '<br><br><a href="/myhome/index.html" style="font-weight:900;color:var(--brand)">Room Dhundho ›</a></div>';
+    return;
+  }
+  box.innerHTML = items.map(card).join('');
+}
+
+document.querySelectorAll('#bkChips .chip').forEach(function(c){
+  c.onclick = function(){
+    document.querySelectorAll('#bkChips .chip').forEach(function(x){ x.classList.remove('sel'); });
+    c.classList.add('sel');
+    tab = c.dataset.tab;
+    render();
+  };
+});
+
+async function cancelBooking(id){
+  var b = allBookings.find(function(x){ return x._id === id; });
+  var msg = 'Booking radd kar dun?';
+  if(b){
+    var daysLeft = Math.ceil((new Date(b.checkIn) - new Date()) / 86400000);
+    msg += daysLeft >= 1
+      ? '\n\nAane me ' + daysLeft + ' din bache hain, poora paisa wapas milega.'
+      : '\n\nAaj hi aana tha, paisa kat sakta hai.';
+  }
+  if(!confirm(msg)) return;
+  try{
+    await MH.api('/api/myhome/bookings/' + id + '/cancel', {
+      method:'POST',
+      body: JSON.stringify({ phone: MH.phone() })
+    });
+    alert('✅ Booking radd ho gayi');
+    load();
+  }catch(e){
+    alert('❌ ' + e.message);
+  }
+}
+
+async function load(){
+  try{
+    var data = await MH.api('/api/myhome/my-bookings?phone=' + MH.phone());
+    allBookings = data.bookings || data.data || [];
+    allBookings.sort(function(a,b){ return new Date(b.checkIn) - new Date(a.checkIn); });
+    document.getElementById('bkSub').innerText =
+      allBookings.length ? ('Kul ' + allBookings.length + ' booking') : 'My Home par ki gayi booking';
+    render();
+  }catch(e){
+    allBookings = [];
+    render();
+  }
+}
+
+if(MH.needLogin('/myhome/my-bookings.html')) load();
+</script>
+</body>
+</html>

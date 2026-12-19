@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room ki Jaankari | My Home</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+body{padding-bottom:110px}
+.amen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.amen div{background:#f8fafc;border:1.5px solid var(--line);border-radius:13px;padding:12px;font-weight:800;font-size:14px}
+.owner{display:flex;gap:12px;align-items:center}
+.owner .av{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900;flex-shrink:0}
+.rule{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-weight:700;font-size:14px}
+.rule:last-child{border-bottom:none}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:9px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+.dots i.on{background:var(--brand);width:20px;border-radius:99px}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="history.back()">‹</button>
+    <div class="mh-logo">🏠</div>
+    <div>
+      <h1 id="pTitleTop">My Home</h1>
+      <p id="pWhereTop">Room ki jaankari</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="pBody">
+  <div class="empty"><div class="big">⏳</div>Room ki jaankari aa rahi hai...</div>
+</div>
+
+<div class="sticky-bar" id="pBar" style="display:none">
+  <div class="inner">
+    <div>
+      <div class="price" id="pBarPrice">₹0</div>
+      <span class="small" id="pBarSub">/ raat</span>
+    </div>
+    <button class="btn" onclick="goBooking()">Book Karo ›</button>
+  </div>
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/property.html - EK ROOM KI JAANKARI - V1
+var q = new URLSearchParams(location.search);
+var propId = q.get('id') || '';
+var checkIn = q.get('in') || '';
+var checkOut = q.get('out') || '';
+var guests = q.get('guests') || '2';
+var prop = null;
+
+var AMEN_ICON = {
+  'AC':'❄️','WiFi':'📶','Khana':'🍽️','Parking':'🚗','TV':'📺',
+  'Geyser':'🚿','Kitchen':'🍳','Washing Machine':'🧺','Lift':'🛗',
+  'Power Backup':'🔋','Paani 24 Ghante':'💧','CCTV':'📹'
+};
+
+function render(p){
+  prop = p;
+  document.title = p.title + ' | My Home';
+  document.getElementById('pTitleTop').innerText = p.title;
+  document.getElementById('pWhereTop').innerText =
+    MH.typeLabel(p.type) + ' • ' + (p.area ? p.area + ', ' : '') + (p.city || '');
+
+  var imgs = (p.images && p.images.length) ? p.images : (p.image ? [p.image] : []);
+  var gallery = imgs.length
+    ? '<div class="gallery" id="gal">' + imgs.map(function(src){
+        return '<img src="' + MH.esc(src) + '">';
+      }).join('') + '</div>' +
+      (imgs.length > 1 ? '<div class="dots" id="dots">' +
+        imgs.map(function(_,i){ return '<i class="' + (i===0?'on':'') + '"></i>'; }).join('') +
+      '</div>' : '')
+    : '<div class="empty"><div class="big">🏠</div>Photo abhi nahi dali gayi</div>';
+
+  var amen = (p.amenities || []).map(function(a){
+    return '<div>' + (AMEN_ICON[a] || '✅') + ' ' + MH.esc(a) + '</div>';
+  }).join('');
+
+  var nights = MH.nights(checkIn, checkOut);
+  var total = nights > 0 ? nights * (p.pricePerNight || 0) : 0;
+
+  var rules = [
+    ['🕐','Aane ka time', p.checkInTime || 'Dopahar 12 baje ke baad'],
+    ['🕙','Jaane ka time', p.checkOutTime || 'Subah 10 baje tak'],
+    ['👥','Kitne aadmi', (p.maxGuests || 2) + ' aadmi tak'],
+    ['🛏️','Room / Bed', (p.rooms || 1) + ' room, ' + (p.beds || 1) + ' bed, ' + (p.bathrooms || 1) + ' bathroom'],
+    ['🪪','ID lagega', 'Aane par Aadhar ya koi ID dikhana padega'],
+    ['↩️','Radd karna', p.cancellation || 'Aane se 1 din pehle radd karo toh poora paisa wapas']
+  ].map(function(r){
+    return '<div class="rule"><span>' + r[0] + '</span><div><b>' + r[1] + '</b>' +
+      '<div class="small">' + MH.esc(r[2]) + '</div></div></div>';
+  }).join('');
+
+  var ownerName = p.ownerName || 'Room Malik';
+  document.getElementById('pBody').innerHTML =
+    gallery +
+
+    '<div class="card" style="margin-top:14px">' +
+      '<div class="prop-top"><div>' +
+        '<h3 style="font-size:20px;font-weight:900;line-height:1.25">' + MH.esc(p.title) + '</h3>' +
+        '<div class="where" style="font-size:13px;color:var(--sub);font-weight:700;margin-top:4px">📍 ' +
+          MH.esc(p.address || '') + (p.address ? ', ' : '') +
+          MH.esc(p.area || '') + (p.area && p.city ? ', ' : '') + MH.esc(p.city || '') +
+        '</div>' +
+      '</div>' +
+      (p.rating ? '<span class="rate">★ ' + Number(p.rating).toFixed(1) +
+        (p.reviewCount ? ' (' + p.reviewCount + ')' : '') + '</span>' : '') +
+      '</div>' +
+      (p.description ? '<p class="small" style="margin-top:12px;font-size:14px">' + MH.esc(p.description) + '</p>' : '') +
+    '</div>' +
+
+    (amen ? '<div class="sec">Suvidha</div><div class="amen">' + amen + '</div>' : '') +
+
+    '<div class="sec">Niyam</div><div class="card">' + rules + '</div>' +
+
+    '<div class="sec">Room Malik</div>' +
+    '<div class="card owner">' +
+      '<div class="av">' + MH.esc(ownerName.charAt(0).toUpperCase()) + '</div>' +
+      '<div style="flex:1"><b style="font-size:16px">' + MH.esc(ownerName) + '</b>' +
+      '<div class="small">' + (p.ownerVerified ? '✅ Pehchan pakki ki gayi hai' : 'My Home par juda hua malik') + '</div></div>' +
+      (p.ownerPhone ? '<a class="btn btn-ghost" style="width:auto;padding:11px 16px" href="tel:' + MH.esc(p.ownerPhone) + '">📞 Call</a>' : '') +
+    '</div>' +
+
+    (nights > 0 ?
+      '<div class="sec">Hisaab</div><div class="card">' +
+        '<div class="bill-line"><span>' + MH.money(p.pricePerNight) + ' × ' + nights + (nights===1?' raat':' raatein') + '</span><span>' + MH.money(total) + '</span></div>' +
+        '<div class="bill-line"><span>' + MH.fmtDate(checkIn) + ' → ' + MH.fmtDate(checkOut) + '</span><span>👥 ' + guests + '</span></div>' +
+        '<div class="bill-line total"><span>Kul</span><span>' + MH.money(total) + '</span></div>' +
+      '</div>' : '');
+
+  document.getElementById('pBar').style.display = 'block';
+  document.getElementById('pBarPrice').innerText = MH.money(p.pricePerNight);
+  document.getElementById('pBarSub').innerText =
+    nights > 0 ? ('/ raat • ' + nights + (nights===1?' raat':' raatein') + ' = ' + MH.money(total)) : '/ raat';
+
+  var gal = document.getElementById('gal');
+  if(gal){
+    gal.onscroll = function(){
+      var i = Math.round(gal.scrollLeft / (gal.clientWidth * 0.86));
+      document.querySelectorAll('#dots i').forEach(function(d,idx){
+        d.className = idx === i ? 'on' : '';
+      });
+    };
+  }
+}
+
+function goBooking(){
+  if(!prop) return;
+  if(!MH.needLogin(location.pathname + location.search)) return;
+  location.href = '/myhome/booking.html?id=' + prop._id +
+    '&in=' + checkIn + '&out=' + checkOut + '&guests=' + guests;
+}
+
+(async function(){
+  if(!propId){
+    document.getElementById('pBody').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>Room nahi mila.<br><a href="/myhome/index.html" style="font-weight:900">Wapas list par jao</a></div>';
+    return;
+  }
+  try{
+    var data = await MH.api('/api/myhome/properties/' + propId);
+    render(data.property || data.data);
+  }catch(e){
+    document.getElementById('pBody').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>Ye room abhi nahi mil raha.<br>' +
+      '<span class="small">Server bante hi ye page chal padega.</span><br><br>' +
+      '<a href="/myhome/index.html" style="font-weight:900">Wapas list par jao</a></div>';
+  }
+})();
+</script>
+</body>
+</html>

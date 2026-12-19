@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mera My Home Dashboard | SamanLive</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+.bk{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:15px;margin-bottom:12px}
+.bk-actions{display:flex;gap:9px;margin-top:13px}
+.bk-actions button{flex:1;padding:13px;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer;border:none}
+.act-yes{background:linear-gradient(135deg,#22c55e,var(--green));color:#fff}
+.act-no{background:#fee2e2;color:#991b1b}
+.act-call{background:#f0fdf4;color:#166534;flex:0 0 56px !important}
+.prop-row{display:flex;gap:12px;align-items:center;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:13px;margin-bottom:11px}
+.prop-row img{width:70px;height:70px;border-radius:14px;object-fit:cover;background:#e2e8f0;flex-shrink:0}
+.switch{width:52px;height:30px;border-radius:99px;background:#cbd5e1;position:relative;cursor:pointer;flex-shrink:0;border:none}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--green)}
+.switch.on::after{left:25px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.menu a{background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:17px 14px;font-weight:900;font-size:15px}
+.menu a span{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-top:4px}
+.new-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-left:6px}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="location.href='/profile.html'">‹</button>
+    <div class="mh-logo">🏠</div>
+    <div>
+      <h1>Mera My Home</h1>
+      <p id="dSub">Room malik ka dashboard</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="stats" style="margin-top:-6px">
+    <div class="stat"><b id="stToday">0</b><span>🏠 Aaj Aane Wale</span></div>
+    <div class="stat"><b id="stPending">0</b><span>⏳ Jawab Baaki</span></div>
+    <div class="stat"><b id="stEarn">₹0</b><span>💰 Is Mahine Kamai</span></div>
+  </div>
+
+  <div class="sec" id="pendingTitle">Nayi Booking - Haan ya Na Bolo</div>
+  <div id="pendingList">
+    <div class="empty"><div class="big">⏳</div>Booking aa rahi hai...</div>
+  </div>
+
+  <div class="sec">Aane Wale Mehman</div>
+  <div id="upcomingList"></div>
+
+  <div class="sec">Mere Room</div>
+  <div id="propList"></div>
+  <button class="btn btn-ghost" onclick="location.href='/myhome/business.html'">➕ Ek Aur Room / Flat Jodo</button>
+
+  <div class="sec">Aur Kaam</div>
+  <div class="menu">
+    <a href="/myhome/calendar.html">📅 Calendar<span>Khaali / bhara dekho, date band karo</span></a>
+    <a href="/myhome/earnings.html">💰 Kamai<span>Kitna aaya, kitna baaki hai</span></a>
+    <a href="/myhome/index.html">👀 Logo ko Kaisa Dikhta Hai<span>Customer wali list dekho</span></a>
+    <a href="/profile/help.html">🆘 Madad<span>Koi dikkat ho toh yahan</span></a>
+  </div>
+
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V1
+var hostBookings = [];
+var hostProps = [];
+
+function bookingCard(b, showActions){
+  var nights = b.nights || MH.nights(b.checkIn, b.checkOut);
+  var badge = {
+    pending:'<span class="badge pending">⏳ Jawab baaki</span>',
+    confirmed:'<span class="badge confirmed">✅ Pakki</span>',
+    completed:'<span class="badge completed">🏁 Ho gayi</span>',
+    cancelled:'<span class="badge cancelled">❌ Radd</span>'
+  }[b.status] || '';
+
+  return '<div class="bk">' +
+    '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
+      '<div><b style="font-size:17px">' + MH.esc(b.guestName) + '</b>' +
+      '<div class="small">🏠 ' + MH.esc(b.propertyTitle || '') + '</div></div>' + badge +
+    '</div>' +
+    '<div class="bill-line" style="margin-top:8px"><span>📅 ' + MH.fmtDate(b.checkIn) +
+      ' → ' + MH.fmtDate(b.checkOut) + '</span><span>' + nights + (nights===1?' raat':' raatein') + '</span></div>' +
+    '<div class="bill-line"><span>👥 ' + (b.guests || 1) + ' aadmi</span><span>' + MH.money(b.totalAmount) + '</span></div>' +
+    (b.payMode === 'advance'
+      ? '<div class="bill-line"><span>Advance</span><span>' + MH.money(b.advanceAmount) + '</span></div>'
+      : '<div class="bill-line"><span>Paisa</span><span>Aane par poora</span></div>') +
+    (b.note ? '<p class="small" style="margin-top:10px">💬 ' + MH.esc(b.note) + '</p>' : '') +
+    '<div class="bk-actions">' +
+      (b.guestPhone ? '<a class="act-call" style="display:grid;place-items:center;border-radius:12px;text-decoration:none;font-size:18px" href="tel:' + MH.esc(b.guestPhone) + '">📞</a>' : '') +
+      (showActions
+        ? '<button class="act-no" onclick="decide(\'' + b._id + '\',\'rejected\')">❌ Na</button>' +
+          '<button class="act-yes" onclick="decide(\'' + b._id + '\',\'confirmed\')">✅ Haan, Pakki Karo</button>'
+        : '') +
+    '</div></div>';
+}
+
+function render(){
+  var today = new Date(); today.setHours(0,0,0,0);
+  var pending = hostBookings.filter(function(b){ return b.status === 'pending'; });
+  var upcoming = hostBookings.filter(function(b){
+    return b.status === 'confirmed' && new Date(b.checkOut) > today;
+  }).sort(function(a,b){ return new Date(a.checkIn) - new Date(b.checkIn); });
+  var arrivingToday = upcoming.filter(function(b){
+    var d = new Date(b.checkIn); d.setHours(0,0,0,0);
+    return d.getTime() === today.getTime();
+  });
+
+  document.getElementById('stToday').innerText = arrivingToday.length;
+  document.getElementById('stPending').innerText = pending.length;
+  document.getElementById('pendingTitle').innerHTML =
+    'Nayi Booking - Haan ya Na Bolo' + (pending.length ? '<span class="new-dot"></span>' : '');
+
+  document.getElementById('pendingList').innerHTML = pending.length
+    ? pending.map(function(b){ return bookingCard(b, true); }).join('')
+    : '<div class="empty"><div class="big">😌</div>Abhi koi nayi booking nahi hai.<br>Booking aate hi yahin dikhegi.</div>';
+
+  document.getElementById('upcomingList').innerHTML = upcoming.length
+    ? upcoming.slice(0,5).map(function(b){ return bookingCard(b, false); }).join('')
+    : '<div class="empty"><div class="big">📅</div>Abhi koi mehman aane wala nahi hai.</div>';
+
+  document.getElementById('propList').innerHTML = hostProps.length
+    ? hostProps.map(function(p){
+        var img = (p.images && p.images[0]) || p.image || '';
+        var live = p.status === 'approved' && p.isActive !== false;
+        return '<div class="prop-row">' +
+          (img ? '<img src="' + MH.esc(img) + '">' : '<img>') +
+          '<div style="flex:1;min-width:0">' +
+            '<b style="font-size:15px;line-height:1.25;display:block;cursor:pointer" ' +
+           'onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">' +
+            MH.esc(p.title) + ' ✏️</b>' +
+            '<span class="small">' + MH.typeLabel(p.type) + ' • ' + MH.money(p.pricePerNight) + ' / raat</span><br>' +
+            (p.status === 'pending'
+              ? '<span class="badge pending">⏳ Admin ke paas hai</span>'
+              : p.status === 'rejected'
+                ? '<span class="badge rejected">❌ Mana ho gaya</span>'
+                : '<span class="badge ' + (live ? 'approved' : 'pending') + '">' +
+                  (live ? '✅ Logo ko dikh raha hai' : '⏸️ Band kiya hua hai') + '</span>') +
+          '</div>' +
+          (p.status === 'approved'
+            ? '<button class="switch' + (live ? ' on' : '') + '" onclick="toggleProp(\'' + p._id + '\',' + (!live) + ')"></button>'
+            : '') +
+        '</div>';
+      }).join('')
+    : '<div class="empty"><div class="big">🏠</div>Abhi koi room nahi juda hai.</div>';
+}
+
+async function decide(id, status){
+  var b = hostBookings.find(function(x){ return x._id === id; });
+  var msg = status === 'confirmed'
+    ? (b.guestName + ' ki booking pakki kar dun?\n' + MH.fmtDate(b.checkIn) + ' ko aayega.')
+    : (b.guestName + ' ko mana kar dun?\nUsse khabar chali jayegi.');
+  if(!confirm(msg)) return;
+  try{
+    await MH.api('/api/myhome/host/bookings/' + id + '/status', {
+      method:'POST',
+      body: JSON.stringify({ phone: MH.phone(), status: status })
+    });
+    alert(status === 'confirmed' ? '✅ Booking pakki ho gayi' : 'Mana kar diya');
+    load();
+  }catch(e){ alert('❌ ' + e.message); }
+}
+
+async function toggleProp(id, makeLive){
+  if(!makeLive && !confirm('Room band kar dun?\nLogo ko dikhna band ho jayega, purani booking waise hi rahegi.')) return;
+  try{
+    await MH.api('/api/myhome/host/properties/' + id + '/toggle', {
+      method:'POST',
+      body: JSON.stringify({ phone: MH.phone(), isActive: makeLive })
+    });
+    load();
+  }catch(e){ alert('❌ ' + e.message); }
+}
+
+async function load(){
+  try{
+    var data = await MH.api('/api/myhome/host/dashboard?phone=' + MH.phone());
+    hostBookings = data.bookings || [];
+    hostProps = data.properties || [];
+    document.getElementById('stEarn').innerText = MH.money(data.monthEarning || 0);
+    if(MH.name()) document.getElementById('dSub').innerText = 'Namaste, ' + MH.name();
+    render();
+  }catch(e){
+    document.getElementById('pendingList').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>Abhi dashboard nahi khul raha.<br>' +
+      '<span class="small">Server bante hi ye chal padega.</span></div>';
+    document.getElementById('upcomingList').innerHTML = '';
+    document.getElementById('propList').innerHTML = '';
+  }
+}
+
+if(MH.needLogin('/myhome/dashboard.html')) load();
+</script>
+</body>
+</html>

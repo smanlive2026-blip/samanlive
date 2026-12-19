@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar | My Home</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+.month-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.month-row b{font-size:19px;font-weight:900}
+.month-row button{width:42px;height:42px;border-radius:13px;border:1.5px solid var(--line);background:#fff;font-size:20px;font-weight:900;cursor:pointer}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.legend span{font-size:12px;font-weight:800;color:var(--sub);display:flex;gap:6px;align-items:center}
+.legend i{width:16px;height:16px;border-radius:5px;display:inline-block}
+.cal .day small{display:block;font-size:8px;font-weight:900;line-height:1}
+.guest-line{display:flex;gap:11px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+.guest-line:last-child{border-bottom:none}
+.guest-line .dt{background:#fee2e2;color:#991b1b;font-weight:900;border-radius:11px;padding:8px 10px;text-align:center;font-size:12px;min-width:62px}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="location.href='/myhome/dashboard.html'">‹</button>
+    <div class="mh-logo">📅</div>
+    <div>
+      <h1>Calendar</h1>
+      <p>Khaali hai ya bhara hai, yahan dekho</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <label>Kaunsa Room?</label>
+  <select id="calProp" onchange="loadCalendar()"></select>
+
+  <div class="card">
+    <div class="month-row">
+      <button onclick="changeMonth(-1)">‹</button>
+      <b id="calTitle">-</b>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="cal" id="calGrid"></div>
+    <div class="legend">
+      <span><i style="background:#f0fdf4;border:1.5px solid #bbf7d0"></i> Khaali hai</span>
+      <span><i style="background:#fee2e2;border:1.5px solid #fecaca"></i> Booking hai</span>
+      <span><i style="background:#e2e8f0;border:1.5px solid #cbd5e1"></i> Tumne band ki hai</span>
+    </div>
+    <p class="small" style="margin-top:13px">
+      👆 Hari date dabao toh wo date <b>band</b> ho jayegi, koi book nahi kar payega.
+      Band wali dabao toh <b>khul</b> jayegi.
+    </p>
+  </div>
+
+  <div class="sec">Is Mahine Kaun Aa Raha Hai</div>
+  <div class="card" id="guestList">
+    <p class="small">Jaankari aa rahi hai...</p>
+  </div>
+
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/calendar.html - CALENDAR - V1
+// RULE: Booking wali date malik band nahi kar sakta, aur khol bhi nahi sakta.
+//       Jaane wali date khaali hoti hai, us din dusra mehman aa sakta hai.
+var props = [];
+var bookings = [];
+var blocked = [];      // ['2026-12-25', ...]
+var viewDate = new Date();
+viewDate.setDate(1);
+
+var MONTHS = ['January','February','March','April','May','June',
+              'July','August','September','October','November','December'];
+var DOW = ['Ravi','Som','Mangal','Budh','Guru','Shukra','Shani'];
+
+function key(d){
+  return d.getFullYear() + '-' +
+    String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+
+// Kaunsi date par kaun hai
+function bookedMap(){
+  var map = {};
+  bookings.forEach(function(b){
+    if(b.status !== 'confirmed' && b.status !== 'pending') return;
+    var d = new Date(b.checkIn);
+    var end = new Date(b.checkOut);
+    while(d < end){           // jaane wala din khaali rehta hai
+      map[key(d)] = b;
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  return map;
+}
+
+function render(){
+  var y = viewDate.getFullYear(), m = viewDate.getMonth();
+  document.getElementById('calTitle').innerText = MONTHS[m] + ' ' + y;
+
+  var today = new Date(); today.setHours(0,0,0,0);
+  var first = new Date(y, m, 1);
+  var daysInMonth = new Date(y, m+1, 0).getDate();
+  var map = bookedMap();
+
+  var html = DOW.map(function(d){ return '<div class="dow">' + d + '</div>'; }).join('');
+  for(var i = 0; i < first.getDay(); i++) html += '<div class="day blank"></div>';
+
+  for(var day = 1; day <= daysInMonth; day++){
+    var d = new Date(y, m, day);
+    var k = key(d);
+    var cls = 'day';
+    var label = day;
+    if(d < today) cls += ' past';
+    else if(map[k]){
+      cls += ' booked';
+      label = day + '<small>' + MH.esc(String(map[k].guestName || '').split(' ')[0]) + '</small>';
+    }
+    else if(blocked.indexOf(k) !== -1) cls += ' blocked';
+
+    var click = (d >= today && !map[k]) ? ' onclick="toggleDate(\'' + k + '\')"' : '';
+    html += '<div class="' + cls + '"' + click + '><div>' + label + '</div></div>';
+  }
+  document.getElementById('calGrid').innerHTML = html;
+
+  var monthGuests = bookings.filter(function(b){
+    if(b.status !== 'confirmed' && b.status !== 'pending') return false;
+    var d = new Date(b.checkIn);
+    return d.getFullYear() === y && d.getMonth() === m;
+  }).sort(function(a,b){ return new Date(a.checkIn) - new Date(b.checkIn); });
+
+  document.getElementById('guestList').innerHTML = monthGuests.length
+    ? monthGuests.map(function(b){
+        return '<div class="guest-line">' +
+          '<div class="dt">' + new Date(b.checkIn).getDate() + ' ' +
+            MONTHS[new Date(b.checkIn).getMonth()].slice(0,3) + '</div>' +
+          '<div style="flex:1"><b>' + MH.esc(b.guestName) + '</b>' +
+          '<div class="small">' + MH.fmtDate(b.checkIn) + ' → ' + MH.fmtDate(b.checkOut) +
+          ' • 👥 ' + (b.guests || 1) + ' • ' + MH.money(b.totalAmount) + '</div></div>' +
+          (b.guestPhone ? '<a href="tel:' + MH.esc(b.guestPhone) + '" style="font-size:20px">📞</a>' : '') +
+        '</div>';
+      }).join('')
+    : '<p class="small">Is mahine abhi koi booking nahi hai.</p>';
+}
+
+function changeMonth(d){
+  viewDate.setMonth(viewDate.getMonth() + d);
+  render();
+}
+
+async function toggleDate(k){
+  var propId = document.getElementById('calProp').value;
+  if(!propId) return;
+  var isBlocked = blocked.indexOf(k) !== -1;
+
+  // Pehle yahin badal do, aadmi ko turant dikhe
+  if(isBlocked) blocked = blocked.filter(function(x){ return x !== k; });
+  else blocked.push(k);
+  render();
+
+  try{
+    await MH.api('/api/myhome/host/properties/' + propId + '/block-date', {
+      method:'POST',
+      body: JSON.stringify({ phone: MH.phone(), date: k, blocked: !isBlocked })
+    });
+  }catch(e){
+    // Server ne mana kiya toh wapas purana kar do
+    if(isBlocked) blocked.push(k);
+    else blocked = blocked.filter(function(x){ return x !== k; });
+    render();
+    alert('❌ ' + e.message);
+  }
+}
+
+async function loadCalendar(){
+  var propId = document.getElementById('calProp').value;
+  if(!propId) return;
+  try{
+    var data = await MH.api('/api/myhome/host/properties/' + propId +
+      '/calendar?phone=' + MH.phone());
+    bookings = data.bookings || [];
+    blocked = data.blockedDates || [];
+  }catch(e){
+    bookings = []; blocked = [];
+  }
+  render();
+}
+
+async function loadProps(){
+  try{
+    var data = await MH.api('/api/myhome/host/dashboard?phone=' + MH.phone());
+    props = (data.properties || []).filter(function(p){ return p.status === 'approved'; });
+  }catch(e){ props = []; }
+
+  var sel = document.getElementById('calProp');
+  if(!props.length){
+    sel.innerHTML = '<option value="">Abhi koi room approve nahi hua</option>';
+    document.getElementById('guestList').innerHTML =
+      '<p class="small">Room approve hote hi calendar yahan chalega.</p>';
+    render();
+    return;
+  }
+  sel.innerHTML = props.map(function(p){
+    return '<option value="' + p._id + '">' + MH.esc(p.title) + '</option>';
+  }).join('');
+  loadCalendar();
+}
+
+if(MH.needLogin('/myhome/calendar.html')) loadProps();
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Home Admin | SamanLive</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+.wrap{max-width:900px}
+.req{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:13px}
+.docs{display:flex;gap:9px;overflow-x:auto;margin-top:12px;padding-bottom:4px}
+.docs figure{flex-shrink:0;width:150px}
+.docs img{width:150px;height:110px;object-fit:cover;border-radius:12px;background:#e2e8f0;cursor:pointer}
+.docs figcaption{font-size:11px;font-weight:800;color:var(--sub);margin-top:5px;line-height:1.35}
+.actions{display:flex;gap:9px;margin-top:14px}
+.actions button{flex:1;padding:13px;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer;border:none}
+.act-yes{background:linear-gradient(135deg,#22c55e,var(--green));color:#fff}
+.act-no{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--sub);font-size:11px;text-transform:uppercase;padding:9px 6px;border-bottom:2px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px dashed var(--line);font-weight:700;vertical-align:top}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="location.href='/admin-panel/index.html'">‹</button>
+    <div class="mh-logo">🏠</div>
+    <div>
+      <h1>My Home Admin</h1>
+      <p>Room ki request haan / na karo</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="stats">
+    <div class="stat"><b id="aPending">0</b><span>⏳ Request Baaki</span></div>
+    <div class="stat"><b id="aProps">0</b><span>🏠 Kul Room</span></div>
+    <div class="stat"><b id="aBookings">0</b><span>📋 Kul Booking</span></div>
+  </div>
+
+  <div class="chips" id="aChips">
+    <button class="chip sel" data-tab="pending">⏳ Baaki Request</button>
+    <button class="chip" data-tab="all">Saari Request</button>
+    <button class="chip" data-tab="props">Saare Room</button>
+    <button class="chip" data-tab="bookings">Saari Booking</button>
+  </div>
+
+  <button class="btn btn-ghost" onclick="load()" style="margin-bottom:13px">🔄 Refresh Karo</button>
+  <div id="aBody">
+    <div class="empty"><div class="big">⏳</div>Jaankari aa rahi hai...</div>
+  </div>
+
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/admin-panel/myhome.html - MY HOME ADMIN - V1
+// RULE: Document dekh ke hi approve karna. Aadhar aur ghar ka saboot dono milao.
+var data = { requests:[], properties:[], bookings:[] };
+var tab = 'pending';
+
+function reqCard(r){
+  var docs = (r.documents || []).map(function(d){
+    return '<figure><img src="' + d.url + '" onclick="window.open(this.src)">' +
+      '<figcaption>' + MH.esc(d.label) + '</figcaption></figure>';
+  }).join('');
+  var badge = r.status === 'approved' ? '<span class="badge approved">✅ APPROVED</span>'
+    : r.status === 'rejected' ? '<span class="badge rejected">❌ REJECTED</span>'
+    : '<span class="badge pending">⏳ PENDING</span>';
+
+  return '<div class="req">' +
+    '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
+      '<div><b style="font-size:18px">' + MH.esc(r.title) + '</b>' +
+      '<div class="small">' + MH.typeLabel(r.type) + ' • ' + MH.money(r.pricePerNight) +
+        ' / raat • 👥 ' + (r.maxGuests || 2) + ' aadmi</div>' +
+      '<div class="small">📍 ' + MH.esc(r.address || '') + (r.address ? ', ' : '') +
+        MH.esc(r.area || '') + (r.area && r.city ? ', ' : '') + MH.esc(r.city || '') + '</div></div>' +
+      badge +
+    '</div>' +
+    '<div class="bill-line" style="margin-top:9px"><span>👤 ' + MH.esc(r.ownerName) + '</span>' +
+      '<span><a href="tel:' + MH.esc(r.ownerPhone) + '" style="font-weight:900">📞 ' + MH.esc(r.ownerPhone) + '</a></span></div>' +
+    '<div class="bill-line"><span>Request aayi</span><span>' + MH.fmtDate(r.createdAt) + '</span></div>' +
+    (r.message ? '<p class="small" style="margin-top:10px">💬 ' + MH.esc(r.message) + '</p>' : '') +
+    (docs ? '<div class="docs">' + docs + '</div>' +
+      '<p class="small">Photo par dabao, badi ho jayegi.</p>' : '') +
+    (r.adminNote ? '<p class="small" style="margin-top:9px">Tumhara jawab: ' + MH.esc(r.adminNote) + '</p>' : '') +
+    (r.status === 'pending'
+      ? '<div class="actions">' +
+          '<button class="act-no" onclick="decide(\'' + r._id + '\',\'reject\')">❌ Mana Karo</button>' +
+          '<button class="act-yes" onclick="decide(\'' + r._id + '\',\'approve\')">✅ Approve Karo</button>' +
+        '</div>'
+      : '') +
+  '</div>';
+}
+
+function propsTable(){
+  if(!data.properties.length) return '<div class="empty"><div class="big">🏠</div>Abhi koi room nahi hai.</div>';
+  return '<div class="card scroll"><table><tr><th>Room</th><th>Malik</th><th>Daam</th><th>Haal</th></tr>' +
+    data.properties.map(function(p){
+      return '<tr><td>' + MH.esc(p.title) + '<br><span class="small">' +
+        MH.typeLabel(p.type) + ' • ' + MH.esc(p.city) + '</span></td>' +
+        '<td>' + MH.esc(p.ownerName) + '<br><span class="small">' + MH.esc(p.ownerPhone) + '</span></td>' +
+        '<td>' + MH.money(p.pricePerNight) + '</td>' +
+        '<td><span class="badge ' + (p.isActive ? 'approved' : 'pending') + '">' +
+          (p.isActive ? 'Chalu' : 'Band') + '</span></td></tr>';
+    }).join('') + '</table></div>';
+}
+
+function bookingsTable(){
+  if(!data.bookings.length) return '<div class="empty"><div class="big">📋</div>Abhi koi booking nahi hui.</div>';
+  return '<div class="card scroll"><table><tr><th>Booking</th><th>Mehman</th><th>Date</th><th>Paisa</th><th>Haal</th></tr>' +
+    data.bookings.map(function(b){
+      return '<tr><td>' + MH.esc(b.bookingCode) + '<br><span class="small">' + MH.esc(b.propertyTitle) + '</span></td>' +
+        '<td>' + MH.esc(b.guestName) + '<br><span class="small">' + MH.esc(b.guestPhone) + '</span></td>' +
+        '<td>' + MH.fmtDate(b.checkIn) + '<br><span class="small">' + b.nights + ' raat</span></td>' +
+        '<td>' + MH.money(b.totalAmount) + '<br><span class="small">Tumhara ' + MH.money(b.commissionAmount) + '</span></td>' +
+        '<td><span class="badge ' + b.status + '">' + b.status + '</span></td></tr>';
+    }).join('') + '</table></div>';
+}
+
+function render(){
+  document.getElementById('aPending').innerText =
+    data.requests.filter(function(r){ return r.status === 'pending'; }).length;
+  document.getElementById('aProps').innerText = data.properties.length;
+  document.getElementById('aBookings').innerText = data.bookings.length;
+
+  var box = document.getElementById('aBody');
+  if(tab === 'props'){ box.innerHTML = propsTable(); return; }
+  if(tab === 'bookings'){ box.innerHTML = bookingsTable(); return; }
+
+  var list = tab === 'pending'
+    ? data.requests.filter(function(r){ return r.status === 'pending'; })
+    : data.requests;
+  box.innerHTML = list.length
+    ? list.map(reqCard).join('')
+    : '<div class="empty"><div class="big">😌</div>' +
+      (tab === 'pending' ? 'Koi request baaki nahi hai. Sab nipta diya.' : 'Abhi koi request aayi hi nahi.') +
+      '</div>';
+}
+
+document.querySelectorAll('#aChips .chip').forEach(function(c){
+  c.onclick = function(){
+    document.querySelectorAll('#aChips .chip').forEach(function(x){ x.classList.remove('sel'); });
+    c.classList.add('sel');
+    tab = c.dataset.tab;
+    render();
+  };
+});
+
+async function decide(id, action){
+  var r = data.requests.find(function(x){ return x._id === id; });
+  var note = '';
+  if(action === 'approve'){
+    if(!confirm(r.title + ' approve kar dun?\n\nDocument dekh liye na?\nApprove hote hi room logo ko dikhne lagega.')) return;
+  } else {
+    note = prompt(r.title + ' ko mana kyun kar raha hai?\nYe wajah malik ko dikhegi.', '');
+    if(note === null) return;
+    if(!note.trim()){ alert('Wajah likh de bhai, warna malik ko pata nahi chalega kya theek karna hai'); return; }
+  }
+  try{
+    await MH.api('/api/myhome/admin/requests/' + id + '/' + action, {
+      method:'PUT',
+      body: JSON.stringify({ adminNote: note })
+    });
+    alert(action === 'approve' ? '✅ Approve ho gaya, room chalu hai' : 'Mana kar diya, wajah bhej di');
+    load();
+  }catch(e){ alert('❌ ' + e.message); }
+}
+
+async function load(){
+  try{
+    var d = await MH.api('/api/myhome/admin/requests');
+    data.requests = d.requests || [];
+    data.properties = d.properties || [];
+    data.bookings = d.bookings || [];
+    render();
+  }catch(e){
+    document.getElementById('aBody').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>Jaankari nahi aa rahi.<br>' +
+      '<span class="small">' + MH.esc(e.message) + '<br>Server me myhome wali line judi hai na?</span></div>';
+  }
+}
+
+load();
+</script>
+</body>
+</html>

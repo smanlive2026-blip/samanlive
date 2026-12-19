@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Home - Room / Flat / PG / Hotel | SamanLive</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+.hero{margin-top:-14px;position:relative;z-index:2}
+.date-box{background:#f8fafc;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;margin-bottom:13px;cursor:pointer}
+.date-box label{margin-bottom:2px}
+.date-box input{border:none;padding:0;margin:0;background:none;font-size:15px}
+.guest-row{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;margin-bottom:14px}
+.counter{display:flex;align-items:center;gap:14px}
+.counter button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:900;cursor:pointer}
+.counter b{font-size:17px;min-width:20px;text-align:center}
+.join{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;border-radius:var(--radius);padding:20px;margin-top:16px;cursor:pointer;box-shadow:0 12px 28px rgba(234,88,12,.3)}
+.join h3{font-size:18px;font-weight:900;margin-bottom:5px}
+.join p{font-size:13px;font-weight:600;opacity:.95;line-height:1.5}
+.skel{height:300px;border-radius:var(--radius);background:linear-gradient(100deg,#e8edf3 40%,#f6f8fb 50%,#e8edf3 60%);background-size:200% 100%;animation:sh 1.2s infinite;margin-bottom:14px}
+@keyframes sh{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="location.href='/index.html'">‹</button>
+    <div class="mh-logo">🏠</div>
+    <div>
+      <h1>My Home</h1>
+      <p>Room, Flat, PG, Hotel - Sab Ek Jagah</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="card hero">
+    <label>Kaunsa Sheher?</label>
+    <input id="mhCity" placeholder="Jaise - Surat, Ankleshwar, Bhuj" autocomplete="off">
+    <div class="row">
+      <div class="date-box">
+        <label>Aane ki Date</label>
+        <input type="date" id="mhIn">
+      </div>
+      <div class="date-box">
+        <label>Jaane ki Date</label>
+        <input type="date" id="mhOut">
+      </div>
+    </div>
+    <div class="guest-row">
+      <div>
+        <label style="margin:0">Kitne Aadmi?</label>
+        <span class="small" id="mhNightText">1 raat</span>
+      </div>
+      <div class="counter">
+        <button onclick="changeGuests(-1)">−</button>
+        <b id="mhGuests">2</b>
+        <button onclick="changeGuests(1)">+</button>
+      </div>
+    </div>
+    <button class="btn" onclick="searchRooms()">🔍 Room Dhundho</button>
+  </div>
+
+  <div class="chips" id="mhChips">
+    <button class="chip sel" data-type="all">Sab</button>
+    <button class="chip" data-type="room">🛏️ Ghar ka Room</button>
+    <button class="chip" data-type="flat">🏢 Flat</button>
+    <button class="chip" data-type="pg">👥 PG</button>
+    <button class="chip" data-type="hotel">🏨 Hotel</button>
+  </div>
+
+  <div class="sec" id="mhListTitle">Aas-paas ke Room</div>
+  <div id="mhList"></div>
+
+  <div class="join" onclick="location.href='/myhome/business.html'">
+    <h3>🏠 Apna Room / Flat kiraye par do</h3>
+    <p>Khaali room pada hai? Yahan jodo, booking aayegi, kamai hogi. Dabao aur apply karo ›</p>
+  </div>
+
+  <p class="small" style="text-align:center;margin-top:16px">
+    <a href="/myhome/my-bookings.html" style="font-weight:900;color:var(--ink)">📋 Meri Booking dekho</a>
+  </p>
+
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/index.html - MY HOME LIST - V2
+var mhType = 'all';
+var mhGuests = 2;
+
+function fmt(d){ return d.toISOString().slice(0,10); }
+var inEl = document.getElementById('mhIn');
+var outEl = document.getElementById('mhOut');
+inEl.value = fmt(new Date());
+inEl.min = fmt(new Date());
+outEl.value = fmt(new Date(Date.now() + 86400000));
+outEl.min = fmt(new Date(Date.now() + 86400000));
+
+function updateNights(){
+  var n = MH.nights(inEl.value, outEl.value);
+  document.getElementById('mhNightText').innerText = n > 0 ? (n + (n === 1 ? ' raat' : ' raatein')) : 'Date theek karo';
+}
+inEl.onchange = function(){
+  var next = new Date(new Date(inEl.value).getTime() + 86400000);
+  outEl.min = fmt(next);
+  if(outEl.value <= inEl.value) outEl.value = fmt(next);
+  updateNights();
+};
+outEl.onchange = updateNights;
+updateNights();
+
+function changeGuests(d){
+  mhGuests = Math.min(20, Math.max(1, mhGuests + d));
+  document.getElementById('mhGuests').innerText = mhGuests;
+}
+
+document.querySelectorAll('#mhChips .chip').forEach(function(c){
+  c.onclick = function(){
+    document.querySelectorAll('#mhChips .chip').forEach(function(x){ x.classList.remove('sel'); });
+    c.classList.add('sel');
+    mhType = c.dataset.type;
+    searchRooms(true);
+  };
+});
+
+function propCard(p){
+  var img = (p.images && p.images[0]) || p.image || '';
+  var tags = (p.amenities || []).slice(0,4).map(function(a){
+    return '<span class="tag">' + MH.esc(a) + '</span>';
+  }).join('');
+  var rating = p.rating ? '<span class="rate">★ ' + Number(p.rating).toFixed(1) + '</span>' : '';
+  var url = '/myhome/property.html?id=' + p._id +
+    '&in=' + inEl.value + '&out=' + outEl.value + '&guests=' + mhGuests;
+  return '<div class="prop" onclick="location.href=\'' + url + '\'">' +
+    '<div class="prop-img-wrap">' +
+      (img ? '<img class="prop-img" src="' + MH.esc(img) + '" loading="lazy">' : '<div class="prop-img"></div>') +
+      '<span class="type-badge">' + MH.typeLabel(p.type) + '</span>' +
+    '</div>' +
+    '<div class="prop-body">' +
+      '<div class="prop-top"><div>' +
+        '<h3>' + MH.esc(p.title) + '</h3>' +
+        '<div class="where">📍 ' + MH.esc(p.area || '') + (p.area && p.city ? ', ' : '') + MH.esc(p.city || '') + '</div>' +
+      '</div>' + rating + '</div>' +
+      (tags ? '<div class="tags">' + tags + '</div>' : '') +
+      '<div class="price-row">' +
+        '<div class="price">' + MH.money(p.pricePerNight) + ' <span>/ raat</span></div>' +
+        '<span class="small">👥 ' + (p.maxGuests || 2) + ' aadmi tak</span>' +
+      '</div>' +
+    '</div></div>';
+}
+
+async function searchRooms(silent){
+  var city = document.getElementById('mhCity').value.trim();
+  if(!silent && !city){ alert('Pehle sheher likho'); return; }
+  if(outEl.value <= inEl.value){ alert('Jaane ki date, aane ki date ke baad ki honi chahiye'); return; }
+
+  var list = document.getElementById('mhList');
+  list.innerHTML = '<div class="skel"></div><div class="skel"></div>';
+  document.getElementById('mhListTitle').innerText =
+    city ? (city + ' me Room') : 'Aas-paas ke Room';
+
+  try{
+    var q = '?city=' + encodeURIComponent(city) +
+      '&type=' + mhType +
+      '&checkIn=' + inEl.value +
+      '&checkOut=' + outEl.value +
+      '&guests=' + mhGuests;
+    var data = await MH.api('/api/myhome/properties' + q);
+    var items = data.properties || data.data || [];
+    if(!items.length) throw new Error('empty');
+    list.innerHTML = items.map(propCard).join('');
+  }catch(e){
+    list.innerHTML = '<div class="empty"><div class="big">🏠</div>' +
+      (city ? MH.esc(city) + ' me abhi koi room nahi mila.' : 'Abhi yahan koi room nahi juda hai.') +
+      '<br>Pehla room judte hi yahin dikhega.</div>';
+  }
+}
+
+searchRooms(true);
+</script>
+</body>
+</html>

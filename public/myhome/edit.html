@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room ki Jaankari Badlo | My Home</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+body{padding-bottom:110px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.ph{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#e2e8f0}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph button{position:absolute;top:6px;right:6px;width:28px;height:28px;border:none;border-radius:50%;background:rgba(15,23,42,.85);color:#fff;font-weight:900;cursor:pointer}
+.ph .first{position:absolute;left:6px;bottom:6px;background:var(--brand);color:#fff;font-size:10px;font-weight:900;padding:4px 8px;border-radius:99px}
+.add-ph{aspect-ratio:1;border:2px dashed #cbd5e1;border-radius:14px;display:grid;place-items:center;text-align:center;cursor:pointer;background:#f8fafc;font-weight:900;color:var(--sub);font-size:13px;padding:8px}
+.amen-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.amen-opt{border:1.5px solid var(--line);border-radius:13px;padding:12px;font-weight:800;font-size:14px;cursor:pointer;background:#fff}
+.amen-opt.sel{border-color:var(--brand);background:#fff7ed}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="location.href='/myhome/dashboard.html'">‹</button>
+    <div class="mh-logo">✏️</div>
+    <div>
+      <h1>Room ki Jaankari</h1>
+      <p>Photo, daam, suvidha yahan badlo</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="eBody">
+  <div class="empty"><div class="big">⏳</div>Jaankari aa rahi hai...</div>
+</div>
+
+<div class="sticky-bar" id="eBar" style="display:none">
+  <div class="inner">
+    <button class="btn" id="eSave" onclick="saveProp()">💾 Save Karo</button>
+  </div>
+</div>
+
+<input type="file" id="eFile" accept="image/*" multiple style="display:none">
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/edit.html - ROOM BADALNA - V1
+// RULE: Pehli photo hi list me dikhti hai. Photo bina room book nahi hota.
+var propId = new URLSearchParams(location.search).get('id') || '';
+var images = [];
+var amenities = [];
+var ALL_AMEN = ['AC','WiFi','Khana','Parking','TV','Geyser','Kitchen',
+  'Washing Machine','Lift','Power Backup','Paani 24 Ghante','CCTV'];
+
+function renderPhotos(){
+  var box = document.getElementById('ePhotos');
+  box.innerHTML = images.map(function(src,i){
+    return '<div class="ph"><img src="' + MH.esc(src) + '">' +
+      '<button onclick="removePhoto(' + i + ')">✕</button>' +
+      (i === 0 ? '<span class="first">Pehli Photo</span>' : '') + '</div>';
+  }).join('') +
+  (images.length < 10
+    ? '<div class="add-ph" onclick="document.getElementById(\'eFile\').click()">📷<br>Photo<br>Jodo</div>'
+    : '');
+  document.getElementById('ePhotoHint').innerText = images.length
+    ? (images.length + ' photo lagi hai. Pehli wali list me dikhegi.')
+    : '⚠️ Ek bhi photo nahi hai. Bina photo ke koi book nahi karega.';
+}
+
+function removePhoto(i){
+  if(!confirm('Ye photo hata dun?')) return;
+  images.splice(i,1);
+  renderPhotos();
+}
+
+document.getElementById('eFile').onchange = async function(){
+  var files = Array.from(this.files || []).slice(0, 10 - images.length);
+  this.value = '';
+  for(var i = 0; i < files.length; i++){
+    var f = files[i];
+    if(f.size > 5 * 1024 * 1024){ alert('❌ ' + f.name + ' bahut badi hai, 5MB se chhoti lo'); continue; }
+    document.getElementById('ePhotoHint').innerText = '⏳ Photo chadh rahi hai... ' + (i+1) + '/' + files.length;
+    try{
+      var fd = new FormData();
+      fd.append('photo', f);
+      fd.append('phone', MH.phone());
+      var res = await fetch('/api/myhome/host/upload-photo', { method:'POST', body:fd });
+      var data = await res.json();
+      if(!res.ok || data.success === false) throw new Error(data.error || 'Photo nahi chadhi');
+      images.push(data.url);
+      renderPhotos();
+    }catch(e){
+      alert('❌ ' + e.message);
+      renderPhotos();
+      return;
+    }
+  }
+};
+
+function renderAmen(){
+  document.getElementById('eAmen').innerHTML = ALL_AMEN.map(function(a){
+    return '<div class="amen-opt' + (amenities.indexOf(a) !== -1 ? ' sel' : '') +
+      '" onclick="toggleAmen(\'' + a + '\')">' +
+      (amenities.indexOf(a) !== -1 ? '✅ ' : '') + a + '</div>';
+  }).join('');
+}
+function toggleAmen(a){
+  var i = amenities.indexOf(a);
+  if(i === -1) amenities.push(a); else amenities.splice(i,1);
+  renderAmen();
+}
+
+function render(p){
+  images = (p.images || []).slice();
+  amenities = (p.amenities || []).slice();
+
+  document.getElementById('eBody').innerHTML =
+    '<div class="sec" style="margin-top:2px">Photo</div>' +
+    '<div class="card"><div class="photos" id="ePhotos"></div>' +
+    '<p class="small" id="ePhotoHint" style="margin-top:11px"></p></div>' +
+
+    '<div class="sec">Room ke Baare me</div>' +
+    '<div class="card">' +
+      '<label>Room ka Naam *</label><input id="eTitle" value="' + MH.esc(p.title) + '">' +
+      '<label>Room kaisa hai, 2-3 line me</label>' +
+      '<textarea id="eDesc" rows="3" placeholder="Jaise - Station se 5 minute, shaant gali me hai, khana ghar jaisa mil jayega">' +
+        MH.esc(p.description || '') + '</textarea>' +
+      '<div class="row">' +
+        '<div><label>Sheher *</label><input id="eCity" value="' + MH.esc(p.city) + '"></div>' +
+        '<div><label>Area</label><input id="eArea" value="' + MH.esc(p.area || '') + '"></div>' +
+      '</div>' +
+      '<label>Poora Pata</label><input id="eAddr" value="' + MH.esc(p.address || '') + '">' +
+    '</div>' +
+
+    '<div class="sec">Daam aur Jagah</div>' +
+    '<div class="card">' +
+      '<label>Ek Raat ka Daam ₹ *</label><input id="ePrice" inputmode="numeric" value="' + (p.pricePerNight || '') + '">' +
+      '<div class="row">' +
+        '<div><label>Kitne Aadmi?</label><input id="eGuests" inputmode="numeric" value="' + (p.maxGuests || 2) + '"></div>' +
+        '<div><label>Kitne Room?</label><input id="eRooms" inputmode="numeric" value="' + (p.rooms || 1) + '"></div>' +
+      '</div>' +
+      '<div class="row">' +
+        '<div><label>Kitne Bed?</label><input id="eBeds" inputmode="numeric" value="' + (p.beds || 1) + '"></div>' +
+        '<div><label>Bathroom</label><input id="eBath" inputmode="numeric" value="' + (p.bathrooms || 1) + '"></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="sec">Suvidha - Jo Hai Uspar Dabao</div>' +
+    '<div class="amen-grid" id="eAmen"></div>' +
+
+    '<div class="sec">Aane-Jaane ka Time</div>' +
+    '<div class="card">' +
+      '<label>Aane ka Time</label><input id="eInTime" value="' + MH.esc(p.checkInTime || '') + '">' +
+      '<label>Jaane ka Time</label><input id="eOutTime" value="' + MH.esc(p.checkOutTime || '') + '">' +
+    '</div>';
+
+  document.getElementById('eBar').style.display = 'block';
+  renderPhotos();
+  renderAmen();
+}
+
+async function saveProp(){
+  var title = document.getElementById('eTitle').value.trim();
+  var price = Number(document.getElementById('ePrice').value.replace(/\D/g,''));
+  if(!title){ alert('Room ka naam likho'); return; }
+  if(!price){ alert('Daam likho'); return; }
+  if(!images.length && !confirm('Ek bhi photo nahi hai bhai.\nBina photo ke koi book nahi karega.\nPhir bhi save kar dun?')) return;
+
+  var btn = document.getElementById('eSave');
+  btn.disabled = true; btn.innerText = 'Save ho raha hai...';
+  try{
+    await MH.api('/api/myhome/host/properties/' + propId, {
+      method:'PUT',
+      body: JSON.stringify({
+        phone: MH.phone(),
+        title:title,
+        description:document.getElementById('eDesc').value.trim(),
+        city:document.getElementById('eCity').value.trim(),
+        area:document.getElementById('eArea').value.trim(),
+        address:document.getElementById('eAddr').value.trim(),
+        pricePerNight:price,
+        maxGuests:Number(document.getElementById('eGuests').value) || 1,
+        rooms:Number(document.getElementById('eRooms').value) || 1,
+        beds:Number(document.getElementById('eBeds').value) || 1,
+        bathrooms:Number(document.getElementById('eBath').value) || 1,
+        checkInTime:document.getElementById('eInTime').value.trim(),
+        checkOutTime:document.getElementById('eOutTime').value.trim(),
+        amenities:amenities,
+        images:images
+      })
+    });
+    alert('✅ Save ho gaya');
+    location.href = '/myhome/dashboard.html';
+  }catch(e){
+    alert('❌ ' + e.message);
+    btn.disabled = false; btn.innerText = '💾 Save Karo';
+  }
+}
+
+(async function(){
+  if(!MH.needLogin(location.pathname + location.search)) return;
+  if(!propId){
+    document.getElementById('eBody').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>Room nahi mila.<br>' +
+      '<a href="/myhome/dashboard.html" style="font-weight:900">Dashboard par jao</a></div>';
+    return;
+  }
+  try{
+    var data = await MH.api('/api/myhome/host/properties/' + propId + '?phone=' + MH.phone());
+    render(data.property);
+  }catch(e){
+    document.getElementById('eBody').innerHTML =
+      '<div class="empty"><div class="big">🏠</div>' + MH.esc(e.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>

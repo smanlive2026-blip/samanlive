@@ -1,0 +1,98 @@
+/* LOCATION: public/myhome/assets/myhome.css - MY HOME DESIGN - V1 */
+/* RULE: My Home ke saare page yahi design use karenge, page ke andar alag style nahi */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#0f172a;--sub:#64748b;--line:#e2e8f0;--bg:#f4f6fa;
+  --brand:#ea580c;--brand2:#f59e0b;--green:#16a34a;--red:#dc2626;
+  --radius:20px;--shadow:0 10px 30px rgba(15,23,42,.08);
+}
+body{background:var(--bg);color:var(--ink);padding-bottom:40px}
+a{text-decoration:none;color:inherit}
+.wrap{max-width:680px;margin:0 auto;padding:14px}
+
+/* Upar wala hissa */
+.mh-top{background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:18px 16px 26px;border-radius:0 0 28px 28px}
+.mh-top-row{display:flex;gap:12px;align-items:center;max-width:680px;margin:0 auto}
+.mh-back{background:rgba(255,255,255,.12);border:none;color:#fff;width:40px;height:40px;border-radius:12px;font-size:22px;cursor:pointer;flex-shrink:0}
+.mh-logo{width:50px;height:50px;background:linear-gradient(135deg,var(--brand2),var(--brand));border-radius:15px;display:grid;place-items:center;font-size:27px;flex-shrink:0}
+.mh-top h1{font-size:22px;font-weight:900;line-height:1.1}
+.mh-top p{font-size:12px;color:#cbd5e1;font-weight:600;margin-top:2px}
+
+/* Dabba */
+.card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.card + .card{margin-top:12px}
+.sec{font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);margin:20px 2px 10px}
+
+/* Form */
+label{display:block;font-size:11px;font-weight:900;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+input,select,textarea{width:100%;padding:13px;border:1.5px solid var(--line);border-radius:13px;margin-bottom:13px;font-weight:700;font-size:15px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.btn{width:100%;background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;border:none;padding:15px;border-radius:14px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 8px 20px rgba(234,88,12,.3)}
+.btn:active{transform:scale(.98)}
+.btn-dark{background:var(--ink);box-shadow:none}
+.btn-ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn-green{background:linear-gradient(135deg,#22c55e,var(--green));box-shadow:0 8px 20px rgba(22,163,74,.3)}
+.small{font-size:12px;color:var(--sub);font-weight:600;line-height:1.5}
+
+/* Chhante wale button */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:10px 17px;font-weight:800;font-size:13px;white-space:nowrap;cursor:pointer;color:var(--ink)}
+.chip.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Room wala card */
+.prop{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px;cursor:pointer}
+.prop-img{width:100%;height:210px;object-fit:cover;display:block;background:#e2e8f0}
+.prop-body{padding:14px}
+.prop-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.prop h3{font-size:17px;font-weight:900;line-height:1.25}
+.prop .where{font-size:13px;color:var(--sub);font-weight:700;margin-top:3px}
+.rate{background:var(--green);color:#fff;font-weight:900;font-size:12px;padding:4px 8px;border-radius:8px;white-space:nowrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{background:#f1f5f9;color:#334155;font-size:11px;font-weight:800;padding:5px 9px;border-radius:999px}
+.price-row{display:flex;justify-content:space-between;align-items:center;margin-top:13px;padding-top:12px;border-top:1px dashed var(--line)}
+.price{font-size:20px;font-weight:900}
+.price span{font-size:12px;color:var(--sub);font-weight:700}
+.type-badge{position:absolute;top:12px;left:12px;background:rgba(15,23,42,.85);color:#fff;font-size:11px;font-weight:900;padding:6px 11px;border-radius:999px}
+.prop-img-wrap{position:relative}
+
+/* Haal wala badge */
+.badge{font-size:11px;font-weight:900;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.badge.pending{background:#fef3c7;color:#92400e}
+.badge.approved,.badge.confirmed,.badge.completed{background:#dcfce7;color:#166534}
+.badge.rejected,.badge.cancelled{background:#fee2e2;color:#991b1b}
+
+/* Khali haal */
+.empty{background:#fff;border-radius:var(--radius);padding:40px 20px;text-align:center;color:var(--sub);font-weight:700;box-shadow:var(--shadow)}
+.empty .big{font-size:50px;margin-bottom:12px}
+
+/* Neeche chipka hua button */
+.sticky-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:50}
+.sticky-bar .inner{max-width:680px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.sticky-bar .btn{flex:1}
+
+/* Photo ki patti */
+.gallery{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.gallery::-webkit-scrollbar{display:none}
+.gallery img{width:86%;height:250px;object-fit:cover;border-radius:18px;flex-shrink:0;background:#e2e8f0}
+
+/* Hisaab wali line */
+.bill-line{display:flex;justify-content:space-between;padding:9px 0;font-weight:700;font-size:14px;border-bottom:1px dashed var(--line)}
+.bill-line.total{font-size:17px;font-weight:900;border-bottom:none;padding-top:13px}
+
+/* Calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dow{text-align:center;font-size:11px;font-weight:900;color:var(--sub);padding:6px 0}
+.cal .day{aspect-ratio:1;display:grid;place-items:center;border-radius:11px;background:#f0fdf4;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid #bbf7d0}
+.cal .day.booked{background:#fee2e2;border-color:#fecaca;color:#991b1b;cursor:not-allowed}
+.cal .day.blocked{background:#e2e8f0;border-color:#cbd5e1;color:var(--sub)}
+.cal .day.past{opacity:.35;cursor:not-allowed}
+.cal .day.blank{background:none;border:none;cursor:default}
+
+/* Upar ke number */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#fff;border-radius:16px;padding:14px 8px;text-align:center;box-shadow:var(--shadow)}
+.stat b{font-size:19px;font-weight:900;display:block}
+.stat span{font-size:11px;color:var(--sub);font-weight:800}
