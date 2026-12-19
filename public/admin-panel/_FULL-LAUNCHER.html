@@ -111,7 +111,7 @@ window.SLHistory = new SLHistory();
 
 class SLMasterLauncher {
   constructor(){
-    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V14 FINAL - ADDED PM SYSTEM 4 PAGES - NO EXISTING FILE REMOVED
+    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V15 - ADDED MY HOME 3 PAGES - NO EXISTING FILE REMOVED
     this.files = [
      {id:"index", name:"index.html", icon:"🏠", tag:"13 BTN MAIN", cat:"CORE"},
      {id:"dashboard", name:"dashboard.html", icon:"📊", tag:"ANALYTICS v99", cat:"CORE"},
@@ -145,6 +145,11 @@ class SLMasterLauncher {
      {id:"sehat-admin", name:"SehatLive Admin", icon:"🏥", tag:"SEHATLIVE - HOSPITAL APPROVE", cat:"SEHATLIVE", external:"/hospital/admin/dashboard.html"},
      {id:"sehat-home", name:"SehatLive Home", icon:"🏥", tag:"SEHATLIVE - APP DEKHO", cat:"SEHATLIVE", external:"/hospital/"},
      {id:"sehat-business", name:"SehatLive Business", icon:"💼", tag:"SEHATLIVE - JOIN REQUEST", cat:"SEHATLIVE", external:"/hospital/business.html"},
+     // === MY HOME - NAYA - V15 - SehatLive jaisa hi - Left me My Home dikhega, yahi se Room Approve karega tu ===
+     // RULE: Admin wala page admin-panel me hi hai, phir bhi external rakha hai taaki poora page iframe me khule, uski apni CSS launcher se na takraye
+     {id:"myhome-admin", name:"My Home Admin", icon:"🏠", tag:"MY HOME - ROOM APPROVE", cat:"MY HOME", external:"/admin-panel/myhome.html"},
+     {id:"myhome-home", name:"My Home App", icon:"🏠", tag:"MY HOME - APP DEKHO", cat:"MY HOME", external:"/myhome/"},
+     {id:"myhome-business", name:"My Home Business", icon:"💼", tag:"MY HOME - JOIN REQUEST", cat:"MY HOME", external:"/myhome/business.html"},
     ];
     this.currentPage = localStorage.getItem('sl_last_page') || 'index';
     this._pageScripts = [];
@@ -207,7 +212,8 @@ class SLMasterLauncher {
       try{
         this.cleanupPage();
         container.innerHTML = `<iframe src="${_sehatFile.external}" style="width:100%;height:calc(100vh - 70px);border:none;background:#fff;border-radius:12px"></iframe>`;
-        document.getElementById('breadcrumb').innerText = `🏥 / ${_sehatFile.external}`;
+        // V15: Icon usi button ka aayega - My Home par 🏠, SehatLive par 🏥
+        document.getElementById('breadcrumb').innerText = `${_sehatFile.icon} / ${_sehatFile.external}`;
         document.getElementById('lastLoad').innerText = `${pageName} @ ${new Date().toLocaleTimeString()}`;
         this.toast(`Loaded ${_sehatFile.name}`);
       }catch(err){
