@@ -394,4 +394,86 @@ router.put('/admin/requests/:id/reject', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
+/* ================= ROOM KI JAANKARI BADALNA - EDIT PAGE ================= */
+// RULE: Photo Cloudinary par jayegi, database me sirf link rahega. Base64 kabhi nahi.
+const multer = require('multer');
+const { cloudinary } = require('../../utils/cloudinary');
+var mhUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: function(req, file, cb){
+    if(file.mimetype.startsWith('image/')) cb(null, true);
+    else cb(new Error('Sirf photo chalegi'), false);
+  }
+});
+
+// POST /api/myhome/host/upload-photo  (form me: photo, phone)
+router.post('/host/upload-photo', mhUpload.single('photo'), async function(req,res){
+  try{
+    if(!req.file) return fail(res,400,'Photo nahi aayi');
+    if(!process.env.CLOUDINARY_CLOUD_NAME)
+      return fail(res,500,'Cloudinary ki setting nahi hai, server ki .env dekho');
+    var result = await new Promise(function(resolve, reject){
+      var stream = cloudinary.uploader.upload_stream(
+        { folder:'samanlive/myhome', resource_type:'image',
+          transformation:[{ width:1200, height:900, crop:'limit' },
+                          { quality:'auto:good', fetch_format:'auto' }] },
+        function(err, out){ err ? reject(err) : resolve(out); }
+      );
+      stream.end(req.file.buffer);
+    });
+    res.json({ success:true, url:result.secure_url });
+  }catch(e){ fail(res,500,e.message); }
+});
+
+// GET /api/myhome/host/properties/:id?phone=  (malik apna room dekhe, approve ho ya na ho)
+router.get('/host/properties/:id', async function(req,res){
+  try{
+    var phone = phone10(req.query.phone);
+    var p = await Property.findById(req.params.id).lean();
+    if(!p) return fail(res,404,'Room nahi mila');
+    if(p.ownerPhone !== phone) return fail(res,403,'Ye tumhara room nahi hai');
+    res.json({ success:true, property:p });
+  }catch(e){ fail(res,500,e.message); }
+});
+
+// PUT /api/myhome/host/properties/:id  { phone, title, description, pricePerNight, ... }
+router.put('/host/properties/:id', async function(req,res){
+  try{
+    var b = req.body || {};
+    var phone = phone10(b.phone);
+    var p = await Property.findById(req.params.id);
+    if(!p) return fail(res,404,'Room nahi mila');
+    if(p.ownerPhone !== phone) return fail(res,403,'Ye tumhara room nahi hai');
+
+    if(b.title !== undefined){
+      if(!String(b.title).trim()) return fail(res,400,'Room ka naam khaali nahi hoga');
+      p.title = String(b.title).trim();
+    }
+    if(b.description !== undefined) p.description = String(b.description).trim();
+    if(b.city !== undefined && String(b.city).trim()) p.city = String(b.city).trim();
+    if(b.area !== undefined) p.area = String(b.area).trim();
+    if(b.address !== undefined) p.address = String(b.address).trim();
+    if(b.pricePerNight !== undefined){
+      var price = Number(b.pricePerNight);
+      if(!price || price < 1) return fail(res,400,'Daam theek likho');
+      p.pricePerNight = price;
+    }
+    if(b.maxGuests !== undefined) p.maxGuests = Math.max(1, Number(b.maxGuests) || 1);
+    if(b.rooms !== undefined) p.rooms = Math.max(1, Number(b.rooms) || 1);
+    if(b.beds !== undefined) p.beds = Math.max(1, Number(b.beds) || 1);
+    if(b.bathrooms !== undefined) p.bathrooms = Math.max(1, Number(b.bathrooms) || 1);
+    if(b.checkInTime !== undefined) p.checkInTime = String(b.checkInTime).trim();
+    if(b.checkOutTime !== undefined) p.checkOutTime = String(b.checkOutTime).trim();
+    if(Array.isArray(b.amenities)) p.amenities = b.amenities.map(String).slice(0,20);
+    if(Array.isArray(b.images)){
+      p.images = b.images.map(String).filter(function(u){
+        return u.indexOf('http') === 0;
+      }).slice(0,10);
+    }
+    await p.save();
+    res.json({ success:true, property:p });
+  }catch(e){ fail(res,500,e.message); }
+});
+
 module.exports = router;
