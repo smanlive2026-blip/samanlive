@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Room ki Jaankari - SAMANLIVE</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+*{box-sizing:border-box}
+body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sans-serif;padding-bottom:40px}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:10px;padding:14px 0 0}
+.back{width:38px;height:38px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:22px;font-weight:900;display:grid;place-items:center}
+.sec{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;margin:20px 0 10px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px}
+.cover{position:relative;border-radius:16px;overflow:hidden;background:#ffedd5;min-height:200px;display:grid;place-items:center}
+.cover img{width:100%;height:240px;object-fit:cover;display:block}
+.cover .tag{position:absolute;top:12px;left:12px;background:#ea580c;color:#fff;font-size:11px;font-weight:900;padding:6px 10px;border-radius:999px}
+.noimg{text-align:center;color:#9a3412;font-weight:900;line-height:1.7;padding:30px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.thumb{position:relative;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0}
+.thumb img{width:100%;height:100px;object-fit:cover;display:block}
+.thumb button{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:50%;background:#ef4444;color:#fff;font-weight:900;cursor:pointer}
+.thumb .first{position:absolute;bottom:6px;left:6px;background:#0f172a;color:#fff;font-size:10px;font-weight:900;padding:4px 8px;border-radius:999px}
+.add{height:100px;border:2px dashed #fdba74;background:#fff7ed;border-radius:14px;display:grid;place-items:center;text-align:center;font-weight:900;color:#9a3412;cursor:pointer;line-height:1.5;font-size:13px}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;margin-top:12px}
+.btn-main{background:#ea580c;color:#fff}
+.btn-green{background:#16a34a;color:#fff}
+.btn-red{background:#fee2e2;color:#991b1b}
+.btn:disabled{opacity:.6}
+label{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;display:block;margin-top:14px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-top:6px;font-weight:600;font-family:inherit;background:#fff}
+textarea{min-height:80px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.choice button{border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px}
+.choice button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.hint{margin-top:12px;padding:11px;border-radius:12px;font-size:12px;font-weight:800;display:none;text-align:center}
+.hint.bad{display:block;background:#fee2e2;color:#991b1b}
+.hint.good{display:block;background:#dcfce7;color:#166534}
+.small{font-size:11px;color:#64748b;font-weight:700;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <button class="back" onclick="location.href='/myhome/dashboard.html'">‹</button>
+    <b style="font-size:16px" id="pageTitle">🛏️ Room ki Jaankari</b>
+  </div>
+  <p class="small" id="houseLine" style="margin:8px 0 0 48px"></p>
+
+  <div class="sec">1️⃣ Is room ki photo, yehi customer ko dikhegi</div>
+  <div class="card">
+    <div class="cover" id="coverBox"></div>
+    <div class="grid" id="photoGrid"></div>
+    <button class="btn btn-main" id="addBtn" onclick="document.getElementById('photoInput').click()">📷 Gallery se Photo Lagao</button>
+    <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
+    <p class="small" style="margin-top:10px">👆 Ek saath kai photo chun sakte ho. Room ki, bathroom ki, khidki se bahar ki. <b>Pehli photo sabse badi dikhegi.</b> Photo lagte hi save ho jayegi. Zyada se zyada 10.</p>
+    <div id="photoHint" class="hint"></div>
+  </div>
+
+  <div class="sec">2️⃣ Room kaisa hai</div>
+  <div class="card">
+    <div class="two">
+      <div><label>Room ka naam *</label><input id="fName" placeholder="Room 1"></div>
+      <div><label>Ek raat ka daam ₹ *</label><input id="fPrice" type="number" inputmode="numeric" placeholder="800"></div>
+      <div><label>Room ka size</label><input id="fSize" placeholder="10x12"></div>
+      <div><label>Kaunsi manzil</label>
+        <select id="fFloor">
+          <option value="0">Neeche wali manzil</option>
+          <option value="1">Pehli manzil</option>
+          <option value="2">Dusri manzil</option>
+          <option value="3">Teesri manzil</option>
+          <option value="4">Chauthi manzil</option>
+        </select>
+      </div>
+      <div><label>Kitne log ruk sakte hain</label><input id="fGuests" type="number" inputmode="numeric"></div>
+      <div><label>Kitne bed</label><input id="fBeds" type="number" inputmode="numeric"></div>
+    </div>
+    <label>Bed kaisa hai</label>
+    <div class="choice" id="bedBox"></div>
+    <label>Room ke baare me</label>
+    <textarea id="fDesc" placeholder="Hawa-daar room hai, subah dhoop aati hai, station 5 minute..."></textarea>
+  </div>
+
+  <div class="sec">3️⃣ Bathroom, latrin, rasoi</div>
+  <div class="card">
+    <label>🚿 Bathroom</label>
+    <div class="choice" id="bathBox"></div>
+    <label>🚽 Latrin</label>
+    <div class="choice" id="latBox"></div>
+    <label>🍳 Rasoi</label>
+    <div class="choice" id="kitBox"></div>
+  </div>
+
+  <div class="sec">4️⃣ Room me kya-kya hai</div>
+  <div class="card">
+    <div class="choice" id="amenBox" style="margin-top:0"></div>
+    <button class="btn btn-green" id="saveBtn" onclick="saveAll()">✅ Save Karo</button>
+    <div id="saveHint" class="hint"></div>
+  </div>
+
+  <div class="sec">⚠️ Khatre wala kaam</div>
+  <div class="card">
+    <p class="small" style="margin:0">Room hatane se wo hamesha ke liye chala jayega. Kuch din band karna hai toh dashboard se <b>⏸️ Band</b> kar do, hatao mat.</p>
+    <button class="btn btn-red" onclick="deleteRoom()">🗑️ Ye Room Hata Do</button>
+  </div>
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/room.html - EK ROOM KI JAANKARI - V1
+// RULE: Photo sabse upar, lagte hi save. Baaki Save dabane par.
+var q = new URLSearchParams(location.search);
+var houseId = q.get('house') || '';
+var roomId = q.get('room') || '';
+var images = [], amenities = [];
+var bedType = '', bathroom = 'common', latrine = 'common', kitchen = 'none';
+
+var BEDS = ['Double Bed','Single Bed','2 Single Bed','Double + Single','Zameen par gadda'];
+var BATH = [['attached','🚿 Attached hai'],['common','🚿 Bahar common hai'],['none','Nahi hai']];
+var LAT  = [['attached','🚽 Attached hai'],['with_bathroom','🚽 Bathroom ke saath'],['common','🚽 Bahar common hai'],['none','Nahi hai']];
+var KIT  = [['own','🍳 Apni rasoi hai'],['common','🍳 Sabke saath wali'],['none','Rasoi nahi hai']];
+var ALL_AMEN = ['AC','Pankha','Cooler','WiFi','TV','Geyser','Almari','Table Kursi','Khidki','Balcony','RO Paani','Chadar Takiya','Sofa','Fridge'];
+
+function hint(id,msg,good){
+  var h=document.getElementById(id);
+  h.textContent=msg; h.className='hint '+(good?'good':'bad');
+}
+function choiceBox(id, list, current, fn){
+  document.getElementById(id).innerHTML = list.map(function(x){
+    var val = Array.isArray(x) ? x[0] : x;
+    var lab = Array.isArray(x) ? x[1] : x;
+    return '<button class="'+(current===val?'on':'')+'" onclick="'+fn+'(\''+val+'\')">'+lab+'</button>';
+  }).join('');
+}
+function renderChoices(){
+  choiceBox('bedBox', BEDS, bedType, 'setBed');
+  choiceBox('bathBox', BATH, bathroom, 'setBath');
+  choiceBox('latBox', LAT, latrine, 'setLat');
+  choiceBox('kitBox', KIT, kitchen, 'setKit');
+  document.getElementById('amenBox').innerHTML = ALL_AMEN.map(function(a){
+    return '<button class="'+(amenities.indexOf(a)>-1?'on':'')+'" onclick="toggleAmen(\''+a+'\')">'+a+'</button>';
+  }).join('');
+}
+function setBed(v){ bedType = (bedType===v?'':v); renderChoices(); }
+function setBath(v){ bathroom=v; renderChoices(); }
+function setLat(v){ latrine=v; renderChoices(); }
+function setKit(v){ kitchen=v; renderChoices(); }
+function toggleAmen(a){
+  var i=amenities.indexOf(a);
+  if(i>-1) amenities.splice(i,1); else amenities.push(a);
+  renderChoices();
+}
+
+function renderPhotos(){
+  document.getElementById('coverBox').innerHTML = images.length
+    ? '<img src="'+images[0]+'"><span class="tag">⭐ Ye photo customer ko sabse pehle dikhegi</span>'
+    : '<div class="noimg">📷<br>Is room ki photo nahi lagi<br><span class="small">Bina photo wala room kam bikta hai</span></div>';
+  document.getElementById('photoGrid').innerHTML =
+    images.map(function(u,i){
+      return '<div class="thumb"><img src="'+u+'">' +
+        '<button onclick="removePhoto('+i+')">✕</button>' +
+        (i===0 ? '<span class="first">⭐ Pehli</span>' : '') + '</div>';
+    }).join('') +
+    (images.length < 10
+      ? '<div class="add" onclick="document.getElementById(\'photoInput\').click()">➕<br>Photo<br>Jodo</div>'
+      : '');
+}
+
+async function saveRoom(extra){
+  var body = Object.assign({ phone: MH.phone(), images: images }, extra || {});
+  return MH.api('/api/myhome/host/properties/' + houseId + '/rooms/' + roomId, {
+    method:'PUT', body: JSON.stringify(body)
+  });
+}
+async function removePhoto(i){
+  if(!confirm('Ye photo hata dun?')) return;
+  images.splice(i,1);
+  renderPhotos();
+  try{ await saveRoom(); hint('photoHint','✅ Photo hat gayi',true); }
+  catch(e){ hint('photoHint','❌ '+e.message,false); }
+}
+
+document.getElementById('photoInput').addEventListener('change', async function(){
+  var files = Array.from(this.files || []);
+  this.value = '';
+  if(!files.length) return;
+  var btn=document.getElementById('addBtn');
+  btn.disabled=true;
+  for(var i=0;i<files.length;i++){
+    if(images.length>=10){ hint('photoHint','❌ 10 photo ho gayi, isse zyada nahi',false); break; }
+    btn.innerText='⏳ Photo chadh rahi hai '+(i+1)+'/'+files.length+'...';
+    try{
+      var fd=new FormData();
+      fd.append('photo', files[i]);
+      fd.append('phone', MH.phone());
+      var res=await fetch('/api/myhome/host/upload-photo',{method:'POST',body:fd});
+      var data=await res.json().catch(function(){return {};});
+      if(!data.success || !data.url) throw new Error(data.error || 'Photo nahi chadhi');
+      images.push(data.url);
+      renderPhotos();
+      await saveRoom();
+    }catch(e){ hint('photoHint','❌ '+e.message,false); }
+  }
+  btn.disabled=false;
+  btn.innerText='📷 Gallery se Photo Lagao';
+  if(images.length) hint('photoHint','✅ '+images.length+' photo lag gayi, customer ko ab yehi dikhegi',true);
+});
+
+async function saveAll(){
+  var btn=document.getElementById('saveBtn');
+  var name=document.getElementById('fName').value.trim();
+  var price=Number(document.getElementById('fPrice').value);
+  if(!name) return hint('saveHint','❌ Room ka naam likho',false);
+  if(!price) return hint('saveHint','❌ Ek raat ka daam likho',false);
+  btn.disabled=true; btn.innerText='Save ho raha hai...';
+  try{
+    await saveRoom({
+      name:name, pricePerNight:price,
+      size:document.getElementById('fSize').value.trim(),
+      floor:Number(document.getElementById('fFloor').value),
+      maxGuests:Number(document.getElementById('fGuests').value),
+      beds:Number(document.getElementById('fBeds').value),
+      bedType:bedType, bathroom:bathroom, latrine:latrine, kitchen:kitchen,
+      amenities:amenities,
+      description:document.getElementById('fDesc').value.trim()
+    });
+    hint('saveHint','✅ Save ho gaya, customer ko ab yehi dikhega',true);
+    setTimeout(function(){ location.href='/myhome/dashboard.html'; }, 900);
+  }catch(e){ hint('saveHint','❌ '+e.message,false); }
+  btn.disabled=false; btn.innerText='✅ Save Karo';
+}
+
+async function deleteRoom(){
+  if(!confirm('Pakka? Ye room hamesha ke liye hat jayega.')) return;
+  try{
+    await MH.api('/api/myhome/host/properties/' + houseId + '/rooms/' + roomId +
+      '?phone=' + MH.phone(), { method:'DELETE' });
+    alert('✅ Room hat gaya');
+    location.href='/myhome/dashboard.html';
+  }catch(e){ alert('❌ '+e.message); }
+}
+
+async function load(){
+  if(!houseId || !roomId){
+    hint('photoHint','❌ Room nahi mila, dashboard se kholo',false);
+    renderPhotos(); renderChoices();
+    return;
+  }
+  try{
+    var data=await MH.api('/api/myhome/host/properties/' + houseId + '?phone=' + MH.phone());
+    var p=data.property || {};
+    var r=(p.roomUnits || []).filter(function(x){ return String(x._id)===String(roomId); })[0];
+    if(!r) throw new Error('Ye room nahi mila');
+    document.getElementById('pageTitle').innerText='🛏️ ' + r.name;
+    document.getElementById('houseLine').innerText='🏠 ' + p.title + ' • ' + p.city;
+    images=r.images || [];
+    amenities=r.amenities || [];
+    bedType=r.bedType || '';
+    bathroom=r.bathroom || 'common';
+    latrine=r.latrine || 'common';
+    kitchen=r.kitchen || 'none';
+    document.getElementById('fName').value=r.name||'';
+    document.getElementById('fPrice').value=r.pricePerNight||'';
+    document.getElementById('fSize').value=r.size||'';
+    document.getElementById('fFloor').value=String(r.floor||0);
+    document.getElementById('fGuests').value=r.maxGuests||2;
+    document.getElementById('fBeds').value=r.beds||1;
+    document.getElementById('fDesc').value=r.description||'';
+    renderPhotos(); renderChoices();
+  }catch(e){
+    hint('photoHint','❌ '+e.message,false);
+    renderPhotos(); renderChoices();
+  }
+}
+
+if(MH.needLogin('/myhome/room.html?house=' + houseId + '&room=' + roomId)) load();
+</script>
+</body>
+</html>

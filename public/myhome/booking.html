@@ -16,6 +16,8 @@ body{padding-bottom:110px}
 .pay-opt.sel .dot::after{content:'';width:12px;height:12px;border-radius:50%;background:var(--brand)}
 .done{text-align:center;padding:36px 20px}
 .done .tick{width:88px;height:88px;margin:0 auto 16px;border-radius:50%;background:#dcfce7;display:grid;place-items:center;font-size:46px}
+.warn{background:#fee2e2;color:#991b1b;border-radius:14px;padding:13px;font-weight:800;font-size:13px;margin-top:12px;line-height:1.6}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;background:#f1f5f9;margin:3px 3px 0 0}
 </style>
 </head>
 <body>
@@ -47,31 +49,72 @@ body{padding-bottom:110px}
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/booking.html - BOOKING - V1
+// LOCATION: public/myhome/booking.html - BOOKING - V2 ROOM KE SAATH
+// V2: Kaunsa room chuna hai wo dikhega, daam usi room ka lagega, booking usi par jayegi
 // RULE: Paisa abhi online nahi katega. Pehle booking, paisa jaake ya UPI se.
-//       Online payment baad me judega, page nahi badlega.
 var q = new URLSearchParams(location.search);
 var propId = q.get('id') || '';
-var prop = null;
+var roomId = q.get('room') || '';
+var prop = null, room = null;
 var payMode = 'advance';
 
-function fmt(d){ return d.toISOString().slice(0,10); }
+function fmt(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+function floorName(f){
+  return ['Neeche wali manzil','Pehli manzil','Dusri manzil','Teesri manzil','Chauthi manzil'][f] || (f+' manzil');
+}
+function roomPrice(){ return room ? room.pricePerNight : (prop.pricePerNight || 0); }
+function roomGuests(){ return room ? (room.maxGuests || 2) : (prop.maxGuests || 2); }
+function bathPills(r){
+  if(!r) return [];
+  var out = [];
+  if(r.bathroom==='attached') out.push('🚿 Bathroom attached');
+  else if(r.bathroom==='common') out.push('🚿 Bathroom bahar common');
+  if(r.latrine==='attached') out.push('🚽 Latrin attached');
+  else if(r.latrine==='with_bathroom') out.push('🚽 Latrin bathroom ke saath');
+  else if(r.latrine==='common') out.push('🚽 Latrin bahar common');
+  if(r.kitchen==='own') out.push('🍳 Apni rasoi');
+  else if(r.kitchen==='common') out.push('🍳 Rasoi sabke saath wali');
+  return out.concat(r.amenities || []);
+}
 
 function render(p){
   prop = p;
-  var img = (p.images && p.images[0]) || p.image || '';
+  var rooms = p.roomUnits || [];
+  room = roomId
+    ? rooms.filter(function(r){ return String(r._id) === String(roomId); })[0]
+    : rooms.filter(function(r){ return r.state === 'free'; })[0];
+  if(room) roomId = String(room._id);
+
+  var img = (room && room.images && room.images[0]) || (p.images && p.images[0]) || '';
   var today = fmt(new Date());
   var inVal = q.get('in') || today;
   var outVal = q.get('out') || fmt(new Date(Date.now() + 86400000));
   var guests = q.get('guests') || '2';
+  var roomBand = room && room.state && room.state !== 'free';
 
   document.getElementById('bBody').innerHTML =
     '<div class="card prop-mini">' +
       (img ? '<img src="' + MH.esc(img) + '">' : '<img>') +
       '<div><b style="font-size:16px;line-height:1.25;display:block">' + MH.esc(p.title) + '</b>' +
+      (room ? '<b style="color:#ea580c;font-size:15px">🛏️ ' + MH.esc(room.name) + '</b><br>' : '') +
       '<span class="small">📍 ' + MH.esc(p.area || '') + (p.area && p.city ? ', ' : '') + MH.esc(p.city || '') + '</span><br>' +
-      '<span class="small">' + MH.typeLabel(p.type) + ' • ' + MH.money(p.pricePerNight) + ' / raat</span></div>' +
+      '<span class="small">' +
+        (room ? floorName(room.floor||0) + (room.size ? ' • ' + MH.esc(room.size) : '') + ' • ' : '') +
+        MH.money(roomPrice()) + ' / raat</span></div>' +
     '</div>' +
+
+    (room ? '<div style="margin-top:10px">' +
+      bathPills(room).map(function(t){ return '<span class="pill">' + MH.esc(t) + '</span>'; }).join('') +
+      '</div>' : '') +
+
+    (roomBand
+      ? '<div class="warn">🔴 Ye room in date par bhara hua hai.<br>' +
+        '<a href="/myhome/property.html?id=' + p._id + '&in=' + inVal + '&out=' + outVal +
+        '" style="color:#991b1b">Nakse par dusra hara room chuno ›</a></div>'
+      : '') +
 
     '<div class="sec">Kab Aaoge?</div>' +
     '<div class="card">' +
@@ -83,10 +126,11 @@ function render(p){
       '<select id="bGuests">' +
         [1,2,3,4,5,6].map(function(n){
           return '<option value="' + n + '"' + (String(n) === String(guests) ? ' selected' : '') + '>' +
-            n + (n === 6 ? ' ya zyada' : ' aadmi') + '</option>';
+            n + ' aadmi</option>';
         }).join('') +
       '</select>' +
-      '<p class="small">Zyada se zyada ' + (p.maxGuests || 2) + ' aadmi reh sakte hain.</p>' +
+      '<p class="small">Is room me zyada se zyada ' + roomGuests() + ' aadmi reh sakte hain.</p>' +
+      '<div id="dateWarn"></div>' +
     '</div>' +
 
     '<div class="sec">Tumhari Jaankari</div>' +
@@ -108,11 +152,12 @@ function render(p){
     '<div class="sec">Hisaab</div>' +
     '<div class="card" id="bBill"></div>' +
 
-    '<p class="small" style="margin-top:12px">↩️ ' +
-      MH.esc(p.cancellation || 'Aane se 1 din pehle radd karo toh poora paisa wapas.') +
+    '<p class="small" style="margin-top:12px">↩️ Aane se 1 din pehle radd karo toh poora paisa wapas.' +
       '<br>🪪 Aane par ID dikhana padega.</p>';
 
   document.getElementById('bBar').style.display = 'block';
+  document.getElementById('bSubmit').disabled = !!roomBand;
+  if(roomBand) document.getElementById('bSubmit').innerText = 'Ye Room Bhara Hai';
 
   document.querySelectorAll('.pay-opt').forEach(function(o){
     o.onclick = function(){
@@ -129,17 +174,44 @@ function render(p){
     var next = fmt(new Date(new Date(inEl.value).getTime() + 86400000));
     outEl.min = next;
     if(outEl.value <= inEl.value) outEl.value = next;
-    updateBill();
+    updateBill(); checkRoomFree();
   };
-  outEl.onchange = updateBill;
+  outEl.onchange = function(){ updateBill(); checkRoomFree(); };
   updateBill();
+}
+
+// Date badli toh phir se dekho ye room khaali hai ya nahi
+async function checkRoomFree(){
+  if(!room) return;
+  var b = bill();
+  if(b.nights < 1) return;
+  try{
+    var data = await MH.api('/api/myhome/properties/' + propId +
+      '?checkIn=' + b.inVal + '&checkOut=' + b.outVal);
+    var fresh = (data.property.roomUnits || []).filter(function(r){
+      return String(r._id) === String(roomId);
+    })[0];
+    var warn = document.getElementById('dateWarn');
+    var btn = document.getElementById('bSubmit');
+    if(fresh && fresh.state !== 'free'){
+      warn.innerHTML = '<div class="warn">🔴 In date par ' + MH.esc(room.name) + ' bhara hua hai. ' +
+        '<a href="/myhome/property.html?id=' + propId + '&in=' + b.inVal + '&out=' + b.outVal +
+        '" style="color:#991b1b">Dusra room chuno ›</a></div>';
+      btn.disabled = true;
+      btn.innerText = 'Ye Room Bhara Hai';
+    } else {
+      warn.innerHTML = '';
+      btn.disabled = false;
+      btn.innerText = 'Booking Bhejo ›';
+    }
+  }catch(e){}
 }
 
 function bill(){
   var inVal = document.getElementById('bIn').value;
   var outVal = document.getElementById('bOut').value;
   var nights = MH.nights(inVal, outVal);
-  var rent = nights * (prop.pricePerNight || 0);
+  var rent = nights * roomPrice();
   var advance = Math.round(rent * 0.2);
   return {inVal:inVal, outVal:outVal, nights:nights, rent:rent, advance:advance};
 }
@@ -147,7 +219,8 @@ function bill(){
 function updateBill(){
   var b = bill();
   document.getElementById('bBill').innerHTML =
-    '<div class="bill-line"><span>' + MH.money(prop.pricePerNight) + ' × ' + b.nights +
+    '<div class="bill-line"><span>' + (room ? MH.esc(room.name) + ' • ' : '') +
+      MH.money(roomPrice()) + ' × ' + b.nights +
       (b.nights === 1 ? ' raat' : ' raatein') + '</span><span>' + MH.money(b.rent) + '</span></div>' +
     '<div class="bill-line"><span>' + MH.fmtDate(b.inVal) + ' → ' + MH.fmtDate(b.outVal) + '</span><span></span></div>' +
     (payMode === 'advance'
@@ -174,8 +247,8 @@ async function submitBooking(){
   if(!name){ alert('Naam likho'); return; }
   if(phone.length !== 10){ alert('Phone 10 digit ka hona chahiye'); return; }
   if(b.nights < 1){ alert('Date theek karo, kam se kam 1 raat'); return; }
-  if(guests > (prop.maxGuests || 2)){
-    alert('Is room me zyada se zyada ' + (prop.maxGuests || 2) + ' aadmi reh sakte hain');
+  if(guests > roomGuests()){
+    alert('Is room me zyada se zyada ' + roomGuests() + ' aadmi reh sakte hain');
     return;
   }
 
@@ -188,6 +261,7 @@ async function submitBooking(){
       method:'POST',
       body: JSON.stringify({
         propertyId: prop._id,
+        roomId: roomId,
         guestName: name,
         guestPhone: phone,
         checkIn: b.inVal,
@@ -197,7 +271,7 @@ async function submitBooking(){
         payMode: payMode
       })
     });
-    var bk = data.booking || data.data || {};
+    var bk = data.booking || {};
     document.getElementById('bBar').style.display = 'none';
     document.getElementById('bBody').innerHTML =
       '<div class="card done">' +
@@ -206,7 +280,8 @@ async function submitBooking(){
         '<p class="small" style="margin:10px 0 4px;font-size:14px">' +
           'Malik haan bolega toh booking pakki ho jayegi.<br>Khabar tumhe yahin milegi.</p>' +
         (bk.bookingCode ? '<p style="font-weight:900;margin:12px 0">Booking No: ' + MH.esc(bk.bookingCode) + '</p>' : '') +
-        '<div class="bill-line"><span>' + MH.esc(prop.title) + '</span><span></span></div>' +
+        '<div class="bill-line"><span>' + MH.esc(prop.title) +
+          (room ? ' • 🛏️ ' + MH.esc(room.name) : '') + '</span><span></span></div>' +
         '<div class="bill-line"><span>' + MH.fmtDate(b.inVal) + ' → ' + MH.fmtDate(b.outVal) + '</span><span>' + b.nights + (b.nights===1?' raat':' raatein') + '</span></div>' +
         '<div class="bill-line total"><span>Kul</span><span>' + MH.money(b.rent) + '</span></div>' +
         '<button class="btn" style="margin-top:18px" onclick="location.href=\'/myhome/my-bookings.html\'">Meri Booking Dekho</button>' +
@@ -224,16 +299,19 @@ async function submitBooking(){
   if(!MH.needLogin(location.pathname + location.search)) return;
   if(!propId){
     document.getElementById('bBody').innerHTML =
-      '<div class="empty"><div class="big">🏠</div>Room nahi mila.<br><a href="/myhome/index.html" style="font-weight:900">Wapas list par jao</a></div>';
+      '<div class="empty"><div class="big">🏠</div>Ghar nahi mila.<br><a href="/myhome/index.html" style="font-weight:900">Wapas list par jao</a></div>';
     return;
   }
   try{
-    var data = await MH.api('/api/myhome/properties/' + propId);
-    render(data.property || data.data);
+    var inVal = q.get('in') || fmt(new Date());
+    var outVal = q.get('out') || fmt(new Date(Date.now() + 86400000));
+    var data = await MH.api('/api/myhome/properties/' + propId +
+      '?checkIn=' + inVal + '&checkOut=' + outVal);
+    render(data.property);
   }catch(e){
     document.getElementById('bBody').innerHTML =
-      '<div class="empty"><div class="big">🏠</div>Ye room abhi nahi mil raha.<br>' +
-      '<span class="small">Server bante hi ye page chal padega.</span></div>';
+      '<div class="empty"><div class="big">🏠</div>Ye ghar abhi nahi mil raha.<br>' +
+      '<span class="small">' + MH.esc(e.message) + '</span></div>';
   }
 })();
 </script>

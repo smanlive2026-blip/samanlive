@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ghar ka Naksha - SAMANLIVE</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sans-serif;padding-bottom:40px}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:10px;padding:14px 0 0}
+.back{width:38px;height:38px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:22px;font-weight:900;display:grid;place-items:center}
+.sec{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;margin:18px 0 10px}
+.floors{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.floors button{flex-shrink:0;border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:10px 16px;font-weight:900;cursor:pointer;font-family:inherit}
+.floors button.on{background:#0f172a;color:#fff}
+.floors button.addfloor{border:2px dashed #fdba74;background:#fff7ed;color:#9a3412}
+.map{position:relative;width:100%;height:520px;background:#fff;
+  background-image:linear-gradient(#f1f5f9 1px,transparent 1px),linear-gradient(90deg,#f1f5f9 1px,transparent 1px);
+  background-size:10% 10%;
+  border:3px solid #0f172a;border-radius:18px;overflow:hidden;touch-action:none}
+.box{position:absolute;border-radius:12px;display:grid;place-items:center;text-align:center;
+  font-weight:900;font-size:13px;line-height:1.35;padding:4px;cursor:grab;user-select:none;
+  border:2px solid rgba(15,23,42,.25)}
+.box small{display:block;font-size:10px;font-weight:800;opacity:.75}
+.box.room{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.box.common{background:#e0f2fe;border-color:#0284c7;color:#0c4a6e}
+.box.sel{outline:3px solid #ea580c;outline-offset:2px;z-index:5}
+.empty-map{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  color:#94a3b8;font-weight:800;line-height:1.7;padding:20px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools button{border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-top:12px}
+.panel b{font-size:15px}
+.sizebtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.sizebtns button{border:0;background:#f1f5f9;border-radius:10px;padding:11px 4px;font-weight:900;font-size:11px;cursor:pointer;font-family:inherit}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;margin-top:14px}
+.btn-green{background:#16a34a;color:#fff}
+.btn-red{background:#fee2e2;color:#991b1b}
+.btn:disabled{opacity:.6}
+.hint{margin-top:12px;padding:11px;border-radius:12px;font-size:12px;font-weight:800;display:none;text-align:center}
+.hint.bad{display:block;background:#fee2e2;color:#991b1b}
+.hint.good{display:block;background:#dcfce7;color:#166534}
+.small{font-size:11px;color:#64748b;font-weight:700;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <button class="back" onclick="location.href='/myhome/dashboard.html'">‹</button>
+    <b style="font-size:16px">🗺️ Ghar ka Naksha</b>
+  </div>
+  <p class="small" id="houseLine" style="margin:8px 0 0 48px"></p>
+  <p class="small" style="margin:10px 0 0">👆 Dabbe ko <b>ungli se kheench ke</b> wahan rakho jahan asal me hai. Customer ko yehi naksha dikhega, book wala room laal ho jayega.</p>
+
+  <div class="sec">Kaunsi manzil</div>
+  <div class="floors" id="floorBox"></div>
+
+  <div class="sec">Naksha</div>
+  <div class="map" id="mapBox"></div>
+
+  <div id="selPanel"></div>
+
+  <div class="sec">➕ Naksha me ye bhi jodo</div>
+  <div class="tools" id="toolBox"></div>
+  <p class="small" style="margin-top:8px">Rasoi, bathroom, seedhi jod doge toh customer ko samajh aayega room kahan hai, bathroom kitni door hai.</p>
+
+  <button class="btn btn-green" id="saveBtn" onclick="saveMap()">✅ Naksha Save Karo</button>
+  <div id="saveHint" class="hint"></div>
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/map.html - GHAR KA NAKSHA BANANA - V1
+// RULE: Dabba kheench ke rakho. Jagah 100 ke hisaab se save hoti hai, har phone par sahi dikhegi.
+var houseId = new URLSearchParams(location.search).get('house') || '';
+var house = null, rooms = [], boxes = [], floors = 1, curFloor = 0, selected = null;
+
+var TOOLS = [
+  ['🍳','Rasoi'],['🚿','Bathroom'],['🚽','Latrin'],['🪜','Seedhi'],
+  ['🚪','Gate'],['🌳','Aangan'],['🅿️','Parking'],['🛋️','Baithak'],['🏠','Malik ka Room']
+];
+
+function hint(msg,good){
+  var h=document.getElementById('saveHint');
+  h.textContent=msg; h.className='hint '+(good?'good':'bad');
+}
+function floorName(f){
+  return ['Neeche wali','Pehli manzil','Dusri manzil','Teesri manzil','Chauthi manzil'][f] || (f+' manzil');
+}
+
+function renderFloors(){
+  var html='';
+  for(var i=0;i<floors;i++){
+    html += '<button class="'+(i===curFloor?'on':'')+'" onclick="setFloor('+i+')">'+floorName(i)+'</button>';
+  }
+  if(floors < 10) html += '<button class="addfloor" onclick="addFloor()">➕ Manzil Badhao</button>';
+  document.getElementById('floorBox').innerHTML = html;
+}
+function setFloor(f){ curFloor=f; selected=null; renderFloors(); renderMap(); renderPanel(); }
+function addFloor(){ floors++; curFloor=floors-1; renderFloors(); renderMap(); renderPanel(); }
+
+function renderTools(){
+  document.getElementById('toolBox').innerHTML = TOOLS.map(function(t,i){
+    return '<button onclick="addBox('+i+')">'+t[0]+' '+t[1]+'</button>';
+  }).join('');
+}
+function addBox(i){
+  boxes.push({
+    label:TOOLS[i][1], icon:TOOLS[i][0], floor:curFloor,
+    mapX:5 + (boxes.length % 2) * 48, mapY:70, mapW:42, mapH:20
+  });
+  selected = { kind:'box', index:boxes.length-1 };
+  renderMap(); renderPanel();
+}
+
+function boxHtml(kind, index, x, label, sub){
+  var sel = selected && selected.kind===kind && selected.index===index;
+  return '<div class="box '+kind+(sel?' sel':'')+'" data-kind="'+kind+'" data-index="'+index+'" ' +
+    'style="left:'+x.mapX+'%;top:'+x.mapY+'%;width:'+x.mapW+'%;height:'+x.mapH+'%">' +
+    '<div>'+label+(sub?'<small>'+sub+'</small>':'')+'</div></div>';
+}
+
+function renderMap(){
+  var html='';
+  rooms.forEach(function(r,i){
+    if((r.floor||0) !== curFloor) return;
+    html += boxHtml('room', i, r, '🛏️ '+MH.esc(r.name), '₹'+(r.pricePerNight||0)+' / raat');
+  });
+  boxes.forEach(function(b,i){
+    if((b.floor||0) !== curFloor) return;
+    html += boxHtml('common', i, b, b.icon+' '+MH.esc(b.label), '');
+  });
+  if(!html){
+    html = '<div class="empty-map">Is manzil par abhi kuch nahi hai.<br>' +
+      'Room ki manzil badalni hai toh room khol ke badlo,<br>' +
+      'ya neeche se rasoi-bathroom jodo.</div>';
+  }
+  document.getElementById('mapBox').innerHTML = html;
+  bindDrag();
+}
+
+function target(){
+  if(!selected) return null;
+  return selected.kind==='room' ? rooms[selected.index] : boxes[selected.index];
+}
+
+function renderPanel(){
+  var t = target();
+  var box = document.getElementById('selPanel');
+  if(!t){ box.innerHTML=''; return; }
+  var name = selected.kind==='room' ? '🛏️ '+t.name : t.icon+' '+t.label;
+  box.innerHTML = '<div class="panel"><b>'+MH.esc(name)+'</b>' +
+    '<div class="small">Dabba chhota-bada karna hai toh ye dabao</div>' +
+    '<div class="sizebtns">' +
+      '<button onclick="resizeBox(-8,0)">↔️ Patla</button>' +
+      '<button onclick="resizeBox(8,0)">↔️ Chauda</button>' +
+      '<button onclick="resizeBox(0,-6)">↕️ Chhota</button>' +
+      '<button onclick="resizeBox(0,6)">↕️ Lamba</button>' +
+    '</div>' +
+    (selected.kind==='box'
+      ? '<button class="btn btn-red" onclick="removeBox()">🗑️ Ye Dabba Hata Do</button>'
+      : '<p class="small" style="margin-top:10px">Room hatana hai toh dashboard se room khol ke hatao.</p>') +
+    '</div>';
+}
+function resizeBox(dw,dh){
+  var t=target(); if(!t) return;
+  t.mapW = Math.max(18, Math.min(100, t.mapW + dw));
+  t.mapH = Math.max(14, Math.min(100, t.mapH + dh));
+  if(t.mapX + t.mapW > 100) t.mapX = 100 - t.mapW;
+  if(t.mapY + t.mapH > 100) t.mapY = 100 - t.mapH;
+  renderMap();
+}
+function removeBox(){
+  if(!selected || selected.kind!=='box') return;
+  boxes.splice(selected.index,1);
+  selected=null;
+  renderMap(); renderPanel();
+}
+
+// ===== DABBA KHEENCHNA =====
+function bindDrag(){
+  var map=document.getElementById('mapBox');
+  Array.from(map.querySelectorAll('.box')).forEach(function(el){
+    el.addEventListener('pointerdown', function(e){
+      e.preventDefault();
+      var kind=el.dataset.kind, index=Number(el.dataset.index);
+      selected={kind:kind,index:index};
+      var t = kind==='room' ? rooms[index] : boxes[index];
+      var rect=map.getBoundingClientRect();
+      var startX=e.clientX, startY=e.clientY;
+      var origX=t.mapX, origY=t.mapY;
+
+      Array.from(map.querySelectorAll('.box')).forEach(function(x){ x.classList.remove('sel'); });
+      el.classList.add('sel');
+      renderPanel();
+
+      function move(ev){
+        var dx=(ev.clientX-startX)/rect.width*100;
+        var dy=(ev.clientY-startY)/rect.height*100;
+        t.mapX=Math.max(0,Math.min(100-t.mapW, origX+dx));
+        t.mapY=Math.max(0,Math.min(100-t.mapH, origY+dy));
+        el.style.left=t.mapX+'%';
+        el.style.top=t.mapY+'%';
+      }
+      function up(){
+        document.removeEventListener('pointermove',move);
+        document.removeEventListener('pointerup',up);
+      }
+      document.addEventListener('pointermove',move);
+      document.addEventListener('pointerup',up);
+    });
+  });
+}
+
+async function saveMap(){
+  var btn=document.getElementById('saveBtn');
+  btn.disabled=true; btn.innerText='Save ho raha hai...';
+  try{
+    await MH.api('/api/myhome/host/properties/' + houseId + '/map', {
+      method:'PUT',
+      body: JSON.stringify({
+        phone: MH.phone(), floors: floors,
+        rooms: rooms.map(function(r){
+          return {_id:r._id, mapX:r.mapX, mapY:r.mapY, mapW:r.mapW, mapH:r.mapH, floor:r.floor||0};
+        }),
+        mapBoxes: boxes
+      })
+    });
+    hint('✅ Naksha save ho gaya, customer ko ab yehi dikhega',true);
+  }catch(e){ hint('❌ '+e.message,false); }
+  btn.disabled=false; btn.innerText='✅ Naksha Save Karo';
+}
+
+async function load(){
+  if(!houseId){ hint('❌ Ghar nahi mila, dashboard se kholo',false); return; }
+  try{
+    var data=await MH.api('/api/myhome/host/properties/' + houseId + '?phone=' + MH.phone());
+    house=data.property || {};
+    rooms=house.roomUnits || [];
+    boxes=house.mapBoxes || [];
+    floors=house.floors || 1;
+    // Room kisi upar wali manzil par ho toh utni manzil dikhao
+    rooms.forEach(function(r){ if((r.floor||0)+1 > floors) floors=(r.floor||0)+1; });
+    document.getElementById('houseLine').innerText='🏠 '+house.title+' • '+rooms.length+' room';
+    renderFloors(); renderTools(); renderMap();
+  }catch(e){ hint('❌ '+e.message,false); }
+}
+
+if(MH.needLogin('/myhome/map.html?house=' + houseId)) load();
+</script>
+</body>
+</html>

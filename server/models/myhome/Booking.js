@@ -1,4 +1,5 @@
-// LOCATION: server/models/myhome/Booking.js - MY HOME BOOKING - V1
+// LOCATION: server/models/myhome/Booking.js - MY HOME BOOKING - V2
+// V2: Kaunsa room book hua ye bhi likha jayega, taaki baaki room bik sakein
 const mongoose = require('mongoose');
 
 const BookingSchema = new mongoose.Schema({
@@ -8,6 +9,10 @@ const BookingSchema = new mongoose.Schema({
   propertyImage: { type: String, default: '' },
   city: { type: String, default: '' },
   area: { type: String, default: '' },
+
+  // ===== NAYA V2 - KAUNSA ROOM =====
+  roomId: { type: String, default: '', index: true },   // Ghar ke andar wale room ki id
+  roomName: { type: String, default: '' },              // Room 2 - malik ko dikhane ko
 
   ownerName: { type: String, default: '' },
   ownerPhone: { type: String, required: true, index: true },
