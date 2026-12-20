@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -22,11 +22,11 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
   border:3px solid #0f172a;border-radius:18px;overflow:hidden;touch-action:none}
 .box{position:absolute;border-radius:12px;display:grid;place-items:center;text-align:center;
   font-weight:900;font-size:13px;line-height:1.35;padding:4px;cursor:grab;user-select:none;
-  border:2px solid rgba(15,23,42,.25)}
+  -webkit-user-select:none;touch-action:none;border:2px solid rgba(15,23,42,.25)}
 .box small{display:block;font-size:10px;font-weight:800;opacity:.75}
-.box.room{background:#dcfce7;border-color:#16a34a;color:#14532d}
-.box.common{background:#e0f2fe;border-color:#0284c7;color:#0c4a6e}
-.box.sel{outline:3px solid #ea580c;outline-offset:2px;z-index:5}
+.box.room{background:#dcfce7;border-color:#16a34a;color:#14532d;z-index:2}
+.box.common{background:#e0f2fe;border-color:#0284c7;color:#0c4a6e;z-index:1}
+.box.sel{outline:3px solid #ea580c;outline-offset:2px;z-index:9;box-shadow:0 8px 22px rgba(234,88,12,.35)}
 .empty-map{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
   color:#94a3b8;font-weight:800;line-height:1.7;padding:20px}
 .tools{display:flex;flex-wrap:wrap;gap:8px}
@@ -34,9 +34,12 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-top:12px}
 .panel b{font-size:15px}
 .sizebtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-.sizebtns button{border:0;background:#f1f5f9;border-radius:10px;padding:11px 4px;font-weight:900;font-size:11px;cursor:pointer;font-family:inherit}
+.sizebtns button{border:0;background:#f1f5f9;border-radius:10px;padding:12px 4px;font-weight:900;font-size:12px;cursor:pointer;font-family:inherit}
+.movebtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.movebtns button{border:0;background:#fff7ed;color:#9a3412;border-radius:10px;padding:12px 4px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
 .btn{width:100%;border:0;border-radius:14px;padding:15px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;margin-top:14px}
 .btn-green{background:#16a34a;color:#fff}
+.btn-dark{background:#0f172a;color:#fff}
 .btn-red{background:#fee2e2;color:#991b1b}
 .btn:disabled{opacity:.6}
 .hint{margin-top:12px;padding:11px;border-radius:12px;font-size:12px;font-weight:800;display:none;text-align:center}
@@ -52,13 +55,15 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
     <b style="font-size:16px">🗺️ Ghar ka Naksha</b>
   </div>
   <p class="small" id="houseLine" style="margin:8px 0 0 48px"></p>
-  <p class="small" style="margin:10px 0 0">👆 Dabbe ko <b>ungli se kheench ke</b> wahan rakho jahan asal me hai. Customer ko yehi naksha dikhega, book wala room laal ho jayega.</p>
+  <p class="small" style="margin:10px 0 0">👆 Dabbe ko <b>ungli se kheench ke</b> wahan rakho jahan asal me hai.
+  Dabba dusre dabbe ke upar nahi chadhega. Upar-neeche dabbe hon toh <b>dusri baar dabao</b>, neeche wala chun jayega.</p>
 
   <div class="sec">Kaunsi manzil</div>
   <div class="floors" id="floorBox"></div>
 
   <div class="sec">Naksha</div>
   <div class="map" id="mapBox"></div>
+  <button class="btn btn-dark" onclick="autoLayout()">✨ Dabbe Khud Saja Do</button>
 
   <div id="selPanel"></div>
 
@@ -72,10 +77,12 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/map.html - GHAR KA NAKSHA BANANA - V1
-// RULE: Dabba kheench ke rakho. Jagah 100 ke hisaab se save hoti hai, har phone par sahi dikhegi.
+// LOCATION: public/myhome/map.html - GHAR KA NAKSHA BANANA - V2
+// V2 FIX: Dabbe ek dusre ke upar chipak jaate the, neeche wala chuna hi nahi jaata tha.
+//         Ab takraav rukega, dusri baar dabane se neeche wala chunega, khud saja bhi dega.
 var houseId = new URLSearchParams(location.search).get('house') || '';
 var house = null, rooms = [], boxes = [], floors = 1, curFloor = 0, selected = null;
+var lastTap = { x:0, y:0, time:0 };
 
 var TOOLS = [
   ['🍳','Rasoi'],['🚿','Bathroom'],['🚽','Latrin'],['🪜','Seedhi'],
@@ -90,6 +97,57 @@ function floorName(f){
   return ['Neeche wali','Pehli manzil','Dusri manzil','Teesri manzil','Chauthi manzil'][f] || (f+' manzil');
 }
 
+/* ===== TAKRAAV ===== */
+function allItems(){
+  var out = [];
+  rooms.forEach(function(r,i){ out.push({kind:'room',index:i,obj:r}); });
+  boxes.forEach(function(b,i){ out.push({kind:'box',index:i,obj:b}); });
+  return out.filter(function(x){ return (x.obj.floor||0) === curFloor; });
+}
+function overlap(a, b){
+  return a.mapX < b.mapX + b.mapW - 0.5 && a.mapX + a.mapW > b.mapX + 0.5 &&
+         a.mapY < b.mapY + b.mapH - 0.5 && a.mapY + a.mapH > b.mapY + 0.5;
+}
+function hitsOther(kind, index, rect){
+  return allItems().some(function(x){
+    if(x.kind === kind && x.index === index) return false;
+    return overlap(rect, x.obj);
+  });
+}
+// Khaali jagah dhundho, naya dabba wahi rakho
+function freeSpot(w,h){
+  for(var y=2; y<=100-h; y+=4){
+    for(var x=2; x<=100-w; x+=4){
+      var r={mapX:x,mapY:y,mapW:w,mapH:h};
+      if(!hitsOther('none',-1,r)) return r;
+    }
+  }
+  return {mapX:2,mapY:2,mapW:w,mapH:h};
+}
+// Ek dabane me saare dabbe line se saja do
+function autoLayout(){
+  var items = allItems();
+  if(!items.length) return;
+  var cols = items.length <= 2 ? items.length : (items.length <= 6 ? 2 : 3);
+  var rows = Math.ceil(items.length / cols);
+  var w = Math.floor(96 / cols) - 2;
+  var h = Math.min(30, Math.floor(96 / rows) - 2);
+  items.forEach(function(x,i){
+    x.obj.mapW = w; x.obj.mapH = h;
+    x.obj.mapX = 2 + (i % cols) * (w + 2);
+    x.obj.mapY = 2 + Math.floor(i / cols) * (h + 2);
+  });
+  renderMap();
+  hint('✨ Saja diya. Ab kheench ke asal jagah par kar do, phir Save dabao', true);
+}
+function anyOverlap(){
+  var items = allItems();
+  for(var i=0;i<items.length;i++)
+    for(var j=i+1;j<items.length;j++)
+      if(overlap(items[i].obj, items[j].obj)) return true;
+  return false;
+}
+
 function renderFloors(){
   var html='';
   for(var i=0;i<floors;i++){
@@ -99,7 +157,7 @@ function renderFloors(){
   document.getElementById('floorBox').innerHTML = html;
 }
 function setFloor(f){ curFloor=f; selected=null; renderFloors(); renderMap(); renderPanel(); }
-function addFloor(){ floors++; curFloor=floors-1; renderFloors(); renderMap(); renderPanel(); }
+function addFloor(){ floors++; curFloor=floors-1; selected=null; renderFloors(); renderMap(); renderPanel(); }
 
 function renderTools(){
   document.getElementById('toolBox').innerHTML = TOOLS.map(function(t,i){
@@ -107,12 +165,14 @@ function renderTools(){
   }).join('');
 }
 function addBox(i){
+  var spot = freeSpot(40,18);
   boxes.push({
     label:TOOLS[i][1], icon:TOOLS[i][0], floor:curFloor,
-    mapX:5 + (boxes.length % 2) * 48, mapY:70, mapW:42, mapH:20
+    mapX:spot.mapX, mapY:spot.mapY, mapW:40, mapH:18
   });
   selected = { kind:'box', index:boxes.length-1 };
   renderMap(); renderPanel();
+  document.getElementById('mapBox').scrollIntoView({behavior:'smooth', block:'center'});
 }
 
 function boxHtml(kind, index, x, label, sub){
@@ -124,13 +184,14 @@ function boxHtml(kind, index, x, label, sub){
 
 function renderMap(){
   var html='';
-  rooms.forEach(function(r,i){
-    if((r.floor||0) !== curFloor) return;
-    html += boxHtml('room', i, r, '🛏️ '+MH.esc(r.name), '₹'+(r.pricePerNight||0)+' / raat');
-  });
+  // Pehle aam dabbe, phir room, taaki room upar dikhe
   boxes.forEach(function(b,i){
     if((b.floor||0) !== curFloor) return;
     html += boxHtml('common', i, b, b.icon+' '+MH.esc(b.label), '');
+  });
+  rooms.forEach(function(r,i){
+    if((r.floor||0) !== curFloor) return;
+    html += boxHtml('room', i, r, '🛏️ '+MH.esc(r.name), '₹'+(r.pricePerNight||0)+' / raat');
   });
   if(!html){
     html = '<div class="empty-map">Is manzil par abhi kuch nahi hai.<br>' +
@@ -151,8 +212,15 @@ function renderPanel(){
   var box = document.getElementById('selPanel');
   if(!t){ box.innerHTML=''; return; }
   var name = selected.kind==='room' ? '🛏️ '+t.name : t.icon+' '+t.label;
-  box.innerHTML = '<div class="panel"><b>'+MH.esc(name)+'</b>' +
-    '<div class="small">Dabba chhota-bada karna hai toh ye dabao</div>' +
+  box.innerHTML = '<div class="panel"><b>'+MH.esc(name)+' chuna hai</b>' +
+    '<div class="small">Kheenchna mushkil lage toh in teer se sarkao</div>' +
+    '<div class="movebtns">' +
+      '<button onclick="nudge(-4,0)">⬅️</button>' +
+      '<button onclick="nudge(4,0)">➡️</button>' +
+      '<button onclick="nudge(0,-4)">⬆️</button>' +
+      '<button onclick="nudge(0,4)">⬇️</button>' +
+    '</div>' +
+    '<div class="small" style="margin-top:10px">Dabba chhota-bada karna hai toh ye dabao</div>' +
     '<div class="sizebtns">' +
       '<button onclick="resizeBox(-8,0)">↔️ Patla</button>' +
       '<button onclick="resizeBox(8,0)">↔️ Chauda</button>' +
@@ -164,12 +232,23 @@ function renderPanel(){
       : '<p class="small" style="margin-top:10px">Room hatana hai toh dashboard se room khol ke hatao.</p>') +
     '</div>';
 }
+function nudge(dx,dy){
+  var t=target(); if(!t) return;
+  var nx=Math.max(0,Math.min(100-t.mapW, t.mapX+dx));
+  var ny=Math.max(0,Math.min(100-t.mapH, t.mapY+dy));
+  if(hitsOther(selected.kind, selected.index, {mapX:nx,mapY:t.mapY,mapW:t.mapW,mapH:t.mapH})) nx=t.mapX;
+  if(hitsOther(selected.kind, selected.index, {mapX:nx,mapY:ny,mapW:t.mapW,mapH:t.mapH})) ny=t.mapY;
+  t.mapX=nx; t.mapY=ny;
+  renderMap();
+}
 function resizeBox(dw,dh){
   var t=target(); if(!t) return;
-  t.mapW = Math.max(18, Math.min(100, t.mapW + dw));
-  t.mapH = Math.max(14, Math.min(100, t.mapH + dh));
-  if(t.mapX + t.mapW > 100) t.mapX = 100 - t.mapW;
-  if(t.mapY + t.mapH > 100) t.mapY = 100 - t.mapH;
+  var nw=Math.max(18,Math.min(100-t.mapX, t.mapW+dw));
+  var nh=Math.max(12,Math.min(100-t.mapY, t.mapH+dh));
+  if(hitsOther(selected.kind, selected.index, {mapX:t.mapX,mapY:t.mapY,mapW:nw,mapH:t.mapH})) nw=t.mapW;
+  if(hitsOther(selected.kind, selected.index, {mapX:t.mapX,mapY:t.mapY,mapW:nw,mapH:nh})) nh=t.mapH;
+  if(nw===t.mapW && nh===t.mapH) hint('⚠️ Jagah nahi hai, pehle dabbe ko khaali taraf sarkao', false);
+  t.mapW=nw; t.mapH=nh;
   renderMap();
 }
 function removeBox(){
@@ -179,37 +258,67 @@ function removeBox(){
   renderMap(); renderPanel();
 }
 
-// ===== DABBA KHEENCHNA =====
+/* ===== DABBA CHUNNA AUR KHEENCHNA ===== */
 function bindDrag(){
   var map=document.getElementById('mapBox');
   Array.from(map.querySelectorAll('.box')).forEach(function(el){
     el.addEventListener('pointerdown', function(e){
       e.preventDefault();
-      var kind=el.dataset.kind, index=Number(el.dataset.index);
-      selected={kind:kind,index:index};
-      var t = kind==='room' ? rooms[index] : boxes[index];
       var rect=map.getBoundingClientRect();
+      var px=(e.clientX-rect.left)/rect.width*100;
+      var py=(e.clientY-rect.top)/rect.height*100;
+
+      // Ungli ke neeche jitne dabbe hain, saare nikalo
+      var under=allItems().filter(function(x){
+        var o=x.obj;
+        return px>=o.mapX && px<=o.mapX+o.mapW && py>=o.mapY && py<=o.mapY+o.mapH;
+      });
+      if(!under.length) return;
+
+      var now=Date.now();
+      var sameSpot = Math.abs(e.clientX-lastTap.x)<30 && Math.abs(e.clientY-lastTap.y)<30
+                     && now-lastTap.time<1200;
+      var pick=under[under.length-1];          // aam taur par upar wala
+      if(sameSpot && selected && under.length>1){
+        // Dusri baar wahi jagah dabayi, ab neeche wala do
+        var cur=-1;
+        under.forEach(function(x,i){
+          if(x.kind===selected.kind && x.index===selected.index) cur=i;
+        });
+        if(cur>-1) pick=under[(cur-1+under.length)%under.length];
+      }
+      lastTap={x:e.clientX,y:e.clientY,time:now};
+
+      selected={kind:pick.kind,index:pick.index};
+      var t=pick.obj;
       var startX=e.clientX, startY=e.clientY;
       var origX=t.mapX, origY=t.mapY;
+      var moved=false;
 
-      Array.from(map.querySelectorAll('.box')).forEach(function(x){ x.classList.remove('sel'); });
-      el.classList.add('sel');
-      renderPanel();
+      renderMap(); renderPanel();
+      var liveEl=map.querySelector('.box.sel');
 
       function move(ev){
         var dx=(ev.clientX-startX)/rect.width*100;
         var dy=(ev.clientY-startY)/rect.height*100;
-        t.mapX=Math.max(0,Math.min(100-t.mapW, origX+dx));
-        t.mapY=Math.max(0,Math.min(100-t.mapH, origY+dy));
-        el.style.left=t.mapX+'%';
-        el.style.top=t.mapY+'%';
+        if(Math.abs(ev.clientX-startX)+Math.abs(ev.clientY-startY) > 6) moved=true;
+        if(!moved) return;
+        var nx=Math.max(0,Math.min(100-t.mapW, origX+dx));
+        var ny=Math.max(0,Math.min(100-t.mapH, origY+dy));
+        // Pehle aade, phir khade, taaki dabba takra ke side se sarak jaye
+        if(hitsOther(pick.kind,pick.index,{mapX:nx,mapY:t.mapY,mapW:t.mapW,mapH:t.mapH})) nx=t.mapX;
+        if(hitsOther(pick.kind,pick.index,{mapX:nx,mapY:ny,mapW:t.mapW,mapH:t.mapH})) ny=t.mapY;
+        t.mapX=nx; t.mapY=ny;
+        if(liveEl){ liveEl.style.left=t.mapX+'%'; liveEl.style.top=t.mapY+'%'; }
       }
       function up(){
         document.removeEventListener('pointermove',move);
         document.removeEventListener('pointerup',up);
+        document.removeEventListener('pointercancel',up);
       }
       document.addEventListener('pointermove',move);
       document.addEventListener('pointerup',up);
+      document.addEventListener('pointercancel',up);
     });
   });
 }
@@ -241,10 +350,14 @@ async function load(){
     rooms=house.roomUnits || [];
     boxes=house.mapBoxes || [];
     floors=house.floors || 1;
-    // Room kisi upar wali manzil par ho toh utni manzil dikhao
     rooms.forEach(function(r){ if((r.floor||0)+1 > floors) floors=(r.floor||0)+1; });
     document.getElementById('houseLine').innerText='🏠 '+house.title+' • '+rooms.length+' room';
     renderFloors(); renderTools(); renderMap();
+    // Purane chipke hue dabbe hon toh khud saja do
+    if(anyOverlap()){
+      autoLayout();
+      hint('✨ Dabbe chipke hue the, saja diye hain. Theek lage toh Save dabao', true);
+    }
   }catch(e){ hint('❌ '+e.message,false); }
 }
 
