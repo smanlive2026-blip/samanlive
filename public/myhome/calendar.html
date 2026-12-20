@@ -16,6 +16,11 @@
 .guest-line{display:flex;gap:11px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
 .guest-line:last-child{border-bottom:none}
 .guest-line .dt{background:#fee2e2;color:#991b1b;font-weight:900;border-radius:11px;padding:8px 10px;text-align:center;font-size:12px;min-width:62px}
+.roomchips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+.roomchips button{flex-shrink:0;border:1.5px solid var(--line);background:#fff;border-radius:999px;
+  padding:10px 15px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px}
+.roomchips button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.roomchips button.house{border-style:dashed}
 </style>
 </head>
 <body>
@@ -26,15 +31,18 @@
     <div class="mh-logo">📅</div>
     <div>
       <h1>Calendar</h1>
-      <p>Khaali hai ya bhara hai, yahan dekho</p>
+      <p>Kaunsa room kab bhara hai, yahan dekho</p>
     </div>
   </div>
 </div>
 
 <div class="wrap">
 
-  <label>Kaunsa Room?</label>
+  <label>Kaunsa Ghar?</label>
   <select id="calProp" onchange="loadCalendar()"></select>
+
+  <label style="margin-top:14px">Kaunsa Room?</label>
+  <div class="roomchips" id="roomChips"></div>
 
   <div class="card">
     <div class="month-row">
@@ -48,8 +56,8 @@
       <span><i style="background:#fee2e2;border:1.5px solid #fecaca"></i> Booking hai</span>
       <span><i style="background:#e2e8f0;border:1.5px solid #cbd5e1"></i> Tumne band ki hai</span>
     </div>
-    <p class="small" style="margin-top:13px">
-      👆 Hari date dabao toh wo date <b>band</b> ho jayegi, koi book nahi kar payega.
+    <p class="small" style="margin-top:13px" id="calHint">
+      👆 Hari date dabao toh wo date <b>band</b> ho jayegi.
       Band wali dabao toh <b>khul</b> jayegi.
     </p>
   </div>
@@ -63,12 +71,14 @@
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/calendar.html - CALENDAR - V1
-// RULE: Booking wali date malik band nahi kar sakta, aur khol bhi nahi sakta.
-//       Jaane wali date khaali hoti hai, us din dusra mehman aa sakta hai.
+// LOCATION: public/myhome/calendar.html - CALENDAR - V2 ROOM KE HISAAB SE
+// V2: Room chuno, usi room ki date band-kholo. Poora ghar band karna ho toh wo bhi hai.
+// RULE: Booking wali date band nahi hogi. Jaane wali date khaali hoti hai.
 var props = [];
 var bookings = [];
-var blocked = [];      // ['2026-12-25', ...]
+var rooms = [];
+var houseBlocked = [];   // Poore ghar ki band date
+var selRoomId = '';      // '' matlab poora ghar
 var viewDate = new Date();
 viewDate.setDate(1);
 
@@ -81,16 +91,50 @@ function key(d){
     String(d.getMonth()+1).padStart(2,'0') + '-' +
     String(d.getDate()).padStart(2,'0');
 }
+function selRoom(){
+  return rooms.filter(function(r){ return String(r._id) === String(selRoomId); })[0] || null;
+}
+function myBlocked(){
+  var r = selRoom();
+  return r ? (r.blockedDates || []) : houseBlocked;
+}
+function myBookings(){
+  return bookings.filter(function(b){
+    if(!selRoomId) return true;                       // Poora ghar, saari booking
+    return !b.roomId || String(b.roomId) === String(selRoomId);
+  });
+}
+
+function renderChips(){
+  var html = rooms.map(function(r){
+    return '<button class="' + (String(r._id) === String(selRoomId) ? 'on' : '') +
+      '" onclick="pickRoom(\'' + r._id + '\')">🛏️ ' + MH.esc(r.name) + '</button>';
+  }).join('');
+  html += '<button class="house' + (!selRoomId ? ' on' : '') +
+    '" onclick="pickRoom(\'\')">🏠 Poora Ghar Band Karna Hai</button>';
+  document.getElementById('roomChips').innerHTML = html;
+
+  var r = selRoom();
+  document.getElementById('calHint').innerHTML = r
+    ? '👆 Date dabane se sirf <b>' + MH.esc(r.name) + '</b> band hoga, baaki room bikta rahega.'
+    : '⚠️ Yahan date dabane se <b>poora ghar</b> band ho jayega, ek bhi room nahi bikega.';
+}
+function pickRoom(id){
+  selRoomId = id;
+  renderChips();
+  render();
+}
 
 // Kaunsi date par kaun hai
 function bookedMap(){
   var map = {};
-  bookings.forEach(function(b){
+  myBookings().forEach(function(b){
     if(b.status !== 'confirmed' && b.status !== 'pending') return;
     var d = new Date(b.checkIn);
     var end = new Date(b.checkOut);
     while(d < end){           // jaane wala din khaali rehta hai
-      map[key(d)] = b;
+      // Poora ghar dekh rahe ho toh room ka naam dikhao, room dekh rahe ho toh mehman ka
+      map[key(d)] = selRoomId ? b : { guestName: b.roomName || b.guestName };
       d.setDate(d.getDate() + 1);
     }
   });
@@ -105,6 +149,7 @@ function render(){
   var first = new Date(y, m, 1);
   var daysInMonth = new Date(y, m+1, 0).getDate();
   var map = bookedMap();
+  var blocked = myBlocked();
 
   var html = DOW.map(function(d){ return '<div class="dow">' + d + '</div>'; }).join('');
   for(var i = 0; i < first.getDay(); i++) html += '<div class="day blank"></div>';
@@ -114,19 +159,27 @@ function render(){
     var k = key(d);
     var cls = 'day';
     var label = day;
+    // Room dekh rahe ho aur poora ghar band hai, toh ye date waise bhi band hai
+    var houseBand = selRoomId && houseBlocked.indexOf(k) !== -1;
+
     if(d < today) cls += ' past';
     else if(map[k]){
       cls += ' booked';
       label = day + '<small>' + MH.esc(String(map[k].guestName || '').split(' ')[0]) + '</small>';
     }
     else if(blocked.indexOf(k) !== -1) cls += ' blocked';
+    else if(houseBand){
+      cls += ' blocked';
+      label = day + '<small>🏠 ghar band</small>';
+    }
 
-    var click = (d >= today && !map[k]) ? ' onclick="toggleDate(\'' + k + '\')"' : '';
+    var click = (d >= today && !map[k] && !houseBand)
+      ? ' onclick="toggleDate(\'' + k + '\')"' : '';
     html += '<div class="' + cls + '"' + click + '><div>' + label + '</div></div>';
   }
   document.getElementById('calGrid').innerHTML = html;
 
-  var monthGuests = bookings.filter(function(b){
+  var monthGuests = myBookings().filter(function(b){
     if(b.status !== 'confirmed' && b.status !== 'pending') return false;
     var d = new Date(b.checkIn);
     return d.getFullYear() === y && d.getMonth() === m;
@@ -138,12 +191,15 @@ function render(){
           '<div class="dt">' + new Date(b.checkIn).getDate() + ' ' +
             MONTHS[new Date(b.checkIn).getMonth()].slice(0,3) + '</div>' +
           '<div style="flex:1"><b>' + MH.esc(b.guestName) + '</b>' +
+          (b.roomName ? ' <span style="color:#ea580c;font-weight:900">🛏️ ' + MH.esc(b.roomName) + '</span>' : '') +
+          (b.status === 'pending' ? ' <span class="small">⏳ jawab dena hai</span>' : '') +
           '<div class="small">' + MH.fmtDate(b.checkIn) + ' → ' + MH.fmtDate(b.checkOut) +
           ' • 👥 ' + (b.guests || 1) + ' • ' + MH.money(b.totalAmount) + '</div></div>' +
           (b.guestPhone ? '<a href="tel:' + MH.esc(b.guestPhone) + '" style="font-size:20px">📞</a>' : '') +
         '</div>';
       }).join('')
-    : '<p class="small">Is mahine abhi koi booking nahi hai.</p>';
+    : '<p class="small">Is mahine ' + (selRoom() ? MH.esc(selRoom().name) + ' me' : '') +
+      ' abhi koi booking nahi hai.</p>';
 }
 
 function changeMonth(d){
@@ -154,22 +210,29 @@ function changeMonth(d){
 async function toggleDate(k){
   var propId = document.getElementById('calProp').value;
   if(!propId) return;
-  var isBlocked = blocked.indexOf(k) !== -1;
+
+  if(!selRoomId && houseBlocked.indexOf(k) === -1){
+    if(!confirm('Poora ghar is date par band kar dun?\nEk bhi room nahi bikega.')) return;
+  }
+
+  var list = myBlocked();
+  var isBlocked = list.indexOf(k) !== -1;
 
   // Pehle yahin badal do, aadmi ko turant dikhe
-  if(isBlocked) blocked = blocked.filter(function(x){ return x !== k; });
-  else blocked.push(k);
+  var r = selRoom();
+  var next = isBlocked ? list.filter(function(x){ return x !== k; }) : list.concat([k]);
+  if(r) r.blockedDates = next; else houseBlocked = next;
   render();
 
   try{
     await MH.api('/api/myhome/host/properties/' + propId + '/block-date', {
       method:'POST',
-      body: JSON.stringify({ phone: MH.phone(), date: k, blocked: !isBlocked })
+      body: JSON.stringify({
+        phone: MH.phone(), date: k, blocked: !isBlocked, roomId: selRoomId
+      })
     });
   }catch(e){
-    // Server ne mana kiya toh wapas purana kar do
-    if(isBlocked) blocked.push(k);
-    else blocked = blocked.filter(function(x){ return x !== k; });
+    if(r) r.blockedDates = list; else houseBlocked = list;
     render();
     alert('❌ ' + e.message);
   }
@@ -182,10 +245,14 @@ async function loadCalendar(){
     var data = await MH.api('/api/myhome/host/properties/' + propId +
       '/calendar?phone=' + MH.phone());
     bookings = data.bookings || [];
-    blocked = data.blockedDates || [];
+    houseBlocked = data.blockedDates || [];
+    rooms = data.rooms || [];
   }catch(e){
-    bookings = []; blocked = [];
+    bookings = []; houseBlocked = []; rooms = [];
   }
+  // Pehle room par kholo, poore ghar par nahi, warna galti se ghar band ho jayega
+  selRoomId = rooms.length ? String(rooms[0]._id) : '';
+  renderChips();
   render();
 }
 
@@ -197,14 +264,16 @@ async function loadProps(){
 
   var sel = document.getElementById('calProp');
   if(!props.length){
-    sel.innerHTML = '<option value="">Abhi koi room approve nahi hua</option>';
+    sel.innerHTML = '<option value="">Abhi koi ghar approve nahi hua</option>';
     document.getElementById('guestList').innerHTML =
-      '<p class="small">Room approve hote hi calendar yahan chalega.</p>';
+      '<p class="small">Ghar approve hote hi calendar yahan chalega.</p>';
+    renderChips();
     render();
     return;
   }
   sel.innerHTML = props.map(function(p){
-    return '<option value="' + p._id + '">' + MH.esc(p.title) + '</option>';
+    return '<option value="' + p._id + '">' + MH.esc(p.title) +
+      ' (' + ((p.roomUnits || []).length) + ' room)</option>';
   }).join('');
   loadCalendar();
 }

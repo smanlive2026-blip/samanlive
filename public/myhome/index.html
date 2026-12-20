@@ -19,6 +19,11 @@
 .join p{font-size:13px;font-weight:600;opacity:.95;line-height:1.5}
 .skel{height:300px;border-radius:var(--radius);background:linear-gradient(100deg,#e8edf3 40%,#f6f8fb 50%,#e8edf3 60%);background-size:200% 100%;animation:sh 1.2s infinite;margin-bottom:14px}
 @keyframes sh{to{background-position:-200% 0}}
+.free-badge{position:absolute;bottom:10px;left:10px;background:#16a34a;color:#fff;
+  font-size:11px;font-weight:900;padding:6px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.free-badge.last{background:#dc2626}
+.room-line{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.room-line span{background:#f1f5f9;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800}
 </style>
 </head>
 <body>
@@ -75,8 +80,8 @@
   <div id="mhList"></div>
 
   <div class="join" onclick="location.href='/myhome/business.html'">
-    <h3>🏠 Apna Room / Flat kiraye par do</h3>
-    <p>Khaali room pada hai? Yahan jodo, booking aayegi, kamai hogi. Dabao aur apply karo ›</p>
+    <h3>🏠 Apna Ghar / Room kiraye par do</h3>
+    <p>Khaali room pada hai? Ghar jodo, room banao, naksha lagao. Booking aayegi, kamai hogi ›</p>
   </div>
 
   <p class="small" style="text-align:center;margin-top:16px">
@@ -87,11 +92,15 @@
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/index.html - MY HOME LIST - V2
+// LOCATION: public/myhome/index.html - MY HOME LIST - V3 GHAR + ROOM
+// V3: Har ghar par kitne room khaali hain, sabse sasta room ka daam
 var mhType = 'all';
 var mhGuests = 2;
 
-function fmt(d){ return d.toISOString().slice(0,10); }
+function fmt(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
 var inEl = document.getElementById('mhIn');
 var outEl = document.getElementById('mhOut');
 inEl.value = fmt(new Date());
@@ -101,7 +110,8 @@ outEl.min = fmt(new Date(Date.now() + 86400000));
 
 function updateNights(){
   var n = MH.nights(inEl.value, outEl.value);
-  document.getElementById('mhNightText').innerText = n > 0 ? (n + (n === 1 ? ' raat' : ' raatein')) : 'Date theek karo';
+  document.getElementById('mhNightText').innerText =
+    n > 0 ? (n + (n === 1 ? ' raat' : ' raatein')) : 'Date theek karo';
 }
 inEl.onchange = function(){
   var next = new Date(new Date(inEl.value).getTime() + 86400000);
@@ -127,27 +137,49 @@ document.querySelectorAll('#mhChips .chip').forEach(function(c){
 });
 
 function propCard(p){
-  var img = (p.images && p.images[0]) || p.image || '';
-  var tags = (p.amenities || []).slice(0,4).map(function(a){
-    return '<span class="tag">' + MH.esc(a) + '</span>';
-  }).join('');
+  var img = (p.images && p.images[0]) || '';
+  var rooms = p.roomCount || 1;
+  var free = (p.freeRooms === undefined || p.freeRooms === null) ? rooms : p.freeRooms;
+  var nights = MH.nights(inEl.value, outEl.value);
   var rating = p.rating ? '<span class="rate">★ ' + Number(p.rating).toFixed(1) + '</span>' : '';
   var url = '/myhome/property.html?id=' + p._id +
     '&in=' + inEl.value + '&out=' + outEl.value + '&guests=' + mhGuests;
+
+  var freeBadge = free > 0
+    ? '<span class="free-badge' + (free === 1 && rooms > 1 ? ' last' : '') + '">' +
+        (free === 1 && rooms > 1
+          ? '🔥 Sirf 1 room bacha hai'
+          : '🟢 ' + free + ' room khaali hai') +
+      '</span>'
+    : '';
+
+  var lines = [];
+  lines.push('🛏️ ' + rooms + ' room');
+  if(p.floors > 1) lines.push('🏢 ' + p.floors + ' manzil');
+  lines.push('🗺️ Naksha dekho');
+  if(p.ownerLivesHere) lines.push('🏠 Malik yahin rehta hai');
+  if(p.parking) lines.push('🅿️ Parking');
+
   return '<div class="prop" onclick="location.href=\'' + url + '\'">' +
-    '<div class="prop-img-wrap">' +
+    '<div class="prop-img-wrap" style="position:relative">' +
       (img ? '<img class="prop-img" src="' + MH.esc(img) + '" loading="lazy">' : '<div class="prop-img"></div>') +
       '<span class="type-badge">' + MH.typeLabel(p.type) + '</span>' +
+      freeBadge +
     '</div>' +
     '<div class="prop-body">' +
       '<div class="prop-top"><div>' +
         '<h3>' + MH.esc(p.title) + '</h3>' +
         '<div class="where">📍 ' + MH.esc(p.area || '') + (p.area && p.city ? ', ' : '') + MH.esc(p.city || '') + '</div>' +
       '</div>' + rating + '</div>' +
-      (tags ? '<div class="tags">' + tags + '</div>' : '') +
+      '<div class="room-line">' + lines.map(function(t){
+        return '<span>' + t + '</span>';
+      }).join('') + '</div>' +
       '<div class="price-row">' +
-        '<div class="price">' + MH.money(p.pricePerNight) + ' <span>/ raat</span></div>' +
-        '<span class="small">👥 ' + (p.maxGuests || 2) + ' aadmi tak</span>' +
+        '<div class="price">' + MH.money(p.pricePerNight) +
+          ' <span>/ raat' + (rooms > 1 ? ' se shuru' : '') + '</span></div>' +
+        (nights > 1
+          ? '<span class="small">' + nights + ' raat = ' + MH.money(p.pricePerNight * nights) + ' se</span>'
+          : '<span class="small">👥 ' + mhGuests + ' aadmi</span>') +
       '</div>' +
     '</div></div>';
 }
@@ -160,7 +192,7 @@ async function searchRooms(silent){
   var list = document.getElementById('mhList');
   list.innerHTML = '<div class="skel"></div><div class="skel"></div>';
   document.getElementById('mhListTitle').innerText =
-    city ? (city + ' me Room') : 'Aas-paas ke Room';
+    city ? (city + ' me Ghar aur Room') : 'Aas-paas ke Ghar aur Room';
 
   try{
     var q = '?city=' + encodeURIComponent(city) +
@@ -169,13 +201,13 @@ async function searchRooms(silent){
       '&checkOut=' + outEl.value +
       '&guests=' + mhGuests;
     var data = await MH.api('/api/myhome/properties' + q);
-    var items = data.properties || data.data || [];
+    var items = data.properties || [];
     if(!items.length) throw new Error('empty');
     list.innerHTML = items.map(propCard).join('');
   }catch(e){
     list.innerHTML = '<div class="empty"><div class="big">🏠</div>' +
-      (city ? MH.esc(city) + ' me abhi koi room nahi mila.' : 'Abhi yahan koi room nahi juda hai.') +
-      '<br>Pehla room judte hi yahin dikhega.</div>';
+      (city ? MH.esc(city) + ' me in date par koi room khaali nahi mila.' : 'Abhi yahan koi ghar nahi juda hai.') +
+      '<br>Date badal ke dekho, ya dusra sheher likho.</div>';
   }
 }
 

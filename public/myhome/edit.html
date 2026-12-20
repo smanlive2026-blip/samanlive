@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Room ki Jaankari Badlo | My Home</title>
+<title>Ghar ki Jaankari Badlo | My Home</title>
 <link rel="stylesheet" href="/myhome/assets/myhome.css">
 <style>
 body{padding-bottom:110px}
@@ -16,6 +16,20 @@ body{padding-bottom:110px}
 .amen-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .amen-opt{border:1.5px solid var(--line);border-radius:13px;padding:12px;font-weight:800;font-size:14px;cursor:pointer;background:#fff}
 .amen-opt.sel{border-color:var(--brand);background:#fff7ed}
+.tgl{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:13px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.tgl:last-child{border-bottom:none}
+.tgl b{font-size:15px}
+.tgl .sw{width:54px;height:30px;border-radius:999px;background:#e2e8f0;flex-shrink:0;position:relative}
+.tgl .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;
+  border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tgl.on .sw{background:#16a34a}
+.tgl.on .sw::after{left:27px}
+.roomline{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:11px 0;border-bottom:1px dashed var(--line)}
+.roomline:last-child{border-bottom:none}
+.roomline a{background:#fff7ed;color:#9a3412;font-weight:900;font-size:12px;
+  padding:8px 12px;border-radius:10px;text-decoration:none;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -23,10 +37,10 @@ body{padding-bottom:110px}
 <div class="mh-top">
   <div class="mh-top-row">
     <button class="mh-back" onclick="location.href='/myhome/dashboard.html'">‹</button>
-    <div class="mh-logo">✏️</div>
+    <div class="mh-logo">🏠</div>
     <div>
-      <h1>Room ki Jaankari</h1>
-      <p>Photo, daam, suvidha yahan badlo</p>
+      <h1>Ghar ki Jaankari</h1>
+      <p>Photo, pata, paani, parking yahan badlo</p>
     </div>
   </div>
 </div>
@@ -45,13 +59,20 @@ body{padding-bottom:110px}
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/edit.html - ROOM BADALNA - V1
-// RULE: Pehli photo hi list me dikhti hai. Photo bina room book nahi hota.
+// LOCATION: public/myhome/edit.html - GHAR BADALNA - V2
+// V2: Ye GHAR ki jaankari hai. Room ka daam, photo, bathroom room wale page par hai.
+// RULE: Pehli photo hi list me dikhti hai.
 var propId = new URLSearchParams(location.search).get('id') || '';
 var images = [];
 var amenities = [];
-var ALL_AMEN = ['AC','WiFi','Khana','Parking','TV','Geyser','Kitchen',
-  'Washing Machine','Lift','Power Backup','Paani 24 Ghante','CCTV'];
+var flags = { ownerLivesHere:false, powerBackup:false, parking:false };
+var ALL_AMEN = ['WiFi','Khana','Washing Machine','Lift','CCTV','RO Paani','Chhat par jagah','Baithak'];
+
+var FLAG_TEXT = [
+  ['ownerLivesHere','🏠 Malik yahin rehta hai','Customer ko bharosa hota hai, madad turant milti hai'],
+  ['powerBackup','🔋 Light ka backup hai','Inverter ya generator'],
+  ['parking','🅿️ Gaadi khadi karne ki jagah','Bike ya car']
+];
 
 function renderPhotos(){
   var box = document.getElementById('ePhotos');
@@ -64,10 +85,9 @@ function renderPhotos(){
     ? '<div class="add-ph" onclick="document.getElementById(\'eFile\').click()">📷<br>Photo<br>Jodo</div>'
     : '');
   document.getElementById('ePhotoHint').innerText = images.length
-    ? (images.length + ' photo lagi hai. Pehli wali list me dikhegi.')
-    : '⚠️ Ek bhi photo nahi hai. Bina photo ke koi book nahi karega.';
+    ? (images.length + ' photo lagi hai. Pehli wali list me dikhegi. Ghar ke bahar ki, gali ki, aangan ki lagao.')
+    : '⚠️ Ghar ki ek bhi photo nahi hai. Room ki photo se bhi kaam chalega, par ghar ki photo se bharosa badhta hai.';
 }
-
 function removePhoto(i){
   if(!confirm('Ye photo hata dun?')) return;
   images.splice(i,1);
@@ -111,61 +131,94 @@ function toggleAmen(a){
   renderAmen();
 }
 
+function renderFlags(){
+  document.getElementById('eFlags').innerHTML = FLAG_TEXT.map(function(f){
+    return '<div class="tgl' + (flags[f[0]] ? ' on' : '') + '" onclick="toggleFlag(\'' + f[0] + '\')">' +
+      '<div><b>' + f[1] + '</b><div class="small">' + f[2] + '</div></div>' +
+      '<span class="sw"></span></div>';
+  }).join('');
+}
+function toggleFlag(k){
+  flags[k] = !flags[k];
+  renderFlags();
+}
+
 function render(p){
   images = (p.images || []).slice();
   amenities = (p.amenities || []).slice();
+  flags.ownerLivesHere = !!p.ownerLivesHere;
+  flags.powerBackup = !!p.powerBackup;
+  flags.parking = !!p.parking;
+  var rooms = p.roomUnits || [];
 
   document.getElementById('eBody').innerHTML =
-    '<div class="sec" style="margin-top:2px">Photo</div>' +
+    '<div class="sec" style="margin-top:2px">1️⃣ Ghar ki Photo</div>' +
     '<div class="card"><div class="photos" id="ePhotos"></div>' +
     '<p class="small" id="ePhotoHint" style="margin-top:11px"></p></div>' +
 
-    '<div class="sec">Room ke Baare me</div>' +
+    '<div class="sec">2️⃣ Ghar ke Baare me</div>' +
     '<div class="card">' +
-      '<label>Room ka Naam *</label><input id="eTitle" value="' + MH.esc(p.title) + '">' +
-      '<label>Room kaisa hai, 2-3 line me</label>' +
-      '<textarea id="eDesc" rows="3" placeholder="Jaise - Station se 5 minute, shaant gali me hai, khana ghar jaisa mil jayega">' +
+      '<label>Ghar ka Naam *</label><input id="eTitle" value="' + MH.esc(p.title) + '">' +
+      '<label>Ghar kaisa hai, 2-3 line me</label>' +
+      '<textarea id="eDesc" rows="3" placeholder="Jaise - Station se 5 minute, shaant gali me hai, aas-paas khana mil jata hai">' +
         MH.esc(p.description || '') + '</textarea>' +
       '<div class="row">' +
         '<div><label>Sheher *</label><input id="eCity" value="' + MH.esc(p.city) + '"></div>' +
         '<div><label>Area</label><input id="eArea" value="' + MH.esc(p.area || '') + '"></div>' +
       '</div>' +
       '<label>Poora Pata</label><input id="eAddr" value="' + MH.esc(p.address || '') + '">' +
+      '<label>Ghar me kitni manzil hain?</label>' +
+      '<select id="eFloors">' +
+        [1,2,3,4,5,6].map(function(n){
+          return '<option value="' + n + '"' + ((p.floors || 1) === n ? ' selected' : '') + '>' +
+            n + ' manzil</option>';
+        }).join('') +
+      '</select>' +
     '</div>' +
 
-    '<div class="sec">Daam aur Jagah</div>' +
+    '<div class="sec">3️⃣ Ghar me kya hai, dabaa ke batao</div>' +
+    '<div class="card" id="eFlags"></div>' +
+    '<div class="amen-grid" id="eAmen" style="margin-top:10px"></div>' +
+
+    '<div class="sec">4️⃣ Paani aur Time</div>' +
     '<div class="card">' +
-      '<label>Ek Raat ka Daam ₹ *</label><input id="ePrice" inputmode="numeric" value="' + (p.pricePerNight || '') + '">' +
+      '<label>💧 Paani kab aata hai?</label>' +
+      '<input id="eWater" placeholder="Jaise - 24 ghante, ya subah 6-9 aur shaam 6-9" value="' + MH.esc(p.waterTiming || '') + '">' +
+      '<label>🚪 Raat ko gate kitne baje band hota hai?</label>' +
+      '<input id="eGate" placeholder="Jaise - Raat 11 baje, ya gate band nahi hota" value="' + MH.esc(p.gateCloseTime || '') + '">' +
       '<div class="row">' +
-        '<div><label>Kitne Aadmi?</label><input id="eGuests" inputmode="numeric" value="' + (p.maxGuests || 2) + '"></div>' +
-        '<div><label>Kitne Room?</label><input id="eRooms" inputmode="numeric" value="' + (p.rooms || 1) + '"></div>' +
-      '</div>' +
-      '<div class="row">' +
-        '<div><label>Kitne Bed?</label><input id="eBeds" inputmode="numeric" value="' + (p.beds || 1) + '"></div>' +
-        '<div><label>Bathroom</label><input id="eBath" inputmode="numeric" value="' + (p.bathrooms || 1) + '"></div>' +
+        '<div><label>Aane ka Time</label><input id="eInTime" placeholder="Dopahar 12 baje ke baad" value="' + MH.esc(p.checkInTime || '') + '"></div>' +
+        '<div><label>Jaane ka Time</label><input id="eOutTime" placeholder="Subah 11 baje tak" value="' + MH.esc(p.checkOutTime || '') + '"></div>' +
       '</div>' +
     '</div>' +
 
-    '<div class="sec">Suvidha - Jo Hai Uspar Dabao</div>' +
-    '<div class="amen-grid" id="eAmen"></div>' +
-
-    '<div class="sec">Aane-Jaane ka Time</div>' +
+    '<div class="sec">🛏️ Is ghar ke room (' + rooms.length + ')</div>' +
     '<div class="card">' +
-      '<label>Aane ka Time</label><input id="eInTime" value="' + MH.esc(p.checkInTime || '') + '">' +
-      '<label>Jaane ka Time</label><input id="eOutTime" value="' + MH.esc(p.checkOutTime || '') + '">' +
+      (rooms.length
+        ? rooms.map(function(r){
+            return '<div class="roomline"><div><b>' + MH.esc(r.name) + '</b>' +
+              '<div class="small">₹' + (r.pricePerNight || 0) + ' / raat • 📷 ' +
+              ((r.images || []).length) + ' photo</div></div>' +
+              '<a href="/myhome/room.html?house=' + p._id + '&room=' + r._id + '">✏️ Badlo</a></div>';
+          }).join('')
+        : '<p class="small">Abhi room nahi hai.</p>') +
+      '<p class="small" style="margin-top:12px">💡 Room ka <b>daam, photo, bathroom</b> yahan nahi badlega, ' +
+      'room khol ke badlo. Naya room jodna ho ya naksha banana ho toh dashboard par jao.</p>' +
+      '<button class="btn btn-ghost" style="margin-top:10px" ' +
+        'onclick="location.href=\'/myhome/map.html?house=' + p._id + '\'">🗺️ Ghar ka Naksha Banao</button>' +
     '</div>';
 
   document.getElementById('eBar').style.display = 'block';
   renderPhotos();
   renderAmen();
+  renderFlags();
 }
 
 async function saveProp(){
   var title = document.getElementById('eTitle').value.trim();
-  var price = Number(document.getElementById('ePrice').value.replace(/\D/g,''));
-  if(!title){ alert('Room ka naam likho'); return; }
-  if(!price){ alert('Daam likho'); return; }
-  if(!images.length && !confirm('Ek bhi photo nahi hai bhai.\nBina photo ke koi book nahi karega.\nPhir bhi save kar dun?')) return;
+  var city = document.getElementById('eCity').value.trim();
+  if(!title){ alert('Ghar ka naam likho'); return; }
+  if(!city){ alert('Sheher likho'); return; }
 
   var btn = document.getElementById('eSave');
   btn.disabled = true; btn.innerText = 'Save ho raha hai...';
@@ -176,14 +229,15 @@ async function saveProp(){
         phone: MH.phone(),
         title:title,
         description:document.getElementById('eDesc').value.trim(),
-        city:document.getElementById('eCity').value.trim(),
+        city:city,
         area:document.getElementById('eArea').value.trim(),
         address:document.getElementById('eAddr').value.trim(),
-        pricePerNight:price,
-        maxGuests:Number(document.getElementById('eGuests').value) || 1,
-        rooms:Number(document.getElementById('eRooms').value) || 1,
-        beds:Number(document.getElementById('eBeds').value) || 1,
-        bathrooms:Number(document.getElementById('eBath').value) || 1,
+        floors:Number(document.getElementById('eFloors').value) || 1,
+        ownerLivesHere:flags.ownerLivesHere,
+        powerBackup:flags.powerBackup,
+        parking:flags.parking,
+        waterTiming:document.getElementById('eWater').value.trim(),
+        gateCloseTime:document.getElementById('eGate').value.trim(),
         checkInTime:document.getElementById('eInTime').value.trim(),
         checkOutTime:document.getElementById('eOutTime').value.trim(),
         amenities:amenities,
@@ -202,7 +256,7 @@ async function saveProp(){
   if(!MH.needLogin(location.pathname + location.search)) return;
   if(!propId){
     document.getElementById('eBody').innerHTML =
-      '<div class="empty"><div class="big">🏠</div>Room nahi mila.<br>' +
+      '<div class="empty"><div class="big">🏠</div>Ghar nahi mila.<br>' +
       '<a href="/myhome/dashboard.html" style="font-weight:900">Dashboard par jao</a></div>';
     return;
   }

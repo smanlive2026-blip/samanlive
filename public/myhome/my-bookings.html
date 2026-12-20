@@ -11,14 +11,17 @@
 .bk-head img{width:76px;height:76px;border-radius:14px;object-fit:cover;background:#e2e8f0;flex-shrink:0}
 .bk-body{padding:0 14px 14px}
 .bk-actions{display:flex;gap:9px;margin-top:13px}
-.bk-actions button,.bk-actions a{flex:1;padding:12px;border-radius:12px;font-weight:900;font-size:14px;cursor:pointer;text-align:center;border:none}
+.bk-actions button,.bk-actions a{flex:1;padding:12px;border-radius:12px;font-weight:900;font-size:14px;cursor:pointer;text-align:center;border:none;text-decoration:none}
 .act-call{background:#f0fdf4;color:#166534}
 .act-cancel{background:#fee2e2;color:#991b1b}
 .act-again{background:var(--ink);color:#fff}
+.act-map{background:#fff7ed;color:#9a3412}
 .when{display:flex;gap:10px;margin-top:4px}
 .when div{flex:1;background:#f8fafc;border:1.5px solid var(--line);border-radius:13px;padding:10px;text-align:center}
 .when b{display:block;font-size:14px}
 .when span{font-size:11px;color:var(--sub);font-weight:800;text-transform:uppercase}
+.roomtag{display:inline-block;background:#fff7ed;color:#9a3412;font-weight:900;
+  font-size:13px;padding:5px 11px;border-radius:999px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -47,7 +50,8 @@
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/my-bookings.html - MERI BOOKING - V1
+// LOCATION: public/myhome/my-bookings.html - MERI BOOKING - V2 ROOM KE SAATH
+// V2: Kaunsa room book hai, kitna paisa baaki hai, naksha dekhne ka button
 var allBookings = [];
 var tab = 'upcoming';
 
@@ -65,22 +69,32 @@ function bucket(b){
   if(new Date(b.checkOut) <= today || b.status === 'completed') return 'past';
   return 'upcoming';
 }
+function dayStr(d){
+  var x = new Date(d);
+  return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' +
+    String(x.getDate()).padStart(2,'0');
+}
 
 function card(b){
-  var p = b.property || {};
-  var img = (p.images && p.images[0]) || b.propertyImage || '';
+  var img = b.propertyImage || '';
   var nights = b.nights || MH.nights(b.checkIn, b.checkOut);
   var where = bucket(b);
+  var diya = b.paidAmount || b.advanceAmount || 0;
+  var baaki = Math.max(0, (b.totalAmount || 0) - diya);
+  var gharUrl = '/myhome/property.html?id=' + b.propertyId +
+    '&in=' + dayStr(b.checkIn) + '&out=' + dayStr(b.checkOut) +
+    '&guests=' + (b.guests || 2);
 
   var actions = '';
   if(where === 'upcoming'){
-    if(b.ownerPhone) actions += '<a class="act-call" href="tel:' + MH.esc(b.ownerPhone) + '">📞 Malik ko Call</a>';
+    actions += '<button class="act-map" onclick="location.href=\'' + gharUrl + '\'">🗺️ Naksha</button>';
+    if(b.ownerPhone) actions += '<a class="act-call" href="tel:' + MH.esc(b.ownerPhone) + '">📞 Malik</a>';
     if(b.status === 'pending' || b.status === 'confirmed'){
       actions += '<button class="act-cancel" onclick="cancelBooking(\'' + b._id + '\')">Radd Karo</button>';
     }
   } else if(where === 'past'){
     actions += '<button class="act-again" onclick="location.href=\'/myhome/property.html?id=' +
-      (p._id || b.propertyId) + '\'">Phir Se Book Karo</button>';
+      b.propertyId + '\'">Phir Se Book Karo</button>';
   }
 
   return '<div class="bk">' +
@@ -88,9 +102,10 @@ function card(b){
       (img ? '<img src="' + MH.esc(img) + '">' : '<img>') +
       '<div style="flex:1;min-width:0">' +
         '<b style="font-size:16px;line-height:1.25;display:block">' +
-          MH.esc(p.title || b.propertyTitle || 'My Home Room') + '</b>' +
-        '<span class="small">📍 ' + MH.esc(p.area || b.area || '') +
-          ((p.area || b.area) && (p.city || b.city) ? ', ' : '') + MH.esc(p.city || b.city || '') + '</span><br>' +
+          MH.esc(b.propertyTitle || 'My Home') + '</b>' +
+        '<span class="small">📍 ' + MH.esc(b.area || '') +
+          (b.area && b.city ? ', ' : '') + MH.esc(b.city || '') + '</span><br>' +
+        (b.roomName ? '<span class="roomtag">🛏️ ' + MH.esc(b.roomName) + '</span><br>' : '') +
         '<span class="badge ' + b.status + '" style="margin-top:6px;display:inline-block">' +
           (STATUS_TEXT[b.status] || b.status) + '</span>' +
       '</div>' +
@@ -102,10 +117,18 @@ function card(b){
         '<div><span>Jaana</span><b>' + MH.fmtDate(b.checkOut) + '</b></div>' +
       '</div>' +
       '<div class="bill-line" style="margin-top:8px"><span>Booking No</span><span>' + MH.esc(b.bookingCode || '-') + '</span></div>' +
-      '<div class="bill-line"><span>Kul</span><span>' + MH.money(b.totalAmount) + '</span></div>' +
-      (b.advanceAmount ? '<div class="bill-line"><span>Advance diya</span><span>' + MH.money(b.advanceAmount) + '</span></div>' : '') +
+      (b.ownerName ? '<div class="bill-line"><span>Ghar Malik</span><span>' + MH.esc(b.ownerName) + '</span></div>' : '') +
+      '<div class="bill-line"><span>' + MH.money(b.pricePerNight) + ' × ' + nights +
+        (nights === 1 ? ' raat' : ' raatein') + '</span><span>' + MH.money(b.totalAmount) + '</span></div>' +
+      (diya ? '<div class="bill-line"><span>Advance diya</span><span>' + MH.money(diya) + '</span></div>' : '') +
+      (where === 'upcoming' && baaki
+        ? '<div class="bill-line total"><span>Wahan jaake dena hai</span><span>' + MH.money(baaki) + '</span></div>'
+        : '') +
       (b.status === 'cancelled' && b.refundAmount
         ? '<div class="bill-line"><span>Paisa wapas</span><span>' + MH.money(b.refundAmount) + '</span></div>' : '') +
+      (b.note ? '<p class="small" style="margin-top:8px">💬 ' + MH.esc(b.note) + '</p>' : '') +
+      (where === 'upcoming' && b.status === 'confirmed'
+        ? '<p class="small" style="margin-top:8px">🪪 Jaate time ID saath le jaana, aur booking number dikha dena.</p>' : '') +
       (actions ? '<div class="bk-actions">' + actions + '</div>' : '') +
     '</div></div>';
 }
@@ -139,6 +162,7 @@ async function cancelBooking(id){
   var b = allBookings.find(function(x){ return x._id === id; });
   var msg = 'Booking radd kar dun?';
   if(b){
+    if(b.roomName) msg = b.roomName + ' ki booking radd kar dun?';
     var daysLeft = Math.ceil((new Date(b.checkIn) - new Date()) / 86400000);
     msg += daysLeft >= 1
       ? '\n\nAane me ' + daysLeft + ' din bache hain, poora paisa wapas milega.'
@@ -160,7 +184,7 @@ async function cancelBooking(id){
 async function load(){
   try{
     var data = await MH.api('/api/myhome/my-bookings?phone=' + MH.phone());
-    allBookings = data.bookings || data.data || [];
+    allBookings = data.bookings || [];
     allBookings.sort(function(a,b){ return new Date(b.checkIn) - new Date(a.checkIn); });
     document.getElementById('bkSub').innerText =
       allBookings.length ? ('Kul ' + allBookings.length + ' booking') : 'My Home par ki gayi booking';
