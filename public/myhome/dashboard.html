@@ -48,6 +48,12 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .pill.on{background:#dcfce7;color:#166534}
 .room .rb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .room .rb button{border:0;border-radius:9px;padding:9px 12px;font-weight:900;font-size:12px;cursor:pointer;font-family:inherit}
+.addroom{background:#fff7ed;border:2px dashed #fdba74;border-radius:16px;padding:14px;margin-top:4px}
+.addroom b{font-size:14px;color:#9a3412}
+.addroom .row{display:flex;gap:8px;margin-top:10px}
+.addroom input{flex:1;min-width:0;border:1.5px solid #fed7aa;border-radius:12px;
+  padding:13px;font-weight:800;font-size:14px;font-family:inherit;background:#fff}
+.addroom .btn{flex-shrink:0;padding:13px 16px}
 .book{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:10px}
 .book b{font-size:15px}
 .book .row{display:flex;gap:8px;margin-top:10px}
@@ -81,7 +87,6 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
     <div class="stat"><b id="stRooms">0</b><span>🛏️ Kul room</span></div>
   </div>
 
-  <!-- SABSE UPAR MERA BANA HUA GHAR, EDIT AUR ROOM JODNA YAHIN -->
   <div class="sec">🏠 Mera Ghar — Edit Karo, Room Jodo</div>
   <div id="propList"><div class="empty">Loading...</div></div>
 
@@ -104,7 +109,6 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
     <a href="/myhome/index.html">🔍 Room Dhundho<span>Customer banke dekho, khud bhi book karo</span></a>
   </div>
 
-  <!-- NAYA GHAR SIRF EK JAGAH, SABSE NEECHE -->
   <div class="sec">🏘️ Dusra makan hai?</div>
   <button class="newhouse" onclick="location.href='/myhome/business.html'">➕ Naye Ghar ki Request Bhejo</button>
   <p class="small" style="text-align:center;margin-top:8px">Naya makan admin approve karega, phir wo bhi upar isi dashboard me dikhega.</p>
@@ -112,9 +116,9 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V5 GHAR SABSE UPAR
-// V5: Bana hua ghar sabse upar, Edit aur Room Jodo bade button me.
-//     Naya ghar jodna sirf ek jagah sabse neeche, baar-baar wahi nahi ghusega.
+// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V6 ROOM JODNA PAGE PAR HI
+// V6 FIX: Room jodne par naam puchne wala prompt khulta tha, app ke andar wo khulta hi nahi tha.
+//         Ab room ki list ke neeche hi naam likho aur button dabao, room jud jayega.
 var hostBookings = [], hostProps = [];
 
 function floorName(f){
@@ -158,6 +162,17 @@ function roomCard(p, r){
     '</div></div>';
 }
 
+// Isi ghar me naya room jodne wala dabba, room list ke neeche
+function addRoomBox(p, rooms){
+  return '<div class="addroom" id="addBox-' + p._id + '">' +
+    '<b>➕ Isi ghar me ek aur room jodo</b>' +
+    '<div class="sub">Naam likho, button dabao. Phir photo aur daam bharne ka page khul jayega. Nayi request nahi jayegi.</div>' +
+    '<div class="row">' +
+      '<input id="newRoom-' + p._id + '" placeholder="Room ' + (rooms.length + 1) + '" value="Room ' + (rooms.length + 1) + '">' +
+      '<button class="btn btn-main" id="addBtn-' + p._id + '" onclick="addRoom(\'' + p._id + '\')">➕ Room Jodo</button>' +
+    '</div></div>';
+}
+
 function renderProps(){
   var box = document.getElementById('propList');
   var total = 0;
@@ -187,35 +202,46 @@ function renderProps(){
         ' • ' + (p.floors || 1) + ' manzil • ' + rooms.length + ' room</div></div>' +
       '<div class="bigbtns">' +
         '<button class="btn btn-main" onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">✏️ Ghar Edit Karo</button>' +
-        '<button class="btn btn-main" onclick="addRoom(\'' + p._id + '\')">➕ Is Ghar Me Room Jodo</button>' +
+        '<button class="btn btn-main" onclick="goAddRoom(\'' + p._id + '\')">➕ Is Ghar Me Room Jodo</button>' +
         '<button class="btn btn-dark" onclick="location.href=\'/myhome/map.html?house=' + p._id + '\'">🗺️ Ghar ka Naksha</button>' +
         '<button class="btn btn-soft" onclick="location.href=\'/myhome/property.html?id=' + p._id + '\'">👀 Customer Ko Kaisa Dikhta Hai</button>' +
         (p.isActive === false
           ? '<button class="btn btn-green" style="grid-column:span 2" onclick="toggleHouse(\'' + p._id + '\',true)">▶️ Poora Ghar Chalu Karo</button>'
           : '<button class="btn btn-red" style="grid-column:span 2" onclick="toggleHouse(\'' + p._id + '\',false)">⏸️ Poora Ghar Band Karo</button>') +
       '</div>' +
-      '<div class="rooms"><div class="rt">🛏️ Is ghar ke room (' + rooms.length + ') — edit karne ke liye room par dabao</div>' +
+      '<div class="rooms"><div class="rt">🛏️ Is ghar ke room (' + rooms.length + ')</div>' +
         (rooms.length
           ? rooms.map(function(r){ return roomCard(p, r); }).join('')
-          : '<div class="empty">Abhi room nahi hai, upar ➕ Is Ghar Me Room Jodo dabao</div>') +
+          : '<div class="empty" style="margin-bottom:10px">Abhi room nahi hai, neeche se pehla room jodo</div>') +
+        addRoomBox(p, rooms) +
       '</div></div>';
   }).join('');
 }
 
+// Upar wala button dabao toh neeche wale dabbe par le jao
+function goAddRoom(houseId){
+  var box = document.getElementById('addBox-' + houseId);
+  var input = document.getElementById('newRoom-' + houseId);
+  if(box) box.scrollIntoView({ behavior:'smooth', block:'center' });
+  if(input) setTimeout(function(){ input.focus(); input.select(); }, 400);
+}
+
 async function addRoom(houseId){
-  var name = prompt('Room ka naam likho', 'Room ' + (countRooms(houseId) + 1));
-  if(name === null) return;
+  var input = document.getElementById('newRoom-' + houseId);
+  var btn = document.getElementById('addBtn-' + houseId);
+  var name = input ? input.value.trim() : '';
+  if(btn){ btn.disabled = true; btn.innerText = 'Jud raha hai...'; }
   try{
     var data = await MH.api('/api/myhome/host/properties/' + houseId + '/rooms', {
       method:'POST',
-      body: JSON.stringify({ phone: MH.phone(), name: name.trim() || undefined })
+      body: JSON.stringify({ phone: MH.phone(), name: name || undefined })
     });
+    // Room bante hi photo-daam bharne le jao
     location.href = '/myhome/room.html?house=' + houseId + '&room=' + data.room._id;
-  }catch(e){ alert('❌ ' + e.message); }
-}
-function countRooms(houseId){
-  var p = hostProps.filter(function(x){ return x._id === houseId; })[0];
-  return p ? (p.roomUnits || []).length : 0;
+  }catch(e){
+    alert('❌ ' + e.message);
+    if(btn){ btn.disabled = false; btn.innerText = '➕ Room Jodo'; }
+  }
 }
 
 function bookCard(b, withButtons){
