@@ -18,22 +18,41 @@ body{padding-bottom:110px;background:#f1f5f9;margin:0;color:#0f172a;font-family:
 .dates input,.dates select{width:100%;padding:11px;border:1px solid #e2e8f0;border-radius:12px;margin-top:5px;font-weight:700;font-family:inherit;background:#fff}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;font-weight:900;color:#475569;margin-bottom:12px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
-.floor-row{margin-bottom:18px}
-.floor-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.floor-head b{font-size:15px}
-.floor-head span{font-size:11px;color:#64748b;font-weight:800}
-.floor-head::after{content:'';flex:1;height:1px;background:#e2e8f0}
+
+/* ===== BADA GHAR WALA DABBA ===== */
+.house{margin-top:6px}
+.roof{height:0;border-left:26px solid transparent;border-right:26px solid transparent;
+  border-bottom:34px solid #b45309;margin:0 -4px;position:relative}
+.roof::after{content:'🏠';position:absolute;left:50%;top:8px;transform:translateX(-50%);
+  font-size:22px;line-height:1}
+.house-body{background:linear-gradient(180deg,#fffbeb,#fff7ed);
+  border:3px solid #b45309;border-top:none;border-radius:0 0 20px 20px;
+  padding:16px 14px 8px;box-shadow:0 10px 24px rgba(180,83,9,.14)}
+.house-name{text-align:center;font-weight:900;font-size:16px;margin-bottom:4px}
+.house-sub{text-align:center;font-size:11px;font-weight:800;color:#92400e;margin-bottom:14px}
+.floor-row{background:rgba(255,255,255,.72);border:1.5px dashed #d6a05a;border-radius:16px;
+  padding:12px;margin-bottom:12px}
+.floor-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.floor-head b{font-size:14px}
+.floor-head span{font-size:11px;color:#92400e;font-weight:800}
+.floor-head::after{content:'';flex:1;height:2px;background:repeating-linear-gradient(90deg,#d6a05a 0 8px,transparent 8px 14px)}
 .room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-.room-box{border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;
-  font-weight:900;font-size:15px;line-height:1.35;border:2px solid transparent;transition:.15s}
-.room-box:active{transform:scale(.96)}
-.room-box small{display:block;font-size:11px;font-weight:800;margin-top:3px;opacity:.92}
-.room-box.free{background:#16a34a;color:#fff}
-.room-box.booked{background:#dc2626;color:#fff}
-.room-box.blocked{background:#f59e0b;color:#fff}
-.room-box.off{background:#94a3b8;color:#fff}
+.room-box{border-radius:14px 14px 8px 8px;padding:12px 8px 11px;text-align:center;cursor:pointer;
+  font-weight:900;font-size:15px;line-height:1.3;border:2px solid rgba(0,0,0,.14);
+  box-shadow:0 4px 0 rgba(0,0,0,.18);transition:transform .12s,box-shadow .12s;
+  -webkit-tap-highlight-color:transparent;user-select:none}
+.room-box:active{transform:translateY(4px) scale(.97);box-shadow:0 0 0 rgba(0,0,0,0)}
+.room-box .door{display:block;font-size:24px;line-height:1.15}
+.room-box small{display:block;font-size:11px;font-weight:800;margin-top:3px;opacity:.95}
+.room-box.free{background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff}
+.room-box.booked{background:linear-gradient(180deg,#ef4444,#dc2626);color:#fff}
+.room-box.blocked{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#fff}
+.room-box.off{background:linear-gradient(180deg,#a8b6c6,#94a3b8);color:#fff}
 .common-line{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .common-line span{background:#e0f2fe;color:#0c4a6e;font-size:11px;font-weight:900;padding:6px 11px;border-radius:999px}
+.ground{height:12px;background:repeating-linear-gradient(90deg,#65a30d 0 14px,#4d7c0f 14px 28px);
+  border-radius:0 0 16px 16px;margin:2px -14px -8px}
+
 .sub{font-size:12px;color:#64748b;font-weight:700;margin-top:3px;line-height:1.6}
 .rule{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #e2e8f0;font-weight:700;font-size:14px}
 .rule:last-child{border-bottom:none}
@@ -77,8 +96,9 @@ body{padding-bottom:110px;background:#f1f5f9;margin:0;color:#0f172a;font-family:
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/property.html - PROPERTY DETAILS - V3 FLOOR WISE ROOMS
-// V3: Rooms floor wise in rows, booked room fully red, tap a room to open its own page.
+// LOCATION: public/myhome/property.html - PROPERTY DETAILS - V4 GHAR WALA MAP
+// V4: Saare room ek bade ghar wale dabbe ke andar, upar chhat, har room darwaza jaisa.
+//     Dabane par dabba dabta hai. Malik jis manzil par room jodega, dabba wahi aayega.
 var q = new URLSearchParams(location.search);
 var propId = q.get('id') || '';
 var guests = q.get('guests') || '2';
@@ -98,8 +118,12 @@ function floorName(f){
           'Fifth Floor','Sixth Floor','Seventh Floor','Eighth Floor','Ninth Floor'][f]
           || ('Floor ' + f);
 }
+function floorIcon(f){ return f === 0 ? '🌱' : '🪜'; }
 function stateText(s){
   return {free:'Available', booked:'Booked', blocked:'Unavailable', off:'Not Available'}[s] || s;
+}
+function roomIcon(s){
+  return {free:'🚪', booked:'🔒', blocked:'⛔', off:'🚫'}[s] || '🚪';
 }
 function openRoom(id){
   location.href = '/myhome/room-view.html?id=' + prop._id + '&room=' + id +
@@ -115,23 +139,25 @@ function renderFloors(){
   rooms.forEach(function(r){ if((r.floor||0)+1 > floors) floors = (r.floor||0)+1; });
   (prop.mapBoxes || []).forEach(function(b){ if((b.floor||0)+1 > floors) floors = (b.floor||0)+1; });
 
-  var html = '';
-  for(var f = 0; f < floors; f++){
+  var rows = '';
+  // Upar wali manzil upar dikhe, jaise asal ghar me hoti hai
+  for(var f = floors - 1; f >= 0; f--){
     var mine = rooms.filter(function(r){ return (r.floor||0) === f; });
     var common = (prop.mapBoxes || []).filter(function(b){ return (b.floor||0) === f; });
     if(!mine.length && !common.length) continue;
     var freeHere = mine.filter(function(r){ return r.state === 'free'; }).length;
 
-    html += '<div class="floor-row">' +
-      '<div class="floor-head"><b>' + floorName(f) + '</b>' +
+    rows += '<div class="floor-row">' +
+      '<div class="floor-head"><b>' + floorIcon(f) + ' ' + floorName(f) + '</b>' +
       '<span>' + mine.length + (mine.length === 1 ? ' room' : ' rooms') +
       (freeHere ? ' • ' + freeHere + ' available' : ' • none available') + '</span></div>' +
       (mine.length
         ? '<div class="room-grid">' + mine.map(function(r){
             return '<div class="room-box ' + r.state + '" onclick="openRoom(\'' + r._id + '\')">' +
+              '<span class="door">' + roomIcon(r.state) + '</span>' +
               MH.esc(r.name) +
               '<small>' + (r.state === 'free'
-                ? '₹' + r.pricePerNight + ' / night'
+                ? '🛏️ ₹' + r.pricePerNight + ' / night'
                 : stateText(r.state)) + '</small></div>';
           }).join('') + '</div>'
         : '<div class="small">No rooms on this floor.</div>') +
@@ -142,7 +168,18 @@ function renderFloors(){
         : '') +
     '</div>';
   }
-  return html || '<div class="empty">No rooms listed yet.</div>';
+
+  if(!rows) return '<div class="empty">No rooms listed yet.</div>';
+
+  return '<div class="house">' +
+    '<div class="roof"></div>' +
+    '<div class="house-body">' +
+      '<div class="house-name">🏡 ' + MH.esc(prop.title) + '</div>' +
+      '<div class="house-sub">Tap a door to see that room</div>' +
+      rows +
+      '<div class="ground"></div>' +
+    '</div>' +
+  '</div>';
 }
 
 function render(){
@@ -207,18 +244,17 @@ function render(){
     '<div class="sub" style="margin-top:10px">' +
       MH.fmtDate(checkIn) + ' → ' + MH.fmtDate(checkOut) + ' • ' +
       nights + (nights === 1 ? ' night' : ' nights') + ' • ' +
-      (freeCount ? '<b style="color:#16a34a">' + freeCount + (freeCount === 1 ? ' room' : ' rooms') + ' available</b>'
-                 : '<b style="color:#dc2626">No rooms available for these dates</b>') +
+      (freeCount ? '<b style="color:#16a34a\">' + freeCount + (freeCount === 1 ? ' room' : ' rooms') + ' available</b>'
+                 : '<b style=\"color:#dc2626\">No rooms available for these dates</b>') +
     '</div></div>' +
 
-    '<div class="sec" id="roomsSec">Rooms by Floor</div>' +
+    '<div class="sec" id="roomsSec">🏠 House Map - Rooms by Floor</div>' +
     '<div class="legend">' +
-      '<span><i style="background:#16a34a"></i>Available</span>' +
-      '<span><i style="background:#dc2626"></i>Booked</span>' +
-      '<span><i style="background:#f59e0b"></i>Unavailable</span>' +
-      '<span><i style="background:#94a3b8"></i>Not Available</span>' +
+      '<span><i style="background:#16a34a"></i>🚪 Available</span>' +
+      '<span><i style="background:#dc2626"></i>🔒 Booked</span>' +
+      '<span><i style="background:#f59e0b"></i>⛔ Unavailable</span>' +
+      '<span><i style="background:#94a3b8"></i>🚫 Not Available</span>' +
     '</div>' +
-    '<p class="small" style="margin:0 0 14px">Tap any room to view photos, facilities and price.</p>' +
     renderFloors() +
 
     '<div class="sec">Property Rules &amp; Information</div>' +
