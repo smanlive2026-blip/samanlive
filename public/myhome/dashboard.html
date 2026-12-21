@@ -37,23 +37,43 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .btn-red{background:#fee2e2;color:#991b1b}
 .rooms{border-top:1px solid #f1f5f9;padding:12px 14px 14px;background:#f8fafc}
 .rooms .rt{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}
-.room{display:flex;gap:12px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px;margin-bottom:10px}
-.room img,.room .rno{width:76px;height:76px;border-radius:12px;object-fit:cover;flex-shrink:0}
-.room .rno{background:#ffedd5;display:grid;place-items:center;font-size:26px}
-.room .ri{flex:1;min-width:0}
-.room .ri b{font-size:15px}
-.room .price{color:#ea580c;font-weight:900;font-size:13px}
-.pill{display:inline-block;font-size:10px;font-weight:900;padding:3px 8px;border-radius:999px;background:#f1f5f9;margin:2px 2px 0 0}
-.pill.off{background:#fee2e2;color:#991b1b}
-.pill.on{background:#dcfce7;color:#166534}
-.room .rb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.room .rb button{border:0;border-radius:9px;padding:9px 12px;font-weight:900;font-size:12px;cursor:pointer;font-family:inherit}
-.addroom{background:#fff7ed;border:2px dashed #fdba74;border-radius:16px;padding:14px;margin-top:4px}
-.addroom b{font-size:14px;color:#9a3412}
-.addroom .row{display:flex;gap:8px;margin-top:10px}
-.addroom input{flex:1;min-width:0;border:1.5px solid #fed7aa;border-radius:12px;
-  padding:13px;font-weight:800;font-size:14px;font-family:inherit;background:#fff}
-.addroom .btn{flex-shrink:0;padding:13px 16px}
+
+/* ===== GHAR WALA MAP ===== */
+.roof{height:0;border-left:24px solid transparent;border-right:24px solid transparent;
+  border-bottom:32px solid #b45309;margin:0 -2px;position:relative}
+.roof::after{content:'🏠';position:absolute;left:50%;top:7px;transform:translateX(-50%);font-size:20px;line-height:1}
+.house-body{background:linear-gradient(180deg,#fffbeb,#fff7ed);border:3px solid #b45309;
+  border-top:none;border-radius:0 0 18px 18px;padding:14px 12px 6px}
+.floor-row{background:rgba(255,255,255,.75);border:1.5px dashed #d6a05a;border-radius:16px;
+  padding:12px;margin-bottom:12px}
+.floor-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.floor-head b{font-size:14px}
+.floor-head span{font-size:11px;color:#92400e;font-weight:800}
+.floor-head::after{content:'';flex:1;height:2px;background:repeating-linear-gradient(90deg,#d6a05a 0 8px,transparent 8px 14px)}
+.room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.room-box{border-radius:14px 14px 8px 8px;padding:12px 8px 10px;text-align:center;cursor:pointer;
+  font-weight:900;font-size:15px;line-height:1.3;border:2px solid rgba(0,0,0,.14);
+  box-shadow:0 4px 0 rgba(0,0,0,.18);transition:transform .12s,box-shadow .12s;
+  -webkit-tap-highlight-color:transparent;user-select:none;color:#fff}
+.room-box:active{transform:translateY(4px) scale(.97);box-shadow:0 0 0 rgba(0,0,0,0)}
+.room-box .door{display:block;font-size:24px;line-height:1.15}
+.room-box small{display:block;font-size:11px;font-weight:800;margin-top:3px}
+.room-box.on{background:linear-gradient(180deg,#22c55e,#16a34a)}
+.room-box.off{background:linear-gradient(180deg,#a8b6c6,#94a3b8)}
+.room-box .tog{margin-top:8px;border:0;border-radius:8px;padding:6px 10px;
+  font-weight:900;font-size:11px;cursor:pointer;font-family:inherit;background:rgba(255,255,255,.92);color:#0f172a}
+.addhere{display:flex;gap:8px;margin-top:10px}
+.addhere input{flex:1;min-width:0;border:1.5px solid #fed7aa;border-radius:12px;
+  padding:12px;font-weight:800;font-size:14px;font-family:inherit;background:#fff}
+.addhere button{flex-shrink:0;border:0;border-radius:12px;padding:12px 14px;
+  background:#ea580c;color:#fff;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit}
+.addfloor{width:100%;border:2px dashed #b45309;background:#fff;color:#92400e;
+  border-radius:14px;padding:15px;font-weight:900;font-size:14px;cursor:pointer;
+  font-family:inherit;margin-bottom:12px}
+.addfloor:active{transform:scale(.98)}
+.ground{height:12px;background:repeating-linear-gradient(90deg,#65a30d 0 14px,#4d7c0f 14px 28px);
+  border-radius:0 0 14px 14px;margin:2px -12px -6px}
+
 .book{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:10px}
 .book b{font-size:15px}
 .book .row{display:flex;gap:8px;margin-top:10px}
@@ -87,7 +107,7 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
     <div class="stat"><b id="stRooms">0</b><span>🛏️ Kul room</span></div>
   </div>
 
-  <div class="sec">🏠 Mera Ghar — Edit Karo, Room Jodo</div>
+  <div class="sec">🏠 Mera Ghar — Floor Jodo, Room Jodo</div>
   <div id="propList"><div class="empty">Loading...</div></div>
 
   <div id="reqSection" style="display:none">
@@ -116,61 +136,63 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V6 ROOM JODNA PAGE PAR HI
-// V6 FIX: Room jodne par naam puchne wala prompt khulta tha, app ke andar wo khulta hi nahi tha.
-//         Ab room ki list ke neeche hi naam likho aur button dabao, room jud jayega.
+// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V7 GHAR MAP AUR FLOOR
+// V7: Ghar wale dabbe me manzil ki kataar. Har manzil par room jodo,
+//     upar nayi manzil jodo. Room dabao toh edit page khulega.
 var hostBookings = [], hostProps = [];
 
 function floorName(f){
-  return ['Neeche wali manzil','Pehli manzil','Dusri manzil','Teesri manzil','Chauthi manzil'][f] || (f + ' manzil');
-}
-function bathText(r){
-  var b = {attached:'🚿 Bathroom attached', common:'🚿 Bathroom bahar common', none:'🚿 Bathroom nahi'}[r.bathroom] || '';
-  var l = {attached:'🚽 Latrin attached', common:'🚽 Latrin bahar', with_bathroom:'🚽 Latrin bathroom ke saath', none:''}[r.latrine] || '';
-  var k = {own:'🍳 Apni rasoi', common:'🍳 Rasoi common', none:'🍳 Rasoi nahi'}[r.kitchen] || '';
-  return [b,l,k].filter(Boolean);
+  return ['Ground Floor','First Floor','Second Floor','Third Floor','Fourth Floor',
+          'Fifth Floor','Sixth Floor','Seventh Floor','Eighth Floor','Ninth Floor'][f]
+          || ('Floor ' + f);
 }
 function houseBadge(p){
   if(p.status === 'pending') return '⏳ Pending, admin dekh raha hai';
   if(p.status === 'rejected') return '❌ Mana ho gaya';
   return p.isActive === false ? '⏸️ Ghar band kiya hua hai' : '✅ Chalu hai, logo ko dikh raha hai';
 }
-
-function roomCard(p, r){
-  var img = (r.images && r.images.length)
-    ? '<img src="' + r.images[0] + '">'
-    : '<div class="rno">📷</div>';
-  var pills = bathText(r).map(function(t){ return '<span class="pill">' + t + '</span>'; }).join('');
-  return '<div class="room">' + img +
-    '<div class="ri">' +
-      '<b>' + MH.esc(r.name) + '</b> <span class="price">₹' + (r.pricePerNight || 0) + ' / raat</span>' +
-      '<div class="sub">' + floorName(r.floor || 0) +
-        (r.size ? ' • ' + MH.esc(r.size) : '') +
-        ' • ' + (r.beds || 1) + ' bed • ' + (r.maxGuests || 2) + ' log' +
-        ' • 📷 ' + ((r.images || []).length) + ' photo</div>' +
-      '<div>' + pills +
-        (r.isActive === false
-          ? '<span class="pill off">⏸️ Band hai</span>'
-          : '<span class="pill on">✅ Chalu hai</span>') +
-      '</div>' +
-      '<div class="rb">' +
-        '<button class="btn-main" onclick="location.href=\'/myhome/room.html?house=' + p._id + '&room=' + r._id + '\'">✏️ Room Edit Karo</button>' +
-        (r.isActive === false
-          ? '<button class="btn-green" onclick="toggleRoom(\'' + p._id + '\',\'' + r._id + '\',true)">▶️ Chalu</button>'
-          : '<button class="btn-red" onclick="toggleRoom(\'' + p._id + '\',\'' + r._id + '\',false)">⏸️ Band</button>') +
-      '</div>' +
-    '</div></div>';
+function totalFloors(p){
+  var n = p.floors || 1;
+  (p.roomUnits || []).forEach(function(r){ if((r.floor||0)+1 > n) n = (r.floor||0)+1; });
+  return n;
 }
 
-// Isi ghar me naya room jodne wala dabba, room list ke neeche
-function addRoomBox(p, rooms){
-  return '<div class="addroom" id="addBox-' + p._id + '">' +
-    '<b>➕ Isi ghar me ek aur room jodo</b>' +
-    '<div class="sub">Naam likho, button dabao. Phir photo aur daam bharne ka page khul jayega. Nayi request nahi jayegi.</div>' +
-    '<div class="row">' +
-      '<input id="newRoom-' + p._id + '" placeholder="Room ' + (rooms.length + 1) + '" value="Room ' + (rooms.length + 1) + '">' +
-      '<button class="btn btn-main" id="addBtn-' + p._id + '" onclick="addRoom(\'' + p._id + '\')">➕ Room Jodo</button>' +
-    '</div></div>';
+function houseMap(p){
+  var rooms = p.roomUnits || [];
+  var floors = totalFloors(p);
+  var rows = '';
+
+  for(var f = floors - 1; f >= 0; f--){
+    var mine = rooms.filter(function(r){ return (r.floor||0) === f; });
+    var nextName = 'Room ' + (rooms.length + 1);
+
+    rows += '<div class="floor-row">' +
+      '<div class="floor-head"><b>' + (f === 0 ? '🌱' : '🪜') + ' ' + floorName(f) + '</b>' +
+      '<span>' + mine.length + (mine.length === 1 ? ' room' : ' rooms') + '</span></div>' +
+      (mine.length
+        ? '<div class="room-grid">' + mine.map(function(r){
+            var off = r.isActive === false;
+            return '<div class="room-box ' + (off ? 'off' : 'on') + '" ' +
+              'onclick="location.href=\'/myhome/room.html?house=' + p._id + '&room=' + r._id + '\'">' +
+              '<span class="door">' + (off ? '🚫' : '🚪') + '</span>' +
+              MH.esc(r.name) +
+              '<small>🛏️ ₹' + (r.pricePerNight || 0) + ' / raat • 📷 ' + ((r.images||[]).length) + '</small>' +
+              '<button class="tog" onclick="event.stopPropagation();toggleRoom(\'' + p._id + '\',\'' + r._id + '\',' + off + ')">' +
+              (off ? '▶️ Chalu karo' : '⏸️ Band karo') + '</button></div>';
+          }).join('') + '</div>'
+        : '<div class="small">Is manzil par abhi room nahi hai.</div>') +
+      '<div class="addhere">' +
+        '<input id="newRoom-' + p._id + '-' + f + '" placeholder="' + nextName + '" value="' + nextName + '">' +
+        '<button id="addBtn-' + p._id + '-' + f + '" onclick="addRoom(\'' + p._id + '\',' + f + ')">➕ Is manzil par room jodo</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  return '<div class="roof"></div><div class="house-body">' +
+    '<button class="addfloor" onclick="addFloor(\'' + p._id + '\')">🪜 ➕ Upar Nayi Manzil Jodo</button>' +
+    rows +
+    '<div class="ground"></div>' +
+  '</div>';
 }
 
 function renderProps(){
@@ -199,48 +221,51 @@ function renderProps(){
       '<div class="body"><h3>' + MH.esc(p.title) + '</h3>' +
         '<div class="sub">' + MH.typeLabel(p.type) + ' • ' + MH.esc(p.city) +
         (p.area ? ' • ' + MH.esc(p.area) : '') +
-        ' • ' + (p.floors || 1) + ' manzil • ' + rooms.length + ' room</div></div>' +
+        ' • ' + totalFloors(p) + ' manzil • ' + rooms.length + ' room</div></div>' +
       '<div class="bigbtns">' +
         '<button class="btn btn-main" onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">✏️ Ghar Edit Karo</button>' +
-        '<button class="btn btn-main" onclick="goAddRoom(\'' + p._id + '\')">➕ Is Ghar Me Room Jodo</button>' +
-        '<button class="btn btn-dark" onclick="location.href=\'/myhome/map.html?house=' + p._id + '\'">🗺️ Ghar ka Naksha</button>' +
         '<button class="btn btn-soft" onclick="location.href=\'/myhome/property.html?id=' + p._id + '\'">👀 Customer Ko Kaisa Dikhta Hai</button>' +
         (p.isActive === false
           ? '<button class="btn btn-green" style="grid-column:span 2" onclick="toggleHouse(\'' + p._id + '\',true)">▶️ Poora Ghar Chalu Karo</button>'
           : '<button class="btn btn-red" style="grid-column:span 2" onclick="toggleHouse(\'' + p._id + '\',false)">⏸️ Poora Ghar Band Karo</button>') +
       '</div>' +
-      '<div class="rooms"><div class="rt">🛏️ Is ghar ke room (' + rooms.length + ')</div>' +
-        (rooms.length
-          ? rooms.map(function(r){ return roomCard(p, r); }).join('')
-          : '<div class="empty" style="margin-bottom:10px">Abhi room nahi hai, neeche se pehla room jodo</div>') +
-        addRoomBox(p, rooms) +
+      '<div class="rooms"><div class="rt">🏠 Ghar ka Map — room dabao toh edit khulega</div>' +
+        houseMap(p) +
       '</div></div>';
   }).join('');
 }
 
-// Upar wala button dabao toh neeche wale dabbe par le jao
-function goAddRoom(houseId){
-  var box = document.getElementById('addBox-' + houseId);
-  var input = document.getElementById('newRoom-' + houseId);
-  if(box) box.scrollIntoView({ behavior:'smooth', block:'center' });
-  if(input) setTimeout(function(){ input.focus(); input.select(); }, 400);
+// Nayi manzil jodo, kataar upar ban jayegi
+async function addFloor(houseId){
+  var p = hostProps.find(function(x){ return x._id === houseId; });
+  if(!p) return;
+  var n = totalFloors(p) + 1;
+  try{
+    await MH.api('/api/myhome/host/properties/' + houseId, {
+      method:'PUT',
+      body: JSON.stringify({ phone: MH.phone(), floors: n })
+    });
+    p.floors = n;
+    renderProps();
+    alert('🪜 ' + floorName(n - 1) + ' jud gayi. Ab usme room jodo.');
+  }catch(e){ alert('❌ ' + e.message); }
 }
 
-async function addRoom(houseId){
-  var input = document.getElementById('newRoom-' + houseId);
-  var btn = document.getElementById('addBtn-' + houseId);
+// Us manzil par room jodo
+async function addRoom(houseId, floor){
+  var input = document.getElementById('newRoom-' + houseId + '-' + floor);
+  var btn = document.getElementById('addBtn-' + houseId + '-' + floor);
   var name = input ? input.value.trim() : '';
   if(btn){ btn.disabled = true; btn.innerText = 'Jud raha hai...'; }
   try{
     var data = await MH.api('/api/myhome/host/properties/' + houseId + '/rooms', {
       method:'POST',
-      body: JSON.stringify({ phone: MH.phone(), name: name || undefined })
+      body: JSON.stringify({ phone: MH.phone(), name: name || undefined, floor: floor })
     });
-    // Room bante hi photo-daam bharne le jao
     location.href = '/myhome/room.html?house=' + houseId + '&room=' + data.room._id;
   }catch(e){
     alert('❌ ' + e.message);
-    if(btn){ btn.disabled = false; btn.innerText = '➕ Room Jodo'; }
+    if(btn){ btn.disabled = false; btn.innerText = '➕ Is manzil par room jodo'; }
   }
 }
 

@@ -1,10 +1,8 @@
-// LOCATION: public/myhome/assets/myhome.js - MY HOME COMMON - V3 TAALA
-// FIX V2: Phone mil nahi raha tha, dashboard bolta tha pehle login karo
-//         App login cookie me rakhti hai (SL_TOKEN), phone USER_PHONE me
-//         Ab phone har jagah se dhoondhega, na mile toh server se poochega
-// V3: Har baar server se baat karte waqt login wala token bhi jayega,
-//     warna server mana kar dega. Admin page par admin wala token jayega.
-// RULE: Phone hi pehchan hai, aakhri 10 digit.
+// LOCATION: public/myhome/assets/myhome.js - MY HOME COMMON - V4 PROFILE HI MAIN
+// V4: Profile wali pehchan hi asal hai.
+//     - Admin wala token sirf admin page par jayega, baaki jagah profile wala.
+//     - Link me aaya number nahi maanega.
+//     - Page khulte hi server se poochega tu kaun hai, wahi number rakhega.
 window.MH = (function(){
   function clean(p){
     p = String(p || '').replace(/\D/g,'');
@@ -25,19 +23,11 @@ window.MH = (function(){
     }catch(e){ return {}; }
   }
   function phone(){
-    // 1. Link me phone aaya ho toh wahi
-    try{
-      var q = clean(new URLSearchParams(location.search).get('phone'));
-      if(q.length === 10) return q;
-    }catch(e){}
-    // 2. App phone yahan rakhti hai
     var p = clean(localStorage.getItem('USER_PHONE'));
     if(p.length === 10) return p;
-    // 3. Purani jagah
     var u = user();
     p = clean(u.phone || u.mobile);
     if(p.length === 10) return p;
-    // 4. Page par pehle se rakha ho
     p = clean(window.USER_PHONE);
     if(p.length === 10) return p;
     if(window.currentUser) return clean(window.currentUser.phone);
@@ -46,12 +36,18 @@ window.MH = (function(){
   function name(){
     return localStorage.getItem('USER_NAME') || user().name || window.USER_NAME || '';
   }
-  // Login wala token, jahan bhi rakha ho wahan se uthao
+  function isAdminPage(){
+    return location.pathname.indexOf('admin') !== -1;
+  }
+  // Profile wala token pehle. Admin wala sirf admin page par.
   function token(){
     try{
+      if(isAdminPage()){
+        return localStorage.getItem('adminToken') || cookie('SL_TOKEN') ||
+          localStorage.getItem('token') || '';
+      }
       return cookie('SL_TOKEN') || window.USER_TOKEN ||
-        localStorage.getItem('adminToken') || localStorage.getItem('token') ||
-        localStorage.getItem('userToken') || '';
+        localStorage.getItem('userToken') || localStorage.getItem('token') || '';
     }catch(e){ return cookie('SL_TOKEN') || ''; }
   }
   function money(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
@@ -80,35 +76,40 @@ window.MH = (function(){
     if(!res.ok || data.success === false) throw new Error(data.error || data.message || 'Kuch gadbad ho gayi');
     return data;
   }
-  // FIX V2: Phone na mile par token ho, toh server se phone laa ke page dobara khol do
-  //         Ek hi baar karega, warna page ghumta rahega
+  // Profile se pehchan pakki karo, phir page chalao. Ek baar hi poochega.
   function needLogin(backTo){
-    if(phone().length === 10) return true;
     var t = token();
-    if(t && !sessionStorage.getItem('mh_phone_try')){
-      sessionStorage.setItem('mh_phone_try','1');
-      fetch('/api/auth/me', { headers:{ 'Authorization':'Bearer ' + t } })
-        .then(function(r){ return r.json(); })
-        .then(function(data){
-          var u = (data && data.user) || {};
-          var p = clean(u.phone);
-          if(p.length === 10){
-            localStorage.setItem('USER_PHONE', p);
-            if(u.name) localStorage.setItem('USER_NAME', u.name);
-            location.reload();
-          } else {
-            alert('Pehle login karo, phir aage badho');
-            location.href = '/index.html?redirect=' + encodeURIComponent(backTo || location.pathname);
-          }
-        })
-        .catch(function(){
-          alert('Pehle login karo, phir aage badho');
-          location.href = '/index.html?redirect=' + encodeURIComponent(backTo || location.pathname);
-        });
+    if(!t){
+      alert('Pehle login karo, phir aage badho');
+      location.href = '/index.html?redirect=' + encodeURIComponent(backTo || location.pathname);
       return false;
     }
-    alert('Pehle login karo, phir aage badho');
-    location.href = '/index.html?redirect=' + encodeURIComponent(backTo || location.pathname);
+    if(sessionStorage.getItem('mh_who') === t.slice(-16) && phone().length === 10) return true;
+
+    fetch('/api/auth/me', { headers:{ 'Authorization':'Bearer ' + t } })
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        var u = (data && data.user) || {};
+        var p = clean(u.phone);
+        if(p.length === 10){
+          localStorage.setItem('USER_PHONE', p);
+          if(u.name) localStorage.setItem('USER_NAME', u.name);
+          sessionStorage.setItem('mh_who', t.slice(-16));
+          location.reload();
+        } else {
+          alert('Pehle login karo, phir aage badho');
+          location.href = '/index.html?redirect=' + encodeURIComponent(backTo || location.pathname);
+        }
+      })
+      .catch(function(){
+        if(phone().length === 10){
+          sessionStorage.setItem('mh_who', t.slice(-16));
+          location.reload();
+        } else {
+          alert('Pehle login karo, phir aage badho');
+          location.href = '/index.html?redirect=' + encodeURIComponent(backTo || location.pathname);
+        }
+      });
     return false;
   }
   return {user:user,phone:phone,name:name,token:token,money:money,fmtDate:fmtDate,nights:nights,typeLabel:typeLabel,esc:esc,api:api,needLogin:needLogin};
