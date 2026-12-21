@@ -1,7 +1,9 @@
-// LOCATION: public/myhome/assets/myhome.js - MY HOME COMMON - V2
+// LOCATION: public/myhome/assets/myhome.js - MY HOME COMMON - V3 TAALA
 // FIX V2: Phone mil nahi raha tha, dashboard bolta tha pehle login karo
 //         App login cookie me rakhti hai (SL_TOKEN), phone USER_PHONE me
 //         Ab phone har jagah se dhoondhega, na mile toh server se poochega
+// V3: Har baar server se baat karte waqt login wala token bhi jayega,
+//     warna server mana kar dega. Admin page par admin wala token jayega.
 // RULE: Phone hi pehchan hai, aakhri 10 digit.
 window.MH = (function(){
   function clean(p){
@@ -44,6 +46,14 @@ window.MH = (function(){
   function name(){
     return localStorage.getItem('USER_NAME') || user().name || window.USER_NAME || '';
   }
+  // Login wala token, jahan bhi rakha ho wahan se uthao
+  function token(){
+    try{
+      return cookie('SL_TOKEN') || window.USER_TOKEN ||
+        localStorage.getItem('adminToken') || localStorage.getItem('token') ||
+        localStorage.getItem('userToken') || '';
+    }catch(e){ return cookie('SL_TOKEN') || ''; }
+  }
   function money(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
   function fmtDate(d){
     if(!d) return '';
@@ -62,7 +72,10 @@ window.MH = (function(){
     });
   }
   async function api(url, opts){
-    var res = await fetch(url, Object.assign({headers:{'Content-Type':'application/json'}}, opts||{}));
+    opts = opts || {};
+    var headers = Object.assign({ 'Content-Type':'application/json' }, opts.headers || {});
+    if(token()) headers['Authorization'] = 'Bearer ' + token();
+    var res = await fetch(url, Object.assign({}, opts, { headers:headers }));
     var data = await res.json().catch(function(){ return {}; });
     if(!res.ok || data.success === false) throw new Error(data.error || data.message || 'Kuch gadbad ho gayi');
     return data;
@@ -71,10 +84,10 @@ window.MH = (function(){
   //         Ek hi baar karega, warna page ghumta rahega
   function needLogin(backTo){
     if(phone().length === 10) return true;
-    var token = cookie('SL_TOKEN') || window.USER_TOKEN || '';
-    if(token && !sessionStorage.getItem('mh_phone_try')){
+    var t = token();
+    if(t && !sessionStorage.getItem('mh_phone_try')){
       sessionStorage.setItem('mh_phone_try','1');
-      fetch('/api/auth/me', { headers:{ 'Authorization':'Bearer ' + token } })
+      fetch('/api/auth/me', { headers:{ 'Authorization':'Bearer ' + t } })
         .then(function(r){ return r.json(); })
         .then(function(data){
           var u = (data && data.user) || {};
@@ -98,5 +111,5 @@ window.MH = (function(){
     location.href = '/index.html?redirect=' + encodeURIComponent(backTo || location.pathname);
     return false;
   }
-  return {user:user,phone:phone,name:name,money:money,fmtDate:fmtDate,nights:nights,typeLabel:typeLabel,esc:esc,api:api,needLogin:needLogin};
+  return {user:user,phone:phone,name:name,token:token,money:money,fmtDate:fmtDate,nights:nights,typeLabel:typeLabel,esc:esc,api:api,needLogin:needLogin};
 })();

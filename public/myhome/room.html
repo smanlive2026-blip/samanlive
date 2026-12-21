@@ -109,8 +109,9 @@ textarea{min-height:80px}
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/room.html - EK ROOM KI JAANKARI - V1
+// LOCATION: public/myhome/room.html - EK ROOM KI JAANKARI - V2 TAALA
 // RULE: Photo sabse upar, lagte hi save. Baaki Save dabane par.
+// V2: Photo chadhate waqt login wala token bhi jayega, warna server mana kar dega.
 var q = new URLSearchParams(location.search);
 var houseId = q.get('house') || '';
 var roomId = q.get('room') || '';
@@ -195,7 +196,10 @@ document.getElementById('photoInput').addEventListener('change', async function(
       var fd=new FormData();
       fd.append('photo', files[i]);
       fd.append('phone', MH.phone());
-      var res=await fetch('/api/myhome/host/upload-photo',{method:'POST',body:fd});
+      var res=await fetch('/api/myhome/host/upload-photo',{
+        method:'POST', body:fd,
+        headers:{ 'Authorization':'Bearer ' + MH.token() }
+      });
       var data=await res.json().catch(function(){return {};});
       if(!data.success || !data.url) throw new Error(data.error || 'Photo nahi chadhi');
       images.push(data.url);

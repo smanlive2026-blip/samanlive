@@ -1,4 +1,4 @@
-// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V3 KHABAR WALA
+// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V4 KHABAR + TAALA
 // MOUNT: server.js me - app.use('/api/myhome', require('./routes/myhome/myhome.routes'));
 // RULE 1: Phone hi pehchan hai, aakhri 10 digit.
 // RULE 2: Jaane wala din khaali hota hai.
@@ -6,12 +6,15 @@
 // RULE 4 V2: Booking room ke hisaab se. Room 2 bhara hai toh baaki room bikenge.
 // RULE 5 V2: Purane ghar me room na ho toh Room 1 apne aap ban jayega.
 // V3: Booking aaye, haan-na ho, radd ho, approve ho, har baar khabar jayegi.
+// V4: Taala - sirf phone jaanne se kaam nahi hoga, login wala token bhi lagega.
+//     Admin wala rasta sirf admin ke liye.
 const express = require('express');
 const router = express.Router();
 const Property = require('../../models/myhome/Property');
 const Booking = require('../../models/myhome/Booking');
 const MyHomeRequest = require('../../models/myhome/MyHomeRequest');
 const User = require('../../models/User');
+const jwt = require('jsonwebtoken');
 
 var COMMISSION_PERCENT = 10;
 
@@ -32,8 +35,6 @@ function nightKeys(a,b){
 function fail(res, code, msg){ return res.status(code).json({ success:false, error:msg }); }
 
 // ===== KHABAR BHEJNA =====
-// Phone se aadmi dhundo, uski notification me likh do.
-// Khabar na jaye toh booking nahi rukegi, isliye galti chup-chaap nigal lo.
 function fmtD(d){
   var x = new Date(d);
   return x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear();
@@ -54,8 +55,46 @@ async function notify(phone, title, message, actionUrl){
   }catch(e){}
 }
 
+// ===== TAALA =====
+// Sirf phone jaanne se kaam nahi hoga, login wala token bhi lagega,
+// aur token wala aadmi wahi hona chahiye jiska phone bheja hai.
+async function userFromToken(req){
+  var h = req.headers.authorization || '';
+  var token = h.indexOf('Bearer ') === 0 ? h.slice(7) : '';
+  if(!token) return null;
+  try{
+    var decoded = jwt.verify(token, process.env.JWT_SECRET || 'samanlive_secret_key_2026_change_this');
+    return await User.findById(decoded.id || decoded.userId).select('phone role name');
+  }catch(e){ return null; }
+}
+async function requireLogin(req, res, next){
+  var path = req.path;
+  var priv = path.indexOf('/host/') === 0 || path === '/my-bookings' ||
+             path === '/my-requests' || path === '/request' ||
+             (path === '/bookings' && req.method === 'POST') ||
+             /^\/bookings\/[^/]+\/cancel$/.test(path);
+  if(!priv) return next();
+  if(path === '/host/upload-photo') return next();   // Iska check photo aane ke baad hoga
+
+  var u = await userFromToken(req);
+  if(!u) return fail(res,401,'Pehle login karo, phir aage badho');
+  var b = req.body || {};
+  var claimed = phone10(req.query.phone || b.phone || b.guestPhone || b.ownerPhone);
+  if(claimed && claimed !== phone10(u.phone))
+    return fail(res,403,'Ye tumhara number nahi hai');
+  req.mhUser = u;
+  next();
+}
+async function requireAdmin(req, res, next){
+  var u = await userFromToken(req);
+  if(!u) return fail(res,401,'Pehle admin login karo');
+  if(u.role !== 'admin') return fail(res,403,'Ye sirf admin ke liye hai');
+  req.mhUser = u;
+  next();
+}
+router.use(requireLogin);
+
 // V2: Usi room ki booking takrayegi, dusre room ki nahi.
-//     Purani booking me room khaali hai, wo poora ghar rokti hai.
 async function hasClash(propertyId, roomId, checkIn, checkOut, ignoreId){
   var f = {
     propertyId: propertyId,
@@ -68,7 +107,7 @@ async function hasClash(propertyId, roomId, checkIn, checkOut, ignoreId){
   return !!(await Booking.findOne(f).select('_id'));
 }
 
-// V2: Purane ghar me Room 1 bana do, taaki naksha aur booking chal sake
+// V2: Purane ghar me Room 1 bana do
 async function ensureRooms(p){
   if(p.roomUnits && p.roomUnits.length) return p;
   p.roomUnits = [{
@@ -155,7 +194,6 @@ router.get('/properties', async function(req,res){
       });
     }
 
-    // Date di hai toh sirf wahi ghar hatao jisme EK BHI room khaali na ho
     if(req.query.checkIn && req.query.checkOut){
       var keys = nightKeys(req.query.checkIn, req.query.checkOut);
       var busy = await Booking.find({
@@ -241,7 +279,6 @@ router.post('/bookings', async function(req,res){
     var p = await Property.findById(b.propertyId);
     if(!p || p.status !== 'approved' || !p.isActive) return fail(res,404,'Ye ghar abhi nahi mil raha');
     // TEST KE LIYE KHULA HAI: Apna room khud book kar sakte ho.
-    // Asli customer aane par neeche wali line ke aage se // hata dena.
     //if(guestPhone === p.ownerPhone) return fail(res,400,'Apna hi room book nahi kar sakte bhai');
     await ensureRooms(p);
 
@@ -640,7 +677,7 @@ router.put('/host/properties/:id/map', async function(req,res){
 /* ================= ADMIN ================= */
 
 // GET /api/myhome/admin/requests?status=pending
-router.get('/admin/requests', async function(req,res){
+router.get('/admin/requests', requireAdmin, async function(req,res){
   try{
     var f = {};
     if(req.query.status) f.status = req.query.status;
@@ -652,7 +689,7 @@ router.get('/admin/requests', async function(req,res){
 });
 
 // PUT /api/myhome/admin/requests/:id/approve
-router.put('/admin/requests/:id/approve', async function(req,res){
+router.put('/admin/requests/:id/approve', requireAdmin, async function(req,res){
   try{
     var r = await MyHomeRequest.findById(req.params.id);
     if(!r) return fail(res,404,'Request nahi mili');
@@ -694,7 +731,7 @@ router.put('/admin/requests/:id/approve', async function(req,res){
 });
 
 // PUT /api/myhome/admin/requests/:id/reject
-router.put('/admin/requests/:id/reject', async function(req,res){
+router.put('/admin/requests/:id/reject', requireAdmin, async function(req,res){
   try{
     var r = await MyHomeRequest.findById(req.params.id);
     if(!r) return fail(res,404,'Request nahi mili');
@@ -724,6 +761,10 @@ var mhUpload = multer({
 // POST /api/myhome/host/upload-photo
 router.post('/host/upload-photo', mhUpload.single('photo'), async function(req,res){
   try{
+    var u = await userFromToken(req);
+    if(!u) return fail(res,401,'Pehle login karo, phir photo chadhao');
+    if(phone10((req.body || {}).phone) !== phone10(u.phone))
+      return fail(res,403,'Ye tumhara number nahi hai');
     if(!req.file) return fail(res,400,'Photo nahi aayi');
     if(!process.env.CLOUDINARY_CLOUD_NAME)
       return fail(res,500,'Cloudinary ki setting nahi hai, server ki .env dekho');
