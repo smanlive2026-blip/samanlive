@@ -59,8 +59,9 @@ body{padding-bottom:110px}
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/edit.html - GHAR BADALNA - V2
+// LOCATION: public/myhome/edit.html - GHAR BADALNA - V3 TAALA
 // V2: Ye GHAR ki jaankari hai. Room ka daam, photo, bathroom room wale page par hai.
+// V3: Photo chadhate waqt login wala token bhi jayega, warna server mana kar dega.
 // RULE: Pehli photo hi list me dikhti hai.
 var propId = new URLSearchParams(location.search).get('id') || '';
 var images = [];
@@ -105,7 +106,10 @@ document.getElementById('eFile').onchange = async function(){
       var fd = new FormData();
       fd.append('photo', f);
       fd.append('phone', MH.phone());
-      var res = await fetch('/api/myhome/host/upload-photo', { method:'POST', body:fd });
+      var res = await fetch('/api/myhome/host/upload-photo', {
+        method:'POST', body:fd,
+        headers:{ 'Authorization':'Bearer ' + MH.token() }
+      });
       var data = await res.json();
       if(!res.ok || data.success === false) throw new Error(data.error || 'Photo nahi chadhi');
       images.push(data.url);

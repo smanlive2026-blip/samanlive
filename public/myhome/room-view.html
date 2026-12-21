@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Details | My Home</title>
+<link rel="stylesheet" href="/myhome/assets/myhome.css">
+<style>
+*{box-sizing:border-box}
+body{padding-bottom:110px;background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sans-serif}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
+.gallery{display:flex;gap:8px;overflow-x:auto;margin-top:14px}
+.gallery img{width:92%;height:260px;object-fit:cover;border-radius:18px;flex-shrink:0}
+.photo-note{font-size:11px;color:#64748b;font-weight:700;margin-top:8px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;margin-top:14px}
+.sec{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;margin:20px 0 10px}
+.sub{font-size:12px;color:#64748b;font-weight:700;margin-top:3px;line-height:1.6}
+.status{border-radius:14px;padding:14px;font-weight:900;font-size:15px;margin-top:14px;text-align:center;color:#fff}
+.status.free{background:#16a34a}
+.status.booked{background:#dc2626}
+.status.blocked{background:#f59e0b}
+.status.off{background:#94a3b8}
+.status small{display:block;font-size:12px;font-weight:700;opacity:.92;margin-top:3px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fact{background:#f8fafc;border:1px solid #eef2f7;border-radius:14px;padding:12px}
+.fact b{display:block;font-size:15px}
+.fact span{font-size:10px;color:#64748b;font-weight:900;text-transform:uppercase;letter-spacing:.4px}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:7px 12px;border-radius:999px;background:#f1f5f9;margin:3px 3px 0 0}
+.dates{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px}
+.dates label{font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase}
+.dates input,.dates select{width:100%;padding:11px;border:1px solid #e2e8f0;border-radius:12px;margin-top:5px;font-weight:700;font-family:inherit;background:#fff}
+.bill{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed #e2e8f0;font-weight:700;font-size:14px}
+.bill:last-child{border-bottom:none;font-size:16px;font-weight:900}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2e8f0;padding:12px 16px;z-index:50}
+.bar .inner{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .price{font-size:19px;font-weight:900}
+.bar button{flex:1;border:0;border-radius:14px;padding:15px;background:#ea580c;color:#fff;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
+.bar button:disabled{background:#cbd5e1}
+.empty{background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:24px;text-align:center;font-weight:800;color:#64748b;line-height:1.7;margin-top:14px}
+.small{font-size:11px;color:#64748b;font-weight:700}
+</style>
+</head>
+<body>
+
+<div class="mh-top">
+  <div class="mh-top-row">
+    <button class="mh-back" onclick="goBack()">‹</button>
+    <div class="mh-logo">🛏️</div>
+    <div>
+      <h1 id="rTitleTop">Room Details</h1>
+      <p id="rWhereTop">My Home</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="rBody">
+  <div class="empty">Loading room details...</div>
+</div>
+
+<div class="bar" id="rBar" style="display:none">
+  <div class="inner">
+    <div>
+      <div class="price" id="rBarPrice">₹0</div>
+      <span class="small" id="rBarSub">per night</span>
+    </div>
+    <button id="bookBtn" onclick="goBooking()">Book This Room</button>
+  </div>
+</div>
+
+<script src="/myhome/assets/myhome.js"></script>
+<script>
+// LOCATION: public/myhome/room-view.html - ROOM DETAILS - V1
+// RULE: Room ki apni photo ho toh wahi. Na ho toh usi manzil ke dusre room ki,
+//       kyunki ek manzil ke room aksar ek jaise hote hain. Wo bhi na ho toh ghar ki.
+var q = new URLSearchParams(location.search);
+var propId = q.get('id') || '';
+var roomId = q.get('room') || '';
+var guests = q.get('guests') || '2';
+
+function dayStr(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+var today = new Date(), tomorrow = new Date(Date.now() + 86400000);
+var checkIn = q.get('in') || dayStr(today);
+var checkOut = q.get('out') || dayStr(tomorrow);
+if(MH.nights(checkIn, checkOut) < 1){ checkIn = dayStr(today); checkOut = dayStr(tomorrow); }
+
+var prop = null, room = null;
+
+function floorName(f){
+  return ['Ground Floor','First Floor','Second Floor','Third Floor','Fourth Floor',
+          'Fifth Floor','Sixth Floor','Seventh Floor','Eighth Floor','Ninth Floor'][f]
+          || ('Floor ' + f);
+}
+function goBack(){
+  location.href = '/myhome/property.html?id=' + propId +
+    '&in=' + checkIn + '&out=' + checkOut + '&guests=' + guests;
+}
+
+// Photo kahan se aayi, ye bhi batao taaki customer ko dhokha na lage
+function roomPhotos(){
+  if(room.images && room.images.length)
+    return { list:room.images.slice(), note:'' };
+
+  var sameFloor = [];
+  (prop.roomUnits || []).forEach(function(r){
+    if(String(r._id) === String(room._id)) return;
+    if((r.floor || 0) !== (room.floor || 0)) return;
+    (r.images || []).forEach(function(u){ if(sameFloor.indexOf(u) === -1) sameFloor.push(u); });
+  });
+  if(sameFloor.length)
+    return { list:sameFloor, note:'Photos of a similar room on the same floor. This room is of the same type.' };
+
+  if(prop.images && prop.images.length)
+    return { list:prop.images.slice(), note:'Property photos. Room photos will be added soon.' };
+
+  var any = [];
+  (prop.roomUnits || []).forEach(function(r){
+    (r.images || []).forEach(function(u){ if(any.indexOf(u) === -1) any.push(u); });
+  });
+  if(any.length)
+    return { list:any, note:'Photos of a similar room in this property.' };
+
+  return { list:[], note:'' };
+}
+
+function facilities(){
+  var out = [];
+  if(room.bathroom === 'attached') out.push('🚿 Attached Bathroom');
+  else if(room.bathroom === 'common') out.push('🚿 Common Bathroom');
+  if(room.latrine === 'attached') out.push('🚽 Attached Toilet');
+  else if(room.latrine === 'with_bathroom') out.push('🚽 Toilet with Bathroom');
+  else if(room.latrine === 'common') out.push('🚽 Common Toilet');
+  if(room.kitchen === 'own') out.push('🍳 Private Kitchen');
+  else if(room.kitchen === 'common') out.push('🍳 Shared Kitchen');
+  return out.concat(room.amenities || []);
+}
+
+function render(){
+  var r = room, p = prop;
+  var nights = MH.nights(checkIn, checkOut);
+  var total = (r.pricePerNight || 0) * nights;
+  var ph = roomPhotos();
+
+  document.title = r.name + ' | ' + p.title;
+  document.getElementById('rTitleTop').innerText = r.name;
+  document.getElementById('rWhereTop').innerText =
+    floorName(r.floor || 0) + ' • ' + p.title;
+
+  var statusBox = {
+    free:'<div class="status free">✅ Available for your dates' +
+         '<small>' + MH.fmtDate(checkIn) + ' → ' + MH.fmtDate(checkOut) + '</small></div>',
+    booked:'<div class="status booked">🔴 Booked for these dates' +
+         '<small>Please choose different dates or another room</small></div>',
+    blocked:'<div class="status blocked">🟡 Unavailable for these dates' +
+         '<small>Please choose different dates or another room</small></div>',
+    off:'<div class="status off">Not Available' +
+         '<small>This room is not open for booking right now</small></div>'
+  }[r.state] || '';
+
+  document.getElementById('rBody').innerHTML =
+    (ph.list.length
+      ? '<div class="gallery">' + ph.list.map(function(u){
+          return '<img src="' + MH.esc(u) + '">';
+        }).join('') + '</div>' +
+        (ph.note ? '<div class="photo-note">ℹ️ ' + ph.note + '</div>' : '')
+      : '<div class="empty">Photos coming soon</div>') +
+
+    statusBox +
+
+    '<div class="card">' +
+      '<h3 style="font-size:20px;font-weight:900;margin:0">' + MH.esc(r.name) + '</h3>' +
+      '<div class="sub" style="font-size:13px">' + floorName(r.floor || 0) +
+        ' • ' + MH.esc(p.title) +
+        (p.area ? ' • ' + MH.esc(p.area) : '') +
+        (p.city ? ', ' + MH.esc(p.city) : '') + '</div>' +
+      (r.description
+        ? '<p class="sub" style="font-size:14px;margin-top:10px">' + MH.esc(r.description) + '</p>'
+        : '') +
+    '</div>' +
+
+    '<div class="sec">Room Information</div>' +
+    '<div class="facts">' +
+      '<div class="fact"><span>Floor</span><b>' + floorName(r.floor || 0) + '</b></div>' +
+      '<div class="fact"><span>Room Size</span><b>' + MH.esc(r.size || 'Standard') + '</b></div>' +
+      '<div class="fact"><span>Beds</span><b>' + (r.beds || 1) +
+        (r.bedType ? ' • ' + MH.esc(r.bedType) : '') + '</b></div>' +
+      '<div class="fact"><span>Guests</span><b>Up to ' + (r.maxGuests || 2) + ' guests</b></div>' +
+    '</div>' +
+
+    '<div class="sec">Facilities</div>' +
+    '<div class="card">' +
+      (facilities().length
+        ? facilities().map(function(t){
+            return '<span class="pill">' + MH.esc(t) + '</span>';
+          }).join('')
+        : '<span class="small">Facilities will be updated soon.</span>') +
+    '</div>' +
+
+    '<div class="sec">Select Dates</div>' +
+    '<div class="card"><div class="dates">' +
+      '<div><label>Check-in</label><input type="date" id="dIn" value="' + checkIn + '" min="' + dayStr(today) + '"></div>' +
+      '<div><label>Check-out</label><input type="date" id="dOut" value="' + checkOut + '" min="' + dayStr(tomorrow) + '"></div>' +
+      '<div><label>Guests</label><select id="dGuests">' +
+        [1,2,3,4,5,6].map(function(n){
+          return '<option value="'+n+'"'+(String(n)===String(guests)?' selected':'')+'>'+n+'</option>';
+        }).join('') +
+      '</select></div>' +
+    '</div></div>' +
+
+    '<div class="sec">Price Details</div>' +
+    '<div class="card">' +
+      '<div class="bill"><span>' + MH.money(r.pricePerNight) + ' × ' +
+        nights + (nights === 1 ? ' night' : ' nights') + '</span><span>' + MH.money(total) + '</span></div>' +
+      '<div class="bill"><span>Total</span><span>' + MH.money(total) + '</span></div>' +
+      '<p class="small" style="margin-top:10px">Free cancellation up to 1 day before check-in. ' +
+      'Please carry a government ID at check-in.</p>' +
+    '</div>' +
+
+    '<button onclick="goBack()" style="width:100%;border:1px solid #e2e8f0;background:#fff;' +
+    'border-radius:14px;padding:15px;font-weight:900;font-size:15px;cursor:pointer;' +
+    'font-family:inherit;margin-top:16px">‹ View All Rooms</button>';
+
+  document.getElementById('dIn').onchange = dateChanged;
+  document.getElementById('dOut').onchange = dateChanged;
+  document.getElementById('dGuests').onchange = function(){ guests = this.value; };
+
+  var bar = document.getElementById('rBar');
+  var btn = document.getElementById('bookBtn');
+  bar.style.display = 'block';
+  document.getElementById('rBarPrice').innerText = MH.money(total);
+  document.getElementById('rBarSub').innerText =
+    nights + (nights === 1 ? ' night' : ' nights') + ' • ' + MH.money(r.pricePerNight) + ' / night';
+  if(r.state === 'free'){
+    btn.disabled = false;
+    btn.innerText = 'Book This Room ›';
+  } else {
+    btn.disabled = true;
+    btn.innerText = r.state === 'booked' ? 'Booked for These Dates' : 'Not Available';
+  }
+}
+
+function dateChanged(){
+  var i = document.getElementById('dIn').value;
+  var o = document.getElementById('dOut').value;
+  if(!i || !o) return;
+  if(MH.nights(i,o) < 1) o = dayStr(new Date(new Date(i).getTime() + 86400000));
+  checkIn = i; checkOut = o;
+  load();
+}
+
+function goBooking(){
+  if(!room || room.state !== 'free') return;
+  if(Number(guests) > (room.maxGuests || 2)){
+    alert('This room allows up to ' + (room.maxGuests || 2) + ' guests.');
+    return;
+  }
+  if(!MH.needLogin(location.pathname + location.search)) return;
+  location.href = '/myhome/booking.html?id=' + prop._id +
+    '&room=' + room._id +
+    '&in=' + checkIn + '&out=' + checkOut + '&guests=' + guests;
+}
+
+async function load(){
+  if(!propId || !roomId){
+    document.getElementById('rBody').innerHTML =
+      '<div class="empty">Room not found.<br>' +
+      '<a href="/myhome/index.html" style="font-weight:900">Back to listings</a></div>';
+    return;
+  }
+  try{
+    var data = await MH.api('/api/myhome/properties/' + propId +
+      '?checkIn=' + checkIn + '&checkOut=' + checkOut);
+    prop = data.property;
+    room = (prop.roomUnits || []).filter(function(r){
+      return String(r._id) === String(roomId);
+    })[0];
+    if(!room) throw new Error('This room is not available.');
+    render();
+  }catch(e){
+    document.getElementById('rBody').innerHTML =
+      '<div class="empty">' + MH.esc(e.message) + '<br><br>' +
+      '<a href="/myhome/index.html" style="font-weight:900">Back to listings</a></div>';
+  }
+}
+load();
+</script>
+</body>
+</html>
