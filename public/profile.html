@@ -1,8 +1,9 @@
-<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V6 -->
+<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V7 -->
 <!-- FIX V3: loadSehatBusiness - Purana saved data Server ko rokta tha, naya Doctor Profile par aata hi nahi tha -->
 <!-- FIX V4: Doctor List - Ek Phone ke saare Doctor ke alag-alag Card banenge - business.doctors[] se -->
 <!-- FIX V5: Ambulance List - Ek Malik ki saari Ambulance ke alag-alag Card banenge - business.ambulances[] se -->
-<!-- V6 MY HOME: My Account me 2 Card + Mere My Home Accounts wala hissa - SehatLive jaisa hi -->
+<!-- V7 MY HOME: Profile me sirf EK card - My Home. Dabate hi Dashboard, sab kuch usi ke andar -->
+<!--             Ghar, room, booking aayi, meri booking, kamai, naya ghar - sab Dashboard se -->
 <!-- RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega, yahan nahi -->
 <!-- RULE: Baaki sab same hai - Photo / Wallet / Orders / Logout me kuch nahi chheda -->
 <!DOCTYPE html>
@@ -99,9 +100,8 @@ button{font-family:inherit;cursor:pointer;border:0}
     <a href="/profile/details.html" class="option-card"><div class="option-left"><div class="option-icon blue">👤</div><div class="option-text"><h3>My Details</h3><p>Name, phone, photo</p></div></div><div class="option-arrow">›</div></a>
     <a href="/profile/addresses.html" class="option-card"><div class="option-left"><div class="option-icon green">📍</div><div class="option-text"><h3>My Addresses</h3><p>Delivery addresses - Checkout me bhi yahi dikhega</p></div></div><div class="option-arrow">›</div></a>
     <a href="/profile/payments.html" class="option-card"><div class="option-left"><div class="option-icon purple">💳</div><div class="option-text"><h3>Payment Methods</h3><p>UPI, cards - Sirf saved list</p></div></div><div class="option-arrow">›</div></a>
-    <!-- V6 MY HOME: My Account me 2 Card - Upar wala dene wale ka, neeche wala lene wale ka -->
-    <a href="/myhome/business.html" class="option-card"><div class="option-left"><div class="option-icon myhome">🏠</div><div class="option-text"><h3>My Home - Mera Room / Hotel</h3><p>Room jodo, Request ka Status dekho, Approve ho toh Dashboard yahin milega</p></div></div><div class="option-arrow">›</div></a>
-    <a href="/myhome/my-bookings.html" class="option-card"><div class="option-left"><div class="option-icon green">📋</div><div class="option-text"><h3>Meri My Home Booking</h3><p>Jo Room / Flat tumne book kiya hai, wo yahan dikhega</p></div></div><div class="option-arrow">›</div></a>
+    <!-- V7 MY HOME: Sirf EK card. Dabate hi Dashboard, sab kuch usi ke andar -->
+    <a href="/myhome/dashboard.html" class="option-card"><div class="option-left"><div class="option-icon myhome">🏠</div><div class="option-text"><h3>My Home</h3><p>Mera ghar, room, booking, kamai - sab yahin</p></div></div><div class="option-arrow">›</div></a>
 
     <div class="opt-section">💼 Business</div>
     <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Manager / SehatLive / My Home - Sab yahin se - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
@@ -113,12 +113,6 @@ button{font-family:inherit;cursor:pointer;border:0}
     <a href="/hospital/dashboard/index.html" class="option-card" id="mySehatCard" style="display:none"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3 id="mySehatTitle">Mera SehatLive</h3><p id="mySehatSub">Mera Hospital / Clinic Dashboard kholo</p></div></div><div class="option-arrow">›</div></a>
 
     <a href="/hospital/my.html" class="option-card"><div class="option-left"><div class="option-icon sehat">📋</div><div class="option-text"><h3>Meri Sehat</h3><p>Meri Appointment, Dawai Order - SehatLive me dekho</p></div></div><div class="option-arrow">›</div></a>
-
-    <!-- V6 MY HOME: Mere My Home Accounts - SehatLive jaisa hi, approve hua Room yahin dikhega -->
-    <div id="myHomeSection" style="display:none">
-      <div class="opt-section">🏠 Mere My Home Accounts</div>
-      <div id="myHomeCards" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
 
     <div class="opt-section">📦 Orders &amp; Savings</div>
     <a href="/profile/orders.html" class="option-card"><div class="option-left"><div class="option-icon orange">📦</div><div class="option-text"><h3>My Orders</h3><p>Common Checkout wale hi Orders dikhenge</p></div></div><span class="option-badge" id="orderBadge" style="display:none">0</span><div class="option-arrow">›</div></a>
@@ -298,45 +292,6 @@ button{font-family:inherit;cursor:pointer;border:0}
       }
     }catch(e){}
   }
-  // V6 MY HOME: Mere Room yahan dikhenge - Approve wala Dashboard pe jayega, Pending wala Status pe
-  // RULE: My Home server na chale toh Profile nahi tootegi - Chup-chaap kuch nahi dikhega
-  async function loadMyHome(phone){
-    try{
-      var p = String(phone || '').replace(/\D/g, '').slice(-10);
-      if(p.length !== 10) return;
-      var sec = document.getElementById('myHomeSection');
-      var box = document.getElementById('myHomeCards');
-      if(!sec || !box) return;
-      var res = await fetch('/api/myhome/host/dashboard?phone=' + p);
-      var data = await res.json().catch(function(){ return null; });
-      var props = (data && data.properties) || [];
-      var reqRes = await fetch('/api/myhome/my-requests?phone=' + p);
-      var reqData = await reqRes.json().catch(function(){ return null; });
-      var pendingReqs = ((reqData && reqData.requests) || []).filter(function(r){ return r.status === 'pending'; });
-      if(!props.length && !pendingReqs.length){ sec.style.display = 'none'; box.innerHTML = ''; return; }
-      var icon = { room: '🛏️', flat: '🏢', pg: '👥', hotel: '🏨' };
-      var label = { room: 'Ghar ka Room', flat: 'Poora Flat', pg: 'PG / Hostel', hotel: 'Hotel' };
-      var html = props.map(function(pr){
-        var statusText = pr.status === 'approved'
-          ? (pr.isActive === false ? '⏸️ Band kiya hua hai - Dashboard Kholo' : '✅ Chalu hai - Dashboard Kholo')
-          : pr.status === 'rejected' ? '❌ Mana ho gaya' : '⏳ Pending';
-        return '<a href="/myhome/dashboard.html" class="option-card" style="display:flex">'
-                    + '<div class="option-left"><div class="option-icon myhome">' + (icon[pr.type] || '🏠') + '</div>'
-                    + '<div class="option-text"><h3>' + (pr.title || 'Mera Room') + ' - ' + (label[pr.type] || 'My Home') + '</h3>'
-                    + '<p>' + (pr.city || '') + (pr.area ? ' • ' + pr.area : '') + ' • ₹' + (pr.pricePerNight || 0) + '/raat • ' + statusText + '</p></div></div>'
-                    + '<div class="option-arrow">›</div></a>';
-      }).join('');
-      html += pendingReqs.map(function(r){
-        return '<a href="/myhome/business.html" class="option-card" style="display:flex">'
-                    + '<div class="option-left"><div class="option-icon myhome">' + (icon[r.type] || '🏠') + '</div>'
-                    + '<div class="option-text"><h3>' + (r.title || 'My Home Request') + ' - ' + (label[r.type] || 'My Home') + '</h3>'
-                    + '<p>' + (r.city || '') + ' • ⏳ Pending - Admin dekh raha hai</p></div></div>'
-                    + '<div class="option-arrow">›</div></a>';
-      }).join('');
-      box.innerHTML = html;
-      sec.style.display = 'block';
-    }catch(e){}
-  }
   window.addEventListener('DOMContentLoaded', async function(){
     var token = getToken();
     if(!token){
@@ -383,8 +338,6 @@ button{font-family:inherit;cursor:pointer;border:0}
         document.getElementById('userProfilePic').src = pic;
         window.USER_PIC = pic;
         setStats(user);
-        // V6 MY HOME: Phone milte hi mere Room laa do
-        if(user.phone) loadMyHome(user.phone);
       } else {
         document.getElementById('userName').innerText = 'Customer';
         showHint('❌ Profile load nahi hui - Dobara login karo', false);

@@ -52,6 +52,7 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .book b{font-size:15px}
 .book .row{display:flex;gap:8px;margin-top:10px}
 .book .row .btn{flex:1}
+.req{background:#fff7ed;border:1.5px dashed #fdba74;border-radius:16px;padding:14px;margin-bottom:10px}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .menu a{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:15px;text-decoration:none;color:#0f172a;font-weight:900;font-size:14px}
 .menu a span{display:block;font-size:11px;color:#64748b;font-weight:700;margin-top:3px;line-height:1.5}
@@ -78,6 +79,11 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
     <div class="stat"><b id="stRooms">0</b><span>🛏️ Kul room</span></div>
   </div>
 
+  <div id="reqSection" style="display:none">
+    <div class="sec">📩 Meri Request</div>
+    <div id="reqList"></div>
+  </div>
+
   <div class="sec">⏳ Booking aayi hai, jawab do</div>
   <div id="pendingList"><div class="empty">Loading...</div></div>
 
@@ -92,15 +98,17 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
   <div class="menu">
     <a href="/myhome/calendar.html">📅 Calendar<span>Kaunsa room kab bhara hai</span></a>
     <a href="/myhome/earnings.html">💰 Kamai<span>Kitna aaya, kitna baaki hai</span></a>
-    <a href="/myhome/index.html">👀 User View<span>Customer ko ghar kaisa dikhta hai</span></a>
-    <a href="/myhome/business.html">🆘 Madad / Naya Ghar<span>Request ka status, naya ghar jodo</span></a>
+    <a href="/myhome/my-bookings.html">📋 Meri Booking<span>Jo room maine khud book kiya hai</span></a>
+    <a href="/myhome/index.html">🔍 Room Dhundho<span>Customer banke dekho, khud bhi book karo</span></a>
+    <a href="/myhome/business.html">➕ Naya Ghar Jodo<span>Nayi request bhejo, admin approve karega</span></a>
   </div>
 </div>
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V3 GHAR + ROOM
-// V3: Ghar ke andar saare room, Room Jodo aur Naksha ke button yahin
+// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V4 EK HI JAGAH SAB KUCH
+// V4: Profile me sirf ek My Home card hai, wo yahin aata hai.
+//     Ghar, room, booking aayi, meri booking, kamai, calendar, naya ghar, request ka status - sab yahin.
 var hostBookings = [], hostProps = [];
 
 function floorName(f){
@@ -152,7 +160,8 @@ function renderProps(){
 
   if(!hostProps.length){
     box.innerHTML = '<div class="empty">🏠<br>Abhi koi ghar approve nahi hua.<br>' +
-      '<span class="small">Request bheji hai toh admin approve karega, phir ghar yahin dikhega aur room jod paoge.</span></div>';
+      '<span class="small">Neeche ➕ Ek Aur Ghar / Flat Jodo dabake request bhejo.<br>' +
+      'Admin approve karega toh ghar yahin dikhega, phir room jod paoge.</span></div>';
     return;
   }
 
@@ -234,6 +243,22 @@ function renderBookings(){
     : '<div class="empty">📅 Abhi koi pakki booking aane wali nahi hai</div>';
 }
 
+// Request ka status bhi yahin, bahar jaane ki zaroorat nahi
+async function loadRequests(){
+  try{
+    var data = await MH.api('/api/myhome/my-requests?phone=' + MH.phone());
+    var reqs = (data.requests || []).filter(function(r){ return r.status === 'pending'; });
+    if(!reqs.length) return;
+    document.getElementById('reqList').innerHTML = reqs.map(function(r){
+      return '<div class="req"><b>' + MH.esc(r.title || 'My Home Request') + '</b>' +
+        '<div class="sub">' + MH.typeLabel(r.type) + ' • ' + MH.esc(r.city || '') +
+        (r.area ? ' • ' + MH.esc(r.area) : '') + '</div>' +
+        '<div class="sub">⏳ Admin dekh raha hai. Approve hote hi ghar neeche dikh jayega.</div></div>';
+    }).join('');
+    document.getElementById('reqSection').style.display = 'block';
+  }catch(e){}
+}
+
 async function decide(id, status){
   try{
     await MH.api('/api/myhome/host/bookings/' + id + '/status', {
@@ -262,6 +287,7 @@ async function toggleRoom(houseId, roomId, makeLive){
 }
 
 async function load(){
+  loadRequests();
   try{
     var data = await MH.api('/api/myhome/host/dashboard?phone=' + MH.phone());
     hostBookings = data.bookings || [];
