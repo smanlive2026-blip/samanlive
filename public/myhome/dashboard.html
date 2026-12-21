@@ -20,7 +20,7 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .stat b{display:block;font-size:17px}
 .stat span{font-size:10px;color:#64748b;font-weight:800}
 .sec{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;margin:20px 0 10px}
-.house{background:#fff;border:1px solid #e2e8f0;border-radius:20px;overflow:hidden;margin-bottom:16px}
+.house{background:#fff;border:2px solid #fdba74;border-radius:20px;overflow:hidden;margin-bottom:16px}
 .cover{position:relative;height:180px;background:#ffedd5;display:grid;place-items:center}
 .cover img{width:100%;height:100%;object-fit:cover;display:block}
 .cover .noimg{text-align:center;color:#9a3412;font-weight:900;font-size:14px;line-height:1.6}
@@ -29,7 +29,7 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .body h3{margin:0;font-size:17px}
 .sub{font-size:12px;color:#64748b;font-weight:700;margin-top:3px;line-height:1.6}
 .bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 14px}
-.btn{border:0;border-radius:12px;padding:13px;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit}
+.btn{border:0;border-radius:12px;padding:14px;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit}
 .btn-main{background:#ea580c;color:#fff}
 .btn-dark{background:#0f172a;color:#fff}
 .btn-soft{background:#f1f5f9;color:#0f172a}
@@ -47,7 +47,7 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .pill.off{background:#fee2e2;color:#991b1b}
 .pill.on{background:#dcfce7;color:#166534}
 .room .rb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.room .rb button{border:0;border-radius:9px;padding:8px 11px;font-weight:900;font-size:11px;cursor:pointer;font-family:inherit}
+.room .rb button{border:0;border-radius:9px;padding:9px 12px;font-weight:900;font-size:12px;cursor:pointer;font-family:inherit}
 .book{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:10px}
 .book b{font-size:15px}
 .book .row{display:flex;gap:8px;margin-top:10px}
@@ -58,6 +58,8 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 .menu a span{display:block;font-size:11px;color:#64748b;font-weight:700;margin-top:3px;line-height:1.5}
 .empty{background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:22px;text-align:center;font-weight:800;color:#64748b;line-height:1.7}
 .small{font-size:11px;color:#64748b;font-weight:700}
+.newhouse{width:100%;background:#fff;border:1.5px dashed #cbd5e1;color:#64748b;
+  border-radius:14px;padding:13px;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit;margin-top:4px}
 </style>
 </head>
 <body>
@@ -79,6 +81,10 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
     <div class="stat"><b id="stRooms">0</b><span>🛏️ Kul room</span></div>
   </div>
 
+  <!-- SABSE UPAR MERA BANA HUA GHAR, EDIT AUR ROOM JODNA YAHIN -->
+  <div class="sec">🏠 Mera Ghar — Edit Karo, Room Jodo</div>
+  <div id="propList"><div class="empty">Loading...</div></div>
+
   <div id="reqSection" style="display:none">
     <div class="sec">📩 Meri Request</div>
     <div id="reqList"></div>
@@ -86,10 +92,6 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
 
   <div class="sec">⏳ Booking aayi hai, jawab do</div>
   <div id="pendingList"><div class="empty">Loading...</div></div>
-
-  <div class="sec">🏠 Mera Ghar aur uske Room</div>
-  <div id="propList"><div class="empty">Loading...</div></div>
-  <button class="btn btn-soft" style="width:100%" onclick="location.href='/myhome/business.html'">➕ Ek Aur Ghar / Flat Jodo</button>
 
   <div class="sec">📅 Pakki booking, jo aane wali hai</div>
   <div id="upcomingList"></div>
@@ -100,15 +102,19 @@ body{background:#f1f5f9;margin:0;color:#0f172a;font-family:'Outfit',system-ui,sa
     <a href="/myhome/earnings.html">💰 Kamai<span>Kitna aaya, kitna baaki hai</span></a>
     <a href="/myhome/my-bookings.html">📋 Meri Booking<span>Jo room maine khud book kiya hai</span></a>
     <a href="/myhome/index.html">🔍 Room Dhundho<span>Customer banke dekho, khud bhi book karo</span></a>
-    <a href="/myhome/business.html">➕ Naya Ghar Jodo<span>Nayi request bhejo, admin approve karega</span></a>
   </div>
+
+  <!-- NAYA GHAR SIRF EK JAGAH, SABSE NEECHE -->
+  <div class="sec">🏘️ Dusra makan hai?</div>
+  <button class="newhouse" onclick="location.href='/myhome/business.html'">➕ Naye Ghar ki Request Bhejo</button>
+  <p class="small" style="text-align:center;margin-top:8px">Naya makan admin approve karega, phir wo bhi upar isi dashboard me dikhega.</p>
 </div>
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V4 EK HI JAGAH SAB KUCH
-// V4: Profile me sirf ek My Home card hai, wo yahin aata hai.
-//     Ghar, room, booking aayi, meri booking, kamai, calendar, naya ghar, request ka status - sab yahin.
+// LOCATION: public/myhome/dashboard.html - MALIK KA DASHBOARD - V5 GHAR SABSE UPAR
+// V5: Bana hua ghar sabse upar, Edit aur Room Jodo bade button me.
+//     Naya ghar jodna sirf ek jagah sabse neeche, baar-baar wahi nahi ghusega.
 var hostBookings = [], hostProps = [];
 
 function floorName(f){
@@ -144,7 +150,7 @@ function roomCard(p, r){
           : '<span class="pill on">✅ Chalu hai</span>') +
       '</div>' +
       '<div class="rb">' +
-        '<button class="btn-main" onclick="location.href=\'/myhome/room.html?house=' + p._id + '&room=' + r._id + '\'">✏️ Photo / Daam / Jaankari</button>' +
+        '<button class="btn-main" onclick="location.href=\'/myhome/room.html?house=' + p._id + '&room=' + r._id + '\'">✏️ Room Edit Karo</button>' +
         (r.isActive === false
           ? '<button class="btn-green" onclick="toggleRoom(\'' + p._id + '\',\'' + r._id + '\',true)">▶️ Chalu</button>'
           : '<button class="btn-red" onclick="toggleRoom(\'' + p._id + '\',\'' + r._id + '\',false)">⏸️ Band</button>') +
@@ -159,9 +165,10 @@ function renderProps(){
   document.getElementById('stRooms').innerText = total;
 
   if(!hostProps.length){
-    box.innerHTML = '<div class="empty">🏠<br>Abhi koi ghar approve nahi hua.<br>' +
-      '<span class="small">Neeche ➕ Ek Aur Ghar / Flat Jodo dabake request bhejo.<br>' +
-      'Admin approve karega toh ghar yahin dikhega, phir room jod paoge.</span></div>';
+    box.innerHTML = '<div class="empty">🏠<br>Is number par koi ghar nahi mila.<br>' +
+      '<span class="small">Tumhara number: <b>' + MH.esc(MH.phone() || 'nahi mila') + '</b><br>' +
+      'Ghar jis number se banaya tha, login bhi usi number se hona chahiye.<br>' +
+      'Request bheji hai toh admin approve karega, phir ghar yahin dikhega.</span></div>';
     return;
   }
 
@@ -179,18 +186,18 @@ function renderProps(){
         (p.area ? ' • ' + MH.esc(p.area) : '') +
         ' • ' + (p.floors || 1) + ' manzil • ' + rooms.length + ' room</div></div>' +
       '<div class="bigbtns">' +
-        '<button class="btn btn-main" onclick="addRoom(\'' + p._id + '\')">➕ Room Jodo</button>' +
+        '<button class="btn btn-main" onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">✏️ Ghar Edit Karo</button>' +
+        '<button class="btn btn-main" onclick="addRoom(\'' + p._id + '\')">➕ Is Ghar Me Room Jodo</button>' +
         '<button class="btn btn-dark" onclick="location.href=\'/myhome/map.html?house=' + p._id + '\'">🗺️ Ghar ka Naksha</button>' +
-        '<button class="btn btn-soft" onclick="location.href=\'/myhome/edit.html?id=' + p._id + '\'">🏠 Ghar ki Photo / Jaankari</button>' +
-        '<button class="btn btn-soft" onclick="location.href=\'/myhome/property.html?id=' + p._id + '\'">👀 User View</button>' +
+        '<button class="btn btn-soft" onclick="location.href=\'/myhome/property.html?id=' + p._id + '\'">👀 Customer Ko Kaisa Dikhta Hai</button>' +
         (p.isActive === false
           ? '<button class="btn btn-green" style="grid-column:span 2" onclick="toggleHouse(\'' + p._id + '\',true)">▶️ Poora Ghar Chalu Karo</button>'
           : '<button class="btn btn-red" style="grid-column:span 2" onclick="toggleHouse(\'' + p._id + '\',false)">⏸️ Poora Ghar Band Karo</button>') +
       '</div>' +
-      '<div class="rooms"><div class="rt">🛏️ Is ghar ke room (' + rooms.length + ')</div>' +
+      '<div class="rooms"><div class="rt">🛏️ Is ghar ke room (' + rooms.length + ') — edit karne ke liye room par dabao</div>' +
         (rooms.length
           ? rooms.map(function(r){ return roomCard(p, r); }).join('')
-          : '<div class="empty">Abhi room nahi hai, upar ➕ Room Jodo dabao</div>') +
+          : '<div class="empty">Abhi room nahi hai, upar ➕ Is Ghar Me Room Jodo dabao</div>') +
       '</div></div>';
   }).join('');
 }
@@ -203,7 +210,6 @@ async function addRoom(houseId){
       method:'POST',
       body: JSON.stringify({ phone: MH.phone(), name: name.trim() || undefined })
     });
-    // Room bante hi uski jaankari bharne le jao
     location.href = '/myhome/room.html?house=' + houseId + '&room=' + data.room._id;
   }catch(e){ alert('❌ ' + e.message); }
 }
@@ -243,7 +249,6 @@ function renderBookings(){
     : '<div class="empty">📅 Abhi koi pakki booking aane wali nahi hai</div>';
 }
 
-// Request ka status bhi yahin, bahar jaane ki zaroorat nahi
 async function loadRequests(){
   try{
     var data = await MH.api('/api/myhome/my-requests?phone=' + MH.phone());
@@ -253,7 +258,7 @@ async function loadRequests(){
       return '<div class="req"><b>' + MH.esc(r.title || 'My Home Request') + '</b>' +
         '<div class="sub">' + MH.typeLabel(r.type) + ' • ' + MH.esc(r.city || '') +
         (r.area ? ' • ' + MH.esc(r.area) : '') + '</div>' +
-        '<div class="sub">⏳ Admin dekh raha hai. Approve hote hi ghar neeche dikh jayega.</div></div>';
+        '<div class="sub">⏳ Admin dekh raha hai. Approve hote hi ghar upar dikh jayega.</div></div>';
     }).join('');
     document.getElementById('reqSection').style.display = 'block';
   }catch(e){}
