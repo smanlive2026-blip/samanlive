@@ -1,13 +1,14 @@
-// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V4 KHABAR + TAALA
+// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V5 LATKI BOOKING
 // MOUNT: server.js me - app.use('/api/myhome', require('./routes/myhome/myhome.routes'));
 // RULE 1: Phone hi pehchan hai, aakhri 10 digit.
 // RULE 2: Jaane wala din khaali hota hai.
 // RULE 3: Daam server gin-ega, page se aaya daam kabhi nahi maanega.
-// RULE 4 V2: Booking room ke hisaab se. Room 2 bhara hai toh baaki room bikenge.
+// RULE 4 V2: Booking room ke hisaab se.
 // RULE 5 V2: Purane ghar me room na ho toh Room 1 apne aap ban jayega.
-// V3: Booking aaye, haan-na ho, radd ho, approve ho, har baar khabar jayegi.
-// V4: Taala - sirf phone jaanne se kaam nahi hoga, login wala token bhi lagega.
-//     Admin wala rasta sirf admin ke liye.
+// V3: Har baat par khabar jayegi.
+// V4: Taala - login wala token lagega, admin wala rasta sirf admin ke liye.
+// V5: Malik 6 ghante jawab na de toh booking khud radd, room khul jayega.
+//     Mehmaan jaane ke baad booking khud poori, tabhi kamai me judegi.
 const express = require('express');
 const router = express.Router();
 const Property = require('../../models/myhome/Property');
@@ -17,6 +18,7 @@ const User = require('../../models/User');
 const jwt = require('jsonwebtoken');
 
 var COMMISSION_PERCENT = 10;
+var PENDING_HOURS = 6;
 
 function phone10(v){ return String(v || '').replace(/\D/g,'').slice(-10); }
 function escRegex(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
@@ -56,8 +58,6 @@ async function notify(phone, title, message, actionUrl){
 }
 
 // ===== TAALA =====
-// Sirf phone jaanne se kaam nahi hoga, login wala token bhi lagega,
-// aur token wala aadmi wahi hona chahiye jiska phone bheja hai.
 async function userFromToken(req){
   var h = req.headers.authorization || '';
   var token = h.indexOf('Bearer ') === 0 ? h.slice(7) : '';
@@ -74,7 +74,7 @@ async function requireLogin(req, res, next){
              (path === '/bookings' && req.method === 'POST') ||
              /^\/bookings\/[^/]+\/cancel$/.test(path);
   if(!priv) return next();
-  if(path === '/host/upload-photo') return next();   // Iska check photo aane ke baad hoga
+  if(path === '/host/upload-photo') return next();
 
   var u = await userFromToken(req);
   if(!u) return fail(res,401,'Pehle login karo, phir aage badho');
@@ -94,7 +94,48 @@ async function requireAdmin(req, res, next){
 }
 router.use(requireLogin);
 
-// V2: Usi room ki booking takrayegi, dusre room ki nahi.
+// ===== LATKI BOOKING NIPTANA =====
+async function sweepBookings(){
+  try{
+    var now = new Date();
+    var purani = new Date(now.getTime() - PENDING_HOURS * 60 * 60 * 1000);
+
+    var latki = await Booking.find({
+      status:'pending',
+      $or:[ { createdAt:{ $lt:purani } }, { checkIn:{ $lt:dayStart(now) } } ]
+    }).limit(100);
+    for(var i = 0; i < latki.length; i++){
+      var bk = latki[i];
+      bk.status = 'rejected';
+      bk.decidedAt = now;
+      await bk.save();
+      notify(bk.guestPhone, '⌛ Booking ka jawab nahi aaya',
+        bk.propertyTitle + ' • ' + bk.roomName + ', ' + fmtD(bk.checkIn) + ' se ' + fmtD(bk.checkOut) +
+        ' tak. Malik ne time par jawab nahi diya, isliye booking radd ho gayi. Dusra room dekh lo.',
+        '/myhome/my-bookings.html');
+      notify(bk.ownerPhone, '⌛ Booking haath se nikal gayi',
+        bk.guestName + ' ki ' + bk.roomName + ' wali booking par ' + PENDING_HOURS +
+        ' ghante me jawab nahi diya, isliye wo radd ho gayi. Agli baar jaldi jawab dena.',
+        '/myhome/dashboard.html');
+    }
+
+    var poori = await Booking.find({
+      status:'confirmed', checkOut:{ $lte:dayStart(now) }
+    }).limit(100);
+    for(var j = 0; j < poori.length; j++){
+      var b2 = poori[j];
+      b2.status = 'completed';
+      await b2.save();
+      notify(b2.ownerPhone, '🎉 Booking poori ho gayi',
+        b2.guestName + ' ' + b2.roomName + ' me ruk ke chala gaya. ' +
+        'Is booking se tumhe ₹' + (b2.ownerAmount || 0) + ' milega, kamai me jud gaya hai.',
+        '/myhome/earnings.html');
+    }
+  }catch(e){}
+}
+sweepBookings();
+setInterval(sweepBookings, 60 * 60 * 1000);
+
 async function hasClash(propertyId, roomId, checkIn, checkOut, ignoreId){
   var f = {
     propertyId: propertyId,
@@ -107,7 +148,6 @@ async function hasClash(propertyId, roomId, checkIn, checkOut, ignoreId){
   return !!(await Booking.findOne(f).select('_id'));
 }
 
-// V2: Purane ghar me Room 1 bana do
 async function ensureRooms(p){
   if(p.roomUnits && p.roomUnits.length) return p;
   p.roomUnits = [{
@@ -165,9 +205,9 @@ async function ownProperty(req, res, phone){
 
 /* ================= CUSTOMER ================= */
 
-// GET /api/myhome/properties?city=&type=&checkIn=&checkOut=&guests=
 router.get('/properties', async function(req,res){
   try{
+    await sweepBookings();
     var f = { status:'approved', isActive:true };
     if(req.query.city) f.city = new RegExp('^' + escRegex(String(req.query.city).trim()), 'i');
     if(req.query.type && req.query.type !== 'all') f.type = req.query.type;
@@ -225,9 +265,9 @@ router.get('/properties', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// GET /api/myhome/properties/:id?checkIn=&checkOut=
 router.get('/properties/:id', async function(req,res){
   try{
+    await sweepBookings();
     var p = await Property.findById(req.params.id);
     if(!p || p.status !== 'approved') return fail(res,404,'Ghar nahi mila');
     await ensureRooms(p);
@@ -261,9 +301,9 @@ router.get('/properties/:id', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/bookings
 router.post('/bookings', async function(req,res){
   try{
+    await sweepBookings();
     var b = req.body || {};
     var guestPhone = phone10(b.guestPhone);
     var guestName = String(b.guestName || '').trim();
@@ -329,15 +369,15 @@ router.post('/bookings', async function(req,res){
     });
     notify(p.ownerPhone, '⏳ Nayi booking aayi hai',
       guestName + ' ne ' + room.name + ' maanga hai, ' + fmtD(checkIn) + ' se ' + fmtD(checkOut) +
-      ' tak. Dashboard me haan-na karo.',
+      ' tak. ' + PENDING_HOURS + ' ghante me haan-na karo, warna booking khud radd ho jayegi.',
       '/myhome/dashboard.html');
     res.json({ success:true, booking:booking });
   }catch(e){ fail(res,500,e.message); }
 });
 
-// GET /api/myhome/my-bookings?phone=
 router.get('/my-bookings', async function(req,res){
   try{
+    await sweepBookings();
     var phone = phone10(req.query.phone);
     if(phone.length !== 10) return fail(res,400,'Phone dalo');
     var list = await Booking.find({ guestPhone:phone }).sort({ checkIn:-1 }).limit(100).lean();
@@ -345,7 +385,6 @@ router.get('/my-bookings', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/bookings/:id/cancel
 router.post('/bookings/:id/cancel', async function(req,res){
   try{
     var phone = phone10((req.body || {}).phone);
@@ -369,7 +408,6 @@ router.post('/bookings/:id/cancel', async function(req,res){
 
 /* ================= APPLY ================= */
 
-// POST /api/myhome/request
 router.post('/request', async function(req,res){
   try{
     var b = req.body || {};
@@ -404,7 +442,6 @@ router.post('/request', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// GET /api/myhome/my-requests?phone=
 router.get('/my-requests', async function(req,res){
   try{
     var phone = phone10(req.query.phone);
@@ -418,6 +455,7 @@ router.get('/my-requests', async function(req,res){
 /* ================= MALIK ================= */
 
 async function hostData(phone){
+  await sweepBookings();
   var properties = await Property.find({ ownerPhone:phone }).sort({ createdAt:-1 });
   for(var i=0;i<properties.length;i++) await ensureRooms(properties[i]);
   var bookings = await Booking.find({ ownerPhone:phone }).sort({ checkIn:-1 }).limit(200).lean();
@@ -432,7 +470,6 @@ function monthEarning(bookings){
   }).reduce(function(sum,b){ return sum + (b.ownerAmount || 0); }, 0);
 }
 
-// GET /api/myhome/host/dashboard?phone=
 router.get('/host/dashboard', async function(req,res){
   try{
     var phone = phone10(req.query.phone);
@@ -443,7 +480,6 @@ router.get('/host/dashboard', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// GET /api/myhome/host/earnings?phone=
 router.get('/host/earnings', async function(req,res){
   try{
     var phone = phone10(req.query.phone);
@@ -467,7 +503,6 @@ router.get('/host/earnings', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/bookings/:id/status
 router.post('/host/bookings/:id/status', async function(req,res){
   try{
     var phone = phone10((req.body || {}).phone);
@@ -491,7 +526,6 @@ router.post('/host/bookings/:id/status', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/properties/:id/toggle
 router.post('/host/properties/:id/toggle', async function(req,res){
   try{
     var p = await ownProperty(req, res, phone10((req.body || {}).phone));
@@ -502,9 +536,9 @@ router.post('/host/properties/:id/toggle', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// GET /api/myhome/host/properties/:id/calendar?phone=
 router.get('/host/properties/:id/calendar', async function(req,res){
   try{
+    await sweepBookings();
     var phone = phone10(req.query.phone);
     var p = await Property.findById(req.params.id);
     if(!p) return fail(res,404,'Ghar nahi mila');
@@ -518,7 +552,6 @@ router.get('/host/properties/:id/calendar', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/properties/:id/block-date
 router.post('/host/properties/:id/block-date', async function(req,res){
   try{
     var b = req.body || {};
@@ -552,7 +585,6 @@ router.post('/host/properties/:id/block-date', async function(req,res){
 
 /* ================= ROOM JODNA, BADALNA, HATANA ================= */
 
-// POST /api/myhome/host/properties/:id/rooms
 router.post('/host/properties/:id/rooms', async function(req,res){
   try{
     var b = req.body || {};
@@ -576,7 +608,6 @@ router.post('/host/properties/:id/rooms', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// PUT /api/myhome/host/properties/:id/rooms/:roomId
 router.put('/host/properties/:id/rooms/:roomId', async function(req,res){
   try{
     var b = req.body || {};
@@ -595,7 +626,6 @@ router.put('/host/properties/:id/rooms/:roomId', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// DELETE /api/myhome/host/properties/:id/rooms/:roomId?phone=
 router.delete('/host/properties/:id/rooms/:roomId', async function(req,res){
   try{
     var phone = phone10(req.query.phone || (req.body || {}).phone);
@@ -619,7 +649,6 @@ router.delete('/host/properties/:id/rooms/:roomId', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/properties/:id/rooms/:roomId/toggle
 router.post('/host/properties/:id/rooms/:roomId/toggle', async function(req,res){
   try{
     var b = req.body || {};
@@ -635,7 +664,6 @@ router.post('/host/properties/:id/rooms/:roomId/toggle', async function(req,res)
   }catch(e){ fail(res,500,e.message); }
 });
 
-// PUT /api/myhome/host/properties/:id/map
 router.put('/host/properties/:id/map', async function(req,res){
   try{
     var b = req.body || {};
@@ -676,9 +704,9 @@ router.put('/host/properties/:id/map', async function(req,res){
 
 /* ================= ADMIN ================= */
 
-// GET /api/myhome/admin/requests?status=pending
 router.get('/admin/requests', requireAdmin, async function(req,res){
   try{
+    await sweepBookings();
     var f = {};
     if(req.query.status) f.status = req.query.status;
     var list = await MyHomeRequest.find(f).sort({ createdAt:-1 }).limit(200).lean();
@@ -688,7 +716,6 @@ router.get('/admin/requests', requireAdmin, async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// PUT /api/myhome/admin/requests/:id/approve
 router.put('/admin/requests/:id/approve', requireAdmin, async function(req,res){
   try{
     var r = await MyHomeRequest.findById(req.params.id);
@@ -730,7 +757,6 @@ router.put('/admin/requests/:id/approve', requireAdmin, async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// PUT /api/myhome/admin/requests/:id/reject
 router.put('/admin/requests/:id/reject', requireAdmin, async function(req,res){
   try{
     var r = await MyHomeRequest.findById(req.params.id);
@@ -758,7 +784,6 @@ var mhUpload = multer({
   }
 });
 
-// POST /api/myhome/host/upload-photo
 router.post('/host/upload-photo', mhUpload.single('photo'), async function(req,res){
   try{
     var u = await userFromToken(req);
@@ -781,7 +806,6 @@ router.post('/host/upload-photo', mhUpload.single('photo'), async function(req,r
   }catch(e){ fail(res,500,e.message); }
 });
 
-// GET /api/myhome/host/properties/:id?phone=
 router.get('/host/properties/:id', async function(req,res){
   try{
     var phone = phone10(req.query.phone);
@@ -793,7 +817,6 @@ router.get('/host/properties/:id', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// PUT /api/myhome/host/properties/:id
 router.put('/host/properties/:id', async function(req,res){
   try{
     var b = req.body || {};
