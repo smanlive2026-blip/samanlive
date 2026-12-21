@@ -1,15 +1,17 @@
-// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V2 GHAR + ROOM + NAKSHA
+// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V3 KHABAR WALA
 // MOUNT: server.js me - app.use('/api/myhome', require('./routes/myhome/myhome.routes'));
 // RULE 1: Phone hi pehchan hai, aakhri 10 digit.
 // RULE 2: Jaane wala din khaali hota hai.
 // RULE 3: Daam server gin-ega, page se aaya daam kabhi nahi maanega.
 // RULE 4 V2: Booking room ke hisaab se. Room 2 bhara hai toh baaki room bikenge.
 // RULE 5 V2: Purane ghar me room na ho toh Room 1 apne aap ban jayega.
+// V3: Booking aaye, haan-na ho, radd ho, approve ho, har baar khabar jayegi.
 const express = require('express');
 const router = express.Router();
 const Property = require('../../models/myhome/Property');
 const Booking = require('../../models/myhome/Booking');
 const MyHomeRequest = require('../../models/myhome/MyHomeRequest');
+const User = require('../../models/User');
 
 var COMMISSION_PERCENT = 10;
 
@@ -28,6 +30,29 @@ function nightKeys(a,b){
   return keys;
 }
 function fail(res, code, msg){ return res.status(code).json({ success:false, error:msg }); }
+
+// ===== KHABAR BHEJNA =====
+// Phone se aadmi dhundo, uski notification me likh do.
+// Khabar na jaye toh booking nahi rukegi, isliye galti chup-chaap nigal lo.
+function fmtD(d){
+  var x = new Date(d);
+  return x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear();
+}
+async function notify(phone, title, message, actionUrl){
+  try{
+    var p = phone10(phone);
+    if(p.length !== 10) return;
+    var u = await User.findOne({ phone:p });
+    if(!u) return;
+    u.notifications.unshift({
+      type:'system', title:title, message:message,
+      actionUrl:actionUrl || '', icon:'🏠', read:false
+    });
+    if(u.notifications.length > 50) u.notifications = u.notifications.slice(0, 50);
+    await u.save();
+    if(global.io) global.io.to('user:' + u._id).emit('new-notification', { title:title, message:message });
+  }catch(e){}
+}
 
 // V2: Usi room ki booking takrayegi, dusre room ki nahi.
 //     Purani booking me room khaali hai, wo poora ghar rokti hai.
@@ -143,7 +168,7 @@ router.get('/properties', async function(req,res){
       list = list.filter(function(p){
         var rooms = (p.roomUnits || []).filter(function(r){ return r.isActive !== false; });
         var mine = busy.filter(function(b){ return String(b.propertyId) === String(p._id); });
-        if(mine.some(function(b){ return !b.roomId; })) return false;   // Purani booking, poora ghar bhara
+        if(mine.some(function(b){ return !b.roomId; })) return false;
         if(!rooms.length){
           p.freeRooms = mine.length ? 0 : 1;
           return !mine.length && !keys.some(function(k){ return (p.blockedDates||[]).indexOf(k) !== -1; });
@@ -163,7 +188,6 @@ router.get('/properties', async function(req,res){
 });
 
 // GET /api/myhome/properties/:id?checkIn=&checkOut=
-// V2: Har room par likh ke aayega khaali hai, book hai, band hai. Naksha isi se laal-hara hoga.
 router.get('/properties/:id', async function(req,res){
   try{
     var p = await Property.findById(req.params.id);
@@ -199,7 +223,7 @@ router.get('/properties/:id', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/bookings  { propertyId, roomId, guestName, guestPhone, checkIn, checkOut, guests }
+// POST /api/myhome/bookings
 router.post('/bookings', async function(req,res){
   try{
     var b = req.body || {};
@@ -216,10 +240,11 @@ router.post('/bookings', async function(req,res){
 
     var p = await Property.findById(b.propertyId);
     if(!p || p.status !== 'approved' || !p.isActive) return fail(res,404,'Ye ghar abhi nahi mil raha');
+    // TEST KE LIYE KHULA HAI: Apna room khud book kar sakte ho.
+    // Asli customer aane par neeche wali line ke aage se // hata dena.
     //if(guestPhone === p.ownerPhone) return fail(res,400,'Apna hi room book nahi kar sakte bhai');
     await ensureRooms(p);
 
-    // V2: Room chuna hai toh wahi, nahi chuna toh pehla khaali room
     var room = null;
     if(b.roomId){
       room = p.roomUnits.id(b.roomId);
@@ -265,6 +290,10 @@ router.post('/bookings', async function(req,res){
       advanceAmount: payMode === 'advance' ? Math.round(total * 0.2) : 0,
       status:'pending'
     });
+    notify(p.ownerPhone, '⏳ Nayi booking aayi hai',
+      guestName + ' ne ' + room.name + ' maanga hai, ' + fmtD(checkIn) + ' se ' + fmtD(checkOut) +
+      ' tak. Dashboard me haan-na karo.',
+      '/myhome/dashboard.html');
     res.json({ success:true, booking:booking });
   }catch(e){ fail(res,500,e.message); }
 });
@@ -293,6 +322,10 @@ router.post('/bookings/:id/cancel', async function(req,res){
     bk.status = 'cancelled';
     bk.cancelledAt = new Date();
     await bk.save();
+    notify(bk.ownerPhone, '❌ Booking radd ho gayi',
+      bk.guestName + ' ne ' + bk.roomName + ' ki booking radd kar di, ' +
+      fmtD(bk.checkIn) + ' se ' + fmtD(bk.checkOut) + ' tak. Room phir khul gaya hai.',
+      '/myhome/dashboard.html');
     res.json({ success:true, booking:bk });
   }catch(e){ fail(res,500,e.message); }
 });
@@ -397,7 +430,7 @@ router.get('/host/earnings', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/bookings/:id/status  { phone, status: confirmed|rejected }
+// POST /api/myhome/host/bookings/:id/status
 router.post('/host/bookings/:id/status', async function(req,res){
   try{
     var phone = phone10((req.body || {}).phone);
@@ -412,11 +445,16 @@ router.post('/host/bookings/:id/status', async function(req,res){
     bk.status = status;
     bk.decidedAt = new Date();
     await bk.save();
+    notify(bk.guestPhone,
+      status === 'confirmed' ? '✅ Booking pakki ho gayi' : '❌ Booking mana ho gayi',
+      bk.propertyTitle + ' • ' + bk.roomName + ', ' + fmtD(bk.checkIn) + ' se ' + fmtD(bk.checkOut) + ' tak.' +
+      (status === 'confirmed' ? ' Malik ne haan bol diya hai.' : ' Dusra room dekh lo.'),
+      '/myhome/my-bookings.html');
     res.json({ success:true, booking:bk });
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/properties/:id/toggle  { phone, isActive }
+// POST /api/myhome/host/properties/:id/toggle
 router.post('/host/properties/:id/toggle', async function(req,res){
   try{
     var p = await ownProperty(req, res, phone10((req.body || {}).phone));
@@ -443,7 +481,7 @@ router.get('/host/properties/:id/calendar', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/properties/:id/block-date  { phone, date, blocked, roomId }
+// POST /api/myhome/host/properties/:id/block-date
 router.post('/host/properties/:id/block-date', async function(req,res){
   try{
     var b = req.body || {};
@@ -475,9 +513,9 @@ router.post('/host/properties/:id/block-date', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-/* ================= V2 ROOM JODNA, BADALNA, HATANA ================= */
+/* ================= ROOM JODNA, BADALNA, HATANA ================= */
 
-// POST /api/myhome/host/properties/:id/rooms  { phone, name, pricePerNight, ... }
+// POST /api/myhome/host/properties/:id/rooms
 router.post('/host/properties/:id/rooms', async function(req,res){
   try{
     var b = req.body || {};
@@ -489,7 +527,6 @@ router.post('/host/properties/:id/rooms', async function(req,res){
     var room = cleanRoom(b, null);
     if(!room.name) room.name = 'Room ' + (p.roomUnits.length + 1);
     if(!room.pricePerNight) room.pricePerNight = p.pricePerNight;
-    // Naya dabba khaali jagah par rakho, purane ke upar na chadhe
     var n = p.roomUnits.length;
     if(b.mapX === undefined) room.mapX = (n % 2) ? 53 : 5;
     if(b.mapY === undefined) room.mapY = 5 + Math.floor(n / 2) * 34;
@@ -502,7 +539,7 @@ router.post('/host/properties/:id/rooms', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// PUT /api/myhome/host/properties/:id/rooms/:roomId  { phone, ... }
+// PUT /api/myhome/host/properties/:id/rooms/:roomId
 router.put('/host/properties/:id/rooms/:roomId', async function(req,res){
   try{
     var b = req.body || {};
@@ -545,7 +582,7 @@ router.delete('/host/properties/:id/rooms/:roomId', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// POST /api/myhome/host/properties/:id/rooms/:roomId/toggle  { phone, isActive }
+// POST /api/myhome/host/properties/:id/rooms/:roomId/toggle
 router.post('/host/properties/:id/rooms/:roomId/toggle', async function(req,res){
   try{
     var b = req.body || {};
@@ -562,7 +599,6 @@ router.post('/host/properties/:id/rooms/:roomId/toggle', async function(req,res)
 });
 
 // PUT /api/myhome/host/properties/:id/map
-// { phone, floors, rooms:[{_id,mapX,mapY,mapW,mapH,floor}], mapBoxes:[{label,icon,floor,mapX,mapY,mapW,mapH}] }
 router.put('/host/properties/:id/map', async function(req,res){
   try{
     var b = req.body || {};
@@ -628,7 +664,6 @@ router.put('/admin/requests/:id/approve', async function(req,res){
       if(/photo/i.test(d.label || '') && d.url && d.url.indexOf('data:') !== 0) roomPhoto = d.url;
     });
 
-    // V2: Approve hote hi Ghar + Room 1 dono banege, malik baaki room khud jodega
     var p = await Property.create({
       ownerName:r.ownerName, ownerPhone:r.ownerPhone,
       type:r.type, title:r.title, description:r.message,
@@ -651,6 +686,9 @@ router.put('/admin/requests/:id/approve', async function(req,res){
     r.decidedAt = new Date();
     r.adminNote = String((req.body || {}).adminNote || '').trim();
     await r.save();
+    notify(r.ownerPhone, '🎉 Tumhara ghar approve ho gaya',
+      r.title + ' ab logo ko dikhne lagega. Dashboard me jaake room ki photo aur daam theek kar lo.',
+      '/myhome/dashboard.html');
     res.json({ success:true, request:r, property:p });
   }catch(e){ fail(res,500,e.message); }
 });
@@ -664,6 +702,9 @@ router.put('/admin/requests/:id/reject', async function(req,res){
     r.decidedAt = new Date();
     r.adminNote = String((req.body || {}).adminNote || '').trim();
     await r.save();
+    notify(r.ownerPhone, '❌ Ghar ki request mana ho gayi',
+      r.title + (r.adminNote ? ' • Wajah: ' + r.adminNote : '') + ' Theek karke phir request bhejo.',
+      '/myhome/dashboard.html');
     res.json({ success:true, request:r });
   }catch(e){ fail(res,500,e.message); }
 });
@@ -680,7 +721,7 @@ var mhUpload = multer({
   }
 });
 
-// POST /api/myhome/host/upload-photo  (form me: photo, phone)
+// POST /api/myhome/host/upload-photo
 router.post('/host/upload-photo', mhUpload.single('photo'), async function(req,res){
   try{
     if(!req.file) return fail(res,400,'Photo nahi aayi');
@@ -711,7 +752,7 @@ router.get('/host/properties/:id', async function(req,res){
   }catch(e){ fail(res,500,e.message); }
 });
 
-// PUT /api/myhome/host/properties/:id  { phone, title, description, ... }
+// PUT /api/myhome/host/properties/:id
 router.put('/host/properties/:id', async function(req,res){
   try{
     var b = req.body || {};
@@ -741,7 +782,6 @@ router.put('/host/properties/:id', async function(req,res){
         return u.indexOf('http') === 0;
       }).slice(0,10);
     }
-    // Purana edit page daam bhejta hai, wo Room 1 ka daam ban jayega
     if(b.pricePerNight !== undefined && p.roomUnits.length === 1){
       var price = Number(b.pricePerNight);
       if(price > 0) p.roomUnits[0].pricePerNight = price;
