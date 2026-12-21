@@ -1,4 +1,4 @@
-// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V5 LATKI BOOKING
+// LOCATION: server/routes/myhome/myhome.routes.js - MY HOME API - V6 DOCUMENT LINK HI
 // MOUNT: server.js me - app.use('/api/myhome', require('./routes/myhome/myhome.routes'));
 // RULE 1: Phone hi pehchan hai, aakhri 10 digit.
 // RULE 2: Jaane wala din khaali hota hai.
@@ -9,6 +9,7 @@
 // V4: Taala - login wala token lagega, admin wala rasta sirf admin ke liye.
 // V5: Malik 6 ghante jawab na de toh booking khud radd, room khul jayega.
 //     Mehmaan jaane ke baad booking khud poori, tabhi kamai me judegi.
+// V6: Document ke naam par sirf link chalega, database me photo nahi ghusegi.
 const express = require('express');
 const router = express.Router();
 const Property = require('../../models/myhome/Property');
@@ -423,11 +424,15 @@ router.post('/request', async function(req,res){
     if(!city) return fail(res,400,'Sheher likho');
     if(!price) return fail(res,400,'Ek raat ka daam likho');
 
+    // V6: Document sirf link hoga. Photo database me ghusane ki koshish ho toh mana kar do.
     var docs = Array.isArray(b.documents)
-      ? b.documents.filter(function(d){ return d && d.url; }).map(function(d){
+      ? b.documents.filter(function(d){
+          return d && typeof d.url === 'string' && d.url.indexOf('https://') === 0;
+        }).map(function(d){
           return { label:String(d.label || 'Document'), name:String(d.name || ''), url:String(d.url) };
         }) : [];
-    if(docs.length < 3) return fail(res,400,'Teeno document do, phir request jayegi');
+    if(docs.length < 3)
+      return fail(res,400,'Teeno document chadha ke bhejo, photo seedha nahi chalegi');
 
     var old = await MyHomeRequest.findOne({ ownerPhone:ownerPhone, title:title, status:'pending' });
     if(old) return fail(res,400,'Is ghar ki request pehle se pending hai, status neeche dekho');
@@ -725,7 +730,7 @@ router.put('/admin/requests/:id/approve', requireAdmin, async function(req,res){
 
     var roomPhoto = '';
     (r.documents || []).forEach(function(d){
-      if(/photo/i.test(d.label || '') && d.url && d.url.indexOf('data:') !== 0) roomPhoto = d.url;
+      if(/photo/i.test(d.label || '') && d.url && d.url.indexOf('https://') === 0) roomPhoto = d.url;
     });
 
     var p = await Property.create({

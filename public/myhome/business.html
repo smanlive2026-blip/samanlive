@@ -26,7 +26,7 @@
 
 <div class="mh-top">
   <div class="mh-top-row">
-    <button class="mh-back" onclick="location.href='/myhome/index.html'">‹</button>
+    <button class="mh-back" onclick="location.href='/myhome/dashboard.html'">‹</button>
     <div class="mh-logo">🏠</div>
     <div>
       <h1>My Home - Join &amp; Earn</h1>
@@ -91,9 +91,10 @@
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/business.html - MY HOME APPLY - V1
-// RULE: Hospital wale page jaisa hi hai. Card chuno, form, document, request.
-//       Approve hote hi dashboard ka button yahin aur Profile me milega.
+// LOCATION: public/myhome/business.html - MY HOME APPLY - V2 DOCUMENT CLOUDINARY PAR
+// V2: Document photo database me nahi ghusegi. Chunte hi Cloudinary par chadh jayegi,
+//     request ke saath sirf uska link jayega. Aadhar jaisi cheez database me rakhna theek nahi.
+// RULE: Card chuno, form, document, request.
 var TYPES = [
   { id:'room', icon:'🛏️', title:'Ghar ka Room',
     desc:'Ghar ka ek kamra kiraye par do. Yatri, kaam se aaye log rukenge.',
@@ -118,6 +119,7 @@ var TYPES = [
 ];
 var selType = 'room';
 var uploadedDocs = {};
+var uploading = 0;
 
 function cur(){ return TYPES.find(function(t){ return t.id === selType; }); }
 
@@ -140,46 +142,54 @@ function renderDocs(){
   uploadedDocs = {};
   document.getElementById('docList').innerHTML = cur().docs.map(function(label, i){
     return '<div class="doc-box"><b>' + (i+1) + '. ' + label + ' *</b><br>' +
-      '<span class="small">Photo lo / Gallery se chuno - Apne aap chhota ho jayega</span>' +
+      '<span class="small">Photo lo / Gallery se chuno</span>' +
       '<input type="file" accept="image/*" onchange="onDocPick(this,\'' + label + '\')">' +
       '<div class="doc-preview" id="prev-' + i + '"></div></div>';
   }).join('');
 }
 
-// Photo chhota karna - Business page wala hi tareeka
-function compressImage(file){
-  return new Promise(function(resolve){
-    var rd = new FileReader();
-    rd.onload = function(e){
-      var img = new Image();
-      img.onload = function(){
-        var max = 1000, w = img.width, h = img.height;
-        if(w > max || h > max){
-          var ratio = Math.min(max / w, max / h);
-          w = Math.round(w * ratio); h = Math.round(h * ratio);
-        }
-        var canvas = document.createElement('canvas');
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.65));
-      };
-      img.onerror = function(){ resolve(e.target.result); };
-      img.src = e.target.result;
-    };
-    rd.readAsDataURL(file);
-  });
-}
-
+// Document chunte hi Cloudinary par chadha do, link hi rakho
 async function onDocPick(input, label){
   var f = input.files && input.files[0];
   if(!f) return;
-  if(f.size > 10 * 1024 * 1024){ showHint('❌ Photo bahut bada hai, 10MB se chhota lo', false); input.value=''; return; }
-  var smallUrl = await compressImage(f);
-  uploadedDocs[label] = { label:label, name:f.name, url:smallUrl };
+  if(f.size > 5 * 1024 * 1024){
+    showHint('❌ Photo bahut bada hai, 5MB se chhota lo', false);
+    input.value = '';
+    return;
+  }
+  if(!MH.phone() || !MH.token()){
+    showHint('❌ Pehle login karo, phir document chadhao', false);
+    input.value = '';
+    return;
+  }
+
   var idx = cur().docs.indexOf(label);
   var p = document.getElementById('prev-' + idx);
-  if(p) p.innerHTML = '<img src="' + smallUrl + '"><span class="small">✅ ' + MH.esc(f.name) +
-    ' - Pehle ' + Math.round(f.size/1024) + 'KB tha, ab ' + Math.round(smallUrl.length/1024) + 'KB ho gaya</span>';
+  if(p) p.innerHTML = '<span class="small">⏳ Document chadh raha hai...</span>';
+  delete uploadedDocs[label];
+  uploading++;
+
+  try{
+    var fd = new FormData();
+    fd.append('photo', f);
+    fd.append('phone', MH.phone());
+    var res = await fetch('/api/myhome/host/upload-photo', {
+      method:'POST', body:fd,
+      headers:{ 'Authorization':'Bearer ' + MH.token() }
+    });
+    var data = await res.json().catch(function(){ return {}; });
+    if(!res.ok || !data.success || !data.url)
+      throw new Error(data.error || 'Document nahi chadha');
+
+    uploadedDocs[label] = { label:label, name:f.name, url:data.url };
+    if(p) p.innerHTML = '<img src="' + data.url + '">' +
+      '<span class="small">✅ ' + MH.esc(f.name) + ' chadh gaya</span>';
+  }catch(e){
+    showHint('❌ ' + e.message, false);
+    if(p) p.innerHTML = '<span class="small">❌ Nahi chadha, dobara chuno</span>';
+    input.value = '';
+  }
+  uploading--;
 }
 
 function showHint(msg, good){
@@ -197,9 +207,12 @@ async function submitReq(){
 
   if(!name) return showHint('❌ Apna naam likho', false);
   if(phone.length !== 10) return showHint('❌ Phone 10 digit ka hona chahiye', false);
+  if(phone !== MH.phone())
+    return showHint('❌ Wahi number likho jis se login kiya hai: ' + MH.phone(), false);
   if(!title) return showHint('❌ ' + cur().titleLabel.replace(' *','') + ' likho', false);
   if(!city) return showHint('❌ Sheher likho', false);
   if(!price) return showHint('❌ Ek raat ka daam likho', false);
+  if(uploading > 0) return showHint('⏳ Document chadh raha hai, thoda ruko', false);
 
   var missing = cur().docs.filter(function(d){ return !uploadedDocs[d]; });
   if(missing.length) return showHint('❌ Ye document baaki hai: ' + missing.join(', '), false);
@@ -231,10 +244,10 @@ async function submitReq(){
 }
 
 async function loadMyRequests(){
-  var phone = document.getElementById('fPhone').value.replace(/\D/g,'').slice(-10) || MH.phone();
+  var phone = MH.phone();
   var box = document.getElementById('myReqs');
   if(phone.length !== 10){
-    box.innerHTML = '<div class="empty"><div class="big">📋</div>Upar phone number daalo, tumhari request yahan dikhegi.</div>';
+    box.innerHTML = '<div class="empty"><div class="big">📋</div>Pehle login karo, tumhari request yahan dikhegi.</div>';
     return;
   }
   try{
@@ -266,12 +279,10 @@ async function loadMyRequests(){
         '</div>' + btn + '</div>';
     }).join('');
   }catch(e){
-    box.innerHTML = '<div class="empty"><div class="big">📋</div>Abhi status nahi aa raha.<br>' +
-      '<span class="small">Server bante hi yahan dikhega.</span></div>';
+    box.innerHTML = '<div class="empty"><div class="big">📋</div>Abhi status nahi aa raha.</div>';
   }
 }
 
-// Login hai toh naam-phone pehle se bhara mile
 document.getElementById('fName').value = MH.name();
 document.getElementById('fPhone').value = MH.phone();
 renderTypes();

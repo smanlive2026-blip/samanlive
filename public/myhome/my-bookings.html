@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Meri Booking | My Home</title>
+<title>My Bookings | My Home</title>
 <link rel="stylesheet" href="/myhome/assets/myhome.css">
 <style>
 .bk{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
@@ -28,39 +28,39 @@
 
 <div class="mh-top">
   <div class="mh-top-row">
-    <button class="mh-back" onclick="location.href='/myhome/index.html'">‹</button>
+    <button class="mh-back" onclick="location.href='/myhome/dashboard.html'">‹</button>
     <div class="mh-logo">📋</div>
     <div>
-      <h1>Meri Booking</h1>
-      <p id="bkSub">My Home par ki gayi booking</p>
+      <h1>My Bookings</h1>
+      <p id="bkSub">Your bookings on My Home</p>
     </div>
   </div>
 </div>
 
 <div class="wrap">
   <div class="chips" id="bkChips">
-    <button class="chip sel" data-tab="upcoming">Aane Wali</button>
-    <button class="chip" data-tab="past">Ho Chuki</button>
-    <button class="chip" data-tab="cancelled">Radd Hui</button>
+    <button class="chip sel" data-tab="upcoming">Upcoming</button>
+    <button class="chip" data-tab="past">Completed</button>
+    <button class="chip" data-tab="cancelled">Cancelled</button>
   </div>
   <div id="bkList">
-    <div class="empty"><div class="big">⏳</div>Booking aa rahi hai...</div>
+    <div class="empty"><div class="big">⏳</div>Loading your bookings...</div>
   </div>
 </div>
 
 <script src="/myhome/assets/myhome.js"></script>
 <script>
-// LOCATION: public/myhome/my-bookings.html - MERI BOOKING - V2 ROOM KE SAATH
-// V2: Kaunsa room book hai, kitna paisa baaki hai, naksha dekhne ka button
+// LOCATION: public/myhome/my-bookings.html - MY BOOKINGS - V3
+// V3: Back button dashboard par jayega, bhasha professional.
 var allBookings = [];
 var tab = 'upcoming';
 
 var STATUS_TEXT = {
-  pending:'⏳ Malik ke jawab ka intezaar',
-  confirmed:'✅ Pakki ho gayi',
-  completed:'🏁 Reh ke aa gaye',
-  cancelled:'❌ Radd ho gayi',
-  rejected:'❌ Malik ne mana kiya'
+  pending:'⏳ Waiting for host confirmation',
+  confirmed:'✅ Confirmed',
+  completed:'🏁 Stay completed',
+  cancelled:'❌ Cancelled',
+  rejected:'❌ Declined by host'
 };
 
 function bucket(b){
@@ -79,7 +79,7 @@ function card(b){
   var img = b.propertyImage || '';
   var nights = b.nights || MH.nights(b.checkIn, b.checkOut);
   var where = bucket(b);
-  var diya = b.paidAmount || b.advanceAmount || 0;
+  var diya = b.paidAmount || 0;
   var baaki = Math.max(0, (b.totalAmount || 0) - diya);
   var gharUrl = '/myhome/property.html?id=' + b.propertyId +
     '&in=' + dayStr(b.checkIn) + '&out=' + dayStr(b.checkOut) +
@@ -87,14 +87,14 @@ function card(b){
 
   var actions = '';
   if(where === 'upcoming'){
-    actions += '<button class="act-map" onclick="location.href=\'' + gharUrl + '\'">🗺️ Naksha</button>';
-    if(b.ownerPhone) actions += '<a class="act-call" href="tel:' + MH.esc(b.ownerPhone) + '">📞 Malik</a>';
+    actions += '<button class="act-map" onclick="location.href=\'' + gharUrl + '\'">View Property</button>';
+    if(b.ownerPhone) actions += '<a class="act-call" href="tel:' + MH.esc(b.ownerPhone) + '">📞 Call Host</a>';
     if(b.status === 'pending' || b.status === 'confirmed'){
-      actions += '<button class="act-cancel" onclick="cancelBooking(\'' + b._id + '\')">Radd Karo</button>';
+      actions += '<button class="act-cancel" onclick="cancelBooking(\'' + b._id + '\')">Cancel</button>';
     }
   } else if(where === 'past'){
     actions += '<button class="act-again" onclick="location.href=\'/myhome/property.html?id=' +
-      b.propertyId + '\'">Phir Se Book Karo</button>';
+      b.propertyId + '\'">Book Again</button>';
   }
 
   return '<div class="bk">' +
@@ -112,23 +112,23 @@ function card(b){
     '</div>' +
     '<div class="bk-body">' +
       '<div class="when">' +
-        '<div><span>Aana</span><b>' + MH.fmtDate(b.checkIn) + '</b></div>' +
-        '<div><span>' + nights + (nights === 1 ? ' Raat' : ' Raatein') + '</span><b>👥 ' + (b.guests || 1) + '</b></div>' +
-        '<div><span>Jaana</span><b>' + MH.fmtDate(b.checkOut) + '</b></div>' +
+        '<div><span>Check-in</span><b>' + MH.fmtDate(b.checkIn) + '</b></div>' +
+        '<div><span>' + nights + (nights === 1 ? ' Night' : ' Nights') + '</span><b>👥 ' + (b.guests || 1) + '</b></div>' +
+        '<div><span>Check-out</span><b>' + MH.fmtDate(b.checkOut) + '</b></div>' +
       '</div>' +
-      '<div class="bill-line" style="margin-top:8px"><span>Booking No</span><span>' + MH.esc(b.bookingCode || '-') + '</span></div>' +
-      (b.ownerName ? '<div class="bill-line"><span>Ghar Malik</span><span>' + MH.esc(b.ownerName) + '</span></div>' : '') +
+      '<div class="bill-line" style="margin-top:8px"><span>Booking ID</span><span>' + MH.esc(b.bookingCode || '-') + '</span></div>' +
+      (b.ownerName ? '<div class="bill-line"><span>Host</span><span>' + MH.esc(b.ownerName) + '</span></div>' : '') +
       '<div class="bill-line"><span>' + MH.money(b.pricePerNight) + ' × ' + nights +
-        (nights === 1 ? ' raat' : ' raatein') + '</span><span>' + MH.money(b.totalAmount) + '</span></div>' +
-      (diya ? '<div class="bill-line"><span>Advance diya</span><span>' + MH.money(diya) + '</span></div>' : '') +
+        (nights === 1 ? ' night' : ' nights') + '</span><span>' + MH.money(b.totalAmount) + '</span></div>' +
+      (diya ? '<div class="bill-line"><span>Advance Paid</span><span>' + MH.money(diya) + '</span></div>' : '') +
       (where === 'upcoming' && baaki
-        ? '<div class="bill-line total"><span>Wahan jaake dena hai</span><span>' + MH.money(baaki) + '</span></div>'
+        ? '<div class="bill-line total"><span>Payable at Property</span><span>' + MH.money(baaki) + '</span></div>'
         : '') +
       (b.status === 'cancelled' && b.refundAmount
-        ? '<div class="bill-line"><span>Paisa wapas</span><span>' + MH.money(b.refundAmount) + '</span></div>' : '') +
+        ? '<div class="bill-line"><span>Refund</span><span>' + MH.money(b.refundAmount) + '</span></div>' : '') +
       (b.note ? '<p class="small" style="margin-top:8px">💬 ' + MH.esc(b.note) + '</p>' : '') +
       (where === 'upcoming' && b.status === 'confirmed'
-        ? '<p class="small" style="margin-top:8px">🪪 Jaate time ID saath le jaana, aur booking number dikha dena.</p>' : '') +
+        ? '<p class="small" style="margin-top:8px">🪪 Please carry a government ID and show your Booking ID at check-in.</p>' : '') +
       (actions ? '<div class="bk-actions">' + actions + '</div>' : '') +
     '</div></div>';
 }
@@ -138,12 +138,12 @@ function render(){
   var box = document.getElementById('bkList');
   if(!items.length){
     var msg = {
-      upcoming:'Abhi koi aane wali booking nahi hai.',
-      past:'Abhi tak kahin rehe nahi ho.',
-      cancelled:'Koi booking radd nahi hui. Acchi baat hai.'
+      upcoming:'You have no upcoming bookings.',
+      past:'No completed stays yet.',
+      cancelled:'No cancelled bookings.'
     }[tab];
     box.innerHTML = '<div class="empty"><div class="big">🏠</div>' + msg +
-      '<br><br><a href="/myhome/index.html" style="font-weight:900;color:var(--brand)">Room Dhundho ›</a></div>';
+      '<br><br><a href="/myhome/index.html" style="font-weight:900;color:var(--brand)">Find a Room ›</a></div>';
     return;
   }
   box.innerHTML = items.map(card).join('');
@@ -160,13 +160,13 @@ document.querySelectorAll('#bkChips .chip').forEach(function(c){
 
 async function cancelBooking(id){
   var b = allBookings.find(function(x){ return x._id === id; });
-  var msg = 'Booking radd kar dun?';
+  var msg = 'Cancel this booking?';
   if(b){
-    if(b.roomName) msg = b.roomName + ' ki booking radd kar dun?';
+    if(b.roomName) msg = 'Cancel booking for ' + b.roomName + '?';
     var daysLeft = Math.ceil((new Date(b.checkIn) - new Date()) / 86400000);
     msg += daysLeft >= 1
-      ? '\n\nAane me ' + daysLeft + ' din bache hain, poora paisa wapas milega.'
-      : '\n\nAaj hi aana tha, paisa kat sakta hai.';
+      ? '\n\nCheck-in is ' + daysLeft + ' day(s) away. You will get a full refund of any amount paid.'
+      : '\n\nCheck-in is today. Cancellation charges may apply.';
   }
   if(!confirm(msg)) return;
   try{
@@ -174,7 +174,7 @@ async function cancelBooking(id){
       method:'POST',
       body: JSON.stringify({ phone: MH.phone() })
     });
-    alert('✅ Booking radd ho gayi');
+    alert('✅ Booking cancelled');
     load();
   }catch(e){
     alert('❌ ' + e.message);
@@ -187,7 +187,8 @@ async function load(){
     allBookings = data.bookings || [];
     allBookings.sort(function(a,b){ return new Date(b.checkIn) - new Date(a.checkIn); });
     document.getElementById('bkSub').innerText =
-      allBookings.length ? ('Kul ' + allBookings.length + ' booking') : 'My Home par ki gayi booking';
+      allBookings.length ? (allBookings.length + (allBookings.length === 1 ? ' booking' : ' bookings'))
+                         : 'Your bookings on My Home';
     render();
   }catch(e){
     allBookings = [];
