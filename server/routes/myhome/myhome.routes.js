@@ -216,7 +216,7 @@ router.post('/bookings', async function(req,res){
 
     var p = await Property.findById(b.propertyId);
     if(!p || p.status !== 'approved' || !p.isActive) return fail(res,404,'Ye ghar abhi nahi mil raha');
-    if(guestPhone === p.ownerPhone) return fail(res,400,'Apna hi room book nahi kar sakte bhai');
+    //if(guestPhone === p.ownerPhone) return fail(res,400,'Apna hi room book nahi kar sakte bhai');
     await ensureRooms(p);
 
     // V2: Room chuna hai toh wahi, nahi chuna toh pehla khaali room

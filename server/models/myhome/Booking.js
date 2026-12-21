@@ -1,5 +1,7 @@
-// LOCATION: server/models/myhome/Booking.js - MY HOME BOOKING - V2
+// LOCATION: server/models/myhome/Booking.js - MY HOME BOOKING - V3
 // V2: Kaunsa room book hua ye bhi likha jayega, taaki baaki room bik sakein
+// V3 FIX: pre('save') me next wala purana tareeka naye Mongoose me band hai,
+//         usi se "next is not function" aata tha aur booking banti hi nahi thi.
 const mongoose = require('mongoose');
 
 const BookingSchema = new mongoose.Schema({
@@ -10,7 +12,7 @@ const BookingSchema = new mongoose.Schema({
   city: { type: String, default: '' },
   area: { type: String, default: '' },
 
-  // ===== NAYA V2 - KAUNSA ROOM =====
+  // ===== KAUNSA ROOM =====
   roomId: { type: String, default: '', index: true },   // Ghar ke andar wale room ki id
   roomName: { type: String, default: '' },              // Room 2 - malik ko dikhane ko
 
@@ -40,11 +42,11 @@ const BookingSchema = new mongoose.Schema({
   cancelledAt: { type: Date }
 }, { timestamps: true });
 
-BookingSchema.pre('save', function(next){
+// Booking ka number yahin banega. next nahi hai, kaam khatam matlab aage badho.
+BookingSchema.pre('save', function(){
   if(!this.bookingCode){
     this.bookingCode = 'MH' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10);
   }
-  next();
 });
 
 module.exports = mongoose.models.MyHomeBooking || mongoose.model('MyHomeBooking', BookingSchema);
