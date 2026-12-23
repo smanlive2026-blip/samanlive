@@ -1,4 +1,5 @@
-<!-- LOCATION: public/hotellive/index.html - V1 HOTEL SYSTEM - CUSTOMER HOTEL LIST - FULL CODE -->
+<!-- LOCATION: public/hotellive/index.html - V2 HOTEL SYSTEM - CUSTOMER HOTEL LIST - FULL CODE -->
+<!-- V2: Photo, malik ka profile photo, rating, khali table ki ginati -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -13,9 +14,19 @@
 .filter-btn.chuna{background:#ea580c;color:#fff;border-color:#ea580c}
 .hotel-card{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:14px;
   box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer}
-.hotel-card img{width:100%;height:165px;object-fit:cover;background:#ffedd5}
+.hotel-card .photo-box{position:relative}
+.hotel-card .photo-box img{width:100%;height:175px;object-fit:cover;
+  background:#ffedd5;display:block}
+.hotel-card .photo-ginati{position:absolute;right:10px;bottom:10px;
+  background:rgba(0,0,0,.65);color:#fff;padding:3px 9px;border-radius:20px;
+  font-size:11px;font-weight:700}
+.hotel-card .rating-badge{position:absolute;left:10px;bottom:10px;
+  background:#16a34a;color:#fff;padding:4px 10px;border-radius:9px;
+  font-size:13px;font-weight:900}
 .hotel-card .andar{padding:13px 15px}
 .band-hotel{opacity:.55}
+.malik-line{display:flex;gap:8px;align-items:center;margin-top:9px}
+.malik-line img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#ffedd5}
 </style>
 </head>
 <body style="padding-bottom:20px">
@@ -34,7 +45,8 @@
 let filter = 'sab';
 const FILTER = [
   ['sab','Sab'],['dhaba','🛖 Dhaba'],['restaurant','🍽️ Restaurant'],
-  ['hotel','🏨 Hotel'],['veg','🟢 Sirf Veg'],['khula','🟢 Abhi khula hai']
+  ['hotel','🏨 Hotel'],['veg','🟢 Sirf Veg'],['khula','🟢 Abhi khula hai'],
+  ['rating','⭐ Achhi rating']
 ];
 const ICON = { dhaba:'🛖', restaurant:'🍽️', hotel:'🏨' };
 const NAAM = { dhaba:'Dhaba', restaurant:'Restaurant', hotel:'Hotel' };
@@ -57,7 +69,7 @@ async function loadKaro(){
     const r = await HotelAPI.get(path);
     let hotels = r.data;
     if (filter === 'khula') hotels = hotels.filter(h => h.isOpen);
-    // Khula wala upar
+    if (filter === 'rating') hotels = hotels.filter(h => h.rating >= 4);
     hotels.sort((a,b) => (b.isOpen - a.isOpen) || (b.rating - a.rating));
     dikhao(hotels);
   } catch(e){ HotelAPI.toast(e.message, true); }
@@ -72,13 +84,21 @@ function dikhao(hotels){
         Apna dhaba sabse pehle jodo</button></div>`;
     return;
   }
-  list.innerHTML = hotels.map(h => `
+  list.innerHTML = hotels.map(h => {
+    const photo = h.banner || (h.gallery && h.gallery[0]) || '';
+    const photoGinati = [...new Set([h.banner, ...(h.gallery || [])].filter(Boolean))].length;
+    return `
     <div class="hotel-card ${h.isOpen?'':'band-hotel'}"
          onclick="location.href='/hotellive/detail.html?hotelId=${h._id}'">
-      ${h.banner ? `<img src="${h.banner}" alt="${h.hotelName}"
-        onerror="this.style.display='none'">` : ''}
+      <div class="photo-box">
+        ${photo ? `<img src="${photo}" alt="${h.hotelName}"
+          onerror="this.style.display='none'">`
+          : '<div style="height:120px;display:grid;place-items:center;font-size:46px">🍽️</div>'}
+        ${h.rating ? `<span class="rating-badge">⭐ ${h.rating}</span>` : ''}
+        ${photoGinati > 1 ? `<span class="photo-ginati">📸 ${photoGinati}</span>` : ''}
+      </div>
       <div class="andar">
-        <div style="display:flex;justify-content:space-between;align-items:start">
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
           <b style="font-size:18px">${ICON[h.mode]||'🍽️'} ${h.hotelName}</b>
           <span class="badge ${h.isOpen?'hara':'laal'}">
             ${h.isOpen ? '🟢 Khula hai' : '🔴 Band hai'}</span>
@@ -87,19 +107,26 @@ function dikhao(hotels){
           ${NAAM[h.mode]||''} ·
           ${h.foodType==='veg' ? '🟢 Sirf Veg' :
             h.foodType==='nonveg' ? '🔴 Non-Veg' : 'Veg + Non-Veg'}
-          ${h.rating ? '· ⭐ ' + h.rating : ''}
+          ${h.totalReviews ? '· ' + h.totalReviews + ' review' : ''}
         </div>
         <div class="chhota">📍 ${[h.address?.line1, h.address?.city]
           .filter(Boolean).join(', ') || 'Pata nahi diya'}</div>
         <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap">
           <span class="badge">🕐 ${h.openTime} - ${h.closeTime}</span>
+          ${h.features?.tableBooking ? '<span class="badge hara">🪑 Table book karo</span>' : ''}
           ${h.features?.delivery ? '<span class="badge hara">🛵 Delivery</span>' : ''}
-          ${h.features?.tableBooking ? '<span class="badge">🪑 Table booking</span>' : ''}
           ${h.features?.rooms ? '<span class="badge">🛏️ Room</span>' : ''}
           ${h.features?.banquet ? '<span class="badge">🎉 Banquet</span>' : ''}
         </div>
+        <div class="malik-line">
+          <img src="${h.ownerPhoto || '/assets/default-avatar.png'}"
+               onerror="this.src='/assets/default-avatar.png'" alt="Malik">
+          <span class="chhota"><b style="color:#1e293b">
+            ${h.ownerProfileName || h.ownerName}</b> · Malik</span>
+        </div>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 filterBanao();
 loadKaro();

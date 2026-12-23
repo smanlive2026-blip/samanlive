@@ -1,4 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/settings.html - V1 HOTEL SYSTEM - SETTINGS - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/settings.html - V2 HOTEL SYSTEM - SETTINGS + PHOTO GALLERY - FULL CODE -->
+<!-- V2: Banner, Logo, Gallery photo seedha phone se. Malik ka photo main profile se apne aap. -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -14,6 +15,16 @@
 .switch::after{content:'';position:absolute;width:23px;height:23px;background:#fff;
   border-radius:50%;top:3px;left:3px;transition:.2s}
 .switch.on{background:#16a34a}.switch.on::after{left:26px}
+.banner-box{width:100%;height:165px;border-radius:14px;object-fit:cover;
+  background:#ffedd5;display:block}
+.logo-box{width:76px;height:76px;border-radius:16px;object-fit:cover;background:#ffedd5}
+.malik-photo{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#ffedd5}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.gallery-grid .photo{position:relative}
+.gallery-grid img{width:100%;height:96px;object-fit:cover;border-radius:12px;display:block}
+.gallery-grid .hatao{position:absolute;top:5px;right:5px;width:27px;height:27px;
+  padding:0;border-radius:50%;background:rgba(220,38,38,.94);font-size:14px}
+.photo-btn{width:100%;padding:13px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -21,6 +32,38 @@
 <div class="hotel-wrap">
 
   <div class="card" id="liveCard"></div>
+
+  <div class="card">
+    <b>📸 Photo Gallery</b>
+    <div class="chhota" style="margin:5px 0 12px">
+      Achhi photo hogi toh customer rukega. Dhabe ki, khane ki, baithne ki jagah ki photo dalo.</div>
+
+    <div style="display:flex;gap:12px;align-items:center;background:#fff7ed;
+      border-radius:14px;padding:11px">
+      <img id="malikPhoto" class="malik-photo" alt="Malik">
+      <div><b id="malikNaam">Malik</b>
+        <div class="chhota">Ye photo tumhari main profile se aa rahi hai.
+          Badalna hai toh profile me badlo, yahan apne aap badal jayegi.</div></div>
+    </div>
+
+    <div style="height:14px"></div>
+    <label>Upar dikhne wali badi photo (Banner)</label>
+    <img id="bannerPhoto" class="banner-box" alt="Banner">
+    <button class="halka photo-btn" onclick="photoChuno('banner')">📷 Banner photo badlo</button>
+
+    <div style="height:14px"></div>
+    <label>Logo</label>
+    <div style="display:flex;gap:12px;align-items:center">
+      <img id="logoPhoto" class="logo-box" alt="Logo">
+      <button class="halka" style="flex:1;padding:13px" onclick="photoChuno('logo')">📷 Logo badlo</button>
+    </div>
+
+    <div style="height:14px"></div>
+    <label>Dhabe ki photo <span class="chhota" id="galleryGinati"></span></label>
+    <div class="gallery-grid" id="galleryGrid"></div>
+    <button class="hara photo-btn" onclick="photoChuno('gallery')">➕ Photo jodo (ek saath kai bhi)</button>
+    <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
+  </div>
 
   <div class="card">
     <b>🏪 Hotel ki jaankari</b><div style="height:11px"></div>
@@ -76,8 +119,6 @@
       <div><label>Sheher</label><input id="city"></div>
       <div><label>Pincode</label><input id="pincode" maxlength="6"></div>
     </div>
-    <label>Photo ka link (banner)</label><input id="banner" placeholder="Photo URL">
-    <label>Logo ka link</label><input id="logo" placeholder="Photo URL">
   </div>
 
   <button style="width:100%;padding:15px;font-size:16px" onclick="saveKaro()">
@@ -88,13 +129,13 @@
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
-let hotel = null, features = {};
+let hotel = null, features = {}, photoType = 'gallery';
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
 const val = id => document.getElementById(id).value.trim();
 const FEATURE = [
   ['onlineOrder','📱 Online order','Customer phone se order kare'],
   ['delivery','🛵 Home delivery','Ghar tak khana bhejna hai'],
-  ['tableBooking','🪑 Table booking','Pehle se table rok sake'],
+  ['tableBooking','🪑 Table booking','Customer apni table chun ke book kare'],
   ['rooms','🛏️ Room','Rukne ke kamre hai'],
   ['banquet','🎉 Banquet / Party','Shaadi party ki booking'],
   ['stock','📦 Stock','Raw material ka hisab'],
@@ -109,21 +150,98 @@ async function loadKaro(){
     hotel = r.data; features = { ...hotel.features };
     ['hotelName','ownerName','phone','whatsapp','mode','foodType','description',
      'openTime','closeTime','gstPercent','deliveryCharge','minOrder','gstNo',
-     'fssaiNo','banner','logo'].forEach(id => {
+     'fssaiNo'].forEach(id => {
        document.getElementById(id).value = hotel[id] ?? '';
      });
     line1.value = hotel.address?.line1 || '';
     city.value = hotel.address?.city || '';
     pincode.value = hotel.address?.pincode || '';
 
+    malikPhoto.src = hotel.ownerPhoto || '/assets/default-avatar.png';
+    malikNaam.textContent = hotel.ownerProfileName || hotel.ownerName || 'Malik';
+    photoDikhao();
+
     liveCard.innerHTML = hotel.isLive
       ? `<b class="hara-text">🟢 Tumhara hotel LIVE hai</b>
          <div class="chhota" style="margin-top:5px">
-           Customer ko SuperLive pe dikh raha hai. Plan: ${hotel.plan}</div>`
+           Customer ko Khana me dikh raha hai. Plan: ${hotel.plan}
+           ${hotel.rating ? '· ⭐ ' + hotel.rating + ' (' + hotel.totalReviews + ' review)' : ''}</div>`
       : `<b class="laal-text">🔴 Abhi LIVE nahi hai</b>
          <div class="chhota" style="margin-top:5px">
-           Menu daal do, phir admin live karega. Tab tak sirf tumhe dikhega.</div>`;
+           Photo aur menu daal do, phir admin live karega. Tab tak sirf tumhe dikhega.</div>`;
     featureDikhao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function photoDikhao(){
+  bannerPhoto.src = hotel.banner || (hotel.gallery && hotel.gallery[0]) || '';
+  bannerPhoto.style.display = bannerPhoto.src ? 'block' : 'none';
+  logoPhoto.src = hotel.logo || '';
+  logoPhoto.style.display = hotel.logo ? 'block' : 'none';
+  const gallery = hotel.gallery || [];
+  galleryGinati.textContent = '(' + gallery.length + '/20)';
+  galleryGrid.innerHTML = gallery.length ? gallery.map(u => `
+    <div class="photo"><img src="${u}" alt="Hotel photo">
+      <button class="hatao" onclick="photoHatao('${u}')">✕</button></div>`).join('')
+    : '<div class="chhota" style="grid-column:1/-1">Abhi koi photo nahi hai. Pehli photo dalo, wahi upar bhi dikhegi.</div>';
+}
+
+function photoChuno(type){
+  photoType = type;
+  const input = document.getElementById('photoInput');
+  input.multiple = type === 'gallery';
+  input.value = '';
+  input.click();
+}
+
+document.getElementById('photoInput').addEventListener('change', async function(){
+  const files = [...this.files];
+  if (!files.length) return;
+  HotelAPI.loading(true);
+  try {
+    for (const file of files) {
+      const form = new FormData();
+      form.append('photo', file);
+      form.append('hotelId', hotelId);
+      form.append('type', photoType);
+      const res = await fetch('/api/hotel/photo/upload', {
+        method:'POST',
+        headers:{ 'Authorization':'Bearer ' +
+          (localStorage.getItem('userToken') || localStorage.getItem('token') || '') },
+        body:form
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false)
+        throw new Error(data.error || 'Photo nahi chadhi');
+      hotel.banner = data.banner;
+      hotel.logo = data.logo;
+      hotel.gallery = data.gallery;
+      photoDikhao();
+    }
+    HotelAPI.toast('Photo lag gayi 📸');
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+});
+
+async function photoHatao(url){
+  if (!confirm('Ye photo hata du?')) return;
+  HotelAPI.loading(true);
+  try {
+    const res = await fetch('/api/hotel/photo/' + hotelId + '/gallery', {
+      method:'DELETE',
+      headers:{ 'Content-Type':'application/json',
+        'Authorization':'Bearer ' +
+          (localStorage.getItem('userToken') || localStorage.getItem('token') || '') },
+      body:JSON.stringify({ url })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false)
+      throw new Error(data.error || 'Photo nahi hati');
+    hotel.banner = data.banner;
+    hotel.gallery = data.gallery;
+    photoDikhao();
+    HotelAPI.toast('Photo hata di');
   } catch(e){ HotelAPI.toast(e.message, true); }
   HotelAPI.loading(false);
 }
@@ -161,7 +279,6 @@ async function saveKaro(){
       deliveryCharge:Number(val('deliveryCharge'))||0,
       minOrder:Number(val('minOrder'))||0,
       gstNo:val('gstNo').toUpperCase(), fssaiNo:val('fssaiNo'),
-      banner:val('banner'), logo:val('logo'),
       address:{ line1:val('line1'), city:val('city'), pincode:val('pincode') },
       features
     });

@@ -1,0 +1,116 @@
+<!-- LOCATION: public/hotellive/dashboard/reviews.html - V1 HOTEL SYSTEM - MALIK KE REVIEW - FULL CODE -->
+<!-- RULE: Jawab yahi se jayega, customer ko uske review ke neeche dikhega -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.rating-bar{height:8px;background:#e2e8f0;border-radius:10px;overflow:hidden;flex:1}
+.rating-bar div{height:100%;background:#f59e0b}
+.review-row{padding:13px 0;border-bottom:1px solid #f1f5f9}
+.jawab-box{background:#fff7ed;border-radius:10px;padding:9px 11px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="hotel-header"><h1>⭐ Review</h1>
+  <button class="halka" onclick="loadKaro()">↻ Taaza karo</button></header>
+
+<div class="hotel-wrap">
+  <div class="card" id="ratingBox"></div>
+  <div class="card">
+    <b>Customer kya bol rahe hai</b>
+    <div id="reviewList" style="margin-top:6px"></div>
+  </div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let reviews = [];
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+const starDikhao = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+
+async function loadKaro(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.get('/review/' + hotelId);
+    reviews = r.data;
+    if (!r.totalReviews){
+      ratingBox.innerHTML = `<div class="khali"><span class="icon">⭐</span>
+        Abhi kisi ne rating nahi di.<br>
+        <span class="chhota">Khana khilao, phir customer se bolo rating de de.
+        Achhi rating hogi toh upar dikhoge.</span></div>`;
+      reviewList.innerHTML = '';
+      HotelAPI.loading(false);
+      return;
+    }
+    ratingBox.innerHTML = `
+      <div style="display:flex;gap:16px;align-items:center">
+        <div style="text-align:center">
+          <div style="font-size:40px;font-weight:900">${r.rating}</div>
+          <div style="color:#f59e0b;font-size:18px">${starDikhao(r.rating)}</div>
+          <div class="chhota">${r.totalReviews} review</div>
+        </div>
+        <div style="flex:1">${[5,4,3,2,1].map(n => `
+          <div style="display:flex;gap:8px;align-items:center;margin:3px 0">
+            <span class="chhota" style="width:24px">${n}★</span>
+            <div class="rating-bar"><div style="width:${r.ginati[n]/r.totalReviews*100}%"></div></div>
+            <span class="chhota">${r.ginati[n]}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:13px;flex-wrap:wrap">
+        ${r.foodRating ? `<span class="badge">🍽️ Khana ${r.foodRating}</span>` : ''}
+        ${r.serviceRating ? `<span class="badge">🙏 Service ${r.serviceRating}</span>` : ''}
+        ${r.cleanRating ? `<span class="badge">✨ Safai ${r.cleanRating}</span>` : ''}
+      </div>
+      ${r.rating < 3.5 ? `<div class="chhota laal-text" style="margin-top:11px;font-weight:700">
+        ⚠️ Rating kam hai bhai, neeche padho customer kya bol raha hai.</div>` : ''}`;
+
+    reviewList.innerHTML = reviews.map(x => `
+      <div class="review-row">
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <b>${x.customerName}</b>
+          <span style="color:#f59e0b">${starDikhao(x.rating)}</span>
+        </div>
+        <div class="chhota">${new Date(x.createdAt).toLocaleDateString('en-IN')}
+          · 📞 ${x.customerPhone}
+          ${x.foodRating ? '· Khana ' + x.foodRating : ''}
+          ${x.serviceRating ? '· Service ' + x.serviceRating : ''}
+          ${x.cleanRating ? '· Safai ' + x.cleanRating : ''}</div>
+        ${x.comment ? `<div style="margin-top:6px">${x.comment}</div>` : ''}
+        ${x.ownerReply ? `<div class="jawab-box">
+          <b class="chhota">Tumhara jawab:</b><br>${x.ownerReply}</div>` : ''}
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="halka" style="flex:1;padding:10px"
+            onclick="jawabDo('${x._id}')">💬 ${x.ownerReply ? 'Jawab badlo' : 'Jawab do'}</button>
+          <button class="halka" style="padding:10px 14px"
+            onclick="location.href='tel:${x.customerPhone}'">📞 Call</button>
+        </div>
+      </div>`).join('');
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function jawabDo(id){
+  const purana = reviews.find(x => x._id === id);
+  const jawab = prompt('Customer ko kya jawab dena hai?',
+    purana.ownerReply || 'Dhanyavaad bhai, phir aana 🙏');
+  if (jawab === null) return;
+  HotelAPI.loading(true);
+  try {
+    await HotelAPI.patch('/review/' + id + '/reply', { reply:jawab });
+    HotelAPI.toast('Jawab chala gaya ✅');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+loadKaro();
+</script>
+</body>
+</html>

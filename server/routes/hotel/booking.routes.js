@@ -1,5 +1,6 @@
-// LOCATION: server/routes/hotel/booking.routes.js - V1 HOTEL SYSTEM - TABLE/BANQUET BOOKING - FULL CODE
+// LOCATION: server/routes/hotel/booking.routes.js - V2 HOTEL SYSTEM - TABLE MAP BOOKING - FULL CODE
 // MOUNT: app.use('/api/hotel/booking', require('./routes/hotel/booking.routes'))
+// RULE: Ek table, ek date, ek time pe sirf ek booking. Dusra lega toh rok lagegi.
 const express = require('express');
 const router = express.Router();
 const TableBooking = require('../../models/hotel/TableBooking');
@@ -11,10 +12,11 @@ async function apnaHotel(hotelId, userId){
   return Hotel.findOne({ _id:hotelId, ownerId:userId }).select('_id');
 }
 
-// 1. CUSTOMER BOOKING KARE - bina login bhi chalega
+// 1. CUSTOMER BOOKING KARE - apni table chun ke, bina login bhi chalega
 router.post('/create', async (req, res) => {
   try {
-    const { hotelId, customerName, customerPhone, bookingDate, type } = req.body;
+    const { hotelId, customerName, customerPhone, bookingDate, bookingTime,
+            type, tableId, totalPeople } = req.body;
     if (!hotelId || !customerName || !customerPhone || !bookingDate)
       return res.status(400).json({ success:false, error:'Naam, phone aur date jaruri hai' });
     const hotel = await Hotel.findById(hotelId);
@@ -24,6 +26,30 @@ router.post('/create', async (req, res) => {
       return res.status(400).json({ success:false, error:'Yahan banquet nahi hota' });
 
     const booking = new TableBooking(req.body);
+
+    if (tableId) {
+      const table = await HotelTable.findOne({ _id:tableId, hotelId, isActive:true });
+      if (!table)
+        return res.status(404).json({ success:false, error:'Ye table is hotel ki nahi hai' });
+      if (table.status === 'band')
+        return res.status(400).json({ success:false, error:'Ye table abhi band hai, dusri chuno' });
+      if (totalPeople && totalPeople > table.capacity)
+        return res.status(400).json({ success:false,
+          error:'Is table pe sirf ' + table.capacity + ' log baith sakte hai, badi table chuno' });
+
+      const din = new Date(bookingDate); din.setHours(0,0,0,0);
+      const agla = new Date(din); agla.setDate(agla.getDate()+1);
+      const takraav = await TableBooking.findOne({
+        tableId, bookingTime:bookingTime || '',
+        bookingDate:{ $gte:din, $lt:agla },
+        status:{ $in:['pending','confirm'] } });
+      if (takraav)
+        return res.status(400).json({ success:false,
+          error:'Ye table us time pe pehle se book hai, dusri table ya dusra time chuno' });
+
+      booking.tableId = table._id;
+      booking.tableNo = table.tableNo;
+    }
     if (type === 'banquet' && booking.perPlateRate && booking.totalPeople)
       booking.totalAmount = booking.perPlateRate * booking.totalPeople;
     await booking.save();
@@ -35,7 +61,7 @@ router.post('/create', async (req, res) => {
   } catch (err) { res.status(400).json({ success:false, error:err.message }); }
 });
 
-// 2. MALIK KI BOOKING LIST - aaj ki ya aane wali
+// 2. MALIK KI BOOKING LIST
 router.get('/:hotelId', authenticateToken, async (req, res) => {
   try {
     if (!await apnaHotel(req.params.hotelId, req.userId))
@@ -57,7 +83,7 @@ router.get('/:hotelId', authenticateToken, async (req, res) => {
   } catch (err) { res.status(500).json({ success:false, error:err.message }); }
 });
 
-// 3. BOOKING CONFIRM / CANCEL - table bhi band ho jayegi us time ke liye
+// 3. BOOKING CONFIRM / CANCEL - confirm hote hi map pe table peeli ho jayegi
 router.patch('/:id/status', authenticateToken, async (req, res) => {
   try {
     const booking = await TableBooking.findById(req.params.id);
@@ -87,6 +113,8 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
       await HotelTable.findByIdAndUpdate(booking.tableId,
         { status:'khali', bookedFor:{ name:'', phone:'', time:null } });
 
+    const io = req.app.get('io');
+    if (io) io.emit('hotel-table-changed', { hotelId:booking.hotelId });
     res.json({ success:true, data:booking,
       baki:Math.max(0, booking.totalAmount - booking.advanceAmount) });
   } catch (err) { res.status(500).json({ success:false, error:err.message }); }

@@ -1,47 +1,94 @@
-<!-- LOCATION: public/hotellive/dashboard/tables.html - V1 HOTEL SYSTEM - TABLE MAP - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/tables.html - V2 HOTEL SYSTEM - TABLE MAP + BOOKING - FULL CODE -->
+<!-- V2: Area ke hisaab se map, aakar jagah set karo, customer ki booking yahi confirm karo -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Table</title>
+<title>Table Map</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.area-box{background:rgba(255,251,235,.9);border:1.5px dashed #d6a05a;
+  border-radius:16px;padding:12px;margin-bottom:12px}
+.area-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.area-head b{font-size:14px}.area-head span{font-size:11px;color:#92400e;font-weight:800}
+.area-head::after{content:'';flex:1;height:2px;
+  background:repeating-linear-gradient(90deg,#d6a05a 0 8px,transparent 8px 14px)}
+.table-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.t-box{border-radius:14px;padding:12px 7px 11px;text-align:center;cursor:pointer;
+  font-weight:900;line-height:1.3;border:2px solid rgba(0,0,0,.14);
+  box-shadow:0 4px 0 rgba(0,0,0,.18);color:#fff;user-select:none;position:relative}
+.t-box:active{transform:translateY(4px) scale(.97);box-shadow:none}
+.t-box .icon{display:block;font-size:25px;line-height:1.15}
+.t-box small{display:block;font-size:11px;font-weight:800;margin-top:3px}
+.t-box.khali{background:linear-gradient(180deg,#22c55e,#16a34a)}
+.t-box.bhara{background:linear-gradient(180deg,#ef4444,#dc2626)}
+.t-box.bill{background:linear-gradient(180deg,#f97316,#ea580c)}
+.t-box.booked{background:linear-gradient(180deg,#fbbf24,#f59e0b)}
+.t-box.band{background:linear-gradient(180deg,#a8b6c6,#94a3b8)}
+.t-box.gol{border-radius:50% 50% 16px 16px}
+.t-box .gear{position:absolute;top:4px;right:4px;width:26px;height:26px;padding:0;
+  border-radius:50%;background:rgba(255,255,255,.92);color:#334155;font-size:13px}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;
+  align-items:flex-end;z-index:70}
+.popup .andar{background:#fff;width:100%;max-height:88vh;overflow:auto;
+  border-radius:20px 20px 0 0;padding:18px}
+.booking-row{display:flex;justify-content:space-between;gap:10px;
+  padding:12px 0;border-bottom:1px solid #f1f5f9;align-items:center}
+</style>
 </head>
 <body>
-<header class="hotel-header"><h1>🪑 Table</h1>
-  <button class="halka" onclick="tableJodo()">+ Table jodo</button></header>
+<header class="hotel-header"><h1>🪑 Table Map</h1>
+  <button class="halka" onclick="tableJodoKholo()">+ Table jodo</button></header>
 
 <div class="hotel-wrap">
-  <div class="grid3" style="text-align:center;margin-bottom:12px">
+  <div class="grid3" style="text-align:center">
     <div class="card"><div class="badi-ginati hara-text" id="gKhali">0</div>
       <div class="chhota">🟢 Khali</div></div>
-    <div class="card"><div class="badi-ginati narangi-text" id="gBhara">0</div>
-      <div class="chhota">🟠 Bhari</div></div>
-    <div class="card"><div class="badi-ginati laal-text" id="gBill">0</div>
-      <div class="chhota">🔴 Bill baki</div></div>
+    <div class="card"><div class="badi-ginati laal-text" id="gBhara">0</div>
+      <div class="chhota">🔴 Bhari</div></div>
+    <div class="card"><div class="badi-ginati" id="gBooked" style="color:#d97706">0</div>
+      <div class="chhota">🟡 Booked</div></div>
+  </div>
+
+  <div class="card" id="bookingCard" style="display:none">
+    <b>📅 Aayi hui booking</b>
+    <div class="chhota" style="margin:4px 0 6px">
+      Confirm karte hi map pe table peeli ho jayegi, customer ko bhi booked dikhegi.</div>
+    <div id="bookingList"></div>
   </div>
 
   <div class="chhota" style="margin-bottom:10px">
-    Khali table dabao toh naya order khulega. Bhari dabao toh usi ka bill khulega.</div>
-  <div class="table-grid" id="grid"></div>
+    Khali table dabao toh naya order, bhari dabao toh usi ka bill.
+    ⚙️ dabaa ke area, aakar aur jagah set karo, customer ko waisa hi dikhega.</div>
+  <div id="map"></div>
 </div>
 <div id="nav"></div>
+<div class="popup" id="popup"><div class="andar" id="popupAndar"></div></div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
-let tables = [];
+let tables = [], bookings = [];
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('tables');
+const val = id => document.getElementById(id).value.trim();
+function popupBand(){ popup.style.display = 'none'; }
+popup.onclick = e => { if (e.target === popup) popupBand(); };
 
 async function loadKaro(){
   if (!HotelAPI.loginCheck()) return;
   try {
-    const r = await HotelAPI.get('/table/' + hotelId);
-    tables = r.data;
-    gKhali.textContent = r.ginati.khali;
-    gBhara.textContent = r.ginati.bhara;
-    gBill.textContent = r.ginati.bill;
+    const [t, b] = await Promise.all([
+      HotelAPI.get('/table/' + hotelId),
+      HotelAPI.get('/booking/' + hotelId + '?upcoming=1').catch(() => ({ data:[] }))
+    ]);
+    tables = t.data;
+    bookings = (b.data || []).filter(x => ['pending','confirm'].includes(x.status));
+    gKhali.textContent = t.ginati.khali;
+    gBhara.textContent = t.ginati.bhara + t.ginati.bill;
+    gBooked.textContent = t.ginati.booked || 0;
     dikhao();
+    bookingDikhao();
   } catch(e){ HotelAPI.toast(e.message, true); }
 }
 
@@ -55,72 +102,193 @@ function kitniDer(se){
 
 function dikhao(){
   if (!tables.length){
-    grid.innerHTML = `<div class="khali" style="grid-column:1/-1">
-      <span class="icon">🪑</span>Ek bhi table nahi hai.<br><br>
-      <button onclick="tableJodo()">Table jodo</button></div>`;
+    map.innerHTML = `<div class="khali"><span class="icon">🪑</span>
+      Ek bhi table nahi hai.<br><br>
+      <button onclick="tableJodoKholo()">Table jodo</button></div>`;
     return;
   }
-  const rang = { khali:'🟢 Khali', bhara:'🟠 Bhari', bill:'🔴 Bill baki',
-                 booked:'🔵 Booked', band:'⚫ Band' };
-  grid.innerHTML = tables.map(t => {
-    const order = t.currentOrderId;
-    return `<div class="table-box ${t.status}" onclick="tableDabaya('${t._id}')">
-      <div class="no">${t.tableNo}</div>
-      <div class="chhota">${t.capacity} log · ${t.area}</div>
-      <div style="font-size:12px;font-weight:700;margin-top:5px">${rang[t.status]||t.status}</div>
-      ${order && order.totalAmount ? `<div class="badi-ginati" style="font-size:17px">
-          ${HotelAPI.paisa(order.totalAmount)}</div>
-        <div class="chhota">${kitniDer(order.createdAt)}</div>` : ''}
-      ${t.status==='booked' && t.bookedFor && t.bookedFor.name
-        ? `<div class="chhota">${t.bookedFor.name}</div>` : ''}
-      <button class="halka" style="padding:4px 9px;font-size:11px;margin-top:7px"
-        onclick="event.stopPropagation();tableSetting('${t._id}')">⚙️</button>
-    </div>`;
-  }).join('');
+  const halat = { khali:'Khali', bhara:'Bhari', bill:'Bill baki',
+                  booked:'Booked', band:'Band' };
+  const areas = {};
+  tables.forEach(t => (areas[t.area || 'Main'] = areas[t.area || 'Main'] || []).push(t));
+  map.innerHTML = Object.keys(areas).map(area => `
+    <div class="area-box">
+      <div class="area-head"><b>${area}</b>
+        <span>${areas[area].filter(t=>t.status==='khali').length} khali /
+              ${areas[area].length} table</span></div>
+      <div class="table-map">${areas[area].map(t => {
+        const order = t.currentOrderId;
+        return `<div class="t-box ${t.status} ${t.shape==='gol'?'gol':''}"
+             onclick="tableDabaya('${t._id}')">
+          <button class="gear" onclick="event.stopPropagation();tableSetting('${t._id}')">⚙️</button>
+          <span class="icon">${t.shape==='gol' ? '⭕' : '🪑'}</span>${t.tableNo}
+          <small>${t.capacity} log · ${halat[t.status]}</small>
+          ${t.jagah ? `<small>${t.jagah}</small>` : ''}
+          ${order && order.totalAmount
+            ? `<small style="font-size:14px">${HotelAPI.paisa(order.totalAmount)}</small>
+               <small>${kitniDer(order.createdAt)}</small>` : ''}
+          ${t.status==='booked' && t.bookedFor && t.bookedFor.name
+            ? `<small>${t.bookedFor.name}</small>` : ''}
+        </div>`;
+      }).join('')}</div>
+    </div>`).join('');
 }
 
-function tableDabaya(id){
-  const t = tables.find(x => x._id === id);
-  if (t.status === 'band') return HotelAPI.toast('Ye table band hai', true);
-  location.href = '/hotellive/dashboard/pos.html?hotelId=' + hotelId + '&tableId=' + id;
+function bookingDikhao(){
+  bookingCard.style.display = bookings.length ? 'block' : 'none';
+  bookingList.innerHTML = bookings.map(b => `
+    <div class="booking-row">
+      <div>
+        <b>${b.type==='banquet' ? '🎉 Banquet' : '🪑 ' + (b.tableNo || 'Table')} ·
+           ${b.customerName}</b>
+        <span class="badge ${b.status==='confirm'?'hara':''}">
+          ${b.status==='confirm' ? '✅ Confirm' : '⏳ Confirm karna hai'}</span><br>
+        <span class="chhota">
+          ${new Date(b.bookingDate).toLocaleDateString('en-IN')}
+          ${b.bookingTime ? '· ' + b.bookingTime : ''} · ${b.totalPeople} log
+          ${b.occasion ? '· ' + b.occasion : ''}<br>
+          📞 ${b.customerPhone}${b.note ? ' · ' + b.note : ''}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+        ${b.status==='pending'
+          ? `<button class="hara" style="padding:9px 13px"
+               onclick="bookingBadlo('${b._id}','confirm')">Confirm</button>` : ''}
+        <button class="halka" style="padding:9px 13px"
+          onclick="location.href='tel:${b.customerPhone}'">📞 Call</button>
+        <button class="laal" style="padding:9px 13px"
+          onclick="bookingBadlo('${b._id}','cancel')">Cancel</button>
+      </div>
+    </div>`).join('');
 }
 
-async function tableJodo(){
-  const kitni = prompt('Kitni table aur jodni hai?', '4');
-  if (!kitni) return;
+async function bookingBadlo(id, status){
+  if (status === 'cancel' && !confirm('Booking cancel kar du?')) return;
   HotelAPI.loading(true);
   try {
-    const r = await HotelAPI.post('/table/add',
-      { hotelId, count:Number(kitni) || 1, capacity:4 });
-    HotelAPI.toast(r.count + ' table jud gayi');
+    await HotelAPI.patch('/booking/' + id + '/status', { status });
+    HotelAPI.toast(status === 'confirm' ? 'Booking confirm ho gayi ✅' : 'Cancel kar di');
     loadKaro();
   } catch(e){ HotelAPI.toast(e.message, true); }
   HotelAPI.loading(false);
 }
 
-async function tableSetting(id){
+function tableDabaya(id){
   const t = tables.find(x => x._id === id);
-  const kaam = prompt(
-    t.tableNo + ' ke liye kya karna hai?\n' +
-    '1 = Band karo / Chalu karo\n' +
-    '2 = Kitne log baithte hai, badlo\n' +
-    '3 = Table hatao', '1');
-  if (!kaam) return;
+  if (t.status === 'band') return HotelAPI.toast('Ye table band hai, ⚙️ se chalu karo', true);
+  location.href = '/hotellive/dashboard/pos.html?hotelId=' + hotelId + '&tableId=' + id;
+}
+
+function areaOptions(chuna){
+  const areas = [...new Set(['Main','Family','AC','Bahar','Upar',
+    ...tables.map(t => t.area || 'Main')])];
+  return areas.map(a =>
+    `<option value="${a}" ${a===chuna?'selected':''}>${a}</option>`).join('');
+}
+
+function tableJodoKholo(){
+  popupAndar.innerHTML = `
+    <b style="font-size:18px">🪑 Table jodo</b><div style="height:12px"></div>
+    <div class="grid2">
+      <div><label>Kitni table</label><input id="tCount" type="number" value="4"></div>
+      <div><label>Ek table pe kitne log</label><input id="tCapacity" type="number" value="4"></div>
+    </div>
+    <label>Kaunsi jagah (Area)</label>
+    <select id="tArea">${areaOptions('Main')}</select>
+    <label>Naya area banana hai toh yahan likho</label>
+    <input id="tAreaNaya" placeholder="Jaise: Chhat, Garden, VIP">
+    <label>Table ka aakar</label>
+    <select id="tShape">
+      <option value="chaukor">⬜ Chaukor</option>
+      <option value="gol">⭕ Gol</option>
+      <option value="lambi">▭ Lambi (family wali)</option>
+    </select>
+    <button class="hara" style="width:100%;padding:15px" onclick="tableJodo()">✅ Jod do</button>
+    <button class="halka" style="width:100%;margin-top:8px" onclick="popupBand()">Band karo</button>`;
+  popup.style.display = 'flex';
+}
+
+async function tableJodo(){
   HotelAPI.loading(true);
   try {
-    if (kaam === '1'){
-      const naya = t.status === 'band' ? 'khali' : 'band';
-      await HotelAPI.patch('/table/' + id + '/status', { status:naya });
-      HotelAPI.toast(naya === 'band' ? 'Table band kar di' : 'Table chalu ho gayi');
-    } else if (kaam === '2'){
-      const log = prompt('Kitne log baith sakte hai?', t.capacity);
-      if (log) await HotelAPI.put('/table/' + id, { capacity:Number(log) });
-      HotelAPI.toast('Badal diya');
-    } else if (kaam === '3'){
-      if (!confirm(t.tableNo + ' hata du?')) return HotelAPI.loading(false);
-      await HotelAPI.del('/table/' + id);
-      HotelAPI.toast('Table hata di');
-    }
+    const r = await HotelAPI.post('/table/add', {
+      hotelId, count:Number(val('tCount')) || 1,
+      capacity:Number(val('tCapacity')) || 4,
+      area:val('tAreaNaya') || val('tArea'), shape:val('tShape') });
+    HotelAPI.toast(r.count + ' table jud gayi 🪑');
+    popupBand();
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function tableSetting(id){
+  const t = tables.find(x => x._id === id);
+  popupAndar.innerHTML = `
+    <b style="font-size:18px">⚙️ Table ${t.tableNo}</b>
+    <div class="chhota" style="margin:4px 0 12px">
+      Ye sab customer ko table map me dikhega.</div>
+    <label>Table number / naam</label><input id="sTableNo" value="${t.tableNo}">
+    <div class="grid2">
+      <div><label>Kitne log</label>
+        <input id="sCapacity" type="number" value="${t.capacity}"></div>
+      <div><label>Aakar</label><select id="sShape">
+        <option value="chaukor" ${t.shape==='chaukor'?'selected':''}>⬜ Chaukor</option>
+        <option value="gol" ${t.shape==='gol'?'selected':''}>⭕ Gol</option>
+        <option value="lambi" ${t.shape==='lambi'?'selected':''}>▭ Lambi</option>
+      </select></div>
+    </div>
+    <label>Kaunsi jagah (Area)</label>
+    <select id="sArea">${areaOptions(t.area || 'Main')}</select>
+    <label>Naya area</label><input id="sAreaNaya" placeholder="Khali chhodo toh upar wala rahega">
+    <label>Table kahan hai</label>
+    <input id="sJagah" value="${t.jagah || ''}"
+      placeholder="Jaise: Khidki ke paas, AC ke neeche, Counter ke saamne">
+    <button class="hara" style="width:100%;padding:15px"
+      onclick="tableSave('${id}')">✅ Save kar do</button>
+    <div class="grid2" style="margin-top:9px">
+      <button class="halka" onclick="tableBandChalu('${id}')">
+        ${t.status==='band' ? '✅ Chalu karo' : '⛔ Band karo'}</button>
+      <button class="laal" onclick="tableHatao('${id}')">🗑️ Hata do</button>
+    </div>
+    <button class="halka" style="width:100%;margin-top:8px" onclick="popupBand()">Band karo</button>`;
+  popup.style.display = 'flex';
+}
+
+async function tableSave(id){
+  HotelAPI.loading(true);
+  try {
+    await HotelAPI.put('/table/' + id, {
+      tableNo:val('sTableNo'), capacity:Number(val('sCapacity')) || 4,
+      shape:val('sShape'), area:val('sAreaNaya') || val('sArea'),
+      jagah:val('sJagah') });
+    HotelAPI.toast('Table badal gayi ✅');
+    popupBand();
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function tableBandChalu(id){
+  const t = tables.find(x => x._id === id);
+  const naya = t.status === 'band' ? 'khali' : 'band';
+  HotelAPI.loading(true);
+  try {
+    await HotelAPI.patch('/table/' + id + '/status', { status:naya });
+    HotelAPI.toast(naya === 'band' ? 'Table band kar di' : 'Table chalu ho gayi');
+    popupBand();
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function tableHatao(id){
+  const t = tables.find(x => x._id === id);
+  if (!confirm(t.tableNo + ' hata du?')) return;
+  HotelAPI.loading(true);
+  try {
+    await HotelAPI.del('/table/' + id);
+    HotelAPI.toast('Table hata di');
+    popupBand();
     loadKaro();
   } catch(e){ HotelAPI.toast(e.message, true); }
   HotelAPI.loading(false);
