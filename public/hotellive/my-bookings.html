@@ -1,0 +1,171 @@
+<!-- LOCATION: public/hotellive/my-bookings.html - V1 HOTEL SYSTEM - CUSTOMER KI BOOKING - FULL CODE -->
+<!-- Customer apne phone se apni saari table booking dekhega, aane wali bhi purani bhi -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meri Table Booking</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+body{padding-bottom:24px}
+.hero{padding:24px 18px 20px;color:#fff;text-align:center;
+  background:linear-gradient(135deg,#ea580c,#f97316)}
+.hero .bada-icon{font-size:46px;display:block}
+.hero h1{font-size:23px;margin:5px 0 3px}
+.hero .sub{opacity:.92;font-size:13px;font-weight:700}
+.booking-row{padding:14px;border-radius:14px;margin-bottom:11px}
+.booking-row.request{background:#fffbeb;border:2px solid #f59e0b}
+.booking-row.pakki{background:#f0fdf4;border:1.5px solid #bbf7d0}
+.booking-row.purani{background:#f8fafc;border:1.5px solid #e2e8f0;opacity:.88}
+</style>
+</head>
+<body>
+<div class="hero">
+  <span class="bada-icon">🪑</span>
+  <h1>Meri Table Booking</h1>
+  <div class="sub">Request gayi, pakki hui ya cancel, sab yahi dikhega</div>
+</div>
+
+<div class="hotel-wrap">
+  <div class="card">
+    <label>Apna mobile number</label>
+    <input id="phone" type="tel" maxlength="10" placeholder="Jis number se booking ki thi">
+    <button class="hara" style="width:100%;padding:15px" onclick="bookingLao()">
+      🔍 Meri booking dikhao</button>
+  </div>
+
+  <div class="card" id="aaneCard" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>📅 Aane wali booking</b>
+      <span class="badge" id="requestBadge" style="display:none"></span>
+    </div>
+    <div id="aaneList" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" id="puraniCard" style="display:none">
+    <b>🗂️ Purani booking</b>
+    <div id="puraniList" style="margin-top:12px"></div>
+  </div>
+
+  <div id="khaliBox"></div>
+
+  <button class="halka" style="width:100%;padding:14px"
+    onclick="location.href='/hotellive/'">🍽️ Hotel / Dhaba dekho</button>
+</div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const val = id => document.getElementById(id).value.trim();
+
+function bookingTime(b){
+  if (!b.startAt) return b.bookingTime || '';
+  const start = new Date(b.startAt);
+  const aaj = new Date(); aaj.setHours(0,0,0,0);
+  const kal = new Date(aaj); kal.setDate(kal.getDate()+1);
+  const parso = new Date(kal); parso.setDate(parso.getDate()+1);
+  const din = start >= aaj && start < kal ? 'Aaj'
+    : start >= kal && start < parso ? 'Kal'
+    : start.toLocaleDateString('en-IN',
+        { day:'numeric', month:'short', year:'numeric' });
+  const time = d => d.toLocaleTimeString('en-IN',
+    { hour:'numeric', minute:'2-digit' });
+  return din + ' ' + time(start) +
+    (b.endAt ? ' - ' + time(new Date(b.endAt)) : '');
+}
+
+function bookingRow(b, purani){
+  const hotel = b.hotelId && typeof b.hotelId === 'object' ? b.hotelId : {};
+  const haal = {
+    pending:'⏳ Request gayi hai, jawab baki hai',
+    confirm:'✅ Booking pakki hai',
+    complete:'✔️ Poori ho gayi',
+    cancel:'❌ Cancel / Reject ho gayi',
+    'no-show':'🚫 Gaye nahi',
+    aaya:'🪑 Baithhe ho'
+  }[b.status] || b.status;
+  const icon = { dhaba:'🛖', restaurant:'🍽️', hotel:'🏨' }[hotel.mode] || '🍽️';
+  return `
+    <div class="booking-row ${purani ? 'purani'
+        : b.status==='pending' ? 'request' : 'pakki'}">
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <b>${icon} ${hotel.hotelName || 'Hotel'}</b>
+        <span class="badge ${b.status==='confirm'?'hara':''}">${haal}</span>
+      </div>
+      <div class="chhota" style="margin-top:6px;line-height:1.7">
+        ${b.type==='banquet' ? '🎉 Banquet' : '🪑 Table ' + (b.tableNo || '')}
+        · ${b.totalPeople} log<br>
+        🕐 ${bookingTime(b)}<br>
+        ${hotel.address?.city ? '📍 ' + hotel.address.city + '<br>' : ''}
+        ${b.note ? '📝 ' + b.note : ''}</div>
+      ${purani ? '' : `
+        <div class="grid2" style="margin-top:11px">
+          ${hotel.phone
+            ? `<button class="halka" style="padding:12px"
+                 onclick="location.href='tel:${hotel.phone}'">📞 Hotel ko call karo</button>`
+            : '<span></span>'}
+          <button class="laal" style="padding:12px"
+            onclick="bookingCancel('${b._id}')">Booking cancel karo</button>
+        </div>`}
+    </div>`;
+}
+
+async function bookingLao(){
+  const phone = val('phone').replace(/\D/g,'').slice(-10);
+  if (phone.length !== 10)
+    return HotelAPI.toast('Mobile 10 digit ka likho', true);
+  localStorage.setItem('meraPhone', phone);
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.get('/booking/my/' + phone);
+    const aaneWali = r.aaneWali || [];
+    const purani = r.purani || [];
+    const request = aaneWali.filter(b => b.status === 'pending');
+
+    aaneCard.style.display = aaneWali.length ? 'block' : 'none';
+    puraniCard.style.display = purani.length ? 'block' : 'none';
+    requestBadge.style.display = request.length ? 'inline-block' : 'none';
+    requestBadge.textContent = '⏳ ' + request.length + ' ka jawab baki hai';
+    aaneList.innerHTML = aaneWali.map(b => bookingRow(b, false)).join('');
+    puraniList.innerHTML = purani.map(b => bookingRow(b, true)).join('');
+    khaliBox.innerHTML = (aaneWali.length || purani.length) ? ''
+      : `<div class="khali"><span class="icon">🪑</span>
+         Is number se koi booking nahi mili.<br>
+         <span class="chhota">Wahi number dalo jis se booking ki thi.</span></div>`;
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function bookingCancel(id){
+  if (!confirm('Booking cancel kar du? Table khali ho jayegi.')) return;
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.patch('/booking/' + id + '/customer-cancel',
+      { customerPhone:val('phone') });
+    HotelAPI.toast(r.message);
+    bookingLao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+// Pehle se number yaad hai toh apne aap dikha do
+(function shuru(){
+  let phone = localStorage.getItem('meraPhone') || '';
+  if (!phone){
+    try {
+      const meri = JSON.parse(localStorage.getItem('meriTableBooking') || 'null');
+      if (meri && meri.phone) phone = meri.phone;
+    } catch(e){}
+  }
+  const params = new URLSearchParams(location.search);
+  if (params.get('phone')) phone = params.get('phone');
+  if (phone){
+    document.getElementById('phone').value = phone;
+    bookingLao();
+  }
+  // Malik Accept kare toh bina refresh dikh jaye
+  setInterval(() => { if (val('phone').length === 10) bookingLao(); }, 20000);
+})();
+</script>
+</body>
+</html>

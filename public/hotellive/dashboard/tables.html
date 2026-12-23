@@ -1,5 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/tables.html - V3 HOTEL SYSTEM - TABLE MAP + BOOKING REQUEST - FULL CODE -->
-<!-- V3: Customer ki request upar dikhegi, Accept karte hi booking pakki, Reject karte hi table khali -->
+<!-- LOCATION: public/hotellive/dashboard/tables.html - V4 HOTEL SYSTEM - TABLE MAP + BOOKING REQUEST + HISTORY - FULL CODE -->
+<!-- V4: Aane wali booking upar, purani booking neeche history me. Time khatam wali gayab nahi hogi. -->
 <!-- RULE: Table by default LIVE. Malik sirf live/band karega aur request accept/reject karega. -->
 <!DOCTYPE html>
 <html lang="hi">
@@ -37,6 +37,7 @@
 .booking-row{padding:13px;border-radius:14px;margin-bottom:10px}
 .booking-row.request{background:#fffbeb;border:2px solid #f59e0b}
 .booking-row.pakki{background:#f0fdf4;border:1.5px solid #bbf7d0}
+.booking-row.purani{background:#f8fafc;border:1.5px solid #e2e8f0;opacity:.85}
 </style>
 </head>
 <body>
@@ -53,9 +54,9 @@
       <div class="chhota">🟡 Booked</div></div>
   </div>
 
-  <div class="card" id="bookingCard" style="display:none">
+  <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <b>📅 Booking</b>
+      <b>📅 Aane wali booking</b>
       <span class="badge" id="requestBadge" style="display:none"></span>
     </div>
     <div class="chhota" style="margin:4px 0 12px">
@@ -67,6 +68,16 @@
     Khali table dabao toh naya order, bhari dabao toh usi ka bill.
     ⚙️ dabaa ke area, aakar, jagah aur table live/band set karo.</div>
   <div id="map"></div>
+
+  <div class="card" id="historyCard" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>🗂️ Purani booking</b>
+      <button class="halka" style="padding:8px 14px" id="historyBtn"
+        onclick="historyKholo()">Dikhao</button>
+    </div>
+    <div class="chhota" style="margin-top:4px" id="historyHalat"></div>
+    <div id="historyList" style="display:none;margin-top:12px"></div>
+  </div>
 </div>
 <div id="nav"></div>
 <div class="popup" id="popup"><div class="andar" id="popupAndar"></div></div>
@@ -74,7 +85,7 @@
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
-let tables = [], bookings = [];
+let tables = [], bookings = [], historyDikhRahi = false;
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('tables');
 const val = id => document.getElementById(id).value.trim();
 function popupBand(){ popup.style.display = 'none'; }
@@ -85,10 +96,10 @@ async function loadKaro(){
   try {
     const [t, b] = await Promise.all([
       HotelAPI.get('/table/' + hotelId),
-      HotelAPI.get('/booking/' + hotelId + '?upcoming=1').catch(() => ({ data:[] }))
+      HotelAPI.get('/booking/' + hotelId).catch(() => ({ data:[] }))
     ]);
     tables = t.data;
-    bookings = (b.data || []).filter(x => ['pending','confirm'].includes(x.status));
+    bookings = b.data || [];
     gKhali.textContent = t.ginati.khali;
     gBhara.textContent = t.ginati.bhara + t.ginati.bill;
     gBooked.textContent = t.ginati.booked || 0;
@@ -109,7 +120,10 @@ function bookingTime(b){
   const start = new Date(b.startAt);
   const aaj = new Date(); aaj.setHours(0,0,0,0);
   const kal = new Date(aaj); kal.setDate(kal.getDate()+1);
-  const din = start < kal ? 'Aaj' : 'Kal';
+  const parso = new Date(kal); parso.setDate(parso.getDate()+1);
+  const din = start >= aaj && start < kal ? 'Aaj'
+    : start >= kal && start < parso ? 'Kal'
+    : start.toLocaleDateString('en-IN', { day:'numeric', month:'short' });
   const time = d => d.toLocaleTimeString('en-IN',
     { hour:'numeric', minute:'2-digit' });
   return din + ' ' + time(start) +
@@ -150,24 +164,25 @@ function dikhao(){
     </div>`).join('');
 }
 
-function bookingDikhao(){
-  const request = bookings.filter(b => b.status === 'pending');
-  bookingCard.style.display = bookings.length ? 'block' : 'none';
-  requestBadge.style.display = request.length ? 'inline-block' : 'none';
-  requestBadge.textContent = '⏳ ' + request.length + ' request aayi hai';
-  bookingList.innerHTML = bookings.map(b => `
-    <div class="booking-row ${b.status==='pending' ? 'request' : 'pakki'}">
+function bookingRow(b, purani){
+  const haal = {
+    pending:'⏳ Request aayi hai', confirm:'✅ Pakki hai',
+    complete:'✔️ Poori ho gayi', cancel:'❌ Cancel / Reject',
+    'no-show':'🚫 Aaya nahi', aaya:'🪑 Baitha hai'
+  }[b.status] || b.status;
+  return `
+    <div class="booking-row ${purani ? 'purani'
+        : b.status==='pending' ? 'request' : 'pakki'}">
       <div style="display:flex;justify-content:space-between;gap:10px">
         <b>${b.type==='banquet' ? '🎉 Banquet' : '🪑 Table ' + (b.tableNo || '')}
            · ${b.customerName}</b>
-        <span class="badge ${b.status==='confirm'?'hara':''}">
-          ${b.status==='confirm' ? '✅ Pakki hai' : '⏳ Request aayi hai'}</span>
+        <span class="badge ${b.status==='confirm'?'hara':''}">${haal}</span>
       </div>
       <div class="chhota" style="margin-top:5px;line-height:1.6">
         🕐 ${bookingTime(b)} · ${b.totalPeople} log
         ${b.occasion ? '· ' + b.occasion : ''}<br>
         📞 ${b.customerPhone}${b.note ? ' · ' + b.note : ''}</div>
-      ${b.status === 'pending' ? `
+      ${purani ? '' : b.status === 'pending' ? `
         <div class="grid2" style="margin-top:11px">
           <button class="hara" style="padding:14px"
             onclick="bookingBadlo('${b._id}','confirm')">✅ Accept karo</button>
@@ -180,7 +195,38 @@ function bookingDikhao(){
           <button class="laal" style="padding:12px"
             onclick="bookingBadlo('${b._id}','cancel')">Booking cancel karo</button>
         </div>`}
-    </div>`).join('');
+    </div>`;
+}
+
+function bookingDikhao(){
+  const abhi = new Date();
+  const aaneWali = bookings.filter(b =>
+    ['pending','confirm','aaya'].includes(b.status) &&
+    (!b.endAt || new Date(b.endAt) >= abhi));
+  const purani = bookings.filter(b => !aaneWali.includes(b))
+    .sort((a,b) => new Date(b.startAt || b.createdAt) -
+                   new Date(a.startAt || a.createdAt));
+  const request = aaneWali.filter(b => b.status === 'pending');
+
+  requestBadge.style.display = request.length ? 'inline-block' : 'none';
+  requestBadge.textContent = '⏳ ' + request.length + ' request aayi hai';
+  bookingList.innerHTML = aaneWali.length
+    ? aaneWali.map(b => bookingRow(b, false)).join('')
+    : '<div class="chhota">Abhi koi booking nahi aayi hai.</div>';
+
+  historyCard.style.display = purani.length ? 'block' : 'none';
+  historyHalat.textContent = purani.length + ' purani booking hai, ' +
+    purani.filter(b=>b.status==='complete').length + ' poori hui, ' +
+    purani.filter(b=>b.status==='cancel').length + ' cancel hui.';
+  historyList.innerHTML = purani.slice(0,30).map(b => bookingRow(b, true)).join('') +
+    (purani.length > 30
+      ? `<div class="chhota">Sirf taaza 30 dikha raha hu, kul ${purani.length} hai.</div>` : '');
+}
+
+function historyKholo(){
+  historyDikhRahi = !historyDikhRahi;
+  historyList.style.display = historyDikhRahi ? 'block' : 'none';
+  historyBtn.textContent = historyDikhRahi ? 'Chhupao' : 'Dikhao';
 }
 
 async function bookingBadlo(id, status){
