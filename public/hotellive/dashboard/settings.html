@@ -1,0 +1,176 @@
+<!-- LOCATION: public/hotellive/dashboard/settings.html - V1 HOTEL SYSTEM - SETTINGS - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.switch-row{display:flex;justify-content:space-between;align-items:center;
+  padding:13px 0;border-bottom:1px solid #f1f5f9}
+.switch{width:52px;height:29px;background:#cbd5e1;border-radius:20px;
+  position:relative;cursor:pointer;flex-shrink:0}
+.switch::after{content:'';position:absolute;width:23px;height:23px;background:#fff;
+  border-radius:50%;top:3px;left:3px;transition:.2s}
+.switch.on{background:#16a34a}.switch.on::after{left:26px}
+</style>
+</head>
+<body>
+<header class="hotel-header"><h1>⚙️ Settings</h1></header>
+<div class="hotel-wrap">
+
+  <div class="card" id="liveCard"></div>
+
+  <div class="card">
+    <b>🏪 Hotel ki jaankari</b><div style="height:11px"></div>
+    <label>Naam</label><input id="hotelName">
+    <label>Malik ka naam</label><input id="ownerName">
+    <div class="grid2">
+      <div><label>Mobile</label><input id="phone" type="tel" maxlength="10"></div>
+      <div><label>WhatsApp</label><input id="whatsapp" type="tel" maxlength="10"></div>
+    </div>
+    <label>Type</label>
+    <select id="mode">
+      <option value="dhaba">🛖 Dhaba</option>
+      <option value="restaurant">🍽️ Restaurant</option>
+      <option value="hotel">🏨 Hotel</option>
+    </select>
+    <label>Khana</label>
+    <select id="foodType">
+      <option value="veg">Sirf Veg</option>
+      <option value="both">Veg + Non-Veg</option>
+      <option value="nonveg">Sirf Non-Veg</option>
+    </select>
+    <label>Apne baare me likho</label>
+    <textarea id="description" rows="2" placeholder="Jaise: 20 saal purana dhaba, desi ghee ka khana"></textarea>
+  </div>
+
+  <div class="card">
+    <b>🕐 Time aur bill</b><div style="height:11px"></div>
+    <div class="grid2">
+      <div><label>Khulne ka time</label><input id="openTime" type="time"></div>
+      <div><label>Band hone ka time</label><input id="closeTime" type="time"></div>
+    </div>
+    <div class="grid2">
+      <div><label>GST %</label><select id="gstPercent">
+        <option value="0">GST nahi</option><option value="5">5%</option>
+        <option value="12">12%</option><option value="18">18%</option></select></div>
+      <div><label>Delivery charge ₹</label><input id="deliveryCharge" type="number"></div>
+    </div>
+    <label>Kam se kam order ₹ (online ke liye)</label>
+    <input id="minOrder" type="number">
+    <label>GST number</label><input id="gstNo" style="text-transform:uppercase">
+    <label>FSSAI number</label><input id="fssaiNo">
+  </div>
+
+  <div class="card">
+    <b>🔘 Kya kya chalu rakhna hai</b>
+    <div id="featureList" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <b>📍 Pata</b><div style="height:11px"></div>
+    <label>Dukaan / road</label><input id="line1">
+    <div class="grid2">
+      <div><label>Sheher</label><input id="city"></div>
+      <div><label>Pincode</label><input id="pincode" maxlength="6"></div>
+    </div>
+    <label>Photo ka link (banner)</label><input id="banner" placeholder="Photo URL">
+    <label>Logo ka link</label><input id="logo" placeholder="Photo URL">
+  </div>
+
+  <button style="width:100%;padding:15px;font-size:16px" onclick="saveKaro()">
+    ✅ Save kar do</button>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let hotel = null, features = {};
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+const val = id => document.getElementById(id).value.trim();
+const FEATURE = [
+  ['onlineOrder','📱 Online order','Customer phone se order kare'],
+  ['delivery','🛵 Home delivery','Ghar tak khana bhejna hai'],
+  ['tableBooking','🪑 Table booking','Pehle se table rok sake'],
+  ['rooms','🛏️ Room','Rukne ke kamre hai'],
+  ['banquet','🎉 Banquet / Party','Shaadi party ki booking'],
+  ['stock','📦 Stock','Raw material ka hisab'],
+  ['staff','👥 Staff','Haziri aur salary']
+];
+
+async function loadKaro(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.get('/' + hotelId);
+    hotel = r.data; features = { ...hotel.features };
+    ['hotelName','ownerName','phone','whatsapp','mode','foodType','description',
+     'openTime','closeTime','gstPercent','deliveryCharge','minOrder','gstNo',
+     'fssaiNo','banner','logo'].forEach(id => {
+       document.getElementById(id).value = hotel[id] ?? '';
+     });
+    line1.value = hotel.address?.line1 || '';
+    city.value = hotel.address?.city || '';
+    pincode.value = hotel.address?.pincode || '';
+
+    liveCard.innerHTML = hotel.isLive
+      ? `<b class="hara-text">🟢 Tumhara hotel LIVE hai</b>
+         <div class="chhota" style="margin-top:5px">
+           Customer ko SuperLive pe dikh raha hai. Plan: ${hotel.plan}</div>`
+      : `<b class="laal-text">🔴 Abhi LIVE nahi hai</b>
+         <div class="chhota" style="margin-top:5px">
+           Menu daal do, phir admin live karega. Tab tak sirf tumhe dikhega.</div>`;
+    featureDikhao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function featureDikhao(){
+  featureList.innerHTML =
+    `<div class="switch-row"><div><b>🪑 Table</b>
+       <div class="chhota">Ye hamesha chalu rahegi</div></div>
+       <div class="switch on" style="opacity:.5"></div></div>` +
+    FEATURE.map(f => `
+      <div class="switch-row">
+        <div><b>${f[1]}</b><div class="chhota">${f[2]}</div></div>
+        <div class="switch ${features[f[0]] ? 'on' : ''}"
+             onclick="featureBadlo('${f[0]}')"></div>
+      </div>`).join('');
+}
+function featureBadlo(key){
+  features[key] = !features[key];
+  featureDikhao();
+}
+
+async function saveKaro(){
+  if (!val('hotelName')) return HotelAPI.toast('Naam khali mat chhodo', true);
+  if (val('phone').length !== 10)
+    return HotelAPI.toast('Mobile 10 digit ka hona chahiye', true);
+  HotelAPI.loading(true);
+  try {
+    await HotelAPI.put('/' + hotelId, {
+      hotelName:val('hotelName'), ownerName:val('ownerName'),
+      phone:val('phone'), whatsapp:val('whatsapp'),
+      mode:val('mode'), foodType:val('foodType'),
+      description:val('description'),
+      openTime:val('openTime'), closeTime:val('closeTime'),
+      gstPercent:Number(val('gstPercent')),
+      deliveryCharge:Number(val('deliveryCharge'))||0,
+      minOrder:Number(val('minOrder'))||0,
+      gstNo:val('gstNo').toUpperCase(), fssaiNo:val('fssaiNo'),
+      banner:val('banner'), logo:val('logo'),
+      address:{ line1:val('line1'), city:val('city'), pincode:val('pincode') },
+      features
+    });
+    HotelAPI.toast('Settings save ho gayi ✅');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+loadKaro();
+</script>
+</body>
+</html>

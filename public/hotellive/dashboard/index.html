@@ -1,0 +1,143 @@
+<!-- LOCATION: public/hotellive/dashboard/index.html - V1 HOTEL SYSTEM - DASHBOARD HOME - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mera Hotel - Dashboard</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+</head>
+<body>
+<header class="hotel-header">
+  <h1 id="hotelNaam">🍽️ Mera Hotel</h1>
+  <button id="openBtn" class="halka" onclick="khulaBand()">...</button>
+</header>
+
+<div class="hotel-wrap">
+  <div id="hotelChuno" class="card" style="display:none">
+    <label>Kaunsa hotel kholna hai?</label>
+    <select id="hotelList" onchange="hotelBadlo(this.value)"></select>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><div class="chhota">Aaj ki bikri</div>
+      <div class="badi-ginati hara-text" id="bikri">₹0</div>
+      <div class="chhota" id="orderGinati">0 order</div></div>
+    <div class="card"><div class="chhota">Aaj ka munafa</div>
+      <div class="badi-ginati" id="munafa">₹0</div>
+      <div class="chhota" id="kharcha">Kharcha ₹0</div></div>
+    <div class="card"><div class="chhota">Grahak udhaar</div>
+      <div class="badi-ginati laal-text" id="udhaar">₹0</div></div>
+    <div class="card"><div class="chhota">Haath me aaya</div>
+      <div class="badi-ginati narangi-text" id="haathMe">₹0</div>
+      <div class="chhota" id="cashUpi">Cash ₹0 · UPI ₹0</div></div>
+  </div>
+
+  <div class="card">
+    <b>🪑 Table ki halat</b>
+    <div class="grid3" style="margin-top:12px;text-align:center">
+      <div><div class="badi-ginati hara-text" id="tKhali">0</div><div class="chhota">Khali</div></div>
+      <div><div class="badi-ginati narangi-text" id="tBhara">0</div><div class="chhota">Bhari</div></div>
+      <div><div class="badi-ginati laal-text" id="tBill">0</div><div class="chhota">Bill baki</div></div>
+    </div>
+    <button style="width:100%;margin-top:14px" onclick="pageJao('tables.html')">Table kholo</button>
+  </div>
+
+  <div class="card" id="kamStockCard" style="display:none">
+    <b class="laal-text">⚠️ Samaan kam hai</b>
+    <div id="kamStock" style="margin-top:8px"></div>
+  </div>
+
+  <div class="grid2">
+    <button class="hara" onclick="pageJao('pos.html')">🧾 Naya Bill</button>
+    <button onclick="pageJao('menu.html')">🍽️ Menu</button>
+    <button class="halka" onclick="pageJao('kitchen.html')">👨‍🍳 Kitchen</button>
+    <button class="halka" onclick="pageJao('orders.html')">📦 Order</button>
+    <button class="halka" onclick="pageJao('stock.html')">📦 Stock/Kharcha</button>
+    <button class="halka" onclick="pageJao('staff.html')">👥 Staff</button>
+    <button class="halka" onclick="pageJao('reports.html')">📊 Hisab</button>
+    <button class="halka" onclick="pageJao('settings.html')">⚙️ Settings</button>
+  </div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+let hotelId = HotelAPI.hotelId(), hotel = null;
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('home');
+
+function pageJao(page){ location.href = '/hotellive/dashboard/' + page + '?hotelId=' + hotelId; }
+function hotelBadlo(id){ HotelAPI.setHotelId(id); location.href = '?hotelId=' + id; }
+
+async function shuru(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  try {
+    const mere = await HotelAPI.get('/my');
+    if (!mere.data.length){
+      document.querySelector('.hotel-wrap').innerHTML =
+        `<div class="khali"><span class="icon">🍽️</span>
+         Abhi koi hotel/dhaba nahi banaya.<br><br>
+         <button onclick="location.href='/hotellive/create.html'">Pehla dhaba banao</button></div>`;
+      return;
+    }
+    if (!hotelId || !mere.data.find(h => h._id === hotelId)) hotelId = mere.data[0]._id;
+    HotelAPI.setHotelId(hotelId);
+    hotel = mere.data.find(h => h._id === hotelId);
+
+    if (mere.data.length > 1){
+      document.getElementById('hotelChuno').style.display = 'block';
+      document.getElementById('hotelList').innerHTML = mere.data.map(h =>
+        `<option value="${h._id}" ${h._id===hotelId?'selected':''}>
+           ${h.hotelName} (${h.mode})</option>`).join('');
+    }
+    document.getElementById('hotelNaam').textContent =
+      '🍽️ ' + hotel.hotelName + (hotel.isLive ? '' : ' · Live nahi');
+    openBtnDikhao();
+    await dataLao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function dataLao(){
+  const [report, table, stock] = await Promise.all([
+    HotelAPI.get('/report/' + hotelId),
+    HotelAPI.get('/table/' + hotelId),
+    HotelAPI.get('/stock/' + hotelId).catch(()=>({kamWala:[]}))
+  ]);
+  bikri.textContent = HotelAPI.paisa(report.bikri);
+  orderGinati.textContent = report.totalOrder + ' order';
+  munafa.textContent = HotelAPI.paisa(report.munafa);
+  munafa.className = 'badi-ginati ' + (report.munafa >= 0 ? 'hara-text' : 'laal-text');
+  kharcha.textContent = 'Kharcha ' + HotelAPI.paisa(report.totalKharcha);
+  udhaar.textContent = HotelAPI.paisa(report.grahakUdhaar);
+  haathMe.textContent = HotelAPI.paisa(report.haathMeAaya);
+  cashUpi.textContent = 'Cash ' + HotelAPI.paisa(report.cashAaya) +
+                        ' · UPI ' + HotelAPI.paisa(report.upiAaya);
+  tKhali.textContent = table.ginati.khali;
+  tBhara.textContent = table.ginati.bhara;
+  tBill.textContent = table.ginati.bill;
+
+  if (stock.kamWala && stock.kamWala.length){
+    kamStockCard.style.display = 'block';
+    kamStock.innerHTML = stock.kamWala.map(i =>
+      `<div class="menu-row"><span>${i.name}</span>
+       <b class="laal-text">${i.qty} ${i.unit} bacha</b></div>`).join('');
+  }
+}
+
+function openBtnDikhao(){
+  openBtn.textContent = hotel.isOpen ? '🟢 Khula hai' : '🔴 Band hai';
+}
+async function khulaBand(){
+  try {
+    const r = await HotelAPI.patch('/' + hotelId + '/open');
+    hotel.isOpen = r.isOpen; openBtnDikhao();
+    HotelAPI.toast(r.isOpen ? 'Hotel khul gaya' : 'Hotel band kar diya');
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+shuru();
+setInterval(()=>{ if (hotelId) dataLao().catch(()=>{}); }, 30000);
+</script>
+</body>
+</html>

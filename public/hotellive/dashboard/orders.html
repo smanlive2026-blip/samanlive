@@ -1,0 +1,112 @@
+<!-- LOCATION: public/hotellive/dashboard/orders.html - V1 HOTEL SYSTEM - AAJ KE ORDER/UDHAAR - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.tab-row{display:flex;gap:7px;margin-bottom:12px}
+.tab-btn{flex:1;background:#e2e8f0;color:#334155}
+.tab-btn.chuna{background:#ea580c;color:#fff}
+</style>
+</head>
+<body>
+<header class="hotel-header"><h1>📦 Order</h1></header>
+<div class="hotel-wrap">
+  <div class="tab-row">
+    <button class="tab-btn chuna" id="tabAaj" onclick="tabBadlo('aaj')">Aaj ke order</button>
+    <button class="tab-btn" id="tabUdhaar" onclick="tabBadlo('udhaar')">📒 Udhaar khata</button>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="chhota" id="box1Naam">Aaj ki bikri</div>
+      <div class="badi-ginati hara-text" id="box1">₹0</div></div>
+    <div class="card"><div class="chhota" id="box2Naam">Aaj ka udhaar</div>
+      <div class="badi-ginati laal-text" id="box2">₹0</div></div>
+  </div>
+  <div id="list"></div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let tab = 'aaj';
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+
+function tabBadlo(t){
+  tab = t;
+  tabAaj.className = 'tab-btn' + (t==='aaj' ? ' chuna' : '');
+  tabUdhaar.className = 'tab-btn' + (t==='udhaar' ? ' chuna' : '');
+  loadKaro();
+}
+function samay(se){
+  return new Date(se).toLocaleString('en-IN',
+    { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+function orderCard(o, udhaarWala){
+  const baki = Math.max(0, o.totalAmount - o.paidAmount);
+  const rang = o.status==='complete' ? 'hara' : o.status==='cancel' ? 'laal' : '';
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between">
+      <b>${o.tableNo ? '🪑 '+o.tableNo : '📦 '+o.orderType}
+         ${o.billNo ? '· Bill '+o.billNo : ''}</b>
+      <span class="badge ${rang}">${o.paymentStatus==='udhaar' ? 'udhaar' : o.status}</span>
+    </div>
+    <div class="chhota" style="margin:4px 0">${samay(o.createdAt)}
+      ${o.customer && o.customer.name ? '· '+o.customer.name : ''}
+      ${o.customer && o.customer.phone ? '· '+o.customer.phone : ''}</div>
+    <div class="chhota">${o.items.filter(i=>i.kotStatus!=='cancel')
+      .map(i=>i.name+' x'+i.qty).join(', ')}</div>
+    <div class="cart-row" style="border:none;padding-bottom:0">
+      <span>${o.paymentMode || ''}</span>
+      <b>${HotelAPI.paisa(o.totalAmount)}
+        ${baki ? `<span class="laal-text">(baki ${HotelAPI.paisa(baki)})</span>` : ''}</b>
+    </div>
+    ${udhaarWala ? `<button class="hara" style="width:100%;margin-top:9px"
+      onclick="udhaarLiya('${o._id}',${baki})">💵 Paisa mil gaya</button>` : ''}
+  </div>`;
+}
+
+async function loadKaro(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  try {
+    if (tab === 'aaj'){
+      const r = await HotelAPI.get('/order/today/' + hotelId);
+      box1Naam.textContent = 'Aaj ki bikri';
+      box1.textContent = HotelAPI.paisa(r.aajKiBikri);
+      box2Naam.textContent = 'Aaj ka udhaar';
+      box2.textContent = HotelAPI.paisa(r.aajKaUdhaar);
+      list.innerHTML = r.data.length ? r.data.map(o => orderCard(o,false)).join('')
+        : '<div class="khali"><span class="icon">📦</span>Aaj abhi koi order nahi</div>';
+    } else {
+      const r = await HotelAPI.get('/order/udhaar/' + hotelId);
+      box1Naam.textContent = 'Kul udhaar baki';
+      box1.textContent = HotelAPI.paisa(r.totalUdhaar);
+      box1.className = 'badi-ginati laal-text';
+      box2Naam.textContent = 'Kitne logo ka';
+      box2.textContent = r.count;
+      box2.className = 'badi-ginati';
+      list.innerHTML = r.data.length ? r.data.map(o => orderCard(o,true)).join('')
+        : '<div class="khali"><span class="icon">🎉</span>Kisi ka udhaar baki nahi</div>';
+    }
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function udhaarLiya(id, baki){
+  const kitna = prompt('Kitna paisa mila? Baki hai ₹' + baki, baki);
+  if (!kitna) return;
+  try {
+    const r = await HotelAPI.post('/order/' + id + '/udhaar-clear',
+      { amount:Number(kitna) });
+    HotelAPI.toast(r.baki ? 'Abhi ₹' + r.baki + ' aur baki hai' : 'Udhaar chukta ho gaya ✅');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+loadKaro();
+</script>
+</body>
+</html>

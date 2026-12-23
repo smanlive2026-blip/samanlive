@@ -1,0 +1,133 @@
+<!-- LOCATION: public/hotellive/dashboard/tables.html - V1 HOTEL SYSTEM - TABLE MAP - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+</head>
+<body>
+<header class="hotel-header"><h1>🪑 Table</h1>
+  <button class="halka" onclick="tableJodo()">+ Table jodo</button></header>
+
+<div class="hotel-wrap">
+  <div class="grid3" style="text-align:center;margin-bottom:12px">
+    <div class="card"><div class="badi-ginati hara-text" id="gKhali">0</div>
+      <div class="chhota">🟢 Khali</div></div>
+    <div class="card"><div class="badi-ginati narangi-text" id="gBhara">0</div>
+      <div class="chhota">🟠 Bhari</div></div>
+    <div class="card"><div class="badi-ginati laal-text" id="gBill">0</div>
+      <div class="chhota">🔴 Bill baki</div></div>
+  </div>
+
+  <div class="chhota" style="margin-bottom:10px">
+    Khali table dabao toh naya order khulega. Bhari dabao toh usi ka bill khulega.</div>
+  <div class="table-grid" id="grid"></div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let tables = [];
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('tables');
+
+async function loadKaro(){
+  if (!HotelAPI.loginCheck()) return;
+  try {
+    const r = await HotelAPI.get('/table/' + hotelId);
+    tables = r.data;
+    gKhali.textContent = r.ginati.khali;
+    gBhara.textContent = r.ginati.bhara;
+    gBill.textContent = r.ginati.bill;
+    dikhao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+function kitniDer(se){
+  if (!se) return '';
+  const minute = Math.floor((Date.now() - new Date(se)) / 60000);
+  if (minute < 1) return 'abhi baitha';
+  if (minute < 60) return minute + ' minute se';
+  return Math.floor(minute/60) + ' ghanta ' + (minute%60) + ' min';
+}
+
+function dikhao(){
+  if (!tables.length){
+    grid.innerHTML = `<div class="khali" style="grid-column:1/-1">
+      <span class="icon">🪑</span>Ek bhi table nahi hai.<br><br>
+      <button onclick="tableJodo()">Table jodo</button></div>`;
+    return;
+  }
+  const rang = { khali:'🟢 Khali', bhara:'🟠 Bhari', bill:'🔴 Bill baki',
+                 booked:'🔵 Booked', band:'⚫ Band' };
+  grid.innerHTML = tables.map(t => {
+    const order = t.currentOrderId;
+    return `<div class="table-box ${t.status}" onclick="tableDabaya('${t._id}')">
+      <div class="no">${t.tableNo}</div>
+      <div class="chhota">${t.capacity} log · ${t.area}</div>
+      <div style="font-size:12px;font-weight:700;margin-top:5px">${rang[t.status]||t.status}</div>
+      ${order && order.totalAmount ? `<div class="badi-ginati" style="font-size:17px">
+          ${HotelAPI.paisa(order.totalAmount)}</div>
+        <div class="chhota">${kitniDer(order.createdAt)}</div>` : ''}
+      ${t.status==='booked' && t.bookedFor && t.bookedFor.name
+        ? `<div class="chhota">${t.bookedFor.name}</div>` : ''}
+      <button class="halka" style="padding:4px 9px;font-size:11px;margin-top:7px"
+        onclick="event.stopPropagation();tableSetting('${t._id}')">⚙️</button>
+    </div>`;
+  }).join('');
+}
+
+function tableDabaya(id){
+  const t = tables.find(x => x._id === id);
+  if (t.status === 'band') return HotelAPI.toast('Ye table band hai', true);
+  location.href = '/hotellive/dashboard/pos.html?hotelId=' + hotelId + '&tableId=' + id;
+}
+
+async function tableJodo(){
+  const kitni = prompt('Kitni table aur jodni hai?', '4');
+  if (!kitni) return;
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.post('/table/add',
+      { hotelId, count:Number(kitni) || 1, capacity:4 });
+    HotelAPI.toast(r.count + ' table jud gayi');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function tableSetting(id){
+  const t = tables.find(x => x._id === id);
+  const kaam = prompt(
+    t.tableNo + ' ke liye kya karna hai?\n' +
+    '1 = Band karo / Chalu karo\n' +
+    '2 = Kitne log baithte hai, badlo\n' +
+    '3 = Table hatao', '1');
+  if (!kaam) return;
+  HotelAPI.loading(true);
+  try {
+    if (kaam === '1'){
+      const naya = t.status === 'band' ? 'khali' : 'band';
+      await HotelAPI.patch('/table/' + id + '/status', { status:naya });
+      HotelAPI.toast(naya === 'band' ? 'Table band kar di' : 'Table chalu ho gayi');
+    } else if (kaam === '2'){
+      const log = prompt('Kitne log baith sakte hai?', t.capacity);
+      if (log) await HotelAPI.put('/table/' + id, { capacity:Number(log) });
+      HotelAPI.toast('Badal diya');
+    } else if (kaam === '3'){
+      if (!confirm(t.tableNo + ' hata du?')) return HotelAPI.loading(false);
+      await HotelAPI.del('/table/' + id);
+      HotelAPI.toast('Table hata di');
+    }
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+loadKaro();
+setInterval(loadKaro, 15000);
+</script>
+</body>
+</html>

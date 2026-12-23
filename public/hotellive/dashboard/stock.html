@@ -1,0 +1,202 @@
+<!-- LOCATION: public/hotellive/dashboard/stock.html - V1 HOTEL SYSTEM - STOCK/KHARCHA - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock / Kharcha</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.tab-row{display:flex;gap:7px;margin-bottom:12px}
+.tab-btn{flex:1;background:#e2e8f0;color:#334155;padding:11px 4px;font-size:13px}
+.tab-btn.chuna{background:#ea580c;color:#fff}
+</style>
+</head>
+<body>
+<header class="hotel-header"><h1>📦 Stock / Kharcha</h1></header>
+<div class="hotel-wrap">
+  <div class="tab-row">
+    <button class="tab-btn chuna" id="tabStock" onclick="tabBadlo('stock')">Stock</button>
+    <button class="tab-btn" id="tabPurchase" onclick="tabBadlo('purchase')">Samaan aaya</button>
+    <button class="tab-btn" id="tabKharcha" onclick="tabBadlo('kharcha')">Kharcha</button>
+  </div>
+
+  <div id="stockHissa">
+    <div class="card" id="kamCard" style="display:none">
+      <b class="laal-text">⚠️ Ye samaan kam hai, mangwa lo</b>
+      <div id="kamList" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><b>Sara stock</b><div id="stockList"></div></div>
+  </div>
+
+  <div id="purchaseHissa" style="display:none">
+    <div class="card">
+      <b>🛒 Samaan aaya, entry karo</b>
+      <div class="chhota" style="margin:5px 0 12px">
+        Stock bhi badh jayega, kharcha bhi jud jayega, udhaar bhi ban jayega.</div>
+      <label>Samaan ka naam *</label>
+      <input id="pName" placeholder="Jaise: Aata" list="stockNaam">
+      <datalist id="stockNaam"></datalist>
+      <div class="grid2">
+        <div><label>Kitna aaya</label><input id="pQty" type="number" placeholder="50"></div>
+        <div><label>Unit</label><select id="pUnit">
+          <option>kg</option><option>litre</option><option>piece</option>
+          <option>packet</option><option>dozen</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label>Kul paisa ₹ *</label><input id="pAmount" type="number" placeholder="2000"></div>
+        <div><label>Abhi kitna diya ₹</label><input id="pPaid" type="number" placeholder="Khali = pura diya"></div>
+      </div>
+      <label>Kis se liya (supplier)</label>
+      <input id="pSupplier" placeholder="Dukaan / aadmi ka naam">
+      <label>Supplier ka mobile</label>
+      <input id="pSupplierPhone" type="tel" maxlength="10">
+      <button class="hara" style="width:100%" onclick="purchaseKaro()">✅ Entry kar do</button>
+    </div>
+  </div>
+
+  <div id="kharchaHissa" style="display:none">
+    <div class="card">
+      <b>💸 Kharcha jodo</b><div style="height:10px"></div>
+      <label>Kis cheez ka kharcha *</label>
+      <input id="eTitle" placeholder="Jaise: Bijli bill, Gas cylinder, Rent">
+      <div class="grid2">
+        <div><label>Paisa ₹ *</label><input id="eAmount" type="number"></div>
+        <div><label>Type</label><select id="eType">
+          <option value="kharcha">Roz ka kharcha</option>
+          <option value="bill">Bill (bijli/pani)</option>
+          <option value="rent">Rent</option>
+          <option value="other">Aur kuch</option></select></div>
+      </div>
+      <button style="width:100%" onclick="kharchaJodo()">✅ Kharcha jod do</button>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="chhota">Is mahine ka kharcha</div>
+        <div class="badi-ginati laal-text" id="mahinaKharcha">₹0</div></div>
+      <div class="card"><div class="chhota">Supplier ko dena hai</div>
+        <div class="badi-ginati" id="supplierUdhaar">₹0</div></div>
+    </div>
+    <div class="card"><b>Is mahine ki entry</b><div id="kharchaList"></div></div>
+  </div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+const val = id => document.getElementById(id).value.trim();
+
+function tabBadlo(t){
+  ['stock','purchase','kharcha'].forEach(x => {
+    document.getElementById(x+'Hissa').style.display = x===t ? 'block' : 'none';
+    document.getElementById('tab'+x[0].toUpperCase()+x.slice(1)).className =
+      'tab-btn' + (x===t ? ' chuna' : '');
+  });
+  if (t === 'kharcha') kharchaLoad();
+  if (t === 'stock') stockLoad();
+}
+
+async function stockLoad(){
+  if (!HotelAPI.loginCheck()) return;
+  try {
+    const r = await HotelAPI.get('/stock/' + hotelId);
+    stockNaam.innerHTML = r.data.map(i => `<option value="${i.name}">`).join('');
+    kamCard.style.display = r.kamWala.length ? 'block' : 'none';
+    kamList.innerHTML = r.kamWala.map(i =>
+      `<div class="menu-row"><span>${i.name}</span>
+       <b class="laal-text">${i.qty} ${i.unit}</b></div>`).join('');
+    stockList.innerHTML = r.data.length ? r.data.map(i => `
+      <div class="menu-row">
+        <div><b>${i.name}</b><br><span class="chhota">
+          ${i.purchasePrice ? HotelAPI.paisa(i.purchasePrice)+'/'+i.unit : ''}
+          ${i.supplierName ? '· '+i.supplierName : ''}</span></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <b class="${i.qty<=i.lowQty?'laal-text':''}">${i.qty} ${i.unit}</b>
+          <button class="halka" style="padding:6px 10px;font-size:12px"
+            onclick="kharchHua('${i._id}','${i.name.replace(/'/g,'')}','${i.unit}')">
+            Kharch hua</button>
+        </div>
+      </div>`).join('')
+      : '<div class="chhota" style="padding:12px 0">Stock khali hai. "Samaan aaya" me entry karo.</div>';
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+async function kharchHua(id, naam, unit){
+  const kitna = prompt(naam + ' kitna kharch hua? (' + unit + ')');
+  if (!kitna) return;
+  try {
+    const r = await HotelAPI.post('/stock/' + id + '/use', { qty:Number(kitna) });
+    HotelAPI.toast(r.kamHai ? naam + ' kam reh gaya hai ⚠️' : 'Stock ghata diya');
+    stockLoad();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+async function purchaseKaro(){
+  if (!val('pName')) return HotelAPI.toast('Samaan ka naam likho', true);
+  if (!val('pAmount')) return HotelAPI.toast('Paisa kitna laga, wo likho', true);
+  const amount = Number(val('pAmount'));
+  const paid = val('pPaid') === '' ? amount : Number(val('pPaid'));
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.post('/stock/purchase', {
+      hotelId, name:val('pName'), qty:Number(val('pQty'))||0, unit:val('pUnit'),
+      amount, paidAmount:paid,
+      paymentMode: paid < amount ? 'udhaar' : 'cash',
+      supplierName:val('pSupplier'), supplierPhone:val('pSupplierPhone') });
+    HotelAPI.toast(r.udhaar ? 'Entry ho gayi, ₹'+r.udhaar+' udhaar baki'
+                            : 'Entry ho gayi ✅');
+    ['pName','pQty','pAmount','pPaid','pSupplier','pSupplierPhone']
+      .forEach(id => document.getElementById(id).value = '');
+    tabBadlo('stock');
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function kharchaJodo(){
+  if (!val('eTitle') || !val('eAmount'))
+    return HotelAPI.toast('Kharcha aur paisa dono likho', true);
+  try {
+    await HotelAPI.post('/stock/expense/add', { hotelId, type:val('eType'),
+      title:val('eTitle'), amount:Number(val('eAmount')),
+      paidAmount:Number(val('eAmount')), paymentMode:'cash' });
+    HotelAPI.toast('Kharcha jud gaya');
+    eTitle.value = ''; eAmount.value = '';
+    kharchaLoad();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+async function kharchaLoad(){
+  try {
+    const r = await HotelAPI.get('/stock/expense/' + hotelId +
+      '?month=' + HotelAPI.mahina());
+    mahinaKharcha.textContent = HotelAPI.paisa(r.totalKharcha);
+    supplierUdhaar.textContent = HotelAPI.paisa(r.supplierUdhaar);
+    kharchaList.innerHTML = r.data.length ? r.data.map(e => {
+      const baki = Math.max(0, e.amount - e.paidAmount);
+      return `<div class="menu-row">
+        <div><b>${e.title}</b><br><span class="chhota">
+          ${new Date(e.date).toLocaleDateString('en-IN')} · ${e.type}
+          ${e.supplierName ? '· '+e.supplierName : ''}</span></div>
+        <div style="text-align:right"><b>${HotelAPI.paisa(e.amount)}</b>
+          ${baki ? `<br><button class="hara" style="padding:5px 9px;font-size:11px"
+            onclick="supplierDiya('${e._id}',${baki})">Baki ${HotelAPI.paisa(baki)} do</button>` : ''}
+        </div></div>`;
+    }).join('') : '<div class="chhota" style="padding:12px 0">Is mahine koi entry nahi</div>';
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+async function supplierDiya(id, baki){
+  const kitna = prompt('Supplier ko kitna diya? Baki ₹' + baki, baki);
+  if (!kitna) return;
+  try {
+    const r = await HotelAPI.post('/stock/expense/' + id + '/pay',
+      { amount:Number(kitna) });
+    HotelAPI.toast(r.baki ? 'Abhi ₹'+r.baki+' aur dena hai' : 'Supplier ka hisab saaf ✅');
+    kharchaLoad();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+stockLoad();
+</script>
+</body>
+</html>

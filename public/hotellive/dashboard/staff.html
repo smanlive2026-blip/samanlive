@@ -1,0 +1,150 @@
+<!-- LOCATION: public/hotellive/dashboard/staff.html - V1 HOTEL SYSTEM - STAFF/HAZIRI/SALARY - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+</head>
+<body>
+<header class="hotel-header"><h1>👥 Staff</h1>
+  <button class="halka" onclick="formKholo()">+ Staff jodo</button></header>
+
+<div class="hotel-wrap">
+  <div class="card" id="formCard" style="display:none">
+    <b>Naya staff</b><div style="height:10px"></div>
+    <label>Naam *</label><input id="sName" placeholder="Poora naam">
+    <div class="grid2">
+      <div><label>Kaam</label><select id="sRole">
+        <option value="waiter">Waiter</option><option value="chef">Chef / Halwai</option>
+        <option value="helper">Helper</option><option value="cashier">Cashier</option>
+        <option value="manager">Manager</option><option value="safai">Safai</option>
+        <option value="delivery">Delivery</option></select></div>
+      <div><label>Mahine ki salary ₹</label><input id="sSalary" type="number" placeholder="15000"></div>
+    </div>
+    <label>Mobile</label><input id="sPhone" type="tel" maxlength="10">
+    <div class="grid2">
+      <button onclick="staffJodo()">✅ Jod do</button>
+      <button class="halka" onclick="formCard.style.display='none'">Band karo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <b>📅 Aaj ki haziri</b>
+    <div class="chhota" style="margin:5px 0 10px">Naam ke saamne dabao, haziri lag jayegi.</div>
+    <div id="list"></div>
+  </div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let staff = [];
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+const val = id => document.getElementById(id).value.trim();
+const KAAM = { waiter:'Waiter', chef:'Chef', helper:'Helper', cashier:'Cashier',
+               manager:'Manager', safai:'Safai', delivery:'Delivery' };
+
+async function loadKaro(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.get('/staff/' + hotelId);
+    staff = r.data; dikhao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function dikhao(){
+  if (!staff.length){
+    list.innerHTML = '<div class="khali"><span class="icon">👥</span>Abhi koi staff nahi joda</div>';
+    return;
+  }
+  const rang = { present:'hara', absent:'laal', half:'', chhutti:'', 'nahi-lagi':'' };
+  const naam = { present:'Hazir ✅', absent:'Gair hazir', half:'Aadha din',
+                 chhutti:'Chhutti', 'nahi-lagi':'Haziri baki' };
+  list.innerHTML = staff.map(s => `
+    <div class="card" style="box-shadow:none;border:1px solid #f1f5f9">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><b>${s.name}</b> <span class="badge">${KAAM[s.role]||s.role}</span><br>
+          <span class="chhota">Salary ${HotelAPI.paisa(s.monthlySalary)}
+          ${s.totalAdvance ? '· Advance baki <b class="laal-text">'+HotelAPI.paisa(s.totalAdvance)+'</b>' : ''}</span></div>
+        <span class="badge ${rang[s.aajStatus]}">${naam[s.aajStatus]}</span>
+      </div>
+      <div class="grid3" style="margin-top:11px">
+        <button class="hara" style="padding:9px 2px;font-size:13px"
+          onclick="haziri('${s._id}','present')">✅ Hazir</button>
+        <button class="laal" style="padding:9px 2px;font-size:13px"
+          onclick="haziri('${s._id}','absent')">❌ Nahi aaya</button>
+        <button class="halka" style="padding:9px 2px;font-size:13px"
+          onclick="haziri('${s._id}','half')">½ Aadha din</button>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <button class="halka" style="font-size:13px"
+          onclick="advanceDiya('${s._id}','${s.name.replace(/'/g,'')}')">💵 Advance diya</button>
+        <button style="font-size:13px"
+          onclick="salaryHisab('${s._id}')">🧮 Salary ka hisab</button>
+      </div>
+    </div>`).join('');
+}
+
+function formKholo(){ formCard.style.display='block';
+  formCard.scrollIntoView({behavior:'smooth'}); }
+
+async function staffJodo(){
+  if (!val('sName')) return HotelAPI.toast('Naam likho', true);
+  try {
+    await HotelAPI.post('/staff/add', { hotelId, name:val('sName'),
+      role:val('sRole'), monthlySalary:Number(val('sSalary'))||0, phone:val('sPhone') });
+    HotelAPI.toast('Staff jud gaya');
+    formCard.style.display='none';
+    ['sName','sSalary','sPhone'].forEach(id=>document.getElementById(id).value='');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+async function haziri(id, status){
+  try {
+    const r = await HotelAPI.post('/staff/' + id + '/haziri', { status });
+    HotelAPI.toast(r.name + ' ki haziri lag gayi');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+async function advanceDiya(id, naam){
+  const kitna = prompt(naam + ' ko kitna advance diya?');
+  if (!kitna) return;
+  try {
+    const r = await HotelAPI.post('/staff/' + id + '/advance',
+      { amount:Number(kitna) });
+    HotelAPI.toast('Advance jud gaya. Kul baki ' + HotelAPI.paisa(r.totalAdvance));
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+
+async function salaryHisab(id){
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.get('/staff/' + id + '/salary?month=' + HotelAPI.mahina());
+    HotelAPI.loading(false);
+    const dena = confirm(
+      r.name + ' - ' + r.month + '\n\n' +
+      'Mahine ki salary: ₹' + r.monthlySalary + '\n' +
+      'Hazir: ' + r.present + ' din, Aadha: ' + r.half + ', Gair hazir: ' + r.absent + '\n' +
+      'Banti salary: ₹' + r.bantiSalary + '\n' +
+      'Advance katega: ₹' + r.advanceKatega + '\n' +
+      '----------------\nDena hai: ₹' + r.denaHai + '\n\n' +
+      'OK dabao toh salary di hui maan lunga.');
+    if (!dena) return;
+    await HotelAPI.post('/staff/' + id + '/salary-pay',
+      { month:r.month, amount:r.denaHai, mode:'cash' });
+    HotelAPI.toast(r.name + ' ki salary ho gayi ✅');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); HotelAPI.loading(false); }
+}
+loadKaro();
+</script>
+</body>
+</html>

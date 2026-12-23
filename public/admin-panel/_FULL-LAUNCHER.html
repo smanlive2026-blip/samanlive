@@ -111,7 +111,7 @@ window.SLHistory = new SLHistory();
 
 class SLMasterLauncher {
   constructor(){
-    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V15 - ADDED MY HOME 3 PAGES - NO EXISTING FILE REMOVED
+    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V16 - ADDED HOTELLIVE 4 PAGES - NO EXISTING FILE REMOVED
     this.files = [
      {id:"index", name:"index.html", icon:"🏠", tag:"13 BTN MAIN", cat:"CORE"},
      {id:"dashboard", name:"dashboard.html", icon:"📊", tag:"ANALYTICS v99", cat:"CORE"},
@@ -150,6 +150,12 @@ class SLMasterLauncher {
      {id:"myhome-admin", name:"My Home Admin", icon:"🏠", tag:"MY HOME - ROOM APPROVE", cat:"MY HOME", external:"/admin-panel/myhome.html"},
      {id:"myhome-home", name:"My Home App", icon:"🏠", tag:"MY HOME - APP DEKHO", cat:"MY HOME", external:"/myhome/"},
      {id:"myhome-business", name:"My Home Business", icon:"💼", tag:"MY HOME - JOIN REQUEST", cat:"MY HOME", external:"/myhome/business.html"},
+     // === HOTELLIVE - NAYA - V16 - Dhaba/Restaurant/Hotel - Left me HotelLive dikhega, yahi se Live karega tu ===
+     // RULE: Admin wala page admin-panel me hai, baaki /hotellive/ me hai - isliye sab external hai, iframe me khulega, CSS nahi takrayegi
+     {id:"hotel-admin", name:"HotelLive Admin", icon:"🍽️", tag:"HOTELLIVE - DHABA LIVE KARO", cat:"HOTELLIVE", external:"/admin-panel/hotels.html"},
+     {id:"hotel-home", name:"HotelLive App", icon:"🍽️", tag:"HOTELLIVE - APP DEKHO", cat:"HOTELLIVE", external:"/hotellive/"},
+     {id:"hotel-create", name:"HotelLive Business", icon:"💼", tag:"HOTELLIVE - NAYA DHABA JODO", cat:"HOTELLIVE", external:"/hotellive/create.html"},
+     {id:"hotel-dashboard", name:"Hotel Dashboard", icon:"🧾", tag:"HOTELLIVE - MALIK KA DASHBOARD", cat:"HOTELLIVE", external:"/hotellive/dashboard/"},
     ];
     this.currentPage = localStorage.getItem('sl_last_page') || 'index';
     this._pageScripts = [];

@@ -1,0 +1,131 @@
+<!-- LOCATION: public/hotellive/create.html - V1 HOTEL SYSTEM - NAYA DHABA/HOTEL BANAO - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naya Dhaba / Hotel Banao</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.mode-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.mode-box{border:2px solid #e2e8f0;border-radius:14px;padding:16px 6px;
+  text-align:center;cursor:pointer;background:#fff}
+.mode-box .icon{font-size:32px;display:block}
+.mode-box b{font-size:14px}.mode-box p{font-size:11px;color:#64748b;margin-top:3px}
+.mode-box.chuna{border-color:#ea580c;background:#fff7ed}
+</style>
+</head>
+<body>
+<header class="hotel-header"><h1>🍽️ Naya Dhaba / Hotel</h1></header>
+
+<div class="hotel-wrap">
+  <label>Kis type ka hai?</label>
+  <div class="mode-grid">
+    <div class="mode-box chuna" data-mode="dhaba" onclick="modeChuno(this)">
+      <span class="icon">🛖</span><b>Dhaba</b><p>Table, bill, hisab</p></div>
+    <div class="mode-box" data-mode="restaurant" onclick="modeChuno(this)">
+      <span class="icon">🍽️</span><b>Restaurant</b><p>+ Table booking</p></div>
+    <div class="mode-box" data-mode="hotel" onclick="modeChuno(this)">
+      <span class="icon">🏨</span><b>Hotel</b><p>+ Room, banquet</p></div>
+  </div>
+
+  <div class="card">
+    <label>Hotel / Dhaba ka naam *</label>
+    <input id="hotelName" placeholder="Jaise: Sharma Dhaba">
+    <label>Malik ka naam *</label>
+    <input id="ownerName" placeholder="Poora naam">
+    <label>Mobile number *</label>
+    <input id="phone" type="tel" maxlength="10" placeholder="10 digit">
+    <label>WhatsApp number</label>
+    <input id="whatsapp" type="tel" maxlength="10" placeholder="Wahi hai toh khali chhodo">
+    <label>Khana kaisa hai?</label>
+    <select id="foodType">
+      <option value="veg">Sirf Veg</option>
+      <option value="both" selected>Veg + Non-Veg</option>
+      <option value="nonveg">Sirf Non-Veg</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <label>Kitni table hai? *</label>
+    <input id="tableCount" type="number" value="6" min="1" max="100">
+    <div class="chhota" style="margin:-4px 0 12px">Table apne aap ban jayegi, baad me badha sakte ho</div>
+    <div class="grid2">
+      <div><label>Khulne ka time</label><input id="openTime" type="time" value="08:00"></div>
+      <div><label>Band hone ka time</label><input id="closeTime" type="time" value="23:00"></div>
+    </div>
+    <label>GST % bill pe</label>
+    <select id="gstPercent">
+      <option value="0">GST nahi lagana</option>
+      <option value="5" selected>5%</option>
+      <option value="12">12%</option>
+      <option value="18">18%</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <label>Pata</label>
+    <input id="line1" placeholder="Dukaan / gali / road">
+    <div class="grid2">
+      <div><label>Sheher</label><input id="city" placeholder="Sheher"></div>
+      <div><label>Pincode</label><input id="pincode" maxlength="6" placeholder="6 digit"></div>
+    </div>
+    <label>Area code</label>
+    <input id="areaCode" placeholder="Jaise: MRT01" style="text-transform:uppercase">
+    <label>GST number (hai toh)</label>
+    <input id="gstNo" placeholder="15 digit" style="text-transform:uppercase">
+    <label>FSSAI number (hai toh)</label>
+    <input id="fssaiNo" placeholder="Khane ka license number">
+  </div>
+
+  <button id="banaoBtn" style="width:100%;padding:15px;font-size:17px" onclick="banao()">
+    ✅ Bana do
+  </button>
+  <div class="chhota" style="text-align:center;margin-top:10px">
+    Banne ke baad menu dalna hoga. Customer ko tab dikhega jab admin live karega.
+  </div>
+</div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+let mode = 'dhaba';
+function modeChuno(el){
+  document.querySelectorAll('.mode-box').forEach(b => b.classList.remove('chuna'));
+  el.classList.add('chuna');
+  mode = el.dataset.mode;
+}
+const val = id => document.getElementById(id).value.trim();
+
+async function banao(){
+  if (!HotelAPI.loginCheck()) return;
+  if (!val('hotelName')) return HotelAPI.toast('Hotel ka naam likho', true);
+  if (!val('ownerName')) return HotelAPI.toast('Malik ka naam likho', true);
+  if (val('phone').length !== 10) return HotelAPI.toast('Mobile 10 digit ka hona chahiye', true);
+
+  banaoBtn.disabled = true; banaoBtn.textContent = 'Ban raha hai...';
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.post('/create', {
+      hotelName:val('hotelName'), ownerName:val('ownerName'),
+      phone:val('phone'), whatsapp:val('whatsapp') || val('phone'),
+      mode, foodType:val('foodType'),
+      tableCount:Number(val('tableCount')) || 6,
+      openTime:val('openTime'), closeTime:val('closeTime'),
+      gstPercent:Number(val('gstPercent')),
+      address:{ line1:val('line1'), city:val('city'), pincode:val('pincode') },
+      areaCode:val('areaCode').toUpperCase(),
+      gstNo:val('gstNo').toUpperCase(), fssaiNo:val('fssaiNo')
+    });
+    HotelAPI.setHotelId(r.hotel._id);
+    HotelAPI.toast(r.hotel.hotelName + ' ban gaya, ' + r.tableCount + ' table ready');
+    setTimeout(()=> location.href =
+      '/hotellive/dashboard/menu.html?hotelId=' + r.hotel._id + '&naya=1', 900);
+  } catch(e){
+    HotelAPI.toast(e.message, true);
+    banaoBtn.disabled = false; banaoBtn.textContent = '✅ Bana do';
+  }
+  HotelAPI.loading(false);
+}
+</script>
+</body>
+</html>

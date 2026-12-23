@@ -1,0 +1,127 @@
+<!-- LOCATION: public/hotellive/dashboard/reports.html - V1 HOTEL SYSTEM - HISAB REPORT - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hisab</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.tab-row{display:flex;gap:7px;margin-bottom:12px}
+.tab-btn{flex:1;background:#e2e8f0;color:#334155}
+.tab-btn.chuna{background:#ea580c;color:#fff}
+.bar-row{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:12px}
+.bar-bg{flex:1;background:#f1f5f9;border-radius:6px;height:20px;overflow:hidden}
+.bar-fill{background:#f97316;height:100%;border-radius:6px}
+</style>
+</head>
+<body>
+<header class="hotel-header"><h1>📊 Hisab</h1></header>
+<div class="hotel-wrap">
+  <div class="tab-row">
+    <button class="tab-btn chuna" id="tabAaj" onclick="tabBadlo('aaj')">Aaj</button>
+    <button class="tab-btn" id="tabMahina" onclick="tabBadlo('mahina')">Is mahine</button>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <div class="chhota">Munafa (bikri - kharcha)</div>
+    <div class="badi-ginati" id="munafa" style="font-size:34px">₹0</div>
+    <div class="chhota" id="haathMe">Haath me aaya ₹0</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><div class="chhota">Bikri</div>
+      <div class="badi-ginati hara-text" id="bikri">₹0</div>
+      <div class="chhota" id="orderGinati">0 order</div></div>
+    <div class="card"><div class="chhota">Kharcha</div>
+      <div class="badi-ginati laal-text" id="kharcha">₹0</div></div>
+    <div class="card"><div class="chhota">💵 Cash aaya</div>
+      <div class="badi-ginati" id="cash">₹0</div></div>
+    <div class="card"><div class="chhota">📱 UPI / Card</div>
+      <div class="badi-ginati" id="upi">₹0</div></div>
+    <div class="card"><div class="chhota">📒 Grahak udhaar baki</div>
+      <div class="badi-ginati laal-text" id="gUdhaar">₹0</div></div>
+    <div class="card"><div class="chhota">🏪 Supplier ko dena</div>
+      <div class="badi-ginati" id="sUdhaar">₹0</div></div>
+  </div>
+
+  <div class="card"><b>🏆 Sabse jyada kya bika</b>
+    <div id="topItems" style="margin-top:11px"></div></div>
+
+  <div class="card"><b>📍 Order kahan se aaya</b>
+    <div id="orderType" style="margin-top:8px"></div></div>
+
+  <div class="card"><b>📅 Pichle 7 din ki bikri</b>
+    <div id="graph" style="margin-top:12px"></div></div>
+
+  <div class="card"><div class="chhota">GST jama karna hai</div>
+    <div class="badi-ginati" id="gst">₹0</div></div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let tab = 'aaj';
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('report');
+
+function tabBadlo(t){
+  tab = t;
+  tabAaj.className = 'tab-btn' + (t==='aaj' ? ' chuna' : '');
+  tabMahina.className = 'tab-btn' + (t==='mahina' ? ' chuna' : '');
+  loadKaro();
+}
+
+async function loadKaro(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  const q = tab === 'mahina' ? '?month=' + HotelAPI.mahina() : '';
+  try {
+    const [r, top, type, graphR] = await Promise.all([
+      HotelAPI.get('/report/' + hotelId + q),
+      HotelAPI.get('/report/' + hotelId + '/top-items' + q),
+      HotelAPI.get('/report/' + hotelId + '/order-type' + q),
+      HotelAPI.get('/report/' + hotelId + '/last7days')
+    ]);
+    munafa.textContent = HotelAPI.paisa(r.munafa);
+    munafa.className = 'badi-ginati ' + (r.munafa >= 0 ? 'hara-text' : 'laal-text');
+    munafa.style.fontSize = '34px';
+    haathMe.textContent = 'Haath me aaya ' + HotelAPI.paisa(r.haathMeAaya);
+    bikri.textContent = HotelAPI.paisa(r.bikri);
+    orderGinati.textContent = r.totalOrder + ' order';
+    kharcha.textContent = HotelAPI.paisa(r.totalKharcha);
+    cash.textContent = HotelAPI.paisa(r.cashAaya);
+    upi.textContent = HotelAPI.paisa(r.upiAaya);
+    gUdhaar.textContent = HotelAPI.paisa(r.grahakUdhaar);
+    sUdhaar.textContent = HotelAPI.paisa(r.supplierUdhaar);
+    gst.textContent = HotelAPI.paisa(r.gst);
+
+    topItems.innerHTML = top.data.length ? top.data.slice(0,10).map((i,n) => `
+      <div class="menu-row"><span>${n+1}. <b>${i.name}</b>
+        <span class="chhota">${i.qty} plate</span></span>
+        <b>${HotelAPI.paisa(i.paisa)}</b></div>`).join('')
+      : '<div class="chhota">Abhi kuch nahi bika</div>';
+
+    const naam = { table:'🪑 Table pe', parcel:'📦 Parcel',
+                   online:'📱 Online', delivery:'🛵 Delivery' };
+    orderType.innerHTML = type.data.length ? type.data.map(t => `
+      <div class="menu-row"><span>${naam[t.type]||t.type}
+        <span class="chhota">${t.order} order</span></span>
+        <b>${HotelAPI.paisa(t.bikri)}</b></div>`).join('')
+      : '<div class="chhota">Abhi koi order nahi</div>';
+
+    const sabseJyada = Math.max(...graphR.data.map(d => d.bikri), 1);
+    graph.innerHTML = graphR.data.map(d => `
+      <div class="bar-row">
+        <span style="width:52px">${d.date.slice(8)}/${d.date.slice(5,7)}</span>
+        <div class="bar-bg"><div class="bar-fill"
+          style="width:${Math.round(d.bikri/sabseJyada*100)}%"></div></div>
+        <b style="width:74px;text-align:right">${HotelAPI.paisa(d.bikri)}</b>
+      </div>`).join('');
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+loadKaro();
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!-- LOCATION: public/hotellive/dashboard/menu.html - V1 HOTEL SYSTEM - MENU MANAGE - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+</head>
+<body>
+<header class="hotel-header"><h1>🍽️ Menu</h1>
+  <button class="halka" onclick="formKholo()">+ Item jodo</button></header>
+
+<div class="hotel-wrap">
+  <div class="card" id="readyCard" style="display:none">
+    <b>⚡ Ready menu daal du?</b>
+    <div class="chhota" style="margin:6px 0 12px">
+      Aam dhabe wala khana ek click me aa jayega. Price baad me badal lena.</div>
+    <div class="grid2">
+      <button class="hara" onclick="readyMenu('dhaba')">🛖 Dhaba menu</button>
+      <button onclick="readyMenu('restaurant')">🍽️ Restaurant menu</button>
+    </div>
+  </div>
+
+  <div class="card" id="formCard" style="display:none">
+    <b id="formTitle">Naya item</b>
+    <div style="height:10px"></div>
+    <label>Khane ka naam *</label>
+    <input id="name" placeholder="Jaise: Dal Fry">
+    <div class="grid2">
+      <div><label>Category</label>
+        <select id="category">
+          <option>Starter</option><option selected>Sabji</option><option>Dal</option>
+          <option>Roti/Naan</option><option>Chawal/Biryani</option><option>Chinese</option>
+          <option>South Indian</option><option>Fast Food</option><option>Mithaas</option>
+          <option>Chai/Drink</option><option>Thali</option>
+        </select></div>
+      <div><label>Veg / Non-Veg</label>
+        <select id="foodType"><option value="veg">Veg</option>
+          <option value="nonveg">Non-Veg</option><option value="egg">Anda</option></select></div>
+    </div>
+    <div class="grid2">
+      <div><label>Full plate price ₹ *</label><input id="price" type="number" placeholder="150"></div>
+      <div><label>Half plate ₹</label><input id="halfPrice" type="number" placeholder="Khali = half nahi"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Ek plate ka kharcha ₹</label><input id="costPrice" type="number" placeholder="Munafa nikaalne ke liye"></div>
+      <div><label>Banane me minute</label><input id="prepTime" type="number" value="15"></div>
+    </div>
+    <label>Photo ka link</label>
+    <input id="image" placeholder="Photo URL, khali bhi chalega">
+    <div class="grid2">
+      <button onclick="saveKaro()">✅ Save karo</button>
+      <button class="halka" onclick="formBand()">Band karo</button>
+    </div>
+  </div>
+
+  <input id="khojo" placeholder="🔍 Item khojo..." oninput="dikhao()">
+  <div id="list"></div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let items = [], editId = null;
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('menu');
+const val = id => document.getElementById(id).value.trim();
+
+const READY = {
+  dhaba: [
+    ['Dal Fry','Dal',120,70,'veg'],['Dal Tadka','Dal',140,80,'veg'],
+    ['Mix Veg','Sabji',130,75,'veg'],['Aloo Gobi','Sabji',120,70,'veg'],
+    ['Bhindi Masala','Sabji',140,80,'veg'],['Paneer Butter Masala','Sabji',220,130,'veg'],
+    ['Kadhai Paneer','Sabji',230,140,'veg'],['Malai Kofta','Sabji',210,120,'veg'],
+    ['Chicken Curry','Sabji',280,170,'nonveg'],['Egg Curry','Sabji',160,95,'egg'],
+    ['Tawa Roti','Roti/Naan',10,0,'veg'],['Butter Roti','Roti/Naan',15,0,'veg'],
+    ['Tandoori Roti','Roti/Naan',15,0,'veg'],['Butter Naan','Roti/Naan',50,0,'veg'],
+    ['Lachha Paratha','Roti/Naan',60,0,'veg'],['Aloo Paratha','Roti/Naan',70,0,'veg'],
+    ['Jeera Rice','Chawal/Biryani',120,70,'veg'],['Veg Biryani','Chawal/Biryani',160,95,'veg'],
+    ['Chicken Biryani','Chawal/Biryani',240,145,'nonveg'],
+    ['Veg Thali','Thali',180,0,'veg'],['Special Thali','Thali',250,0,'veg'],
+    ['Masala Chai','Chai/Drink',20,0,'veg'],['Sweet Lassi','Chai/Drink',60,0,'veg'],
+    ['Cold Drink','Chai/Drink',40,0,'veg'],['Papad','Starter',30,0,'veg'],
+    ['Green Salad','Starter',60,0,'veg'],['Raita','Starter',60,0,'veg']
+  ],
+  restaurant: [
+    ['Paneer Tikka','Starter',260,150,'veg'],['Hara Bhara Kebab','Starter',220,130,'veg'],
+    ['Chicken Tikka','Starter',320,190,'nonveg'],['Crispy Corn','Starter',210,120,'veg'],
+    ['Dal Makhani','Dal',220,130,'veg'],['Shahi Paneer','Sabji',260,155,'veg'],
+    ['Butter Chicken','Sabji',360,215,'nonveg'],['Mutton Rogan Josh','Sabji',420,250,'nonveg'],
+    ['Hakka Noodles','Chinese',180,110,'veg'],['Veg Manchurian','Chinese',190,115,'veg'],
+    ['Fried Rice','Chinese',180,110,'veg'],['Masala Dosa','South Indian',140,0,'veg'],
+    ['Idli Sambhar','South Indian',100,0,'veg'],
+    ['Butter Naan','Roti/Naan',60,0,'veg'],['Garlic Naan','Roti/Naan',80,0,'veg'],
+    ['Dum Biryani Veg','Chawal/Biryani',240,145,'veg'],
+    ['Dum Biryani Chicken','Chawal/Biryani',320,190,'nonveg'],
+    ['Gulab Jamun','Mithaas',80,0,'veg'],['Ice Cream','Mithaas',100,0,'veg'],
+    ['Cold Coffee','Chai/Drink',140,0,'veg'],['Fresh Lime','Chai/Drink',70,0,'veg']
+  ]
+};
+
+async function loadKaro(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.get('/menu/' + hotelId + '/all');
+    items = r.data;
+    readyCard.style.display = items.length ? 'none' : 'block';
+    dikhao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function dikhao(){
+  const khoj = val('khojo').toLowerCase();
+  const chune = items.filter(i => i.name.toLowerCase().includes(khoj));
+  if (!chune.length){
+    list.innerHTML = `<div class="khali"><span class="icon">🍽️</span>
+      Menu khali hai. Upar se ready menu daal do ya item jodo.</div>`;
+    return;
+  }
+  const group = {};
+  chune.forEach(i => (group[i.category] = group[i.category] || []).push(i));
+  list.innerHTML = Object.keys(group).map(cat => `
+    <div class="card"><b>${cat}</b> <span class="badge">${group[cat].length}</span>
+    ${group[cat].map(i => `
+      <div class="menu-row" style="${i.isAvailable?'':'opacity:.45'}">
+        <div>
+          <span class="veg-dot ${i.foodType==='veg'?'':'nonveg'}"></span>
+          <b> ${i.name}</b><br>
+          <span class="chhota">${HotelAPI.paisa(i.price)}${i.halfPrice?' · Half '+HotelAPI.paisa(i.halfPrice):''}
+          ${i.costPrice?' · Kharcha '+HotelAPI.paisa(i.costPrice):''}</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="${i.isAvailable?'hara':'laal'}" style="padding:7px 10px;font-size:12px"
+            onclick="availableBadlo('${i._id}')">${i.isAvailable?'Chalu':'Khatam'}</button>
+          <button class="halka" style="padding:7px 10px;font-size:12px"
+            onclick="editKaro('${i._id}')">✏️</button>
+          <button class="halka" style="padding:7px 10px;font-size:12px"
+            onclick="hatao('${i._id}','${i.name.replace(/'/g,'')}')">🗑️</button>
+        </div>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+async function readyMenu(type){
+  HotelAPI.loading(true);
+  try {
+    const list2 = READY[type].map(a => ({ name:a[0], category:a[1],
+      price:a[2], halfPrice:a[3], foodType:a[4] }));
+    const r = await HotelAPI.post('/menu/bulk-add', { hotelId, items:list2 });
+    HotelAPI.toast(r.count + ' item menu me aa gaye');
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function formKholo(){ formCard.style.display='block'; formCard.scrollIntoView({behavior:'smooth'}); }
+function formBand(){ formCard.style.display='none'; editId=null;
+  ['name','price','halfPrice','costPrice','image'].forEach(id=>document.getElementById(id).value='');
+  formTitle.textContent='Naya item'; }
+
+function editKaro(id){
+  const i = items.find(x => x._id === id); if (!i) return;
+  editId = id; formTitle.textContent = 'Badlo: ' + i.name;
+  name.value=i.name; category.value=i.category; foodType.value=i.foodType;
+  price.value=i.price; halfPrice.value=i.halfPrice||'';
+  costPrice.value=i.costPrice||''; prepTime.value=i.prepTime||15; image.value=i.image||'';
+  formKholo();
+}
+
+async function saveKaro(){
+  if (!val('name')) return HotelAPI.toast('Khane ka naam likho', true);
+  if (!val('price')) return HotelAPI.toast('Price likho', true);
+  const body = { hotelId, name:val('name'), category:val('category'),
+    foodType:val('foodType'), price:Number(val('price')),
+    halfPrice:Number(val('halfPrice'))||0, costPrice:Number(val('costPrice'))||0,
+    prepTime:Number(val('prepTime'))||15, image:val('image') };
+  HotelAPI.loading(true);
+  try {
+    if (editId) await HotelAPI.put('/menu/' + editId, body);
+    else await HotelAPI.post('/menu/add', body);
+    HotelAPI.toast('Save ho gaya'); formBand(); loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function availableBadlo(id){
+  try { const r = await HotelAPI.patch('/menu/' + id + '/available');
+        HotelAPI.toast(r.message); loadKaro(); }
+  catch(e){ HotelAPI.toast(e.message, true); }
+}
+async function hatao(id, naam){
+  if (!confirm(naam + ' menu se hata du?')) return;
+  try { await HotelAPI.del('/menu/' + id); HotelAPI.toast('Hata diya'); loadKaro(); }
+  catch(e){ HotelAPI.toast(e.message, true); }
+}
+loadKaro();
+</script>
+</body>
+</html>

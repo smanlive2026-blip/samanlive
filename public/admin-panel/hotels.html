@@ -1,0 +1,129 @@
+<!-- LOCATION: public/admin-panel/hotels.html - V1 HOTEL SYSTEM - ADMIN LIVE KARO - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotel / Dhaba - Admin</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.tab-row{display:flex;gap:7px;margin-bottom:12px}
+.tab-btn{flex:1;background:#e2e8f0;color:#334155;padding:11px 4px;font-size:13px}
+.tab-btn.chuna{background:#ea580c;color:#fff}
+</style>
+</head>
+<body style="padding-bottom:24px">
+<header class="hotel-header"><h1>🏨 Hotel / Dhaba Admin</h1>
+  <button class="halka" onclick="location.href='/hotellive/'">Customer page</button></header>
+
+<div class="hotel-wrap">
+  <div class="grid3" style="text-align:center">
+    <div class="card"><div class="badi-ginati" id="kul">0</div>
+      <div class="chhota">Kul hotel</div></div>
+    <div class="card"><div class="badi-ginati hara-text" id="live">0</div>
+      <div class="chhota">Live hai</div></div>
+    <div class="card"><div class="badi-ginati laal-text" id="baki">0</div>
+      <div class="chhota">Live karna baki</div></div>
+  </div>
+
+  <div class="tab-row">
+    <button class="tab-btn chuna" id="tabBaki" onclick="tabBadlo('baki')">⏳ Live baki</button>
+    <button class="tab-btn" id="tabLive" onclick="tabBadlo('live')">🟢 Live hai</button>
+    <button class="tab-btn" id="tabSab" onclick="tabBadlo('sab')">Sab</button>
+  </div>
+  <input id="khojo" placeholder="🔍 Hotel ya malik khojo..." oninput="dikhao()">
+  <div id="list"></div>
+</div>
+
+<script>
+// Admin ka token hotel wale code ko bhi mile
+if (!localStorage.getItem('userToken') && localStorage.getItem('adminToken'))
+  localStorage.setItem('userToken', localStorage.getItem('adminToken'));
+</script>
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+let hotels = [], tab = 'baki';
+const ICON = { dhaba:'🛖', restaurant:'🍽️', hotel:'🏨' };
+
+function tabBadlo(t){
+  tab = t;
+  ['baki','live','sab'].forEach(x =>
+    document.getElementById('tab'+x[0].toUpperCase()+x.slice(1)).className =
+      'tab-btn' + (x===t ? ' chuna' : ''));
+  dikhao();
+}
+
+async function loadKaro(){
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.get('/admin/all');
+    hotels = r.data;
+    kul.textContent = r.count;
+    live.textContent = r.liveCount;
+    baki.textContent = r.count - r.liveCount;
+    dikhao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function dikhao(){
+  const khoj = document.getElementById('khojo').value.trim().toLowerCase();
+  let chune = hotels.filter(h =>
+    tab === 'sab' ? true : tab === 'live' ? h.isLive : !h.isLive);
+  if (khoj) chune = chune.filter(h =>
+    h.hotelName.toLowerCase().includes(khoj) ||
+    h.ownerName.toLowerCase().includes(khoj) ||
+    (h.phone||'').includes(khoj));
+
+  if (!chune.length){
+    list.innerHTML = `<div class="khali"><span class="icon">🎉</span>
+      ${tab==='baki' ? 'Sab live ho gaye, kuch baki nahi' : 'Koi hotel nahi mila'}</div>`;
+    return;
+  }
+  list.innerHTML = chune.map(h => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div><b style="font-size:17px">${ICON[h.mode]||'🍽️'} ${h.hotelName}</b>
+          <span class="badge ${h.isLive?'hara':'laal'}">
+            ${h.isLive ? '🟢 LIVE' : '🔴 Live nahi'}</span><br>
+          <span class="chhota">${h.ownerName} · 📞 ${h.phone}
+            · ${h.mode} · Plan ${h.plan}</span><br>
+          <span class="chhota">📍 ${[h.address?.line1, h.address?.city]
+            .filter(Boolean).join(', ') || 'Pata nahi'}
+            ${h.areaCode ? '· Area '+h.areaCode : ''}</span><br>
+          <span class="chhota">Banaya: ${new Date(h.createdAt)
+            .toLocaleDateString('en-IN')}
+            ${h.isOpen ? '· 🟢 Khula hai' : '· 🔴 Band hai'}</span></div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <button class="${h.isLive?'laal':'hara'}"
+          onclick="liveBadlo('${h._id}',${!h.isLive},'${h.hotelName.replace(/'/g,'')}')">
+          ${h.isLive ? '⛔ Live band karo' : '🚀 LIVE karo'}</button>
+        <button class="halka"
+          onclick="window.open('/hotellive/detail.html?hotelId=${h._id}')">
+          👁️ Menu dekho</button>
+        <button class="halka"
+          onclick="window.open('https://wa.me/91${h.whatsapp||h.phone}')">
+          💬 WhatsApp</button>
+        <button class="halka"
+          onclick="location.href='tel:${h.phone}'">📞 Call karo</button>
+      </div>
+    </div>`).join('');
+}
+
+async function liveBadlo(id, liveKarna, naam){
+  if (!confirm(naam + (liveKarna
+      ? ' ko LIVE kar du? Customer ko dikhne lagega.'
+      : ' ka live band kar du? Customer ko nahi dikhega.'))) return;
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.patch('/' + id + '/live', { isLive:liveKarna });
+    HotelAPI.toast(r.message);
+    loadKaro();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+loadKaro();
+</script>
+</body>
+</html>

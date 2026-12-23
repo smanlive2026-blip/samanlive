@@ -388,6 +388,16 @@ app.use('/api/business', require('./routes/business.routes'));
 //app.use('/api/business', require('./routes/business.routes'));
 app.use('/api/myhome', require('./routes/myhome/myhome.routes'));
 
+//  - HOTEL SYSTEM MOUNT - 
+app.use('/api/hotel',         require('./routes/hotel/hotel.routes'));
+app.use('/api/hotel/menu',    require('./routes/hotel/menu.routes'));
+app.use('/api/hotel/order',   require('./routes/hotel/order.routes'));
+app.use('/api/hotel/table',   require('./routes/hotel/table.routes'));
+app.use('/api/hotel/stock',   require('./routes/hotel/stock.routes'));
+app.use('/api/hotel/staff',   require('./routes/hotel/staff.routes'));
+app.use('/api/hotel/report',  require('./routes/hotel/report.routes'));
+app.use('/api/hotel/booking', require('./routes/hotel/booking.routes'));
+
 app.get('/admin/:page', (req, res) => {
     const filePath = path.join(__dirname, `../public/admin-panel/${req.params.page}.html`);
     serveHtmlFresh(filePath, res);

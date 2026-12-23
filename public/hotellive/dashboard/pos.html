@@ -1,0 +1,290 @@
+<!-- LOCATION: public/hotellive/dashboard/pos.html - V1 HOTEL SYSTEM - BILLING SCREEN - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bill / Order</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.cat-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:9px}
+.cat-btn{white-space:nowrap;background:#e2e8f0;color:#334155;padding:8px 14px}
+.cat-btn.chuna{background:#ea580c;color:#fff}
+.item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px}
+.item-box{background:#fff;border:1px solid #e2e8f0;border-radius:12px;
+  padding:11px;cursor:pointer;text-align:left;color:#1e293b}
+.item-box b{font-size:14px;display:block;margin:4px 0}
+.cart-row{display:flex;justify-content:space-between;align-items:center;
+  padding:9px 0;border-bottom:1px solid #f1f5f9}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:7px}
+.pay-btn{background:#e2e8f0;color:#334155;padding:12px 4px;font-size:13px}
+.pay-btn.chuna{background:#16a34a;color:#fff}
+</style>
+</head>
+<body>
+<header class="hotel-header"><h1 id="title">🧾 Bill</h1>
+  <button class="halka" onclick="location.href='tables.html?hotelId='+hotelId">🪑 Table</button>
+</header>
+
+<div class="hotel-wrap">
+  <div class="card" id="tableChunoCard">
+    <label>Order kahan ka hai?</label>
+    <div class="grid2">
+      <select id="tableSelect" onchange="tableBadla()"></select>
+      <button class="halka" onclick="parcelMode()">📦 Parcel order</button>
+    </div>
+  </div>
+
+  <div class="card" id="puranaCard" style="display:none">
+    <b>Table pe pehle se chala order</b>
+    <div id="puranaList"></div>
+  </div>
+
+  <input id="khojo" placeholder="🔍 Khana khojo..." oninput="menuDikhao()">
+  <div class="cat-row" id="catRow"></div>
+  <div class="item-grid" id="itemGrid"></div>
+
+  <div class="card" style="margin-top:14px">
+    <b>🛒 Naya order</b>
+    <div id="cartList"></div>
+    <div class="cart-row" style="font-size:17px">
+      <b>Total (GST ke saath andaaz)</b><b id="cartTotal">₹0</b></div>
+    <button class="hara" style="width:100%;margin-top:10px" onclick="kotBhejo()">
+      👨‍🍳 KOT kitchen bhejo</button>
+  </div>
+
+  <div class="card">
+    <b>💰 Bill aur payment</b>
+    <div style="height:10px"></div>
+    <div class="grid2">
+      <div><label>Discount ₹</label><input id="discount" type="number" value="0"></div>
+      <div><label>Grahak ka naam (udhaar me jaruri)</label>
+        <input id="custName" placeholder="Naam"></div>
+    </div>
+    <label>Grahak ka mobile</label>
+    <input id="custPhone" type="tel" maxlength="10" placeholder="10 digit">
+    <div class="pay-grid" id="payGrid">
+      <button class="pay-btn chuna" data-mode="cash" onclick="payChuno(this)">💵 Cash</button>
+      <button class="pay-btn" data-mode="upi" onclick="payChuno(this)">📱 UPI</button>
+      <button class="pay-btn" data-mode="card" onclick="payChuno(this)">💳 Card</button>
+      <button class="pay-btn" data-mode="udhaar" onclick="payChuno(this)">📒 Udhaar</button>
+    </div>
+    <button style="width:100%;margin-top:12px;padding:15px;font-size:16px" onclick="billPay()">
+      ✅ Bill banao aur payment lo</button>
+    <button class="halka" style="width:100%;margin-top:8px" onclick="orderCancel()">
+      Order cancel karo</button>
+  </div>
+</div>
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const hotelId = HotelAPI.hotelId();
+let tableId = params.get('tableId') || '';
+let menu = [], tables = [], cart = [], order = null;
+let category = 'Sab', payMode = 'cash', gstPercent = 5, hotelNaam = '';
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('pos');
+const val = id => document.getElementById(id).value.trim();
+
+async function shuru(){
+  if (!HotelAPI.loginCheck()) return;
+  HotelAPI.loading(true);
+  try {
+    const [hotelR, menuR, tableR] = await Promise.all([
+      HotelAPI.get('/' + hotelId),
+      HotelAPI.get('/menu/' + hotelId + '/all'),
+      HotelAPI.get('/table/' + hotelId)
+    ]);
+    hotelNaam = hotelR.data.hotelName;
+    gstPercent = hotelR.data.gstPercent || 0;
+    menu = menuR.data.filter(i => i.isAvailable);
+    tables = tableR.data;
+    tableSelect.innerHTML = '<option value="">Table chuno</option>' +
+      tables.map(t => `<option value="${t._id}" ${t._id===tableId?'selected':''}>
+        ${t.tableNo} ${t.status==='khali'?'🟢':t.status==='bill'?'🔴':'🟠'}</option>`).join('');
+    categoryBanao(); menuDikhao(); cartDikhao();
+    if (tableId) await orderKholo();
+    else title.textContent = '🧾 Table chuno ya parcel';
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function categoryBanao(){
+  const cats = ['Sab', ...new Set(menu.map(i => i.category))];
+  catRow.innerHTML = cats.map(c =>
+    `<button class="cat-btn ${c===category?'chuna':''}"
+      onclick="category='${c}';categoryBanao();menuDikhao()">${c}</button>`).join('');
+}
+
+function menuDikhao(){
+  const khoj = val('khojo').toLowerCase();
+  const chune = menu.filter(i =>
+    (category === 'Sab' || i.category === category) &&
+    i.name.toLowerCase().includes(khoj));
+  itemGrid.innerHTML = chune.length ? chune.map(i => `
+    <button class="item-box" onclick="cartMeDalo('${i._id}')">
+      <span class="veg-dot ${i.foodType==='veg'?'':'nonveg'}"></span>
+      <b>${i.name}</b>
+      <span class="narangi-text" style="font-weight:800">${HotelAPI.paisa(i.price)}</span>
+      ${i.halfPrice ? `<span class="chhota"> · Half ${HotelAPI.paisa(i.halfPrice)}</span>` : ''}
+    </button>`).join('')
+    : '<div class="khali" style="grid-column:1/-1">Item nahi mila</div>';
+}
+
+function cartMeDalo(id){
+  const item = menu.find(i => i._id === id);
+  let size = 'full', price = item.price;
+  if (item.halfPrice && confirm(item.name + '\nOK = Full ' + item.price +
+      '\nCancel = Half ' + item.halfPrice) === false){
+    size = 'half'; price = item.halfPrice;
+  }
+  const purana = cart.find(c => c.menuItemId === id && c.size === size);
+  if (purana) purana.qty++;
+  else cart.push({ menuItemId:id, name:item.name, price, qty:1, size, note:'' });
+  cartDikhao();
+}
+
+function qtyBadlo(n, fark){
+  cart[n].qty += fark;
+  if (cart[n].qty < 1) cart.splice(n, 1);
+  cartDikhao();
+}
+
+function cartDikhao(){
+  cartList.innerHTML = cart.length ? cart.map((c,n) => `
+    <div class="cart-row">
+      <div><b>${c.name}</b> <span class="chhota">${c.size==='half'?'(Half)':''}</span><br>
+        <span class="chhota">${HotelAPI.paisa(c.price)} x ${c.qty}</span></div>
+      <div style="display:flex;align-items:center;gap:7px">
+        <button class="qty-btn halka" onclick="qtyBadlo(${n},-1)">−</button>
+        <b>${c.qty}</b>
+        <button class="qty-btn" onclick="qtyBadlo(${n},1)">+</button>
+        <b style="min-width:56px;text-align:right">${HotelAPI.paisa(c.price*c.qty)}</b>
+      </div>
+    </div>`).join('')
+    : '<div class="chhota" style="padding:12px 0">Upar se khana dabao, yahan judta jayega</div>';
+
+  const naya = cart.reduce((s,c) => s + c.price*c.qty, 0);
+  const purana = order ? order.subTotal : 0;
+  const kul = naya + purana;
+  cartTotal.textContent = HotelAPI.paisa(kul + Math.round(kul*gstPercent/100));
+}
+
+async function orderKholo(){
+  const r = await HotelAPI.post('/order/table/open', { hotelId, tableId, items:[] });
+  order = r.data;
+  const t = tables.find(x => x._id === tableId);
+  title.textContent = '🧾 ' + (t ? t.tableNo : 'Table') + ' ka bill';
+  puranaDikhao(); cartDikhao();
+}
+
+function puranaDikhao(){
+  const items = (order && order.items) || [];
+  puranaCard.style.display = items.length ? 'block' : 'none';
+  puranaList.innerHTML = items.map(i => `
+    <div class="cart-row"><span>${i.name} ${i.size==='half'?'(Half)':''} x ${i.qty}
+      <span class="badge ${i.kotStatus==='ready'?'hara':''}">${i.kotStatus}</span></span>
+      <b>${HotelAPI.paisa(i.price*i.qty)}</b></div>`).join('');
+}
+
+async function tableBadla(){
+  tableId = tableSelect.value; cart = []; order = null;
+  if (tableId){ HotelAPI.loading(true);
+    try { await orderKholo(); } catch(e){ HotelAPI.toast(e.message, true); }
+    HotelAPI.loading(false);
+  }
+  cartDikhao(); puranaDikhao();
+}
+
+function parcelMode(){
+  tableId = ''; tableSelect.value = ''; order = null; cart = [];
+  title.textContent = '📦 Parcel order';
+  puranaDikhao(); cartDikhao();
+  HotelAPI.toast('Parcel mode chalu');
+}
+
+function payChuno(el){
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('chuna'));
+  el.classList.add('chuna'); payMode = el.dataset.mode;
+}
+
+async function kotBhejo(){
+  if (!cart.length) return HotelAPI.toast('Pehle khana chuno', true);
+  HotelAPI.loading(true);
+  try {
+    if (tableId){
+      if (!order) await orderKholo();
+      const r = await HotelAPI.post('/order/' + order._id + '/add-items', { items:cart });
+      order = r.data; cart = []; puranaDikhao(); cartDikhao();
+      HotelAPI.toast('KOT kitchen chala gaya 👨‍🍳');
+    } else {
+      const r = await HotelAPI.post('/order/parcel',
+        { hotelId, items:cart, orderType:'parcel',
+          customer:{ name:val('custName'), phone:val('custPhone') } });
+      order = r.data; cart = []; puranaDikhao(); cartDikhao();
+      HotelAPI.toast('Parcel order ban gaya, ab bill karo');
+    }
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+async function billPay(){
+  if (cart.length) await kotBhejo();
+  if (!order) return HotelAPI.toast('Pehle order banao', true);
+  if (payMode === 'udhaar' && !val('custName') && !val('custPhone'))
+    return HotelAPI.toast('Udhaar ke liye naam ya mobile likho', true);
+  HotelAPI.loading(true);
+  try {
+    let r = await HotelAPI.post('/order/' + order._id + '/bill',
+      { discount:Number(val('discount')) || 0 });
+    order = r.data;
+    if (!confirm('Bill ' + HotelAPI.paisa(order.totalAmount) +
+        '\nPayment: ' + payMode + '\nPakka karu?')) return HotelAPI.loading(false);
+    r = await HotelAPI.post('/order/' + order._id + '/pay', {
+      paymentMode:payMode,
+      customer:{ name:val('custName'), phone:val('custPhone') } });
+    billPrint(r.data);
+    HotelAPI.toast(payMode === 'udhaar' ? 'Udhaar khate me chadh gaya 📒'
+                                         : 'Payment ho gaya ✅');
+    setTimeout(()=> location.href = 'tables.html?hotelId=' + hotelId, 1200);
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function billPrint(o){
+  const w = window.open('', '_blank', 'width=320,height=600');
+  if (!w) return;
+  w.document.write(`<html><body style="font-family:monospace;width:280px">
+    <h3 style="text-align:center;margin:4px">${hotelNaam}</h3>
+    <div style="text-align:center">Bill No: ${o.billNo} · ${o.tableNo || 'Parcel'}<br>
+    ${new Date().toLocaleString('en-IN')}</div><hr>
+    ${o.items.filter(i=>i.kotStatus!=='cancel').map(i =>
+      `<div style="display:flex;justify-content:space-between">
+       <span>${i.name}${i.size==='half'?' (H)':''} x${i.qty}</span>
+       <span>${i.price*i.qty}</span></div>`).join('')}
+    <hr>
+    <div style="display:flex;justify-content:space-between"><span>Subtotal</span><span>${o.subTotal}</span></div>
+    ${o.discount?`<div style="display:flex;justify-content:space-between"><span>Discount</span><span>-${o.discount}</span></div>`:''}
+    <div style="display:flex;justify-content:space-between"><span>GST ${o.gstPercent}%</span><span>${o.gstAmount}</span></div>
+    <hr><div style="display:flex;justify-content:space-between;font-size:18px">
+      <b>Total</b><b>₹${o.totalAmount}</b></div>
+    <div style="text-align:center;margin-top:8px">Payment: ${o.paymentMode}<br>
+    Dhanyavaad, phir aaiye 🙏</div>
+    <script>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+
+async function orderCancel(){
+  if (!order) return HotelAPI.toast('Order khula hi nahi hai', true);
+  if (!confirm('Poora order cancel kar du? Table khali ho jayegi.')) return;
+  try {
+    await HotelAPI.patch('/order/' + order._id + '/cancel');
+    HotelAPI.toast('Order cancel, table khali');
+    setTimeout(()=> location.href = 'tables.html?hotelId=' + hotelId, 900);
+  } catch(e){ HotelAPI.toast(e.message, true); }
+}
+shuru();
+</script>
+</body>
+</html>
