@@ -1,5 +1,5 @@
-<!-- LOCATION: public/hotellive/table-booking.html - V1 HOTEL SYSTEM - EK TABLE KI BOOKING - FULL CODE -->
-<!-- RULE: Customer time dalega, booking turant pakki. Malik ka confirm nahi chahiye. -->
+<!-- LOCATION: public/hotellive/table-booking.html - V2 HOTEL SYSTEM - EK TABLE KI BOOKING REQUEST - FULL CODE -->
+<!-- V2: Customer request bhejega, malik Accept karega tabhi booking pakki. Haal yahi dikhega. -->
 <!-- RULE: Look mode se badlega - dhaba dhaba jaisa, restaurant restaurant jaisa, hotel hotel jaisa -->
 <!DOCTYPE html>
 <html lang="hi">
@@ -21,16 +21,13 @@ body{padding-bottom:24px}
 .table-ghera.gol{border-radius:50%}
 .table-ghera.chaukor{border-radius:22px}
 .table-ghera.lambi{border-radius:22px;width:205px;height:118px}
-/* 🛖 DHABA - mitti, lakdi, charpai wala */
 body.dhaba{background:#fdf6ec}
 body.dhaba .hero{background:linear-gradient(180deg,#92400e,#78350f)}
 body.dhaba .card{border:2px solid #e7c9a9;border-radius:18px}
 body.dhaba button.hara{background:#b45309}
-/* 🍽️ RESTAURANT - saaf suthra, narangi */
 body.restaurant{background:#f8fafc}
 body.restaurant .hero{background:linear-gradient(135deg,#ea580c,#f97316)}
 body.restaurant .card{border-radius:16px}
-/* 🏨 HOTEL - kaala sunehra, shaandaar */
 body.hotel{background:#111827}
 body.hotel .hero{background:linear-gradient(180deg,#111827,#1f2937);
   border-bottom:3px solid #d4af37}
@@ -48,6 +45,8 @@ body.dhaba .time-btn.chuna{background:#b45309;border-color:#b45309}
 body.hotel .time-btn.chuna{background:#d4af37;color:#111827;border-color:#d4af37}
 .time-btn.booked{background:#fee2e2;color:#b91c1c;border-color:#fecaca;
   text-decoration:line-through;cursor:not-allowed}
+.time-btn.request{background:#fef3c7;color:#92400e;border-color:#fcd34d;
+  text-decoration:line-through;cursor:not-allowed}
 .time-btn.nikal-gaya{opacity:.38;cursor:not-allowed}
 .der-row{display:flex;gap:8px}
 .der-btn{flex:1;background:#fff;color:#334155;border:1.5px solid #e2e8f0;padding:12px 2px}
@@ -55,11 +54,17 @@ body.hotel .der-btn{background:#111827;color:#fff;border-color:#4b5563}
 .der-btn.chuna{background:#16a34a;color:#fff;border-color:#16a34a}
 body.dhaba .der-btn.chuna{background:#b45309;border-color:#b45309}
 body.hotel .der-btn.chuna{background:#d4af37;color:#111827;border-color:#d4af37}
+.booked-patti{display:flex;justify-content:space-between;gap:10px;border-radius:10px;
+  padding:10px 12px;margin-top:8px;font-weight:800;font-size:14px}
+.booked-patti.pakki{background:#fee2e2;color:#991b1b}
+.booked-patti.request{background:#fef3c7;color:#92400e}
 </style>
 </head>
 <body>
 <div id="upar"></div>
 <div class="hotel-wrap">
+  <div class="card" id="meriBooking" style="display:none"></div>
+
   <div class="card">
     <b>📅 Kab aana hai?</b><div style="height:11px"></div>
     <div class="grid2">
@@ -69,13 +74,15 @@ body.hotel .der-btn.chuna{background:#d4af37;color:#111827;border-color:#d4af37}
     <div style="height:14px"></div>
     <b>🕐 Kitne baje aaoge?</b>
     <div class="chhota" style="margin:4px 0 10px">
-      Laal wala time pehle se book hai, wo nahi milega.</div>
+      🔴 Laal time pakka book hai, 🟡 peele time ki request gayi hui hai.
+      Dono nahi milenge.</div>
     <div class="time-grid" id="timeGrid"></div>
 
     <div style="height:16px"></div>
     <b>⏳ Kitni der baithna hai?</b><div style="height:10px"></div>
     <div class="der-row" id="derRow"></div>
     <div class="chhota" id="timeHalat" style="margin-top:10px;font-weight:700"></div>
+    <div id="bookedList" style="margin-top:12px"></div>
   </div>
 
   <div class="card">
@@ -87,13 +94,12 @@ body.hotel .der-btn.chuna{background:#d4af37;color:#111827;border-color:#d4af37}
     <label>Kuch batana hai</label>
     <input id="bNote" placeholder="Jaise: baccha hai, cake lana hai">
     <button class="hara" style="width:100%;padding:16px;font-size:16px"
-      onclick="bookingKaro()">✅ Table book kar do</button>
+      onclick="bookingKaro()">📩 Booking request bhejo</button>
     <div class="chhota" style="text-align:center;margin-top:9px">
-      Booking turant pakki ho jayegi, kisi ke confirm ka wait nahi.
-      Time khatam hote hi table apne aap khali ho jayegi.</div>
+      Request hotel wale ke paas jayegi. Wo <b>Accept</b> karega tabhi
+      booking pakki hogi. Haal upar dikhta rahega.</div>
   </div>
 
-  <div class="card" id="meriBooking" style="display:none"></div>
   <button class="halka" style="width:100%;padding:14px" onclick="history.back()">
     ← Wapas saari table dekho</button>
 </div>
@@ -107,9 +113,9 @@ let hotel = null, table = null, bookings = [];
 let dinOffset = 0, chunaTime = '', derMinute = 60;
 const val = id => document.getElementById(id).value.trim();
 const LOOK = {
-  dhaba:{ icon:'🛖', naam:'Dhaba', line:'Charpai pe baitho, desi khana khao' },
-  restaurant:{ icon:'🍽️', naam:'Restaurant', line:'Apni table pehle se pakki kar lo' },
-  hotel:{ icon:'🏨', naam:'Hotel', line:'Aapki table aapke liye taiyaar rahegi' }
+  dhaba:{ icon:'🛖', line:'Charpai pe baitho, desi khana khao' },
+  restaurant:{ icon:'🍽️', line:'Apni table pehle se pakki kar lo' },
+  hotel:{ icon:'🏨', line:'Aapki table aapke liye taiyaar rahegi' }
 };
 
 function dinKiDate(){
@@ -156,7 +162,7 @@ async function shuru(){
           </div>
         </div>
         <div class="sub">${table.isLive === false
-          ? '⚪ Ye table abhi band hai' : '🟢 Table live hai, book kar sakte ho'}</div>
+          ? '⚪ Ye table abhi band hai' : '🟢 Table live hai, request bhej sakte ho'}</div>
       </div>`;
     bPeople.innerHTML = Array.from({ length:table.capacity }, (_,i) =>
       `<option value="${i+1}" ${i+1===Math.min(4,table.capacity)?'selected':''}>
@@ -182,9 +188,8 @@ async function dinChuno(offset){
   dinKal.className = 'der-btn' + (offset===1 ? ' chuna' : '');
   HotelAPI.loading(true);
   try {
-    const d = dinKiDate();
     const r = await HotelAPI.get('/booking/table/' + tableId +
-      '?date=' + d.toISOString());
+      '?date=' + dinKiDate().toISOString());
     bookings = r.data;
   } catch(e){}
   HotelAPI.loading(false);
@@ -203,11 +208,12 @@ function timeDikhaoGrid(){
       const start = timeSeDate(time);
       const end = new Date(start.getTime() + derMinute*60000);
       const nikalGaya = start < new Date(abhi.getTime() - 5*60000);
-      const takraav = bookings.some(b =>
+      const takraav = bookings.find(b =>
         start < new Date(b.endAt) && end > new Date(b.startAt));
       const band = table.isLive === false;
       html += `<button class="time-btn ${chunaTime===time?'chuna':''}
-          ${takraav?'booked':''} ${nikalGaya?'nikal-gaya':''}"
+          ${takraav ? (takraav.status==='pending' ? 'request' : 'booked') : ''}
+          ${nikalGaya?'nikal-gaya':''}"
         ${takraav || nikalGaya || band ? 'disabled' : ''}
         onclick="chunaTime='${time}';timeDikhaoGrid()">
         ${timeDikhao(start)}</button>`;
@@ -217,8 +223,23 @@ function timeDikhaoGrid(){
   timeHalat.textContent = chunaTime
     ? '✅ ' + (dinOffset ? 'Kal ' : 'Aaj ') + timeDikhao(timeSeDate(chunaTime)) +
       ' se ' + timeDikhao(new Date(timeSeDate(chunaTime).getTime() + derMinute*60000)) +
-      ' tak table tumhari'
+      ' tak ke liye request jayegi'
     : 'Upar se aane ka time chuno';
+
+  bookedList.innerHTML = bookings.length
+    ? '<b style="font-size:14px">Is table ka haal ' +
+      (dinOffset ? 'kal' : 'aaj') + '</b>' +
+      bookings.map(b => `
+        <div class="booked-patti ${b.status==='pending' ? 'request' : 'pakki'}">
+          <span>${b.status==='pending'
+            ? '🟡 Table ' + table.tableNo + ' ki request gayi hai'
+            : '🔴 Table ' + table.tableNo + ' pakki book hai'}</span>
+          <span>${timeDikhao(new Date(b.startAt))} - ${timeDikhao(new Date(b.endAt))}</span>
+        </div>`).join('') +
+      '<div class="chhota" style="margin-top:8px">In time pe ye table nahi milegi, iske aage peeche ka time chuno.</div>'
+    : '<div style="background:#dcfce7;color:#166534;border-radius:10px;' +
+      'padding:10px 12px;font-weight:800;font-size:14px">' +
+      '🟢 ' + (dinOffset ? 'Kal' : 'Aaj') + ' is table ki koi booking nahi hai, jo time chahiye le lo</div>';
 }
 
 async function bookingKaro(){
@@ -239,32 +260,59 @@ async function bookingKaro(){
     });
     localStorage.setItem('meriTableBooking', JSON.stringify({
       id:r.data._id, phone:val('bPhone'), tableNo:r.data.tableNo,
-      hotelName:hotel.hotelName, startAt:r.data.startAt, endAt:r.data.endAt }));
+      hotelName:hotel.hotelName, startAt:r.data.startAt,
+      endAt:r.data.endAt, status:r.data.status }));
     HotelAPI.toast(r.message);
     chunaTime = '';
     await dinChuno(dinOffset);
     meriBookingDikhao();
-    window.scrollTo({ top:document.body.scrollHeight, behavior:'smooth' });
+    window.scrollTo({ top:0, behavior:'smooth' });
   } catch(e){ HotelAPI.toast(e.message, true); }
   HotelAPI.loading(false);
 }
 
-function meriBookingDikhao(){
+async function meriBookingDikhao(){
   let meri = null;
   try { meri = JSON.parse(localStorage.getItem('meriTableBooking') || 'null'); } catch(e){}
   if (!meri || new Date(meri.endAt) < new Date()){
     meriBooking.style.display = 'none';
     return;
   }
+  // Server se taaza haal lao, malik ne accept kiya ya nahi
+  try {
+    const r = await HotelAPI.get('/booking/status/' + meri.id +
+      '?phone=' + meri.phone);
+    meri.status = r.data.status;
+    localStorage.setItem('meriTableBooking', JSON.stringify(meri));
+  } catch(e){}
+
+  const haal = {
+    pending:['⏳ Request gayi hai',
+      'Hotel wala accept karega tab booking pakki hogi. Ye page khula rakho, haal apne aap badal jayega.'],
+    confirm:['✅ Booking pakki ho gayi',
+      'Hotel wale ne accept kar liya. Time pe aa jana, table tumhari hai.'],
+    cancel:['❌ Booking nahi mili',
+      'Hotel wale ne mana kar diya ya time nikal gaya. Dusra time ya dusri table chuno.'],
+    complete:['✔️ Booking poori ho gayi','']
+  }[meri.status] || ['⏳ Request gayi hai',''];
+
   meriBooking.style.display = 'block';
+  meriBooking.style.border = '2px solid ' +
+    (meri.status==='confirm' ? '#16a34a' :
+     meri.status==='cancel' ? '#dc2626' : '#f59e0b');
   meriBooking.innerHTML = `
-    <b>✅ Tumhari booking pakki hai</b>
+    <b style="font-size:17px">${haal[0]}</b>
     <div style="margin:9px 0;line-height:1.7">
       🪑 Table ${meri.tableNo} · ${meri.hotelName}<br>
       🕐 ${new Date(meri.startAt).toLocaleString('en-IN')} se
-         ${timeDikhao(new Date(meri.endAt))} tak</div>
-    <button class="laal" style="width:100%;padding:13px"
-      onclick="meriCancel()">Booking cancel karo</button>`;
+         ${timeDikhao(new Date(meri.endAt))} tak<br>
+      <span class="chhota">${haal[1]}</span></div>
+    ${meri.status !== 'cancel'
+      ? `<button class="laal" style="width:100%;padding:13px"
+           onclick="meriCancel()">Booking cancel karo</button>`
+      : `<button class="halka" style="width:100%;padding:13px"
+           onclick="localStorage.removeItem('meriTableBooking');meriBookingDikhao()">
+           Theek hai, dusra time chunta hu</button>`}`;
 }
 
 async function meriCancel(){
@@ -282,6 +330,8 @@ async function meriCancel(){
   HotelAPI.loading(false);
 }
 shuru();
+// Malik accept kare toh customer ko bina refresh dikh jaye
+setInterval(meriBookingDikhao, 15000);
 </script>
 </body>
 </html>

@@ -1,4 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/index.html - V1 HOTEL SYSTEM - DASHBOARD HOME - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/index.html - V2 HOTEL SYSTEM - DASHBOARD HOME - FULL CODE -->
+<!-- V2: Aane wali booking bahar hi dikhegi, button pe ginati bhi -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -6,6 +7,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mera Hotel - Dashboard</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+.booking-card{border:2px solid #fbbf24;background:#fffbeb;cursor:pointer}
+.booking-row{display:flex;justify-content:space-between;gap:10px;
+  padding:10px 0;border-bottom:1px dashed #fcd34d;align-items:center}
+.booking-row:last-child{border-bottom:none}
+.ginati-badge{background:#dc2626;color:#fff;border-radius:20px;
+  padding:2px 10px;font-size:13px;font-weight:900}
+</style>
 </head>
 <body>
 <header class="hotel-header">
@@ -17,6 +26,18 @@
   <div id="hotelChuno" class="card" style="display:none">
     <label>Kaunsa hotel kholna hai?</label>
     <select id="hotelList" onchange="hotelBadlo(this.value)"></select>
+  </div>
+
+  <div class="card booking-card" id="bookingCard" onclick="pageJao('tables.html')">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>📅 Aane wali booking</b>
+      <span class="ginati-badge" id="bookingGinati">0</span>
+    </div>
+    <div id="bookingList" style="margin-top:6px">
+      <div class="chhota">Dekh raha hu...</div>
+    </div>
+    <button style="width:100%;margin-top:12px;background:#d97706">
+      🪑 Saari booking aur table dekho</button>
   </div>
 
   <div class="grid2">
@@ -38,7 +59,7 @@
     <div class="grid3" style="margin-top:12px;text-align:center">
       <div><div class="badi-ginati hara-text" id="tKhali">0</div><div class="chhota">Khali</div></div>
       <div><div class="badi-ginati narangi-text" id="tBhara">0</div><div class="chhota">Bhari</div></div>
-      <div><div class="badi-ginati laal-text" id="tBill">0</div><div class="chhota">Bill baki</div></div>
+      <div><div class="badi-ginati" id="tBooked" style="color:#d97706">0</div><div class="chhota">Booked</div></div>
     </div>
     <button style="width:100%;margin-top:14px" onclick="pageJao('tables.html')">Table kholo</button>
   </div>
@@ -51,6 +72,7 @@
   <div class="grid2">
     <button class="hara" onclick="pageJao('pos.html')">🧾 Naya Bill</button>
     <button onclick="pageJao('menu.html')">🍽️ Menu</button>
+    <button class="halka" onclick="pageJao('tables.html')" id="bookingBtn">📅 Booking</button>
     <button class="halka" onclick="pageJao('kitchen.html')">👨‍🍳 Kitchen</button>
     <button class="halka" onclick="pageJao('orders.html')">📦 Order</button>
     <button class="halka" onclick="pageJao('stock.html')">📦 Stock/Kharcha</button>
@@ -100,11 +122,24 @@ async function shuru(){
   HotelAPI.loading(false);
 }
 
+function bookingTime(b){
+  if (!b.startAt) return b.bookingTime || '';
+  const start = new Date(b.startAt);
+  const aaj = new Date(); aaj.setHours(0,0,0,0);
+  const kal = new Date(aaj); kal.setDate(kal.getDate()+1);
+  const din = start < kal ? 'Aaj' : 'Kal';
+  const time = d => d.toLocaleTimeString('en-IN',
+    { hour:'numeric', minute:'2-digit' });
+  return din + ' ' + time(start) +
+    (b.endAt ? ' - ' + time(new Date(b.endAt)) : '');
+}
+
 async function dataLao(){
-  const [report, table, stock] = await Promise.all([
+  const [report, table, stock, booking] = await Promise.all([
     HotelAPI.get('/report/' + hotelId),
     HotelAPI.get('/table/' + hotelId),
-    HotelAPI.get('/stock/' + hotelId).catch(()=>({kamWala:[]}))
+    HotelAPI.get('/stock/' + hotelId).catch(()=>({kamWala:[]})),
+    HotelAPI.get('/booking/' + hotelId + '?upcoming=1').catch(()=>({data:[]}))
   ]);
   bikri.textContent = HotelAPI.paisa(report.bikri);
   orderGinati.textContent = report.totalOrder + ' order';
@@ -116,8 +151,27 @@ async function dataLao(){
   cashUpi.textContent = 'Cash ' + HotelAPI.paisa(report.cashAaya) +
                         ' · UPI ' + HotelAPI.paisa(report.upiAaya);
   tKhali.textContent = table.ginati.khali;
-  tBhara.textContent = table.ginati.bhara;
-  tBill.textContent = table.ginati.bill;
+  tBhara.textContent = table.ginati.bhara + table.ginati.bill;
+  tBooked.textContent = table.ginati.booked || 0;
+
+  const aaneWali = (booking.data || [])
+    .filter(b => ['pending','confirm'].includes(b.status));
+  bookingGinati.textContent = aaneWali.length;
+  bookingBtn.textContent = '📅 Booking' +
+    (aaneWali.length ? ' (' + aaneWali.length + ')' : '');
+  bookingList.innerHTML = aaneWali.length
+    ? aaneWali.slice(0,3).map(b => `
+      <div class="booking-row">
+        <div><b>${b.type==='banquet' ? '🎉 Banquet' : '🪑 Table ' + (b.tableNo || '')}
+          · ${b.customerName}</b><br>
+          <span class="chhota">🕐 ${bookingTime(b)} · ${b.totalPeople} log
+          · 📞 ${b.customerPhone}</span></div>
+        <span class="badge">Pakki hai</span>
+      </div>`).join('') +
+      (aaneWali.length > 3
+        ? `<div class="chhota" style="padding-top:8px">
+             Aur ${aaneWali.length - 3} booking andar hai</div>` : '')
+    : '<div class="chhota" style="padding:8px 0">Abhi koi booking nahi aayi hai.</div>';
 
   if (stock.kamWala && stock.kamWala.length){
     kamStockCard.style.display = 'block';

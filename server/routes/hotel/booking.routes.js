@@ -1,8 +1,8 @@
-// LOCATION: server/routes/hotel/booking.routes.js - V3 HOTEL SYSTEM - TIME WALI BOOKING - FULL CODE
+// LOCATION: server/routes/hotel/booking.routes.js - V4 HOTEL SYSTEM - BOOKING REQUEST - FULL CODE
 // MOUNT: app.use('/api/hotel/booking', require('./routes/hotel/booking.routes'))
-// RULE: Customer time dalega, booking turant pakki. Malik confirm nahi karega.
-// RULE: Ek table pe ek time pe ek hi booking, time takraye toh rok.
-// RULE: Time khatam toh booking apne aap complete, table khali.
+// RULE: Customer request bhejega, malik Accept karega tabhi booking pakki hogi
+// RULE: Request pending hai tab tak wo time dusre ko nahi milega
+// RULE: Time nikal gaya aur malik ne jawab nahi diya toh request apne aap band
 const express = require('express');
 const router = express.Router();
 const TableBooking = require('../../models/hotel/TableBooking');
@@ -14,23 +14,28 @@ async function apnaHotel(hotelId, userId){
   return Hotel.findOne({ _id:hotelId, ownerId:userId }).select('_id');
 }
 
-// Time khatam wali booking band karo, table khali karo
 async function puraniBookingSaaf(hotelId){
   const abhi = new Date();
+  // Time khatam wali pakki booking complete
   const khatam = await TableBooking.find({
-    hotelId, status:{ $in:['pending','confirm','aaya'] },
+    hotelId, status:{ $in:['confirm','aaya'] },
     endAt:{ $ne:null, $lte:abhi } }).select('_id tableId');
-  if (!khatam.length) return;
+  if (khatam.length){
+    await TableBooking.updateMany(
+      { _id:{ $in:khatam.map(b=>b._id) } }, { status:'complete' });
+    const tableIds = khatam.map(b=>b.tableId).filter(Boolean);
+    if (tableIds.length)
+      await HotelTable.updateMany(
+        { _id:{ $in:tableIds }, status:'booked', currentOrderId:null },
+        { status:'khali', bookedFor:{ name:'', phone:'', time:null } });
+  }
+  // Jawab na mili request, time nikal gaya toh band
   await TableBooking.updateMany(
-    { _id:{ $in:khatam.map(b=>b._id) } }, { status:'complete' });
-  const tableIds = khatam.map(b=>b.tableId).filter(Boolean);
-  if (tableIds.length)
-    await HotelTable.updateMany(
-      { _id:{ $in:tableIds }, status:'booked', currentOrderId:null },
-      { status:'khali', bookedFor:{ name:'', phone:'', time:null } });
+    { hotelId, status:'pending', startAt:{ $ne:null, $lte:abhi } },
+    { status:'cancel', cancelBy:'owner' });
 }
 
-// 1. CUSTOMER BOOKING KARE - turant pakki, malik beech me nahi
+// 1. CUSTOMER REQUEST BHEJE - abhi pakki nahi hai
 router.post('/create', async (req, res) => {
   try {
     const { hotelId, customerName, customerPhone, type, tableId,
@@ -45,6 +50,7 @@ router.post('/create', async (req, res) => {
 
     await puraniBookingSaaf(hotelId);
     const booking = new TableBooking(req.body);
+    booking.status = 'pending';
 
     if (type !== 'banquet') {
       if (!tableId)
@@ -58,7 +64,6 @@ router.post('/create', async (req, res) => {
         return res.status(400).json({ success:false,
           error:'Is table pe sirf ' + table.capacity + ' log baith sakte hai, badi table chuno' });
 
-      // Aane ka time customer ke phone se aayega, wahi sahi time hai
       const startAt = req.body.startAt ? new Date(req.body.startAt) : null;
       if (!startAt || isNaN(startAt))
         return res.status(400).json({ success:false, error:'Aane ka time chuno' });
@@ -72,7 +77,9 @@ router.post('/create', async (req, res) => {
         startAt:{ $lt:endAt }, endAt:{ $gt:startAt } });
       if (takraav)
         return res.status(400).json({ success:false,
-          error:'Ye table us time pe pehle se book hai, dusra time ya dusri table chuno' });
+          error: takraav.status === 'pending'
+            ? 'Is time ki request pehle se gayi hui hai, dusra time ya dusri table chuno'
+            : 'Ye table us time pe pehle se book hai, dusra time ya dusri table chuno' });
 
       booking.tableId = table._id;
       booking.tableNo = table.tableNo;
@@ -81,27 +88,19 @@ router.post('/create', async (req, res) => {
       booking.durationMin = minute;
       booking.bookingDate = startAt;
       booking.bookingTime = req.body.bookingTime || '';
-      booking.status = 'confirm'; // turant pakki
     }
     if (type === 'banquet' && booking.perPlateRate && booking.totalPeople)
       booking.totalAmount = booking.perPlateRate * booking.totalPeople;
     await booking.save();
 
-    // Abhi ka time hai toh map pe table peeli dikhe
-    if (booking.tableId && booking.startAt <= new Date())
-      await HotelTable.findByIdAndUpdate(booking.tableId, {
-        status:'booked',
-        bookedFor:{ name:booking.customerName, phone:booking.customerPhone,
-                    time:booking.endAt } });
-
     const io = req.app.get('io');
     if (io) io.emit('hotel-booking-new', { hotelId, bookingId:booking._id });
     res.status(201).json({ success:true, data:booking,
-      message:'Table book ho gayi ✅ Time pe aa jana' });
+      message:'Request chali gayi ⏳ Hotel wala accept karega tab booking pakki hogi' });
   } catch (err) { res.status(400).json({ success:false, error:err.message }); }
 });
 
-// 2. EK TABLE KI AAJ KI BOOKING - booking page pe khali time dikhane ke liye
+// 2. EK TABLE KI BOOKING - customer ko booked time dikhane ke liye
 router.get('/table/:tableId', async (req, res) => {
   try {
     const table = await HotelTable.findById(req.params.tableId)
@@ -119,7 +118,23 @@ router.get('/table/:tableId', async (req, res) => {
   } catch (err) { res.status(500).json({ success:false, error:err.message }); }
 });
 
-// 3. CUSTOMER KHUD CANCEL KARE - apna phone dal ke
+// 3. CUSTOMER APNI REQUEST KA HAAL DEKHE - accept hua ya nahi
+router.get('/status/:id', async (req, res) => {
+  try {
+    const booking = await TableBooking.findById(req.params.id)
+      .select('status tableNo startAt endAt customerPhone cancelBy');
+    if (!booking) return res.status(404).json({ success:false, error:'Booking nahi mili' });
+    const phone = String(req.query.phone || '').replace(/\D/g,'').slice(-10);
+    if (phone !== String(booking.customerPhone).replace(/\D/g,'').slice(-10))
+      return res.status(403).json({ success:false, error:'Phone match nahi hua' });
+    await puraniBookingSaaf(booking.hotelId);
+    const taaza = await TableBooking.findById(req.params.id)
+      .select('status tableNo startAt endAt cancelBy');
+    res.json({ success:true, data:taaza });
+  } catch (err) { res.status(500).json({ success:false, error:err.message }); }
+});
+
+// 4. CUSTOMER KHUD CANCEL KARE
 router.patch('/:id/customer-cancel', async (req, res) => {
   try {
     const booking = await TableBooking.findById(req.params.id);
@@ -138,7 +153,7 @@ router.patch('/:id/customer-cancel', async (req, res) => {
   } catch (err) { res.status(500).json({ success:false, error:err.message }); }
 });
 
-// 4. MALIK KI BOOKING LIST - sirf dekhne aur cancel karne ke liye
+// 5. MALIK KI BOOKING LIST - request sabse upar
 router.get('/:hotelId', authenticateToken, async (req, res) => {
   try {
     if (!await apnaHotel(req.params.hotelId, req.userId))
@@ -149,19 +164,22 @@ router.get('/:hotelId', authenticateToken, async (req, res) => {
     if (req.query.status) query.status = req.query.status;
     if (req.query.upcoming) query.endAt = { $gte:new Date() };
     const list = await TableBooking.find(query).sort({ startAt:1 }).lean();
+    list.sort((a,b) => (a.status==='pending'?0:1) - (b.status==='pending'?0:1));
     list.forEach(b => b.bakiAmount = Math.max(0, b.totalAmount - b.advanceAmount));
-    res.json({ success:true, count:list.length, data:list });
+    res.json({ success:true, count:list.length,
+      pendingCount:list.filter(b=>b.status==='pending').length, data:list });
   } catch (err) { res.status(500).json({ success:false, error:err.message }); }
 });
 
-// 5. MALIK CANCEL KARE - time se pehle bhi, bas yahi control hai
+// 6. MALIK ACCEPT / REJECT KARE - accept tabhi pakki
 router.patch('/:id/status', authenticateToken, async (req, res) => {
   try {
     const booking = await TableBooking.findById(req.params.id);
     if (!booking) return res.status(404).json({ success:false, error:'Booking nahi mili' });
     if (!await apnaHotel(booking.hotelId, req.userId))
       return res.status(403).json({ success:false, error:'Ye booking tumhari nahi hai' });
-    booking.status = req.body.status || 'cancel';
+
+    booking.status = req.body.status || 'confirm';
     if (booking.status === 'cancel') booking.cancelBy = 'owner';
     if (req.body.advanceAmount !== undefined)
       booking.advanceAmount = Number(req.body.advanceAmount) || 0;
@@ -170,13 +188,23 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
       booking.totalAmount = booking.perPlateRate * booking.totalPeople;
     }
     await booking.save();
+
+    if (booking.tableId && booking.status === 'confirm' &&
+        booking.startAt && booking.startAt <= new Date())
+      await HotelTable.findByIdAndUpdate(booking.tableId, {
+        status:'booked',
+        bookedFor:{ name:booking.customerName, phone:booking.customerPhone,
+                    time:booking.endAt } });
     if (booking.tableId && ['cancel','complete','no-show'].includes(booking.status))
       await HotelTable.updateOne(
         { _id:booking.tableId, status:'booked', currentOrderId:null },
         { status:'khali', bookedFor:{ name:'', phone:'', time:null } });
+
     const io = req.app.get('io');
     if (io) io.emit('hotel-table-changed', { hotelId:booking.hotelId });
-    res.json({ success:true, data:booking });
+    res.json({ success:true, data:booking,
+      message: booking.status === 'confirm'
+        ? 'Booking accept ho gayi ✅' : 'Booking reject kar di' });
   } catch (err) { res.status(500).json({ success:false, error:err.message }); }
 });
 

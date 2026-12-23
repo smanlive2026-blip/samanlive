@@ -1,5 +1,6 @@
-<!-- LOCATION: public/hotellive/dashboard/tables.html - V2 HOTEL SYSTEM - TABLE MAP + BOOKING - FULL CODE -->
-<!-- V2: Area ke hisaab se map, aakar jagah set karo, customer ki booking yahi confirm karo -->
+<!-- LOCATION: public/hotellive/dashboard/tables.html - V3 HOTEL SYSTEM - TABLE MAP + BOOKING REQUEST - FULL CODE -->
+<!-- V3: Customer ki request upar dikhegi, Accept karte hi booking pakki, Reject karte hi table khali -->
+<!-- RULE: Table by default LIVE. Malik sirf live/band karega aur request accept/reject karega. -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -33,8 +34,9 @@
   align-items:flex-end;z-index:70}
 .popup .andar{background:#fff;width:100%;max-height:88vh;overflow:auto;
   border-radius:20px 20px 0 0;padding:18px}
-.booking-row{display:flex;justify-content:space-between;gap:10px;
-  padding:12px 0;border-bottom:1px solid #f1f5f9;align-items:center}
+.booking-row{padding:13px;border-radius:14px;margin-bottom:10px}
+.booking-row.request{background:#fffbeb;border:2px solid #f59e0b}
+.booking-row.pakki{background:#f0fdf4;border:1.5px solid #bbf7d0}
 </style>
 </head>
 <body>
@@ -52,15 +54,18 @@
   </div>
 
   <div class="card" id="bookingCard" style="display:none">
-    <b>📅 Aayi hui booking</b>
-    <div class="chhota" style="margin:4px 0 6px">
-      Confirm karte hi map pe table peeli ho jayegi, customer ko bhi booked dikhegi.</div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>📅 Booking</b>
+      <span class="badge" id="requestBadge" style="display:none"></span>
+    </div>
+    <div class="chhota" style="margin:4px 0 12px">
+      Request Accept karoge tabhi booking pakki hogi aur customer ko dikh jayega.</div>
     <div id="bookingList"></div>
   </div>
 
   <div class="chhota" style="margin-bottom:10px">
     Khali table dabao toh naya order, bhari dabao toh usi ka bill.
-    ⚙️ dabaa ke area, aakar aur jagah set karo, customer ko waisa hi dikhega.</div>
+    ⚙️ dabaa ke area, aakar, jagah aur table live/band set karo.</div>
   <div id="map"></div>
 </div>
 <div id="nav"></div>
@@ -99,6 +104,17 @@ function kitniDer(se){
   if (minute < 60) return minute + ' minute se';
   return Math.floor(minute/60) + ' ghanta ' + (minute%60) + ' min';
 }
+function bookingTime(b){
+  if (!b.startAt) return b.bookingTime || '';
+  const start = new Date(b.startAt);
+  const aaj = new Date(); aaj.setHours(0,0,0,0);
+  const kal = new Date(aaj); kal.setDate(kal.getDate()+1);
+  const din = start < kal ? 'Aaj' : 'Kal';
+  const time = d => d.toLocaleTimeString('en-IN',
+    { hour:'numeric', minute:'2-digit' });
+  return din + ' ' + time(start) +
+    (b.endAt ? ' - ' + time(new Date(b.endAt)) : '');
+}
 
 function dikhao(){
   if (!tables.length){
@@ -127,46 +143,55 @@ function dikhao(){
           ${order && order.totalAmount
             ? `<small style="font-size:14px">${HotelAPI.paisa(order.totalAmount)}</small>
                <small>${kitniDer(order.createdAt)}</small>` : ''}
-          ${t.status==='booked' && t.bookedFor && t.bookedFor.name
-            ? `<small>${t.bookedFor.name}</small>` : ''}
+          ${t.bookedTill ? `<small>${new Date(t.bookedTill)
+              .toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})} tak</small>` : ''}
         </div>`;
       }).join('')}</div>
     </div>`).join('');
 }
 
 function bookingDikhao(){
+  const request = bookings.filter(b => b.status === 'pending');
   bookingCard.style.display = bookings.length ? 'block' : 'none';
+  requestBadge.style.display = request.length ? 'inline-block' : 'none';
+  requestBadge.textContent = '⏳ ' + request.length + ' request aayi hai';
   bookingList.innerHTML = bookings.map(b => `
-    <div class="booking-row">
-      <div>
-        <b>${b.type==='banquet' ? '🎉 Banquet' : '🪑 ' + (b.tableNo || 'Table')} ·
-           ${b.customerName}</b>
+    <div class="booking-row ${b.status==='pending' ? 'request' : 'pakki'}">
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <b>${b.type==='banquet' ? '🎉 Banquet' : '🪑 Table ' + (b.tableNo || '')}
+           · ${b.customerName}</b>
         <span class="badge ${b.status==='confirm'?'hara':''}">
-          ${b.status==='confirm' ? '✅ Confirm' : '⏳ Confirm karna hai'}</span><br>
-        <span class="chhota">
-          ${new Date(b.bookingDate).toLocaleDateString('en-IN')}
-          ${b.bookingTime ? '· ' + b.bookingTime : ''} · ${b.totalPeople} log
-          ${b.occasion ? '· ' + b.occasion : ''}<br>
-          📞 ${b.customerPhone}${b.note ? ' · ' + b.note : ''}</span>
+          ${b.status==='confirm' ? '✅ Pakki hai' : '⏳ Request aayi hai'}</span>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
-        ${b.status==='pending'
-          ? `<button class="hara" style="padding:9px 13px"
-               onclick="bookingBadlo('${b._id}','confirm')">Confirm</button>` : ''}
-        <button class="halka" style="padding:9px 13px"
-          onclick="location.href='tel:${b.customerPhone}'">📞 Call</button>
-        <button class="laal" style="padding:9px 13px"
-          onclick="bookingBadlo('${b._id}','cancel')">Cancel</button>
-      </div>
+      <div class="chhota" style="margin-top:5px;line-height:1.6">
+        🕐 ${bookingTime(b)} · ${b.totalPeople} log
+        ${b.occasion ? '· ' + b.occasion : ''}<br>
+        📞 ${b.customerPhone}${b.note ? ' · ' + b.note : ''}</div>
+      ${b.status === 'pending' ? `
+        <div class="grid2" style="margin-top:11px">
+          <button class="hara" style="padding:14px"
+            onclick="bookingBadlo('${b._id}','confirm')">✅ Accept karo</button>
+          <button class="laal" style="padding:14px"
+            onclick="bookingBadlo('${b._id}','cancel')">❌ Reject karo</button>
+        </div>` : `
+        <div class="grid2" style="margin-top:11px">
+          <button class="halka" style="padding:12px"
+            onclick="location.href='tel:${b.customerPhone}'">📞 Call karo</button>
+          <button class="laal" style="padding:12px"
+            onclick="bookingBadlo('${b._id}','cancel')">Booking cancel karo</button>
+        </div>`}
     </div>`).join('');
 }
 
 async function bookingBadlo(id, status){
-  if (status === 'cancel' && !confirm('Booking cancel kar du?')) return;
+  const b = bookings.find(x => x._id === id);
+  if (status === 'cancel' && !confirm(
+    (b && b.status === 'pending' ? 'Request reject kar du?' : 'Booking cancel kar du?') +
+    '\nCustomer ko dikh jayega aur table khali ho jayegi.')) return;
   HotelAPI.loading(true);
   try {
-    await HotelAPI.patch('/booking/' + id + '/status', { status });
-    HotelAPI.toast(status === 'confirm' ? 'Booking confirm ho gayi ✅' : 'Cancel kar di');
+    const r = await HotelAPI.patch('/booking/' + id + '/status', { status });
+    HotelAPI.toast(r.message || 'Ho gaya');
     loadKaro();
   } catch(e){ HotelAPI.toast(e.message, true); }
   HotelAPI.loading(false);
@@ -174,7 +199,8 @@ async function bookingBadlo(id, status){
 
 function tableDabaya(id){
   const t = tables.find(x => x._id === id);
-  if (t.status === 'band') return HotelAPI.toast('Ye table band hai, ⚙️ se chalu karo', true);
+  if (t.status === 'band' || t.isLive === false)
+    return HotelAPI.toast('Ye table band hai, ⚙️ se live karo', true);
   location.href = '/hotellive/dashboard/pos.html?hotelId=' + hotelId + '&tableId=' + id;
 }
 
@@ -187,7 +213,9 @@ function areaOptions(chuna){
 
 function tableJodoKholo(){
   popupAndar.innerHTML = `
-    <b style="font-size:18px">🪑 Table jodo</b><div style="height:12px"></div>
+    <b style="font-size:18px">🪑 Table jodo</b>
+    <div class="chhota" style="margin-top:4px">Nayi table apne aap LIVE rahegi.</div>
+    <div style="height:12px"></div>
     <div class="grid2">
       <div><label>Kitni table</label><input id="tCount" type="number" value="4"></div>
       <div><label>Ek table pe kitne log</label><input id="tCapacity" type="number" value="4"></div>
@@ -223,10 +251,16 @@ async function tableJodo(){
 
 function tableSetting(id){
   const t = tables.find(x => x._id === id);
+  const live = t.isLive !== false;
   popupAndar.innerHTML = `
     <b style="font-size:18px">⚙️ Table ${t.tableNo}</b>
     <div class="chhota" style="margin:4px 0 12px">
       Ye sab customer ko table map me dikhega.</div>
+    <button class="${live ? 'laal' : 'hara'}" style="width:100%;padding:15px"
+      onclick="tableLiveBand('${id}')">
+      ${live ? '⛔ Table band karo (customer book nahi kar payega)'
+             : '🟢 Table LIVE karo'}</button>
+    <div style="height:14px"></div>
     <label>Table number / naam</label><input id="sTableNo" value="${t.tableNo}">
     <div class="grid2">
       <div><label>Kitne log</label>
@@ -245,11 +279,8 @@ function tableSetting(id){
       placeholder="Jaise: Khidki ke paas, AC ke neeche, Counter ke saamne">
     <button class="hara" style="width:100%;padding:15px"
       onclick="tableSave('${id}')">✅ Save kar do</button>
-    <div class="grid2" style="margin-top:9px">
-      <button class="halka" onclick="tableBandChalu('${id}')">
-        ${t.status==='band' ? '✅ Chalu karo' : '⛔ Band karo'}</button>
-      <button class="laal" onclick="tableHatao('${id}')">🗑️ Hata do</button>
-    </div>
+    <button class="laal" style="width:100%;padding:13px;margin-top:9px"
+      onclick="tableHatao('${id}')">🗑️ Table hata do</button>
     <button class="halka" style="width:100%;margin-top:8px" onclick="popupBand()">Band karo</button>`;
   popup.style.display = 'flex';
 }
@@ -268,13 +299,13 @@ async function tableSave(id){
   HotelAPI.loading(false);
 }
 
-async function tableBandChalu(id){
+async function tableLiveBand(id){
   const t = tables.find(x => x._id === id);
-  const naya = t.status === 'band' ? 'khali' : 'band';
+  const live = t.isLive === false;
   HotelAPI.loading(true);
   try {
-    await HotelAPI.patch('/table/' + id + '/status', { status:naya });
-    HotelAPI.toast(naya === 'band' ? 'Table band kar di' : 'Table chalu ho gayi');
+    const r = await HotelAPI.patch('/table/' + id + '/status', { isLive:live });
+    HotelAPI.toast(r.message);
     popupBand();
     loadKaro();
   } catch(e){ HotelAPI.toast(e.message, true); }
