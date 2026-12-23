@@ -1,4 +1,5 @@
-// LOCATION: server/models/hotel/Expense.js - V1 HOTEL SYSTEM - KHARCHA + SUPPLIER UDHAAR - FULL CODE
+// LOCATION: server/models/hotel/Expense.js - V2 HOTEL SYSTEM - KHARCHA + SUPPLIER UDHAAR - FULL CODE
+// FIX V2: pre('save') se next() hataya
 // RULE: Purchase bhi isi me aayega, alag file nahi. type se pehchano.
 const mongoose = require('mongoose');
 
@@ -26,9 +27,9 @@ const expenseSchema = new mongoose.Schema({
 expenseSchema.virtual('udhaar').get(function(){
   return Math.max(0,this.amount-this.paidAmount);
 });
-expenseSchema.pre('save',function(next){
+// RULE: Yahan next mat lagana
+expenseSchema.pre('save',function(){
   if(this.paymentMode!=='udhaar' && !this.paidAmount) this.paidAmount=this.amount;
-  next();
 });
 expenseSchema.index({hotelId:1,date:-1});
 module.exports = mongoose.models.Expense || mongoose.model('Expense',expenseSchema);

@@ -1,4 +1,5 @@
-// LOCATION: server/models/hotel/Hotel.js - V1 HOTEL SYSTEM - DHABA/RESTAURANT/HOTEL - FULL CODE
+// LOCATION: server/models/hotel/Hotel.js - V2 HOTEL SYSTEM - DHABA/RESTAURANT/HOTEL - FULL CODE
+// FIX V2: pre('save') se next() hataya, naya Mongoose usko nahi deta
 // RULE: Ek hi model teeno ke liye, mode se feature on/off honge. Table har mode me rahegi.
 const mongoose = require('mongoose');
 
@@ -54,10 +55,10 @@ const hotelSchema = new mongoose.Schema({
 
 hotelSchema.index({location:'2dsphere'});
 // mode badle toh feature apne aap set ho jaye
-hotelSchema.pre('save',function(next){
+// RULE: Yahan next mat lagana
+hotelSchema.pre('save',function(){
   if(this.mode==='hotel'){ this.features.rooms=true; this.features.banquet=true; this.features.tableBooking=true; }
   if(this.mode==='restaurant'){ this.features.tableBooking=true; }
   this.features.table=true; // table kabhi band nahi
-  next();
 });
 module.exports = mongoose.models.Hotel || mongoose.model('Hotel',hotelSchema);

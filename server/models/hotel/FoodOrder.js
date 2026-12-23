@@ -1,4 +1,5 @@
-// LOCATION: server/models/hotel/FoodOrder.js - V1 HOTEL SYSTEM - ORDER/BILL/KOT - FULL CODE
+// LOCATION: server/models/hotel/FoodOrder.js - V2 HOTEL SYSTEM - ORDER/BILL/KOT - FULL CODE
+// FIX V2: Mongoose naye wale me pre('save') me next() nahi chalta tha, "next is not a function" aata tha. Hata diya.
 // FLOW: Order khula -> KOT kitchen -> Ready -> Bill -> Payment -> Table khali
 const mongoose = require('mongoose');
 
@@ -48,7 +49,8 @@ const foodOrderSchema = new mongoose.Schema({
 },{timestamps:true});
 
 // Bill ka hisaab apne aap lag jaye, galti na ho
-foodOrderSchema.pre('save',function(next){
+// RULE: Yahan next mat lagana, naya Mongoose usko nahi deta
+foodOrderSchema.pre('save',function(){
   this.subTotal = this.items
     .filter(i=>i.kotStatus!=='cancel')
     .reduce((sum,i)=>sum+(i.price*i.qty),0);
@@ -56,7 +58,6 @@ foodOrderSchema.pre('save',function(next){
   this.gstAmount = Math.round(taxable*this.gstPercent/100);
   this.totalAmount = taxable+this.gstAmount+this.deliveryCharge;
   if(this.status==='complete' && !this.completedAt) this.completedAt=new Date();
-  next();
 });
 foodOrderSchema.index({hotelId:1,createdAt:-1});
 module.exports = mongoose.models.FoodOrder || mongoose.model('FoodOrder',foodOrderSchema);
