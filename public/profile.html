@@ -1,9 +1,12 @@
-<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V7 -->
+<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V8 -->
 <!-- FIX V3: loadSehatBusiness - Purana saved data Server ko rokta tha, naya Doctor Profile par aata hi nahi tha -->
 <!-- FIX V4: Doctor List - Ek Phone ke saare Doctor ke alag-alag Card banenge - business.doctors[] se -->
 <!-- FIX V5: Ambulance List - Ek Malik ki saari Ambulance ke alag-alag Card banenge - business.ambulances[] se -->
 <!-- V7 MY HOME: Profile me sirf EK card - My Home. Dabate hi Dashboard, sab kuch usi ke andar -->
 <!--             Ghar, room, booking aayi, meri booking, kamai, naya ghar - sab Dashboard se -->
+<!-- V8 HOTELLIVE: Profile me upar koi alag Hotel link NAHI. Business wale hisse ke andar hi EK Hotel card hai -->
+<!--               Hotel nahi hai toh wahi card Dashboard banane / Apply karne ko bolega -->
+<!--               Hotel ban gaya toh wahi card uske Dashboard ka link ban jayega, hotel ke naam ke saath -->
 <!-- RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega, yahan nahi -->
 <!-- RULE: Baaki sab same hai - Photo / Wallet / Orders / Logout me kuch nahi chheda -->
 <!DOCTYPE html>
@@ -51,6 +54,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .option-icon.purple{background:#f5f3ff}
 .option-icon.sehat{background:#dcfce7}
 .option-icon.myhome{background:#ffedd5}
+.option-icon.hotel{background:#ffedd5}
 .option-text{flex:1;min-width:0}
 .option-text h3{font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .option-text p{font-size:11px;color:#64748b;font-weight:600;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -104,7 +108,9 @@ button{font-family:inherit;cursor:pointer;border:0}
     <a href="/myhome/dashboard.html" class="option-card"><div class="option-left"><div class="option-icon myhome">🏠</div><div class="option-text"><h3>My Home</h3><p>Mera ghar, room, booking, kamai - sab yahin</p></div></div><div class="option-arrow">›</div></a>
 
     <div class="opt-section">💼 Business</div>
-    <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Manager / SehatLive / My Home - Sab yahin se - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Manager / SehatLive / My Home / HotelLive - Sab yahin se - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
+    <!-- V8 HOTELLIVE: Business ke andar hi EK card. Hotel nahi hai toh Dashboard banao, hai toh wahi card Dashboard ka link -->
+    <a href="/hotellive/create.html" class="option-card" id="myHotelCard"><div class="option-left"><div class="option-icon hotel">🍽️</div><div class="option-text"><h3 id="myHotelTitle">HotelLive - Dhaba / Restaurant / Hotel</h3><p id="myHotelSub">Apna Dashboard banao - Apply karo, menu, table, order sab yahin</p></div></div><div class="option-arrow">›</div></a>
 
     <div id="mySehatSection" style="display:none">
       <div class="opt-section">🏥 Mere SehatLive Accounts</div>
@@ -292,6 +298,31 @@ button{font-family:inherit;cursor:pointer;border:0}
       }
     }catch(e){}
   }
+  // V8 HOTELLIVE: Business card ke andar hi Hotel ka haal
+  // Hotel nahi hai toh card Apply / Dashboard banane pe le jayega (upar HTML me wahi set hai)
+  // Hotel hai toh wahi card uske Dashboard ka link ban jayega
+  async function loadHotelBusiness(token){
+    try{
+      if(!token) return;
+      // Hotel wale page yahi token padhte hai, purana expired token hata ke taaza wala rakh do
+      try{ localStorage.setItem('userToken', token); }catch(e){}
+      var res = await fetch('/api/hotel/my', { headers: { 'Authorization': 'Bearer ' + token } });
+      var data = await res.json().catch(function(){ return null; });
+      var hotels = (data && data.data) || [];
+      if(!hotels.length) return;
+      var h = hotels[0];
+      var card = document.getElementById('myHotelCard');
+      var title = document.getElementById('myHotelTitle');
+      var sub = document.getElementById('myHotelSub');
+      if(!card) return;
+      card.href = '/hotellive/dashboard/?hotelId=' + h._id;
+      try{ localStorage.setItem('hotelId', h._id); }catch(e){}
+      if(title) title.textContent = h.hotelName + ' - HotelLive';
+      if(sub) sub.textContent = (h.isLive ? '🟢 Live hai' : '🔴 Live nahi hai - Admin live karega')
+        + ' • Apna Dashboard kholo'
+        + (hotels.length > 1 ? ' • ' + hotels.length + ' hotel hai' : '');
+    }catch(e){}
+  }
   window.addEventListener('DOMContentLoaded', async function(){
     var token = getToken();
     if(!token){
@@ -303,6 +334,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     _setCookie('SL_TOKEN', token, 7);
     if(getUserId()) _setCookie('SL_UID', getUserId(), 7);
     loadSehatBusiness(token);
+    loadHotelBusiness(token);
     try{
       var user = null;
       if(window.UnifiedProfile && window.UnifiedProfile.loadMyProfile){
