@@ -1,0 +1,287 @@
+<!-- LOCATION: public/hotellive/table-booking.html - V1 HOTEL SYSTEM - EK TABLE KI BOOKING - FULL CODE -->
+<!-- RULE: Customer time dalega, booking turant pakki. Malik ka confirm nahi chahiye. -->
+<!-- RULE: Look mode se badlega - dhaba dhaba jaisa, restaurant restaurant jaisa, hotel hotel jaisa -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table Book Karo</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+body{padding-bottom:24px}
+.hero{padding:26px 18px 22px;color:#fff;text-align:center;position:relative;overflow:hidden}
+.hero .bada-icon{font-size:54px;display:block}
+.hero h1{font-size:25px;margin:6px 0 3px}
+.hero .sub{opacity:.92;font-size:13px;font-weight:700}
+.table-ghera{width:150px;height:150px;margin:16px auto 4px;display:grid;place-items:center;
+  background:rgba(255,255,255,.16);border:3px dashed rgba(255,255,255,.75);
+  font-size:30px;font-weight:900;text-align:center;line-height:1.15}
+.table-ghera small{display:block;font-size:12px;font-weight:800}
+.table-ghera.gol{border-radius:50%}
+.table-ghera.chaukor{border-radius:22px}
+.table-ghera.lambi{border-radius:22px;width:205px;height:118px}
+/* 🛖 DHABA - mitti, lakdi, charpai wala */
+body.dhaba{background:#fdf6ec}
+body.dhaba .hero{background:linear-gradient(180deg,#92400e,#78350f)}
+body.dhaba .card{border:2px solid #e7c9a9;border-radius:18px}
+body.dhaba button.hara{background:#b45309}
+/* 🍽️ RESTAURANT - saaf suthra, narangi */
+body.restaurant{background:#f8fafc}
+body.restaurant .hero{background:linear-gradient(135deg,#ea580c,#f97316)}
+body.restaurant .card{border-radius:16px}
+/* 🏨 HOTEL - kaala sunehra, shaandaar */
+body.hotel{background:#111827}
+body.hotel .hero{background:linear-gradient(180deg,#111827,#1f2937);
+  border-bottom:3px solid #d4af37}
+body.hotel .table-ghera{border-color:#d4af37;color:#f5d67b}
+body.hotel .card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
+body.hotel label{color:#d1d5db}
+body.hotel input,body.hotel select{background:#111827;color:#fff;border-color:#4b5563}
+body.hotel button.hara{background:#d4af37;color:#111827}
+body.hotel .chhota{color:#9ca3af}
+.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.time-btn{background:#fff;color:#334155;border:1.5px solid #e2e8f0;padding:11px 2px;font-size:13px}
+body.hotel .time-btn{background:#111827;color:#fff;border-color:#4b5563}
+.time-btn.chuna{background:#16a34a;color:#fff;border-color:#16a34a}
+body.dhaba .time-btn.chuna{background:#b45309;border-color:#b45309}
+body.hotel .time-btn.chuna{background:#d4af37;color:#111827;border-color:#d4af37}
+.time-btn.booked{background:#fee2e2;color:#b91c1c;border-color:#fecaca;
+  text-decoration:line-through;cursor:not-allowed}
+.time-btn.nikal-gaya{opacity:.38;cursor:not-allowed}
+.der-row{display:flex;gap:8px}
+.der-btn{flex:1;background:#fff;color:#334155;border:1.5px solid #e2e8f0;padding:12px 2px}
+body.hotel .der-btn{background:#111827;color:#fff;border-color:#4b5563}
+.der-btn.chuna{background:#16a34a;color:#fff;border-color:#16a34a}
+body.dhaba .der-btn.chuna{background:#b45309;border-color:#b45309}
+body.hotel .der-btn.chuna{background:#d4af37;color:#111827;border-color:#d4af37}
+</style>
+</head>
+<body>
+<div id="upar"></div>
+<div class="hotel-wrap">
+  <div class="card">
+    <b>📅 Kab aana hai?</b><div style="height:11px"></div>
+    <div class="grid2">
+      <button class="der-btn chuna" id="dinAaj" onclick="dinChuno(0)">Aaj</button>
+      <button class="der-btn" id="dinKal" onclick="dinChuno(1)">Kal</button>
+    </div>
+    <div style="height:14px"></div>
+    <b>🕐 Kitne baje aaoge?</b>
+    <div class="chhota" style="margin:4px 0 10px">
+      Laal wala time pehle se book hai, wo nahi milega.</div>
+    <div class="time-grid" id="timeGrid"></div>
+
+    <div style="height:16px"></div>
+    <b>⏳ Kitni der baithna hai?</b><div style="height:10px"></div>
+    <div class="der-row" id="derRow"></div>
+    <div class="chhota" id="timeHalat" style="margin-top:10px;font-weight:700"></div>
+  </div>
+
+  <div class="card">
+    <b>👤 Tumhari jaankari</b><div style="height:11px"></div>
+    <label>Naam *</label><input id="bName" placeholder="Tumhara naam">
+    <label>Mobile *</label><input id="bPhone" type="tel" maxlength="10" placeholder="10 digit">
+    <label>Kitne log aaoge</label>
+    <select id="bPeople"></select>
+    <label>Kuch batana hai</label>
+    <input id="bNote" placeholder="Jaise: baccha hai, cake lana hai">
+    <button class="hara" style="width:100%;padding:16px;font-size:16px"
+      onclick="bookingKaro()">✅ Table book kar do</button>
+    <div class="chhota" style="text-align:center;margin-top:9px">
+      Booking turant pakki ho jayegi, kisi ke confirm ka wait nahi.
+      Time khatam hote hi table apne aap khali ho jayegi.</div>
+  </div>
+
+  <div class="card" id="meriBooking" style="display:none"></div>
+  <button class="halka" style="width:100%;padding:14px" onclick="history.back()">
+    ← Wapas saari table dekho</button>
+</div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const hotelId = params.get('hotelId') || HotelAPI.hotelId();
+const tableId = params.get('tableId') || '';
+let hotel = null, table = null, bookings = [];
+let dinOffset = 0, chunaTime = '', derMinute = 60;
+const val = id => document.getElementById(id).value.trim();
+const LOOK = {
+  dhaba:{ icon:'🛖', naam:'Dhaba', line:'Charpai pe baitho, desi khana khao' },
+  restaurant:{ icon:'🍽️', naam:'Restaurant', line:'Apni table pehle se pakki kar lo' },
+  hotel:{ icon:'🏨', naam:'Hotel', line:'Aapki table aapke liye taiyaar rahegi' }
+};
+
+function dinKiDate(){
+  const d = new Date();
+  d.setDate(d.getDate() + dinOffset);
+  d.setHours(0,0,0,0);
+  return d;
+}
+function timeSeDate(time){
+  const [ghanta, minute] = time.split(':').map(Number);
+  const d = dinKiDate();
+  d.setHours(ghanta, minute, 0, 0);
+  return d;
+}
+function timeDikhao(d){
+  return d.toLocaleTimeString('en-IN', { hour:'numeric', minute:'2-digit' });
+}
+
+async function shuru(){
+  if (!hotelId || !tableId){
+    document.querySelector('.hotel-wrap').innerHTML =
+      '<div class="khali"><span class="icon">🪑</span>Table nahi mili, wapas jaake table chuno</div>';
+    return;
+  }
+  HotelAPI.loading(true);
+  try {
+    const [h, t] = await Promise.all([
+      HotelAPI.get('/' + hotelId),
+      HotelAPI.get('/booking/table/' + tableId)
+    ]);
+    hotel = h.data; table = t.table; bookings = t.data;
+    document.body.className = hotel.mode || 'dhaba';
+    document.title = 'Table ' + table.tableNo + ' - ' + hotel.hotelName;
+    const look = LOOK[hotel.mode] || LOOK.dhaba;
+    upar.innerHTML = `
+      <div class="hero">
+        <span class="bada-icon">${look.icon}</span>
+        <h1>${hotel.hotelName}</h1>
+        <div class="sub">${look.line}</div>
+        <div class="table-ghera ${table.shape || 'chaukor'}">
+          <div>🪑 ${table.tableNo}
+            <small>${table.capacity} log · ${table.area || 'Main'}</small>
+            ${table.jagah ? `<small>${table.jagah}</small>` : ''}
+          </div>
+        </div>
+        <div class="sub">${table.isLive === false
+          ? '⚪ Ye table abhi band hai' : '🟢 Table live hai, book kar sakte ho'}</div>
+      </div>`;
+    bPeople.innerHTML = Array.from({ length:table.capacity }, (_,i) =>
+      `<option value="${i+1}" ${i+1===Math.min(4,table.capacity)?'selected':''}>
+        ${i+1} log</option>`).join('');
+    derDikhao();
+    timeDikhaoGrid();
+    meriBookingDikhao();
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function derDikhao(){
+  derRow.innerHTML = [30,60,90,120].map(m =>
+    `<button class="der-btn ${derMinute===m?'chuna':''}"
+      onclick="derMinute=${m};derDikhao();timeDikhaoGrid()">
+      ${m===30?'30 min':m===60?'1 ghanta':m===90?'1.5 ghanta':'2 ghanta'}</button>`).join('');
+}
+
+async function dinChuno(offset){
+  dinOffset = offset;
+  chunaTime = '';
+  dinAaj.className = 'der-btn' + (offset===0 ? ' chuna' : '');
+  dinKal.className = 'der-btn' + (offset===1 ? ' chuna' : '');
+  HotelAPI.loading(true);
+  try {
+    const d = dinKiDate();
+    const r = await HotelAPI.get('/booking/table/' + tableId +
+      '?date=' + d.toISOString());
+    bookings = r.data;
+  } catch(e){}
+  HotelAPI.loading(false);
+  timeDikhaoGrid();
+}
+
+function timeDikhaoGrid(){
+  const [khulaGhanta] = (hotel.openTime || '08:00').split(':').map(Number);
+  let [bandGhanta] = (hotel.closeTime || '23:00').split(':').map(Number);
+  if (bandGhanta <= khulaGhanta) bandGhanta = 23;
+  const abhi = new Date();
+  let html = '';
+  for (let ghanta = khulaGhanta; ghanta < bandGhanta; ghanta++){
+    for (const minute of [0,30]){
+      const time = String(ghanta).padStart(2,'0') + ':' + String(minute).padStart(2,'0');
+      const start = timeSeDate(time);
+      const end = new Date(start.getTime() + derMinute*60000);
+      const nikalGaya = start < new Date(abhi.getTime() - 5*60000);
+      const takraav = bookings.some(b =>
+        start < new Date(b.endAt) && end > new Date(b.startAt));
+      const band = table.isLive === false;
+      html += `<button class="time-btn ${chunaTime===time?'chuna':''}
+          ${takraav?'booked':''} ${nikalGaya?'nikal-gaya':''}"
+        ${takraav || nikalGaya || band ? 'disabled' : ''}
+        onclick="chunaTime='${time}';timeDikhaoGrid()">
+        ${timeDikhao(start)}</button>`;
+    }
+  }
+  timeGrid.innerHTML = html;
+  timeHalat.textContent = chunaTime
+    ? '✅ ' + (dinOffset ? 'Kal ' : 'Aaj ') + timeDikhao(timeSeDate(chunaTime)) +
+      ' se ' + timeDikhao(new Date(timeSeDate(chunaTime).getTime() + derMinute*60000)) +
+      ' tak table tumhari'
+    : 'Upar se aane ka time chuno';
+}
+
+async function bookingKaro(){
+  if (!chunaTime) return HotelAPI.toast('Pehle aane ka time chuno', true);
+  if (!val('bName')) return HotelAPI.toast('Naam likho', true);
+  if (val('bPhone').length !== 10)
+    return HotelAPI.toast('Mobile 10 digit ka likho', true);
+  HotelAPI.loading(true);
+  try {
+    const start = timeSeDate(chunaTime);
+    const r = await HotelAPI.post('/booking/create', {
+      hotelId, tableId, type:'table',
+      customerName:val('bName'), customerPhone:val('bPhone'),
+      totalPeople:Number(val('bPeople')) || 2,
+      bookingDate:start.toISOString(), bookingTime:chunaTime,
+      startAt:start.toISOString(), durationMin:derMinute,
+      note:val('bNote')
+    });
+    localStorage.setItem('meriTableBooking', JSON.stringify({
+      id:r.data._id, phone:val('bPhone'), tableNo:r.data.tableNo,
+      hotelName:hotel.hotelName, startAt:r.data.startAt, endAt:r.data.endAt }));
+    HotelAPI.toast(r.message);
+    chunaTime = '';
+    await dinChuno(dinOffset);
+    meriBookingDikhao();
+    window.scrollTo({ top:document.body.scrollHeight, behavior:'smooth' });
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+
+function meriBookingDikhao(){
+  let meri = null;
+  try { meri = JSON.parse(localStorage.getItem('meriTableBooking') || 'null'); } catch(e){}
+  if (!meri || new Date(meri.endAt) < new Date()){
+    meriBooking.style.display = 'none';
+    return;
+  }
+  meriBooking.style.display = 'block';
+  meriBooking.innerHTML = `
+    <b>✅ Tumhari booking pakki hai</b>
+    <div style="margin:9px 0;line-height:1.7">
+      🪑 Table ${meri.tableNo} · ${meri.hotelName}<br>
+      🕐 ${new Date(meri.startAt).toLocaleString('en-IN')} se
+         ${timeDikhao(new Date(meri.endAt))} tak</div>
+    <button class="laal" style="width:100%;padding:13px"
+      onclick="meriCancel()">Booking cancel karo</button>`;
+}
+
+async function meriCancel(){
+  if (!confirm('Booking cancel kar du? Table khali ho jayegi.')) return;
+  const meri = JSON.parse(localStorage.getItem('meriTableBooking'));
+  HotelAPI.loading(true);
+  try {
+    const r = await HotelAPI.patch('/booking/' + meri.id + '/customer-cancel',
+      { customerPhone:meri.phone });
+    localStorage.removeItem('meriTableBooking');
+    HotelAPI.toast(r.message);
+    meriBookingDikhao();
+    dinChuno(dinOffset);
+  } catch(e){ HotelAPI.toast(e.message, true); }
+  HotelAPI.loading(false);
+}
+shuru();
+</script>
+</body>
+</html>

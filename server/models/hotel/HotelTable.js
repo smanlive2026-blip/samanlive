@@ -1,14 +1,15 @@
-// LOCATION: server/models/hotel/HotelTable.js - V2 HOTEL SYSTEM - TABLE MAP - FULL CODE
-// RULE: Table dhaba, restaurant, hotel teeno me rahegi. Map My Home jaisa, area ke hisaab se.
+// LOCATION: server/models/hotel/HotelTable.js - V3 HOTEL SYSTEM - TABLE MAP - FULL CODE
+// RULE: Table by default LIVE rahegi. Malik sirf live/band kar sakta hai, booking nahi rok sakta.
 const mongoose = require('mongoose');
 
 const hotelTableSchema = new mongoose.Schema({
   hotelId:{type:mongoose.Schema.Types.ObjectId,ref:'Hotel',required:true,index:true},
-  tableNo:{type:String,required:true,trim:true},        // T1, T2, Family-1
-  capacity:{type:Number,default:4},                     // kitne log baith sakte hai
-  area:{type:String,default:'Main'},                    // Main, Family, AC, Bahar, Upar
+  tableNo:{type:String,required:true,trim:true},
+  capacity:{type:Number,default:4},
+  area:{type:String,default:'Main'},
   shape:{type:String,enum:['chaukor','gol','lambi'],default:'chaukor'},
-  jagah:{type:String,default:''},                       // Khidki ke paas, Counter ke saamne, AC ke neeche
+  jagah:{type:String,default:''},
+  isLive:{type:Boolean,default:true,index:true},       // malik ka ekmatra control
   status:{type:String,enum:['khali','bhara','bill','booked','band'],default:'khali',index:true},
   currentOrderId:{type:mongoose.Schema.Types.ObjectId,ref:'FoodOrder',default:null},
   waiterId:{type:mongoose.Schema.Types.ObjectId,ref:'HotelStaff',default:null},
