@@ -1,0 +1,774 @@
+<!-- LOCATION: public/hotellive/menu.html - V1 HOTEL SYSTEM - PROFESSIONAL MENU - FULL CODE -->
+<!-- URL: /hotellive/menu.html?hotelId=... -->
+<!-- Dine-In: /hotellive/menu.html?hotelId=...&tableId=...&tableNo=T1 -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+:root{--paper:#fffaf0;--ink:#2b2118;--gold:#b45309;--line:#e7d8bd}
+body{background:#e8ddc9;color:var(--ink);padding-bottom:96px}
+.topbar{position:sticky;top:0;z-index:60;background:#1c1917;color:#fff;
+  padding:12px 16px;display:flex;align-items:center;gap:12px}
+.topbar button{background:transparent;padding:4px 8px;font-size:20px}
+.topbar b{font-size:16px}.topbar small{display:block;color:#d6d3d1;font-size:11px}
+.paper{max-width:820px;margin:16px auto;background:var(--paper);
+  border:1px solid var(--line);box-shadow:0 14px 40px rgba(60,40,10,.22);
+  padding:28px 22px 34px;position:relative}
+.paper:before{content:'';position:absolute;inset:9px;border:1.5px solid var(--line);
+  pointer-events:none}
+.cover{text-align:center;padding:8px 12px 20px;position:relative}
+.cover .orn{color:var(--gold);letter-spacing:6px;font-size:13px}
+.cover h1{font-family:Georgia,'Times New Roman',serif;font-size:36px;
+  line-height:1.15;margin:8px 0 4px;font-weight:600}
+.cover .tag{font-family:Georgia,serif;font-style:italic;color:#78716c}
+.cover .meta{margin-top:12px;font-size:12px;font-weight:700;color:#57534e}
+.table-chip{display:inline-block;margin-top:12px;background:#14532d;color:#fff;
+  padding:7px 14px;border-radius:30px;font-size:13px;font-weight:800}
+.tools{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;gap:9px;
+  margin:4px 4px 14px}
+.tools input{margin:0;background:#fff;border-color:var(--line)}
+.veg-toggle{background:#fff;color:#166534;border:1.5px solid #bbf7d0}
+.veg-toggle.on{background:#166534;color:#fff}
+.cats{position:sticky;top:58px;z-index:40;display:flex;gap:8px;overflow-x:auto;
+  padding:10px 4px;background:var(--paper);scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat-btn{flex:0 0 auto;background:#fff;color:#44403c;border:1.5px solid var(--line);
+  border-radius:30px;padding:9px 16px;font-size:13px}
+.cat-btn.on{background:#1c1917;color:#fbbf24;border-color:#1c1917}
+.section{position:relative;padding:20px 4px 4px}
+.section-head{text-align:center;margin-bottom:8px}
+.section-head h2{font-family:Georgia,serif;font-size:25px;font-weight:600;
+  letter-spacing:1px;text-transform:uppercase}
+.section-head span{color:var(--gold);font-size:12px;letter-spacing:4px}
+.dish{display:grid;grid-template-columns:1fr 86px;gap:14px;padding:15px 2px;
+  border-bottom:1px dashed var(--line);cursor:pointer}
+.dish:last-child{border-bottom:none}
+.dish-main{min-width:0}
+.dish-title{display:flex;align-items:baseline;gap:7px}
+.dish-title h3{font-family:Georgia,serif;font-size:18px;font-weight:600}
+.dots{flex:1;border-bottom:2px dotted #c9b48a;min-width:18px}
+.price{font-family:Georgia,serif;font-size:17px;font-weight:700;color:var(--gold);
+  white-space:nowrap}
+.desc{color:#78716c;font-size:13px;line-height:1.5;margin:5px 0 8px}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.mini-badge{font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;
+  background:#fef3c7;color:#92400e}
+.mini-badge.green{background:#dcfce7;color:#166534}
+.dish-side{text-align:center}
+.dish-img{width:86px;height:74px;object-fit:cover;border-radius:12px;
+  background:#fde68a;display:grid;place-items:center;font-size:34px;overflow:hidden}
+.dish-img img{width:100%;height:100%;object-fit:cover}
+.add-btn{margin-top:-14px;position:relative;background:#fff;color:#15803d;
+  border:1.5px solid #bbf7d0;padding:7px 20px;border-radius:9px;
+  box-shadow:0 3px 10px rgba(0,0,0,.12);font-size:13px}
+.stepper{margin-top:-14px;position:relative;display:inline-flex;align-items:center;
+  background:#15803d;color:#fff;border-radius:9px;overflow:hidden;
+  box-shadow:0 3px 10px rgba(0,0,0,.16)}
+.stepper button{background:transparent;padding:7px 12px;font-size:16px}
+.stepper b{min-width:20px}
+.cart-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;
+  max-width:760px;margin:auto;background:#14532d;color:#fff;border-radius:16px;
+  padding:15px 18px;display:none;justify-content:space-between;align-items:center;
+  box-shadow:0 12px 30px rgba(0,0,0,.3);cursor:pointer;font-weight:800}
+.cart-bar small{display:block;font-weight:600;opacity:.85}
+.sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:80;
+  display:none;align-items:flex-end}
+.sheet{background:#fff;width:100%;max-width:760px;margin:auto;max-height:92vh;
+  overflow:auto;border-radius:22px 22px 0 0;padding:18px}
+.sheet-img{width:100%;height:230px;object-fit:cover;border-radius:16px;background:#fef3c7}
+.size-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.size-card{border:1.5px solid #e5e7eb;border-radius:13px;padding:13px;cursor:pointer}
+.size-card.on{border-color:#15803d;background:#f0fdf4}
+.qty-row{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
+.qty-big{display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;
+  border-radius:12px;padding:4px}
+.qty-big button{background:#fff;color:#14532d;width:38px;height:38px;padding:0;
+  font-size:20px;border-radius:9px}
+.qty-big b{min-width:34px;text-align:center;font-size:17px}
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.type-btn{background:#f8fafc;color:#334155;border:1.5px solid #e2e8f0;padding:12px 5px}
+.type-btn.on{background:#14532d;color:#fff;border-color:#14532d}
+.cart-line{display:flex;justify-content:space-between;gap:10px;padding:11px 0;
+  border-bottom:1px solid #f1f5f9}
+.total-line{display:flex;justify-content:space-between;padding:7px 0;color:#475569}
+.total-line.grand{font-size:18px;font-weight:900;color:#111827;
+  border-top:1.5px dashed #cbd5e1;margin-top:8px;padding-top:12px}
+.success{text-align:center;padding:22px 8px}
+.success .icon{font-size:58px;display:block}
+@media(max-width:560px){
+  .paper{margin:0;padding:24px 15px 30px;border:none}
+  .cover h1{font-size:30px}
+  .dish{grid-template-columns:1fr 76px;gap:10px}
+  .dish-img{width:76px;height:68px}
+  .dish-title h3{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button onclick="history.back()">←</button>
+  <div>
+    <b id="topHotelName">Menu</b>
+    <small id="topSub">Apni pasand select karein</small>
+  </div>
+</div>
+
+<main class="paper">
+  <section class="cover">
+    <div class="orn">✦ ✦ ✦</div>
+    <h1 id="hotelName">Menu</h1>
+    <div class="tag" id="hotelTag">Fresh taste, served with care</div>
+    <div class="meta" id="hotelMeta"></div>
+    <div id="tableChip"></div>
+  </section>
+
+  <div class="tools">
+    <input id="search" placeholder="Dish search karein..." oninput="menuRender()">
+    <button class="veg-toggle" id="vegBtn" onclick="vegToggle()">🟢 Veg Only</button>
+  </div>
+
+  <nav class="cats" id="cats"></nav>
+  <div id="menuBox"></div>
+</main>
+
+<div class="cart-bar" id="cartBar" onclick="checkoutKholo()">
+  <div><span id="cartCount">0 items</span><small id="cartTypeText">Order review karein</small></div>
+  <div><span id="cartTotal">₹0</span> &nbsp;›</div>
+</div>
+
+<div class="sheet-wrap" id="sheetWrap" onclick="sheetBahirClick(event)">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const hotelId = params.get('hotelId') || HotelAPI.hotelId();
+const tableId = params.get('tableId') || '';
+const tableNo = params.get('tableNo') || '';
+
+let hotel = null;
+let menu = [];
+let activeCat = 'All';
+let vegOnly = false;
+let cart = {}; // key: itemId_size
+let selectedItem = null;
+let selectedSize = 'full';
+let selectedQty = 1;
+let orderType = tableId ? 'dine-in' : 'parcel';
+let lastOrder = null;
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+const val = id => document.getElementById(id)?.value.trim() || '';
+
+function itemPrice(item, size) {
+  return size === 'half' && item.halfPrice > 0 ? item.halfPrice : item.price;
+}
+
+function cartKey(itemId, size) {
+  return itemId + '_' + size;
+}
+
+function cartItems() {
+  return Object.values(cart).filter(i => i.qty > 0);
+}
+
+function cartSubtotal() {
+  return cartItems().reduce((sum, i) => sum + i.price * i.qty, 0);
+}
+
+function cartCount() {
+  return cartItems().reduce((sum, i) => sum + i.qty, 0);
+}
+
+async function shuru() {
+  if (!hotelId) {
+    menuBox.innerHTML = '<div class="khali"><span class="icon">🍽️</span>Hotel select nahi hua</div>';
+    return;
+  }
+
+  HotelAPI.loading(true);
+  try {
+    const [hotelRes, menuRes] = await Promise.all([
+      HotelAPI.get('/' + hotelId),
+      HotelAPI.get('/menu/' + hotelId)
+    ]);
+
+    hotel = hotelRes.data;
+    menu = menuRes.data || [];
+
+    document.title = hotel.hotelName + ' - Menu';
+    hotelName.textContent = hotel.hotelName;
+    topHotelName.textContent = hotel.hotelName;
+    hotelTag.textContent = hotel.description || 'Fresh taste, served with care';
+    hotelMeta.textContent =
+      (hotel.isOpen ? '● Open Now' : '● Closed') +
+      '  ·  ' + hotel.openTime + ' - ' + hotel.closeTime +
+      (hotel.rating ? '  ·  ★ ' + hotel.rating : '');
+
+    if (tableId) {
+      tableChip.innerHTML =
+        '<span class="table-chip">🪑 Table ' + esc(tableNo || '') +
+        ' · Dine-In Order</span>';
+      topSub.textContent = 'Table ' + (tableNo || '') + ' par order karein';
+    }
+
+    categoriesRender();
+    menuRender();
+    cartBarRender();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function categories() {
+  return ['All', ...new Set(menu.map(i => i.category || 'Main Course'))];
+}
+
+function categoriesRender() {
+  cats.innerHTML = categories().map(cat =>
+    '<button class="cat-btn ' + (activeCat === cat ? 'on' : '') +
+    '" onclick="catSelect(\'' + esc(cat).replaceAll("'", "\\'") + '\')">' +
+    esc(cat) + '</button>'
+  ).join('');
+}
+
+function catSelect(cat) {
+  activeCat = cat;
+  categoriesRender();
+  menuRender();
+}
+
+function vegToggle() {
+  vegOnly = !vegOnly;
+  vegBtn.classList.toggle('on', vegOnly);
+  menuRender();
+}
+
+function dishControl(item) {
+  const fullQty = cart[cartKey(item._id, 'full')]?.qty || 0;
+  const halfQty = cart[cartKey(item._id, 'half')]?.qty || 0;
+
+  if (!fullQty && !halfQty) {
+    return '<button class="add-btn" onclick="event.stopPropagation();quickAdd(\'' +
+      item._id + '\')">ADD +</button>';
+  }
+
+  if (halfQty && !fullQty) {
+    return '<div class="stepper" onclick="event.stopPropagation()">' +
+      '<button onclick="qtyChange(\'' + item._id + '\',\'half\',-1)">−</button>' +
+      '<b>' + halfQty + '</b>' +
+      '<button onclick="qtyChange(\'' + item._id + '\',\'half\',1)">+</button></div>' +
+      '<div class="chhota">Half</div>';
+  }
+
+  return '<div class="stepper" onclick="event.stopPropagation()">' +
+    '<button onclick="qtyChange(\'' + item._id + '\',\'full\',-1)">−</button>' +
+    '<b>' + fullQty + '</b>' +
+    '<button onclick="qtyChange(\'' + item._id + '\',\'full\',1)">+</button></div>' +
+    (halfQty ? '<div class="chhota">+ ' + halfQty + ' Half</div>' : '');
+}
+
+function menuRender() {
+  const search = val('search').toLowerCase();
+
+  const filtered = menu.filter(item =>
+    (activeCat === 'All' || item.category === activeCat) &&
+    (!vegOnly || item.foodType === 'veg') &&
+    (!search ||
+      item.name.toLowerCase().includes(search) ||
+      (item.description || '').toLowerCase().includes(search))
+  );
+
+  if (!filtered.length) {
+    menuBox.innerHTML =
+      '<div class="khali"><span class="icon">🍽️</span>Is category me koi dish nahi mili</div>';
+    return;
+  }
+
+  const grouped = {};
+  filtered.forEach(item => {
+    const cat = item.category || 'Main Course';
+    (grouped[cat] = grouped[cat] || []).push(item);
+  });
+
+  menuBox.innerHTML = Object.keys(grouped).map(cat => `
+    <section class="section">
+      <div class="section-head">
+        <span>✦ ✦ ✦</span>
+        <h2>${esc(cat)}</h2>
+      </div>
+      ${grouped[cat].map(item => `
+        <article class="dish" onclick="dishKholo('${item._id}')">
+          <div class="dish-main">
+            <div class="dish-title">
+              <span class="veg-dot ${item.foodType === 'veg' ? '' : 'nonveg'}"></span>
+              <h3>${esc(item.name)}</h3>
+              <span class="dots"></span>
+              <span class="price">${HotelAPI.paisa(item.price)}</span>
+            </div>
+            ${item.description
+              ? '<p class="desc">' + esc(item.description) + '</p>'
+              : '<p class="desc">Freshly prepared</p>'}
+            <div class="badges">
+              ${item.isBestseller ? '<span class="mini-badge">★ Bestseller</span>' : ''}
+              ${item.halfPrice ? '<span class="mini-badge green">Half ' +
+                HotelAPI.paisa(item.halfPrice) + '</span>' : ''}
+              <span class="mini-badge green">⏱ ${item.prepTime || 15} min</span>
+            </div>
+          </div>
+          <div class="dish-side">
+            <div class="dish-img">
+              ${item.image
+                ? '<img src="' + esc(item.image) + '" alt="' + esc(item.name) +
+                  '" onerror="this.parentElement.textContent=\'🍽️\'">'
+                : '🍽️'}
+            </div>
+            ${dishControl(item)}
+          </div>
+        </article>
+      `).join('')}
+    </section>
+  `).join('');
+}
+
+function quickAdd(itemId) {
+  const item = menu.find(i => i._id === itemId);
+  if (!item) return;
+
+  if (item.halfPrice > 0) {
+    dishKholo(itemId);
+    return;
+  }
+
+  qtyChange(itemId, 'full', 1);
+}
+
+function qtyChange(itemId, size, change) {
+  const item = menu.find(i => i._id === itemId);
+  if (!item) return;
+
+  const key = cartKey(itemId, size);
+
+  if (!cart[key]) {
+    cart[key] = {
+      menuItemId: item._id,
+      name: item.name,
+      size,
+      price: itemPrice(item, size),
+      qty: 0,
+      note: ''
+    };
+  }
+
+  cart[key].qty += change;
+
+  if (cart[key].qty <= 0) delete cart[key];
+
+  menuRender();
+  cartBarRender();
+}
+
+function cartBarRender() {
+  const count = cartCount();
+  cartBar.style.display = count ? 'flex' : 'none';
+  cartCountEl();
+}
+
+function cartCountEl() {
+  document.getElementById('cartCount').textContent =
+    cartCount() + (cartCount() === 1 ? ' item' : ' items');
+  document.getElementById('cartTotal').textContent =
+    HotelAPI.paisa(cartSubtotal());
+  document.getElementById('cartTypeText').textContent =
+    orderType === 'dine-in'
+      ? 'Table ' + (tableNo || '') + ' · Dine-In'
+      : orderType === 'delivery'
+        ? 'Home Delivery'
+        : 'Parcel Order';
+}
+
+function dishKholo(itemId) {
+  selectedItem = menu.find(i => i._id === itemId);
+  if (!selectedItem) return;
+
+  selectedSize = 'full';
+  selectedQty = 1;
+  dishSheetRender();
+  sheetWrap.style.display = 'flex';
+}
+
+function dishSheetRender() {
+  const item = selectedItem;
+  const total = itemPrice(item, selectedSize) * selectedQty;
+
+  sheet.innerHTML = `
+    ${item.image
+      ? '<img class="sheet-img" src="' + esc(item.image) + '" alt="' + esc(item.name) + '">'
+      : '<div class="sheet-img" style="display:grid;place-items:center;font-size:64px">🍽️</div>'}
+
+    <div style="display:flex;justify-content:space-between;gap:12px;margin-top:16px">
+      <div>
+        <span class="veg-dot ${item.foodType === 'veg' ? '' : 'nonveg'}"></span>
+        <b style="font-family:Georgia,serif;font-size:24px"> ${esc(item.name)}</b>
+        <div class="chhota" style="margin-top:5px">
+          ${esc(item.category)} · ⏱ ${item.prepTime || 15} min
+          ${item.isBestseller ? ' · ★ Bestseller' : ''}
+        </div>
+      </div>
+      <b style="font-size:20px;color:#b45309">${HotelAPI.paisa(item.price)}</b>
+    </div>
+
+    <p style="color:#64748b;line-height:1.6;margin:12px 0">
+      ${esc(item.description || 'Freshly prepared with quality ingredients.')}
+    </p>
+
+    ${item.halfPrice > 0 ? `
+      <label>Portion select karein</label>
+      <div class="size-grid">
+        <div class="size-card ${selectedSize === 'half' ? 'on' : ''}"
+             onclick="sizeSelect('half')">
+          <b>Half</b><br>
+          <span class="chhota">${HotelAPI.paisa(item.halfPrice)}</span>
+        </div>
+        <div class="size-card ${selectedSize === 'full' ? 'on' : ''}"
+             onclick="sizeSelect('full')">
+          <b>Full</b><br>
+          <span class="chhota">${HotelAPI.paisa(item.price)}</span>
+        </div>
+      </div>` : ''}
+
+    <label>Special instruction</label>
+    <input id="dishNote" placeholder="Kam mirchi, bina pyaaz, extra spicy...">
+
+    <div class="qty-row">
+      <b>Quantity</b>
+      <div class="qty-big">
+        <button onclick="selectedQtyChange(-1)">−</button>
+        <b>${selectedQty}</b>
+        <button onclick="selectedQtyChange(1)">+</button>
+      </div>
+    </div>
+
+    <button class="hara" style="width:100%;padding:16px" onclick="dishCartMeAdd()">
+      Add to Order · ${HotelAPI.paisa(total)}
+    </button>
+    <button class="halka" style="width:100%;margin-top:9px" onclick="sheetBand()">
+      Close
+    </button>
+  `;
+}
+
+function sizeSelect(size) {
+  const note = val('dishNote');
+  selectedSize = size;
+  dishSheetRender();
+  document.getElementById('dishNote').value = note;
+}
+
+function selectedQtyChange(change) {
+  const note = val('dishNote');
+  selectedQty = Math.min(Math.max(selectedQty + change, 1), 50);
+  dishSheetRender();
+  document.getElementById('dishNote').value = note;
+}
+
+function dishCartMeAdd() {
+  const item = selectedItem;
+  const key = cartKey(item._id, selectedSize);
+  const note = val('dishNote');
+
+  if (!cart[key]) {
+    cart[key] = {
+      menuItemId: item._id,
+      name: item.name,
+      size: selectedSize,
+      price: itemPrice(item, selectedSize),
+      qty: 0,
+      note: ''
+    };
+  }
+
+  cart[key].qty += selectedQty;
+  if (note) cart[key].note = note;
+
+  sheetBand();
+  menuRender();
+  cartBarRender();
+  HotelAPI.toast(item.name + ' order me add ho gaya');
+}
+
+function checkoutKholo() {
+  if (!cartItems().length) return;
+  checkoutRender();
+  sheetWrap.style.display = 'flex';
+}
+
+function orderTotals() {
+  const subtotal = cartSubtotal();
+  const gst = Math.round(subtotal * (hotel?.gstPercent || 0) / 100);
+  const delivery = orderType === 'delivery' ? (hotel?.deliveryCharge || 0) : 0;
+  return {
+    subtotal,
+    gst,
+    delivery,
+    total: subtotal + gst + delivery
+  };
+}
+
+function checkoutRender() {
+  const totals = orderTotals();
+  const savedName = localStorage.getItem('customerName') || '';
+  const savedPhone = localStorage.getItem('meraPhone') || '';
+
+  sheet.innerHTML = `
+    <b style="font-size:21px">Order Review</b>
+    <div class="chhota" style="margin-top:4px">${esc(hotel.hotelName)}</div>
+
+    <label style="margin-top:16px">Order type</label>
+    <div class="type-grid">
+      <button class="type-btn ${orderType === 'dine-in' ? 'on' : ''}"
+        ${tableId ? '' : 'disabled style="opacity:.4"'}
+        onclick="orderTypeSelect('dine-in')">
+        🪑<br>Dine-In
+      </button>
+      <button class="type-btn ${orderType === 'parcel' ? 'on' : ''}"
+        onclick="orderTypeSelect('parcel')">
+        📦<br>Parcel
+      </button>
+      <button class="type-btn ${orderType === 'delivery' ? 'on' : ''}"
+        ${hotel.features?.delivery ? '' : 'disabled style="opacity:.4"'}
+        onclick="orderTypeSelect('delivery')">
+        🛵<br>Delivery
+      </button>
+    </div>
+
+    ${orderType === 'dine-in'
+      ? '<div class="badge hara" style="margin-bottom:12px">Table ' +
+        esc(tableNo || '') + ' par serve hoga</div>'
+      : ''}
+
+    <div>
+      ${cartItems().map(item => `
+        <div class="cart-line">
+          <div>
+            <b>${esc(item.name)}</b>
+            <span class="chhota">${item.size === 'half' ? '(Half)' : ''}</span>
+            <div class="chhota">
+              ${HotelAPI.paisa(item.price)} × ${item.qty}
+              ${item.note ? '<br>Note: ' + esc(item.note) : ''}
+            </div>
+          </div>
+          <div style="text-align:right">
+            <b>${HotelAPI.paisa(item.price * item.qty)}</b>
+            <div class="stepper" style="margin-top:7px">
+              <button onclick="checkoutQty('${item.menuItemId}','${item.size}',-1)">−</button>
+              <b>${item.qty}</b>
+              <button onclick="checkoutQty('${item.menuItemId}','${item.size}',1)">+</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div style="margin:12px 0">
+      <div class="total-line"><span>Subtotal</span><span>${HotelAPI.paisa(totals.subtotal)}</span></div>
+      <div class="total-line"><span>GST ${hotel.gstPercent || 0}%</span><span>${HotelAPI.paisa(totals.gst)}</span></div>
+      ${totals.delivery
+        ? '<div class="total-line"><span>Delivery charge</span><span>' +
+          HotelAPI.paisa(totals.delivery) + '</span></div>'
+        : ''}
+      <div class="total-line grand"><span>Total</span><span>${HotelAPI.paisa(totals.total)}</span></div>
+    </div>
+
+    <label>Your name *</label>
+    <input id="customerName" value="${esc(savedName)}" placeholder="Full name">
+
+    <label>Mobile number *</label>
+    <input id="customerPhone" type="tel" maxlength="10"
+      value="${esc(savedPhone)}" placeholder="10 digit mobile number">
+
+    ${orderType === 'delivery' ? `
+      <label>Delivery address *</label>
+      <textarea id="customerAddress" rows="3"
+        placeholder="House no, street, area, landmark"></textarea>
+    ` : ''}
+
+    <label>Order note</label>
+    <input id="orderNote" placeholder="Koi special instruction hai to likhein">
+
+    <button class="hara" style="width:100%;padding:16px;margin-top:6px"
+      onclick="orderPlace()">
+      ${orderType === 'dine-in' ? '🪑 Table Par Order Karein' : '✅ Order Place Karein'}
+      · ${HotelAPI.paisa(totals.total)}
+    </button>
+
+    <div class="chhota" style="text-align:center;margin-top:9px">
+      Payment hotel par cash ya UPI se kar sakte hain.
+    </div>
+
+    <button class="halka" style="width:100%;margin-top:10px" onclick="sheetBand()">
+      Menu par wapas jayein
+    </button>
+  `;
+}
+
+function orderTypeSelect(type) {
+  orderType = type;
+  cartBarRender();
+  checkoutRender();
+}
+
+function checkoutQty(itemId, size, change) {
+  qtyChange(itemId, size, change);
+
+  if (!cartItems().length) {
+    sheetBand();
+    return;
+  }
+
+  checkoutRender();
+}
+
+async function orderPlace() {
+  const name = val('customerName');
+  const phone = val('customerPhone').replace(/\D/g, '').slice(-10);
+  const address = val('customerAddress');
+
+  if (!name) return HotelAPI.toast('Apna naam likhein', true);
+  if (phone.length !== 10) {
+    return HotelAPI.toast('10 digit mobile number likhein', true);
+  }
+  if (orderType === 'delivery' && !address) {
+    return HotelAPI.toast('Delivery address likhein', true);
+  }
+  if (!hotel.isOpen) {
+    return HotelAPI.toast('Hotel abhi band hai', true);
+  }
+
+  localStorage.setItem('customerName', name);
+  localStorage.setItem('meraPhone', phone);
+
+  const items = cartItems().map(item => ({
+    menuItemId: item.menuItemId,
+    qty: item.qty,
+    size: item.size,
+    note: item.note || ''
+  }));
+
+  HotelAPI.loading(true);
+  try {
+    let response;
+
+    if (orderType === 'dine-in') {
+      response = await HotelAPI.post('/order/dine-in', {
+        hotelId,
+        tableId,
+        items,
+        customer: { name, phone },
+        note: val('orderNote')
+      });
+    } else {
+      response = await HotelAPI.post('/order/parcel', {
+        hotelId,
+        orderType,
+        items,
+        customer: { name, phone, address }
+      });
+    }
+
+    lastOrder = response.data;
+    cart = {};
+    menuRender();
+    cartBarRender();
+    successRender(response.message);
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function successRender(message) {
+  const order = lastOrder;
+
+  sheet.innerHTML = `
+    <div class="success">
+      <span class="icon">🎉</span>
+      <b style="font-size:23px">Order mil gaya</b>
+      <p style="color:#64748b;line-height:1.6;margin:10px 0">
+        ${esc(message || 'Aapka order kitchen me bhej diya gaya hai.')}
+      </p>
+
+      <div style="background:#f8fafc;border-radius:14px;padding:15px;text-align:left">
+        <div class="total-line"><span>Order No.</span><b>${esc(order.orderNo)}</b></div>
+        <div class="total-line"><span>Order type</span>
+          <b>${order.orderType === 'table' ? 'Dine-In' :
+               order.orderType === 'delivery' ? 'Delivery' : 'Parcel'}</b></div>
+        ${order.tableNo
+          ? '<div class="total-line"><span>Table</span><b>' +
+            esc(order.tableNo) + '</b></div>'
+          : ''}
+        <div class="total-line grand"><span>Total</span>
+          <span>${HotelAPI.paisa(order.totalAmount)}</span></div>
+      </div>
+
+      ${order.orderType === 'table' ? `
+        <button class="hara" style="width:100%;padding:15px;margin-top:16px"
+          onclick="sheetBand()">
+          🍽️ Aur items order karein
+        </button>
+        <button style="width:100%;padding:15px;margin-top:9px;background:#b45309"
+          onclick="billRequest()">
+          🧾 Bill mangwayein
+        </button>
+      ` : `
+        <button class="hara" style="width:100%;padding:15px;margin-top:16px"
+          onclick="sheetBand()">
+          Theek hai
+        </button>
+      `}
+    </div>
+  `;
+}
+
+async function billRequest() {
+  if (!lastOrder) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/order/' + lastOrder._id + '/request-bill',
+      { customerPhone: localStorage.getItem('meraPhone') }
+    );
+
+    lastOrder = response.data;
+    HotelAPI.toast(response.message);
+    sheetBand();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function sheetBand() {
+  sheetWrap.style.display = 'none';
+}
+
+function sheetBahirClick(event) {
+  if (event.target === sheetWrap) sheetBand();
+}
+
+shuru();
+</script>
+</body>
+</html>

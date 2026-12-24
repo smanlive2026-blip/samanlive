@@ -1,25 +1,27 @@
-<!-- LOCATION: public/hotellive/detail.html - V4 HOTEL SYSTEM - GALLERY + TABLE MAP + RATING + ORDER - FULL CODE -->
-<!-- V4: Upar Meri Booking ka button, customer apni booking dekh payega -->
-<!-- RULE: Table dabate hi usi table ka booking page. Look mode se badlega. -->
+<!-- LOCATION: public/hotellive/detail.html - V5 HOTEL SYSTEM - HOTEL DETAIL + TABLE MAP - FULL CODE -->
+<!-- Menu is page par nahi dikhega. Menu ke liye alag professional page hai. -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Menu</title>
+<title>Hotel Details</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
+body{padding-bottom:28px}
 .gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#ffedd5}
-.gallery img{width:100%;height:235px;object-fit:cover;flex-shrink:0;scroll-snap-align:start}
+.gallery img{width:100%;height:250px;object-fit:cover;flex-shrink:0;scroll-snap-align:start}
+.gallery-empty{height:170px;width:100%;display:grid;place-items:center;font-size:58px}
 .gallery-count{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.65);
-  color:#fff;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
-.malik-row{display:flex;gap:11px;align-items:center;margin-top:12px;
+  color:#fff;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:700}
+.owner-row{display:flex;gap:11px;align-items:center;margin-top:13px;
   background:#fff7ed;border-radius:14px;padding:10px 12px}
-.malik-row img{width:50px;height:50px;border-radius:50%;object-fit:cover;background:#ffedd5}
-.area-box{background:rgba(255,251,235,.9);border:1.5px dashed #d6a05a;
+.owner-row img{width:50px;height:50px;border-radius:50%;object-fit:cover;background:#ffedd5}
+.area-box{background:rgba(255,251,235,.92);border:1.5px dashed #d6a05a;
   border-radius:16px;padding:12px;margin-bottom:12px}
 .area-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.area-head b{font-size:14px}.area-head span{font-size:11px;color:#92400e;font-weight:800}
+.area-head b{font-size:14px}
+.area-head span{font-size:11px;color:#92400e;font-weight:800}
 .area-head::after{content:'';flex:1;height:2px;
   background:repeating-linear-gradient(90deg,#d6a05a 0 8px,transparent 8px 14px)}
 .table-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
@@ -35,419 +37,624 @@
 .t-box.booked{background:linear-gradient(180deg,#fbbf24,#f59e0b)}
 .t-box.band{background:linear-gradient(180deg,#a8b6c6,#94a3b8)}
 .t-box.gol{border-radius:50% 50% 16px 16px}
-.cart-bar{position:fixed;bottom:0;left:0;right:0;background:#16a34a;color:#fff;
-  padding:15px 18px;display:none;justify-content:space-between;align-items:center;
-  font-weight:800;font-size:16px;cursor:pointer;z-index:60}
-.popup{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;
-  align-items:flex-end;z-index:70}
-.popup .andar{background:#fff;width:100%;max-height:88vh;overflow:auto;
-  border-radius:20px 20px 0 0;padding:18px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:700;margin-top:4px}
+.menu-main-btn{width:100%;padding:18px;margin:2px 0 12px;border-radius:16px;
+  background:linear-gradient(135deg,#14532d,#16a34a);font-size:18px;
+  box-shadow:0 10px 24px rgba(22,101,52,.28)}
+.menu-main-btn small{display:block;font-size:12px;font-weight:600;opacity:.88;margin-top:3px}
+.action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.action-grid button{padding:13px 5px;background:#fff;color:#334155;
+  border:1.5px solid #e2e8f0}
+.action-grid span{display:block;font-size:20px;margin-bottom:3px}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.56);display:none;
+  align-items:flex-end;z-index:80}
+.popup-inner{background:#fff;width:100%;max-width:760px;margin:auto;
+  max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:19px}
+.option-btn{width:100%;display:flex;align-items:center;gap:13px;text-align:left;
+  padding:15px;margin-top:10px;border-radius:15px;background:#f8fafc;
+  color:#1e293b;border:1.5px solid #e2e8f0}
+.option-btn .option-icon{font-size:27px}
+.option-btn b{display:block;font-size:16px}
+.option-btn small{display:block;color:#64748b;margin-top:2px;font-weight:600}
+.option-btn.primary{background:#14532d;color:#fff;border-color:#14532d}
+.option-btn.primary small{color:#bbf7d0}
+.option-btn:disabled{opacity:.45;cursor:not-allowed}
 .star-row{font-size:34px;letter-spacing:5px;cursor:pointer;color:#cbd5e1}
-.star-row .bhara{color:#f59e0b}
+.star-row .filled{color:#f59e0b}
 .review-row{padding:12px 0;border-bottom:1px solid #f1f5f9}
 .rating-bar{height:8px;background:#e2e8f0;border-radius:10px;overflow:hidden;flex:1}
 .rating-bar div{height:100%;background:#f59e0b}
 body.dhaba{background:#fdf6ec}
 body.dhaba .card{border:2px solid #e7c9a9;border-radius:18px}
-body.dhaba .malik-row{background:#fef3c7}
+body.dhaba .owner-row{background:#fef3c7}
 body.hotel{background:#111827;color:#f3f4f6}
 body.hotel .card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
 body.hotel .chhota{color:#9ca3af}
-body.hotel .malik-row{background:#111827;border:1px solid #d4af37}
-body.hotel input{background:#1f2937;color:#fff;border-color:#4b5563}
+body.hotel .owner-row{background:#111827;border:1px solid #d4af37}
 body.hotel .area-box{background:#111827;border-color:#d4af37}
 body.hotel .area-head span{color:#f5d67b}
-body.hotel .menu-row{border-bottom-color:#374151}
-body.hotel .popup .andar{background:#1f2937;color:#f3f4f6}
-body.hotel .popup input,body.hotel .popup select,body.hotel .popup textarea{
-  background:#111827;color:#fff;border-color:#4b5563}
+body.hotel .popup-inner{background:#1f2937;color:#f3f4f6}
+body.hotel .popup input,
+body.hotel .popup select,
+body.hotel .popup textarea{background:#111827;color:#fff;border-color:#4b5563}
+body.hotel .action-grid button{background:#1f2937;color:#f3f4f6;border-color:#374151}
 </style>
 </head>
-<body style="padding-bottom:84px">
-<div id="upar"></div>
-<div class="hotel-wrap">
-  <button style="width:100%;padding:15px;margin-bottom:12px;background:#d97706"
-    onclick="location.href='/hotellive/my-bookings.html'">
-    🪑 Meri Booking dekho</button>
+<body>
 
+<div id="hotelTop"></div>
+
+<div class="hotel-wrap">
   <div class="card" id="tableCard" style="display:none">
-    <b>🪑 Table Map</b>
-    <div class="chhota" style="margin:5px 0 12px" id="tableHalat"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <b style="font-size:18px">🪑 Table Map</b>
+      <span class="badge hara" id="availableBadge"></span>
+    </div>
+    <div class="chhota" id="tableSummary" style="margin:6px 0 13px;line-height:1.6"></div>
     <div id="tableMap"></div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:700">
-      <span>🟢 Khali, dabaa ke book karo</span><span>🔴 Bhari</span>
-      <span>🟠 Bill baki</span><span>🟡 Booked</span><span>⚪ Band</span>
+    <div class="legend">
+      <span>🟢 Available</span>
+      <span>🔴 Occupied</span>
+      <span>🟠 Bill</span>
+      <span>🟡 Booked</span>
+      <span>⚪ Closed</span>
     </div>
   </div>
 
-  <input id="khojo" placeholder="🔍 Khana khojo..." oninput="menuDikhao()">
-  <div id="menuList"></div>
+  <button class="menu-main-btn" onclick="menuKholo()">
+    🍽️ Menu Dekhein
+    <small>Dine-In, Parcel aur Delivery order ke liye</small>
+  </button>
 
-  <button class="halka" id="banquetBtn" style="width:100%"
-    onclick="bookingKholo()">🎉 Party / Banquet booking</button>
-  <button class="hara" style="width:100%;margin-top:10px" onclick="whatsappKaro()">
-    💬 WhatsApp pe baat karo</button>
+  <div class="action-grid">
+    <button onclick="location.href='/hotellive/my-bookings.html'">
+      <span>🪑</span>My Booking
+    </button>
+    <button onclick="callKaro()">
+      <span>📞</span>Call
+    </button>
+    <button onclick="whatsappKaro()">
+      <span>💬</span>WhatsApp
+    </button>
+  </div>
+
+  <button class="halka" id="banquetBtn" style="width:100%;display:none"
+    onclick="banquetKholo()">
+    🎉 Party / Banquet Booking
+  </button>
 
   <div class="card" style="margin-top:14px">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b>⭐ Rating aur Review</b>
-      <button style="padding:9px 14px" onclick="reviewKholo()">Rating do</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <b style="font-size:17px">⭐ Ratings & Reviews</b>
+      <button style="padding:9px 14px" onclick="reviewKholo()">Rate Karein</button>
     </div>
-    <div id="ratingBox" style="margin-top:12px"></div>
+    <div id="ratingBox" style="margin-top:13px"></div>
     <div id="reviewList"></div>
   </div>
 </div>
 
-<div class="cart-bar" id="cartBar" onclick="cartKholo()">
-  <span id="cartGinati">0 item</span><span id="cartPaisa">₹0 · Order karo →</span>
+<div class="popup" id="popup" onclick="popupBahirClick(event)">
+  <div class="popup-inner" id="popupInner"></div>
 </div>
-<div class="popup" id="popup"><div class="andar" id="popupAndar"></div></div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
-let hotel = null, menu = [], cart = [];
-let star = { rating:5, foodRating:0, serviceRating:0, cleanRating:0 };
-const val = id => document.getElementById(id).value.trim();
-const starDikhao = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+let hotel = null;
+let tables = [];
+let selectedTable = null;
+let stars = { rating:5, foodRating:0, serviceRating:0, cleanRating:0 };
+
 const MODE_ICON = { dhaba:'🛖', restaurant:'🍽️', hotel:'🏨' };
+const STATUS_TEXT = {
+  khali:'Available',
+  bhara:'Occupied',
+  bill:'Bill ban raha hai',
+  booked:'Booked',
+  band:'Closed'
+};
 
-async function shuru(){
-  HotelAPI.loading(true);
-  try {
-    const [h, m] = await Promise.all([
-      HotelAPI.get('/' + hotelId), HotelAPI.get('/menu/' + hotelId) ]);
-    hotel = h.data; menu = m.data;
-    document.body.className = hotel.mode || 'dhaba';
-    document.title = hotel.hotelName + ' - Menu';
-    const photo = [...new Set([hotel.banner, ...(hotel.gallery || [])].filter(Boolean))];
-    upar.innerHTML = `
-      <div style="position:relative">
-        <div class="gallery">${photo.length
-          ? photo.map(u => `<img src="${u}" alt="${hotel.hotelName}"
-              onerror="this.style.display='none'">`).join('')
-          : '<div style="height:150px;width:100%;display:grid;place-items:center;font-size:54px">' +
-            (MODE_ICON[hotel.mode] || '🍽️') + '</div>'}
-        </div>
-        ${photo.length > 1 ? `<span class="gallery-count">📸 ${photo.length} photo, side karo</span>` : ''}
-      </div>
-      <div class="hotel-wrap" style="padding-bottom:0">
-        <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
-          <h1 style="font-size:23px">${MODE_ICON[hotel.mode]||''} ${hotel.hotelName}</h1>
-          <span class="badge ${hotel.isOpen?'hara':'laal'}">
-            ${hotel.isOpen ? '🟢 Khula hai' : '🔴 Band hai'}</span>
-        </div>
-        <div class="chhota" style="margin:6px 0">
-          ${hotel.foodType==='veg' ? '🟢 Sirf Veg' : 'Veg + Non-Veg'}
-          ${hotel.rating ? '· <b style="color:#d97706">⭐ ' + hotel.rating + '</b> (' +
-            hotel.totalReviews + ' review)' : '· Abhi rating nahi mili'}
-          · 🕐 ${hotel.openTime} - ${hotel.closeTime}</div>
-        <div class="chhota">📍 ${[hotel.address?.line1, hotel.address?.city]
-          .filter(Boolean).join(', ')}</div>
-        ${hotel.description ? `<div style="margin-top:8px">${hotel.description}</div>` : ''}
-        <div class="malik-row">
-          <img src="${hotel.ownerPhoto || '/assets/default-avatar.png'}"
-               onerror="this.src='/assets/default-avatar.png'" alt="Malik">
-          <div><b>${hotel.ownerProfileName || hotel.ownerName}</b>
-            <div class="chhota">Malik · 📞 ${hotel.phone}</div></div>
-        </div>
-      </div>`;
-    banquetBtn.style.display = hotel.features?.banquet ? 'block' : 'none';
-    menuDikhao();
-    tableMapLoad();
-    reviewLoad();
-  } catch(e){ HotelAPI.toast(e.message, true); }
-  HotelAPI.loading(false);
-}
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
 
-async function tableMapLoad(){
-  try {
-    const r = await HotelAPI.get('/table/public/' + hotelId);
-    if (!r.data.length) return;
-    tableCard.style.display = 'block';
-    tableHalat.textContent = r.ginati.khali + ' table khali hai, ' +
-      r.ginati.bhara + ' bhari, ' + r.ginati.booked + ' booked. ' +
-      'Jo table chahiye usi ko dabao, request jayegi, hotel wala accept karega tab pakki hogi.';
-    const halat = { khali:'Khali hai', bhara:'Bhari hai', bill:'Bill baki',
-                    booked:'Booked hai', band:'Band hai' };
-    tableMap.innerHTML = Object.keys(r.areas).map(area => `
-      <div class="area-box">
-        <div class="area-head"><b>${area}</b>
-          <span>${r.areas[area].filter(t=>t.status==='khali').length} khali</span></div>
-        <div class="table-map">${r.areas[area].map(t => `
-          <div class="t-box ${t.status} ${t.shape==='gol'?'gol':''}"
-               onclick="tableChuno('${t._id}','${t.status}')">
-            <span class="icon">${t.shape==='gol' ? '⭕' : '🪑'}</span>${t.tableNo}
-            <small>${t.capacity} log · ${halat[t.status]}</small>
-            ${t.jagah ? `<small>${t.jagah}</small>` : ''}
-            ${t.bookedTill ? `<small>${new Date(t.bookedTill)
-              .toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})} tak</small>` : ''}
-          </div>`).join('')}
-        </div>
-      </div>`).join('');
-  } catch(e){}
-}
-function tableChuno(id, status){
-  if (status === 'band')
-    return HotelAPI.toast('Ye table band hai, dusri chuno', true);
-  location.href = '/hotellive/table-booking.html?hotelId=' + hotelId + '&tableId=' + id;
-}
+const val = id => document.getElementById(id)?.value.trim() || '';
+const starText = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 
-function menuDikhao(){
-  const khoj = val('khojo').toLowerCase();
-  const chune = menu.filter(i => i.name.toLowerCase().includes(khoj));
-  if (!chune.length){
-    menuList.innerHTML = '<div class="khali"><span class="icon">🍽️</span>Menu abhi dala nahi gaya</div>';
+async function shuru() {
+  if (!hotelId) {
+    HotelAPI.toast('Hotel select nahi hua', true);
     return;
   }
-  const group = {};
-  chune.forEach(i => (group[i.category] = group[i.category] || []).push(i));
-  menuList.innerHTML = Object.keys(group).map(cat => `
-    <div class="card"><b>${cat}</b>
-    ${group[cat].map(i => {
-      const cartMe = cart.filter(c => c.menuItemId === i._id)
-                         .reduce((s,c) => s + c.qty, 0);
-      return `<div class="menu-row">
-        <div><span class="veg-dot ${i.foodType==='veg'?'':'nonveg'}"></span>
-          <b> ${i.name}</b>
-          ${i.isBestseller ? '<span class="badge">⭐ Bestseller</span>' : ''}<br>
-          <span class="narangi-text" style="font-weight:800">${HotelAPI.paisa(i.price)}</span>
-          ${i.halfPrice ? `<span class="chhota"> · Half ${HotelAPI.paisa(i.halfPrice)}</span>` : ''}
-          <span class="chhota"> · ${i.prepTime} min</span></div>
-        <button onclick="cartMeDalo('${i._id}')" style="padding:9px 17px">
-          ${cartMe ? cartMe + ' + Jodo' : '+ Jodo'}</button>
-      </div>`;
-    }).join('')}</div>`).join('');
-}
-function cartMeDalo(id){
-  if (!hotel.isOpen) return HotelAPI.toast('Hotel abhi band hai', true);
-  const item = menu.find(i => i._id === id);
-  let size = 'full', price = item.price;
-  if (item.halfPrice && confirm(item.name + '\nOK = Full ₹' + item.price +
-      '\nCancel = Half ₹' + item.halfPrice) === false){
-    size = 'half'; price = item.halfPrice;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.get('/' + hotelId);
+    hotel = response.data;
+
+    document.body.className = hotel.mode || 'dhaba';
+    document.title = hotel.hotelName;
+
+    const photos = [...new Set([
+      hotel.banner,
+      ...(hotel.gallery || [])
+    ].filter(Boolean))];
+
+    hotelTop.innerHTML = `
+      <div style="position:relative">
+        <div class="gallery">
+          ${photos.length
+            ? photos.map(url =>
+                '<img src="' + esc(url) + '" alt="' + esc(hotel.hotelName) +
+                '" onerror="this.style.display=\'none\'">'
+              ).join('')
+            : '<div class="gallery-empty">' +
+              (MODE_ICON[hotel.mode] || '🍽️') + '</div>'}
+        </div>
+        ${photos.length > 1
+          ? '<span class="gallery-count">📸 ' + photos.length + ' Photos</span>'
+          : ''}
+      </div>
+
+      <div class="hotel-wrap" style="padding-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+          <h1 style="font-size:24px;line-height:1.25">
+            ${MODE_ICON[hotel.mode] || ''} ${esc(hotel.hotelName)}
+          </h1>
+          <span class="badge ${hotel.isOpen ? 'hara' : 'laal'}">
+            ${hotel.isOpen ? '🟢 Open' : '🔴 Closed'}
+          </span>
+        </div>
+
+        <div class="chhota" style="margin:7px 0;line-height:1.7">
+          ${hotel.foodType === 'veg' ? '🟢 Pure Veg' : 'Veg + Non-Veg'}
+          ${hotel.rating
+            ? ' · <b style="color:#d97706">⭐ ' + hotel.rating + '</b> (' +
+              hotel.totalReviews + ' reviews)'
+            : ' · Abhi rating nahi mili'}
+          <br>🕐 ${esc(hotel.openTime)} - ${esc(hotel.closeTime)}
+        </div>
+
+        <div class="chhota">
+          📍 ${esc([hotel.address?.line1, hotel.address?.city]
+            .filter(Boolean).join(', '))}
+        </div>
+
+        ${hotel.description
+          ? '<div style="margin-top:9px;line-height:1.6">' +
+            esc(hotel.description) + '</div>'
+          : ''}
+
+        <div class="owner-row">
+          <img src="${esc(hotel.ownerPhoto || '/assets/default-avatar.png')}"
+               onerror="this.src='/assets/default-avatar.png'" alt="Owner">
+          <div>
+            <b>${esc(hotel.ownerProfileName || hotel.ownerName)}</b>
+            <div class="chhota">Owner · 📞 ${esc(hotel.phone)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    banquetBtn.style.display = hotel.features?.banquet ? 'block' : 'none';
+
+    await tableMapLoad();
+    reviewLoad();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
   }
-  const purana = cart.find(c => c.menuItemId === id && c.size === size);
-  if (purana) purana.qty++;
-  else cart.push({ menuItemId:id, name:item.name, price, qty:1, size });
-  cartBarDikhao(); menuDikhao();
-}
-function cartKul(){
-  const sub = cart.reduce((s,c) => s + c.price*c.qty, 0);
-  return sub + Math.round(sub * (hotel.gstPercent||0) / 100);
-}
-function cartBarDikhao(){
-  const ginati = cart.reduce((s,c) => s + c.qty, 0);
-  cartBar.style.display = ginati ? 'flex' : 'none';
-  cartGinati.textContent = ginati + ' item';
-  cartPaisa.textContent = HotelAPI.paisa(cartKul()) + ' · Order karo →';
-}
-function qtyBadlo(n, fark){
-  cart[n].qty += fark;
-  if (cart[n].qty < 1) cart.splice(n,1);
-  cartBarDikhao(); menuDikhao();
-  if (cart.length) cartKholo(); else popupBand();
-}
-function popupBand(){ popup.style.display = 'none'; }
-popup.onclick = e => { if (e.target === popup) popupBand(); };
-
-function cartKholo(){
-  if (!cart.length) return;
-  popupAndar.innerHTML = `
-    <b style="font-size:18px">🛒 Tumhara order</b>
-    <div style="margin:10px 0">${cart.map((c,n) => `
-      <div class="menu-row"><div><b>${c.name}</b>
-        <span class="chhota">${c.size==='half'?'(Half)':''}</span><br>
-        <span class="chhota">${HotelAPI.paisa(c.price)} x ${c.qty}</span></div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <button class="qty-btn halka" onclick="qtyBadlo(${n},-1)">−</button>
-          <b>${c.qty}</b>
-          <button class="qty-btn" onclick="qtyBadlo(${n},1)">+</button>
-        </div></div>`).join('')}</div>
-    <div class="menu-row"><span>GST ${hotel.gstPercent}% ke saath</span>
-      <b style="font-size:18px">${HotelAPI.paisa(cartKul())}</b></div>
-    <div style="height:12px"></div>
-    <label>Tumhara naam *</label><input id="cName" placeholder="Naam">
-    <label>Mobile number *</label><input id="cPhone" type="tel" maxlength="10">
-    <label>Order kaise chahiye?</label>
-    <select id="cType" onchange="addressDikhao()">
-      <option value="parcel">📦 Aake le jaunga (Parcel)</option>
-      ${hotel.features?.delivery ? '<option value="delivery">🛵 Ghar bhejo (Delivery)</option>' : ''}
-    </select>
-    <div id="addressBox" style="display:none">
-      <label>Ghar ka pata *</label>
-      <textarea id="cAddress" rows="2" placeholder="Ghar no, gali, mohalla"></textarea>
-      <div class="chhota">Delivery charge ${HotelAPI.paisa(hotel.deliveryCharge)} alag lagega</div>
-    </div>
-    <button class="hara" style="width:100%;padding:15px;margin-top:12px"
-      onclick="orderKaro()">✅ Order bhej do</button>
-    <button class="halka" style="width:100%;margin-top:8px" onclick="popupBand()">
-      Aur khana jodo</button>`;
-  popup.style.display = 'flex';
-}
-function addressDikhao(){
-  addressBox.style.display = val('cType') === 'delivery' ? 'block' : 'none';
-}
-async function orderKaro(){
-  if (!val('cName')) return HotelAPI.toast('Naam likho', true);
-  if (val('cPhone').length !== 10) return HotelAPI.toast('Mobile 10 digit ka likho', true);
-  if (val('cType') === 'delivery' && !val('cAddress'))
-    return HotelAPI.toast('Ghar ka pata likho', true);
-  if (hotel.minOrder && cartKul() < hotel.minOrder)
-    return HotelAPI.toast('Kam se kam ' + HotelAPI.paisa(hotel.minOrder) + ' ka order hoga', true);
-  HotelAPI.loading(true);
-  try {
-    const r = await HotelAPI.post('/order/parcel', {
-      hotelId, items:cart, orderType:val('cType'),
-      customer:{ name:val('cName'), phone:val('cPhone'),
-                 address:document.getElementById('cAddress')?.value || '' } });
-    cart = []; cartBarDikhao(); menuDikhao();
-    popupAndar.innerHTML = `<div class="khali">
-      <span class="icon">🎉</span><b style="font-size:19px">
-      Order chala gaya!</b><br><br>
-      Order no: ${r.data.orderNo}<br>
-      Kul: ${HotelAPI.paisa(r.data.totalAmount)}<br>
-      <span class="chhota">Hotel wala phone karke confirm karega.
-      Paisa khana milne par dena.</span><br><br>
-      <button onclick="popupBand()">Theek hai</button></div>`;
-  } catch(e){ HotelAPI.toast(e.message, true); }
   HotelAPI.loading(false);
 }
 
-function bookingKholo(){
-  popupAndar.innerHTML = `
-    <b style="font-size:18px">🎉 Party / Banquet booking</b>
-    <div style="height:12px"></div>
-    <label>Tumhara naam *</label><input id="bName">
-    <label>Mobile *</label><input id="bPhone" type="tel" maxlength="10">
+async function tableMapLoad() {
+  try {
+    const response = await HotelAPI.get('/table/public/' + hotelId);
+    tables = response.data || [];
+
+    if (!tables.length) {
+      tableCard.style.display = 'none';
+      return;
+    }
+
+    tableCard.style.display = 'block';
+    availableBadge.textContent = response.ginati.khali + ' Available';
+
+    tableSummary.textContent =
+      response.ginati.khali + ' table available, ' +
+      response.ginati.bhara + ' occupied aur ' +
+      response.ginati.booked + ' booked hain. ' +
+      'Kisi table par click karke booking ya order option select karein.';
+
+    tableMap.innerHTML = Object.keys(response.areas).map(area => `
+      <div class="area-box">
+        <div class="area-head">
+          <b>${esc(area)}</b>
+          <span>${response.areas[area].filter(t => t.status === 'khali').length} available</span>
+        </div>
+
+        <div class="table-map">
+          ${response.areas[area].map(table => `
+            <div class="t-box ${table.status} ${table.shape === 'gol' ? 'gol' : ''}"
+                 onclick="tableSelect('${table._id}')">
+              <span class="icon">${table.shape === 'gol' ? '⭕' : '🪑'}</span>
+              ${esc(table.tableNo)}
+              <small>${table.capacity} People · ${STATUS_TEXT[table.status]}</small>
+              ${table.jagah ? '<small>' + esc(table.jagah) + '</small>' : ''}
+              ${table.bookedTill
+                ? '<small>' + new Date(table.bookedTill)
+                    .toLocaleTimeString('en-IN', {
+                      hour:'numeric',
+                      minute:'2-digit'
+                    }) + ' tak booked</small>'
+                : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    tableCard.style.display = 'none';
+  }
+}
+
+function tableSelect(tableId) {
+  selectedTable = tables.find(t => String(t._id) === String(tableId));
+  if (!selectedTable) return;
+
+  const table = selectedTable;
+  const canOrder = hotel.isOpen && !['band', 'bill'].includes(table.status);
+  const canBook = table.status !== 'band';
+
+  popupInner.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+      <div>
+        <b style="font-size:22px">🪑 Table ${esc(table.tableNo)}</b>
+        <div class="chhota" style="margin-top:5px;line-height:1.6">
+          ${esc(table.area)} · ${table.capacity} people
+          ${table.jagah ? ' · ' + esc(table.jagah) : ''}
+          <br>Status: <b>${STATUS_TEXT[table.status]}</b>
+          ${table.bookedTill
+            ? ' · ' + new Date(table.bookedTill)
+                .toLocaleTimeString('en-IN', {
+                  hour:'numeric',
+                  minute:'2-digit'
+                }) + ' tak'
+            : ''}
+        </div>
+      </div>
+      <span class="badge ${table.status === 'khali' ? 'hara' : ''}">
+        ${STATUS_TEXT[table.status]}
+      </span>
+    </div>
+
+    <button class="option-btn primary" ${canOrder ? '' : 'disabled'}
+      onclick="tableOrderKholo()">
+      <span class="option-icon">🍽️</span>
+      <span>
+        <b>Is Table Par Order Karein</b>
+        <small>${table.status === 'bhara'
+          ? 'Apne existing order me aur items jodein'
+          : 'Menu se khana select karke yahi table par mangwayein'}</small>
+      </span>
+    </button>
+
+    <button class="option-btn" ${canBook ? '' : 'disabled'}
+      onclick="tableBookingKholo()">
+      <span class="option-icon">📅</span>
+      <span>
+        <b>Table Book Karein</b>
+        <small>Date aur time select karke advance booking karein</small>
+      </span>
+    </button>
+
+    <button class="option-btn" onclick="menuKholo()">
+      <span class="option-icon">📖</span>
+      <span>
+        <b>Menu Dekhein</b>
+        <small>Parcel ya Delivery ke liye menu kholein</small>
+      </span>
+    </button>
+
+    ${!hotel.isOpen
+      ? '<div class="chhota" style="text-align:center;margin-top:12px">' +
+        'Hotel abhi band hai, isliye order available nahi hai.</div>'
+      : ''}
+
+    ${table.status === 'bill'
+      ? '<div class="chhota" style="text-align:center;margin-top:12px">' +
+        'Is table ka bill ban raha hai. Table available hone ke baad order hoga.</div>'
+      : ''}
+
+    ${table.status === 'band'
+      ? '<div class="chhota" style="text-align:center;margin-top:12px">' +
+        'Ye table abhi closed hai. Dusri table select karein.</div>'
+      : ''}
+
+    <button class="halka" style="width:100%;margin-top:14px" onclick="popupBand()">
+      Close
+    </button>
+  `;
+
+  popup.style.display = 'flex';
+}
+
+function menuKholo() {
+  location.href = '/hotellive/menu.html?hotelId=' + encodeURIComponent(hotelId);
+}
+
+function tableOrderKholo() {
+  if (!selectedTable) return;
+
+  location.href =
+    '/hotellive/menu.html?hotelId=' + encodeURIComponent(hotelId) +
+    '&tableId=' + encodeURIComponent(selectedTable._id) +
+    '&tableNo=' + encodeURIComponent(selectedTable.tableNo);
+}
+
+function tableBookingKholo() {
+  if (!selectedTable) return;
+
+  location.href =
+    '/hotellive/table-booking.html?hotelId=' + encodeURIComponent(hotelId) +
+    '&tableId=' + encodeURIComponent(selectedTable._id);
+}
+
+function callKaro() {
+  if (hotel?.phone) location.href = 'tel:' + hotel.phone;
+}
+
+function whatsappKaro() {
+  if (!hotel) return;
+  const number = hotel.whatsapp || hotel.phone;
+  window.open(
+    'https://wa.me/91' + number + '?text=' +
+    encodeURIComponent('Namaste, mujhe ' + hotel.hotelName + ' ke baare me jaankari chahiye')
+  );
+}
+
+function banquetKholo() {
+  popupInner.innerHTML = `
+    <b style="font-size:20px">🎉 Party / Banquet Booking</b>
+    <div style="height:14px"></div>
+
+    <label>Your name *</label>
+    <input id="bName" placeholder="Full name">
+
+    <label>Mobile number *</label>
+    <input id="bPhone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+
     <div class="grid2">
-      <div><label>Kaunsi date *</label><input id="bDate" type="date"
-        min="${HotelAPI.aaj()}" value="${HotelAPI.aaj()}"></div>
-      <div><label>Kitne baje</label><input id="bTime" type="time" value="19:30"></div>
+      <div>
+        <label>Date *</label>
+        <input id="bDate" type="date" min="${HotelAPI.aaj()}" value="${HotelAPI.aaj()}">
+      </div>
+      <div>
+        <label>Time</label>
+        <input id="bTime" type="time" value="19:30">
+      </div>
     </div>
-    <label>Kitne log aayenge</label><input id="bPeople" type="number" value="50">
-    <label>Kis khushi me hai</label>
-    <input id="bOccasion" placeholder="Shaadi, birthday, party">
-    <label>Kuch aur batana hai</label>
-    <input id="bNote" placeholder="Jaise: DJ chahiye, sajawat chahiye">
-    <button class="hara" style="width:100%;padding:15px;margin-top:8px"
-      onclick="bookingKaro()">📩 Booking request bhejo</button>
-    <div class="chhota" style="text-align:center;margin-top:8px">
-      Hotel wala accept karega tabhi booking pakki hogi.</div>
-    <button class="halka" style="width:100%;margin-top:8px" onclick="popupBand()">Band karo</button>`;
+
+    <label>Expected guests</label>
+    <input id="bPeople" type="number" value="50" min="1">
+
+    <label>Occasion</label>
+    <input id="bOccasion" placeholder="Wedding, birthday, party">
+
+    <label>Additional requirement</label>
+    <input id="bNote" placeholder="DJ, decoration, special food...">
+
+    <button class="hara" style="width:100%;padding:15px;margin-top:6px"
+      onclick="banquetBookingBhejo()">
+      Booking Request Bhejein
+    </button>
+
+    <div class="chhota" style="text-align:center;margin-top:9px">
+      Hotel owner accept karega tab booking confirm hogi.
+    </div>
+
+    <button class="halka" style="width:100%;margin-top:10px" onclick="popupBand()">
+      Close
+    </button>
+  `;
+
   popup.style.display = 'flex';
 }
-async function bookingKaro(){
-  if (!val('bName') || val('bPhone').length !== 10 || !val('bDate'))
-    return HotelAPI.toast('Naam, mobile aur date jaruri hai', true);
+
+async function banquetBookingBhejo() {
+  const phone = val('bPhone').replace(/\D/g, '').slice(-10);
+
+  if (!val('bName') || phone.length !== 10 || !val('bDate')) {
+    return HotelAPI.toast('Naam, mobile number aur date zaroori hai', true);
+  }
+
   HotelAPI.loading(true);
   try {
-    const r = await HotelAPI.post('/booking/create', {
-      hotelId, type:'banquet', customerName:val('bName'),
-      customerPhone:val('bPhone'), bookingDate:val('bDate'),
-      bookingTime:val('bTime'), totalPeople:Number(val('bPeople')) || 50,
-      occasion:val('bOccasion'), note:val('bNote') });
-    localStorage.setItem('meraPhone', val('bPhone'));
-    popupAndar.innerHTML = `<div class="khali"><span class="icon">⏳</span>
-      <b style="font-size:19px">Request chali gayi!</b><br><br>
-      <span class="chhota">Hotel wala accept karega tab booking pakki hogi.</span><br><br>
-      <button onclick="location.href='/hotellive/my-bookings.html'">
-        🪑 Meri Booking dekho</button></div>`;
-  } catch(e){ HotelAPI.toast(e.message, true); }
+    await HotelAPI.post('/booking/create', {
+      hotelId,
+      type:'banquet',
+      customerName:val('bName'),
+      customerPhone:phone,
+      bookingDate:val('bDate'),
+      bookingTime:val('bTime'),
+      totalPeople:Number(val('bPeople')) || 50,
+      occasion:val('bOccasion'),
+      note:val('bNote')
+    });
+
+    localStorage.setItem('meraPhone', phone);
+
+    popupInner.innerHTML = `
+      <div class="khali">
+        <span class="icon">⏳</span>
+        <b style="font-size:20px;color:#1e293b">Request bhej di gayi hai</b>
+        <p class="chhota" style="margin:10px 0 18px;line-height:1.6">
+          Hotel owner accept karega tab booking confirm hogi.
+        </p>
+        <button onclick="location.href='/hotellive/my-bookings.html'">
+          My Booking Dekhein
+        </button>
+      </div>
+    `;
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
   HotelAPI.loading(false);
 }
 
-async function reviewLoad(){
+async function reviewLoad() {
   try {
-    const r = await HotelAPI.get('/review/' + hotelId);
-    if (!r.totalReviews){
-      ratingBox.innerHTML = '<div class="chhota">Abhi kisi ne rating nahi di. Pehle tum do ⭐</div>';
+    const response = await HotelAPI.get('/review/' + hotelId);
+
+    if (!response.totalReviews) {
+      ratingBox.innerHTML =
+        '<div class="chhota">Abhi kisi ne rating nahi di hai. Pehli rating aap dein ⭐</div>';
       reviewList.innerHTML = '';
       return;
     }
+
     ratingBox.innerHTML = `
       <div style="display:flex;gap:16px;align-items:center">
         <div style="text-align:center">
-          <div style="font-size:38px;font-weight:900">${r.rating}</div>
-          <div style="color:#f59e0b">${starDikhao(r.rating)}</div>
-          <div class="chhota">${r.totalReviews} review</div>
+          <div style="font-size:38px;font-weight:900">${response.rating}</div>
+          <div style="color:#f59e0b">${starText(response.rating)}</div>
+          <div class="chhota">${response.totalReviews} reviews</div>
         </div>
-        <div style="flex:1">${[5,4,3,2,1].map(n => `
-          <div style="display:flex;gap:8px;align-items:center;margin:3px 0">
-            <span class="chhota" style="width:24px">${n}★</span>
-            <div class="rating-bar"><div style="width:${r.ginati[n]/r.totalReviews*100}%"></div></div>
-            <span class="chhota">${r.ginati[n]}</span>
-          </div>`).join('')}
+        <div style="flex:1">
+          ${[5,4,3,2,1].map(n => `
+            <div style="display:flex;gap:8px;align-items:center;margin:3px 0">
+              <span class="chhota" style="width:24px">${n}★</span>
+              <div class="rating-bar">
+                <div style="width:${response.ginati[n] / response.totalReviews * 100}%"></div>
+              </div>
+              <span class="chhota">${response.ginati[n]}</span>
+            </div>
+          `).join('')}
         </div>
       </div>
+
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-        ${r.foodRating ? `<span class="badge">🍽️ Khana ${r.foodRating}</span>` : ''}
-        ${r.serviceRating ? `<span class="badge">🙏 Service ${r.serviceRating}</span>` : ''}
-        ${r.cleanRating ? `<span class="badge">✨ Safai ${r.cleanRating}</span>` : ''}
-      </div>`;
-    reviewList.innerHTML = r.data.map(x => `
+        ${response.foodRating
+          ? '<span class="badge">🍽️ Food ' + response.foodRating + '</span>' : ''}
+        ${response.serviceRating
+          ? '<span class="badge">🙏 Service ' + response.serviceRating + '</span>' : ''}
+        ${response.cleanRating
+          ? '<span class="badge">✨ Cleanliness ' + response.cleanRating + '</span>' : ''}
+      </div>
+    `;
+
+    reviewList.innerHTML = response.data.map(review => `
       <div class="review-row">
-        <div style="display:flex;justify-content:space-between">
-          <b>${x.customerName}</b>
-          <span style="color:#f59e0b">${starDikhao(x.rating)}</span>
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <b>${esc(review.customerName)}</b>
+          <span style="color:#f59e0b">${starText(review.rating)}</span>
         </div>
-        <div class="chhota">${new Date(x.createdAt).toLocaleDateString('en-IN')}</div>
-        ${x.comment ? `<div style="margin-top:5px">${x.comment}</div>` : ''}
-        ${x.ownerReply ? `<div style="background:#fff7ed;border-radius:10px;
-          padding:9px 11px;margin-top:8px;color:#1e293b">
-          <b class="chhota" style="color:#64748b">Malik ka jawab:</b><br>${x.ownerReply}</div>` : ''}
-      </div>`).join('');
-  } catch(e){}
+        <div class="chhota">
+          ${new Date(review.createdAt).toLocaleDateString('en-IN')}
+        </div>
+        ${review.comment
+          ? '<div style="margin-top:5px;line-height:1.55">' +
+            esc(review.comment) + '</div>'
+          : ''}
+        ${review.ownerReply
+          ? '<div style="background:#fff7ed;border-radius:10px;padding:9px 11px;' +
+            'margin-top:8px;color:#1e293b">' +
+            '<b class="chhota" style="color:#64748b">Owner reply:</b><br>' +
+            esc(review.ownerReply) + '</div>'
+          : ''}
+      </div>
+    `).join('');
+  } catch (e) {}
 }
-function starRow(key, naam){
-  return `<label>${naam}</label>
-    <div class="star-row" id="star-${key}">${[1,2,3,4,5].map(n =>
-      `<span class="${star[key]>=n?'bhara':''}"
-        onclick="starChuno('${key}',${n})">★</span>`).join('')}</div>`;
+
+function starRow(key, label) {
+  return `
+    <label>${label}</label>
+    <div class="star-row" id="star-${key}">
+      ${[1,2,3,4,5].map(n =>
+        '<span class="' + (stars[key] >= n ? 'filled' : '') +
+        '" onclick="starSelect(\'' + key + '\',' + n + ')">★</span>'
+      ).join('')}
+    </div>
+  `;
 }
-function starChuno(key, n){
-  star[key] = n;
-  document.getElementById('star-' + key).innerHTML = [1,2,3,4,5].map(x =>
-    `<span class="${n>=x?'bhara':''}" onclick="starChuno('${key}',${x})">★</span>`).join('');
+
+function starSelect(key, value) {
+  stars[key] = value;
+  document.getElementById('star-' + key).innerHTML =
+    [1,2,3,4,5].map(n =>
+      '<span class="' + (value >= n ? 'filled' : '') +
+      '" onclick="starSelect(\'' + key + '\',' + n + ')">★</span>'
+    ).join('');
 }
-function reviewKholo(){
-  star = { rating:5, foodRating:0, serviceRating:0, cleanRating:0 };
-  popupAndar.innerHTML = `
-    <b style="font-size:18px">⭐ ${hotel.hotelName} kaisa laga?</b>
+
+function reviewKholo() {
+  stars = { rating:5, foodRating:0, serviceRating:0, cleanRating:0 };
+
+  popupInner.innerHTML = `
+    <b style="font-size:20px">⭐ ${esc(hotel.hotelName)} kaisa laga?</b>
     <div style="height:12px"></div>
-    ${starRow('rating','Kul mila ke')}
-    ${starRow('foodRating','🍽️ Khana')}
-    ${starRow('serviceRating','🙏 Service')}
-    ${starRow('cleanRating','✨ Safai')}
-    <label>Tumhara naam *</label><input id="rName">
-    <label>Mobile *</label><input id="rPhone" type="tel" maxlength="10">
-    <label>Kuch likhna hai</label>
-    <textarea id="rComment" rows="3" placeholder="Khana kaisa tha, kya achha laga"></textarea>
-    <button class="hara" style="width:100%;padding:15px"
-      onclick="reviewBhejo()">✅ Rating bhej do</button>
-    <button class="halka" style="width:100%;margin-top:8px" onclick="popupBand()">Band karo</button>`;
+
+    ${starRow('rating', 'Overall rating')}
+    ${starRow('foodRating', '🍽️ Food')}
+    ${starRow('serviceRating', '🙏 Service')}
+    ${starRow('cleanRating', '✨ Cleanliness')}
+
+    <label>Your name *</label>
+    <input id="rName" placeholder="Full name">
+
+    <label>Mobile number *</label>
+    <input id="rPhone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+
+    <label>Review</label>
+    <textarea id="rComment" rows="3"
+      placeholder="Food aur service kaisi lagi?"></textarea>
+
+    <button class="hara" style="width:100%;padding:15px" onclick="reviewBhejo()">
+      Rating Submit Karein
+    </button>
+    <button class="halka" style="width:100%;margin-top:9px" onclick="popupBand()">
+      Close
+    </button>
+  `;
+
   popup.style.display = 'flex';
 }
-async function reviewBhejo(){
-  if (!val('rName') || val('rPhone').length !== 10)
-    return HotelAPI.toast('Naam aur 10 digit mobile jaruri hai', true);
+
+async function reviewBhejo() {
+  const phone = val('rPhone').replace(/\D/g, '').slice(-10);
+
+  if (!val('rName') || phone.length !== 10) {
+    return HotelAPI.toast('Naam aur 10 digit mobile number zaroori hai', true);
+  }
+
   HotelAPI.loading(true);
   try {
-    const r = await HotelAPI.post('/review/create', {
-      hotelId, customerName:val('rName'), customerPhone:val('rPhone'),
-      comment:val('rComment'), ...star });
-    HotelAPI.toast(r.message);
+    const response = await HotelAPI.post('/review/create', {
+      hotelId,
+      customerName:val('rName'),
+      customerPhone:phone,
+      comment:val('rComment'),
+      ...stars
+    });
+
+    HotelAPI.toast(response.message);
     popupBand();
     reviewLoad();
-  } catch(e){ HotelAPI.toast(e.message, true); }
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
   HotelAPI.loading(false);
 }
 
-function whatsappKaro(){
-  const no = hotel.whatsapp || hotel.phone;
-  window.open('https://wa.me/91' + no + '?text=' +
-    encodeURIComponent('Namaste, mujhe ' + hotel.hotelName + ' me order karna hai'));
+function popupBand() {
+  popup.style.display = 'none';
 }
+
+function popupBahirClick(event) {
+  if (event.target === popup) popupBand();
+}
+
 shuru();
 setInterval(tableMapLoad, 20000);
 </script>
