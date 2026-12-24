@@ -1,5 +1,5 @@
-<!-- LOCATION: public/hotellive/detail.html - V6 HOTEL SYSTEM - HOTEL DETAIL + LIVE ORDER STRIP - FULL CODE -->
-<!-- Customer ka order status neeche patli patti me live dikhega -->
+<!-- LOCATION: public/hotellive/detail.html - V7 HOTEL SYSTEM - LIVE ORDER + DIRECT UPI PAYMENT - FULL CODE -->
+<!-- Neeche wali live patti se customer order status aur UPI payment dono kar sakega -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -46,7 +46,7 @@ body{padding-bottom:104px}
 .action-grid span{display:block;font-size:20px;margin-bottom:3px}
 .popup{position:fixed;inset:0;background:rgba(0,0,0,.56);display:none;
   align-items:flex-end;z-index:90}
-.popup-inner{background:#fff;width:100%;max-width:760px;margin:auto;max-height:90vh;
+.popup-inner{background:#fff;width:100%;max-width:760px;margin:auto;max-height:92vh;
   overflow:auto;border-radius:22px 22px 0 0;padding:19px;color:#1e293b}
 .option-btn{width:100%;display:flex;align-items:center;gap:13px;text-align:left;
   padding:15px;margin-top:10px;border-radius:15px;background:#f8fafc;
@@ -62,14 +62,13 @@ body{padding-bottom:104px}
 .review-row{padding:12px 0;border-bottom:1px solid #f1f5f9}
 .rating-bar{height:8px;background:#e2e8f0;border-radius:10px;overflow:hidden;flex:1}
 .rating-bar div{height:100%;background:#f59e0b}
-
-/* LIVE ORDER STRIP */
 .live-strip{position:fixed;left:10px;right:10px;bottom:10px;z-index:80;
   max-width:860px;margin:auto;display:none;align-items:center;gap:11px;
   padding:11px 13px;border-radius:16px;color:#fff;cursor:pointer;
   box-shadow:0 14px 34px rgba(0,0,0,.32);border:1.5px solid rgba(255,255,255,.35)}
 .live-strip.pending{background:linear-gradient(135deg,#92400e,#d97706)}
 .live-strip.payment{background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+.live-strip.claimed{background:linear-gradient(135deg,#991b1b,#dc2626)}
 .live-strip.kitchen{background:linear-gradient(135deg,#14532d,#16a34a)}
 .live-strip.ready{background:linear-gradient(135deg,#15803d,#22c55e)}
 .live-strip.rejected{background:linear-gradient(135deg,#991b1b,#dc2626)}
@@ -150,7 +149,6 @@ body.hotel .action-grid button{background:#1f2937;color:#f3f4f6;border-color:#37
   </div>
 </div>
 
-<!-- LIVE ORDER STATUS PATTI -->
 <div class="live-strip pending" id="liveStrip" onclick="liveOrderKholo()"></div>
 
 <div class="popup" id="popup" onclick="popupBahirClick(event)">
@@ -158,6 +156,7 @@ body.hotel .action-grid button{background:#1f2937;color:#f3f4f6;border-color:#37
 </div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
 let hotel = null;
@@ -165,6 +164,8 @@ let tables = [];
 let selectedTable = null;
 let liveOrder = null;
 let puranaLiveStatus = '';
+let puranaClaimStatus = '';
+let lastRenderedLiveKey = '';
 let stars = { rating:5, foodRating:0, serviceRating:0, cleanRating:0 };
 
 const MODE_ICON = { dhaba:'🛖', restaurant:'🍽️', hotel:'🏨' };
@@ -177,8 +178,10 @@ const esc = value => String(value ?? '')
   .replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;')
   .replaceAll("'","&#039;");
+
 const val = id => document.getElementById(id)?.value.trim() || '';
-const starText = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+const starText = n =>
+  '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 
 async function shuru() {
   if (!hotelId) return HotelAPI.toast('Hotel select nahi hua', true);
@@ -190,18 +193,24 @@ async function shuru() {
     document.body.className = hotel.mode || 'dhaba';
     document.title = hotel.hotelName;
 
-    const photos = [...new Set([hotel.banner, ...(hotel.gallery || [])].filter(Boolean))];
+    const photos = [...new Set(
+      [hotel.banner, ...(hotel.gallery || [])].filter(Boolean)
+    )];
 
     hotelTop.innerHTML = `
       <div style="position:relative">
         <div class="gallery">
           ${photos.length
-            ? photos.map(url => '<img src="' + esc(url) + '" alt="' + esc(hotel.hotelName) +
-                '" onerror="this.style.display=\'none\'">').join('')
-            : '<div class="gallery-empty">' + (MODE_ICON[hotel.mode] || '🍽️') + '</div>'}
+            ? photos.map(url =>
+                '<img src="' + esc(url) + '" alt="' + esc(hotel.hotelName) +
+                '" onerror="this.style.display=\'none\'">'
+              ).join('')
+            : '<div class="gallery-empty">' +
+              (MODE_ICON[hotel.mode] || '🍽️') + '</div>'}
         </div>
         ${photos.length > 1
-          ? '<span class="gallery-count">📸 ' + photos.length + ' Photos</span>' : ''}
+          ? '<span class="gallery-count">📸 ' + photos.length + ' Photos</span>'
+          : ''}
       </div>
 
       <div class="hotel-wrap" style="padding-bottom:0">
@@ -223,11 +232,14 @@ async function shuru() {
           <br>🕐 ${esc(hotel.openTime)} - ${esc(hotel.closeTime)}
         </div>
 
-        <div class="chhota">📍 ${esc([hotel.address?.line1, hotel.address?.city]
-          .filter(Boolean).join(', '))}</div>
+        <div class="chhota">
+          📍 ${esc([hotel.address?.line1, hotel.address?.city]
+            .filter(Boolean).join(', '))}
+        </div>
 
         ${hotel.description
-          ? '<div style="margin-top:9px;line-height:1.6">' + esc(hotel.description) + '</div>'
+          ? '<div style="margin-top:9px;line-height:1.6">' +
+            esc(hotel.description) + '</div>'
           : ''}
 
         <div class="owner-row">
@@ -240,7 +252,8 @@ async function shuru() {
         </div>
       </div>`;
 
-    banquetBtn.style.display = hotel.features?.banquet ? 'block' : 'none';
+    banquetBtn.style.display =
+      hotel.features?.banquet ? 'block' : 'none';
 
     await tableMapLoad();
     reviewLoad();
@@ -251,19 +264,25 @@ async function shuru() {
   HotelAPI.loading(false);
 }
 
-/* ---------- LIVE ORDER STATUS ---------- */
-
 function liveInfo(order) {
+  const claimed =
+    order.status === 'payment-pending' &&
+    order.paymentClaimStatus === 'claimed';
+
   const map = {
     'pending-approval': {
       icon:'⏳', cls:'pending', step:1,
       title:'Order hotel ko gaya hai',
       sub:'Owner ke Accept ka wait karein'
     },
-    'payment-pending': {
+    'payment-pending': claimed ? {
+      icon:'🔔', cls:'claimed', step:2,
+      title:'Payment confirm hone ka wait hai',
+      sub:'Owner soundbox/bank alert check kar raha hai'
+    } : {
       icon:'💳', cls:'payment', step:2,
-      title:'Order accept ho gaya',
-      sub:'Payment complete karein, phir kitchen me jayega'
+      title:'Order accept ho gaya, payment karein',
+      sub:'Patti par click karke UPI QR kholein'
     },
     'kot-gaya': {
       icon:'👨‍🍳', cls:'kitchen', step:3,
@@ -311,6 +330,17 @@ function liveInfo(order) {
   };
 }
 
+function liveKey(order) {
+  return [
+    order._id,
+    order.status,
+    order.paymentClaimStatus || 'none',
+    order.payment?.enabled ? 'upi-on' : 'upi-off',
+    order.totalAmount,
+    order.paidAmount
+  ].join('|');
+}
+
 async function liveOrderLoad() {
   const orderId = localStorage.getItem('lastHotelOrderId');
   const orderHotelId = localStorage.getItem('lastHotelOrderHotelId');
@@ -325,23 +355,36 @@ async function liveOrderLoad() {
 
   try {
     const response = await HotelAPI.get(
-      '/order/status/' + orderId + '?phone=' + encodeURIComponent(phone)
+      '/order/status/' + orderId +
+      '?phone=' + encodeURIComponent(phone)
     );
 
     liveOrder = response.data;
     liveStripDikhao();
 
-    if (puranaLiveStatus && puranaLiveStatus !== liveOrder.status) {
+    const statusBadla =
+      puranaLiveStatus &&
+      puranaLiveStatus !== liveOrder.status;
+
+    const claimBadla =
+      puranaClaimStatus &&
+      puranaClaimStatus !== liveOrder.paymentClaimStatus;
+
+    if (statusBadla || claimBadla) {
       HotelAPI.toast(liveInfo(liveOrder).title);
       if (navigator.vibrate) navigator.vibrate(180);
+    }
 
-      if (popup.style.display === 'flex' &&
-          popupInner.dataset.type === 'live-order') {
-        liveOrderKholo();
-      }
+    if (
+      popup.style.display === 'flex' &&
+      popupInner.dataset.type === 'live-order' &&
+      liveKey(liveOrder) !== lastRenderedLiveKey
+    ) {
+      liveOrderKholo();
     }
 
     puranaLiveStatus = liveOrder.status;
+    puranaClaimStatus = liveOrder.paymentClaimStatus || 'none';
   } catch (e) {
     liveStrip.style.display = 'none';
   }
@@ -354,6 +397,12 @@ function liveStripDikhao() {
   const jagah = liveOrder.orderType === 'table'
     ? 'Table ' + (liveOrder.tableNo || '')
     : liveOrder.orderType === 'delivery' ? 'Delivery' : 'Parcel';
+
+  const actionText =
+    liveOrder.status === 'payment-pending' &&
+    liveOrder.paymentClaimStatus !== 'claimed'
+      ? 'Pay Karein ›'
+      : 'Detail ›';
 
   liveStrip.className = 'live-strip ' + info.cls;
   liveStrip.style.display = 'flex';
@@ -373,7 +422,7 @@ function liveStripDikhao() {
     </div>
     <div class="live-total">
       ${HotelAPI.paisa(liveOrder.totalAmount)}
-      <small>Detail ›</small>
+      <small>${actionText}</small>
     </div>
   `;
 }
@@ -384,31 +433,84 @@ function liveOrderKholo() {
   const order = liveOrder;
   const info = liveInfo(order);
   const baki = Math.max(0, order.totalAmount - order.paidAmount);
+  const payment = order.payment;
+
+  const paymentClaimed =
+    order.status === 'payment-pending' &&
+    order.paymentClaimStatus === 'claimed';
+
+  const paymentDikhana =
+    order.status === 'payment-pending' &&
+    !paymentClaimed;
 
   const steps = [
     'Order bheja gaya',
     order.paymentTiming === 'pay-first'
-      ? 'Owner approval aur payment'
+      ? 'Owner approval aur UPI payment'
       : 'Owner approval',
     'Kitchen me khana ban raha hai',
     'Khana ready',
-    order.orderType === 'table' ? 'Table par served / Bill' : 'Order complete'
+    order.orderType === 'table'
+      ? 'Table par served / Bill'
+      : 'Order complete'
   ];
 
+  lastRenderedLiveKey = liveKey(order);
   popupInner.dataset.type = 'live-order';
+
   popupInner.innerHTML = `
     <div style="text-align:center">
       <div style="font-size:52px">${info.icon}</div>
       <b style="font-size:22px">${info.title}</b>
-      <div class="chhota" style="margin-top:6px;line-height:1.6">${esc(info.sub)}</div>
+      <div class="chhota" style="margin-top:6px;line-height:1.6">
+        ${esc(info.sub)}
+      </div>
     </div>
+
+    ${order.paymentClaimStatus === 'rejected' &&
+      order.status === 'payment-pending' ? `
+      <div style="background:#fef2f2;border:1.5px solid #fecaca;
+        border-radius:14px;padding:13px;margin-top:14px;color:#991b1b;line-height:1.65">
+        <b>⚠️ ${esc(order.paymentRejectReason ||
+          'Hotel ko abhi payment nahi mila hai')}</b>
+        <div style="font-size:13px;margin-top:4px">
+          Payment ho gaya hai to sahi UTR daalkar dobara batayein,
+          ya hotel ko call karein.
+        </div>
+      </div>
+    ` : ''}
+
+    ${paymentClaimed ? `
+      <div style="background:#fef2f2;border:1.5px solid #fecaca;
+        border-radius:14px;padding:14px;margin-top:14px;line-height:1.65">
+        <b>Payment Amount:
+          ${HotelAPI.paisa(order.paymentClaimAmount || baki)}
+        </b>
+        ${order.paymentUtr
+          ? '<br><span class="chhota">UTR: ' +
+            esc(order.paymentUtr) + '</span>'
+          : ''}
+        <div class="chhota" style="margin-top:6px">
+          Owner ke confirm karte hi ye screen apne aap
+          “Kitchen me ban raha hai” ho jayegi.
+        </div>
+      </div>
+    ` : ''}
+
+    ${paymentDikhana ? `
+      <div style="margin:16px 0">
+        ${DirectUPI.paymentHtml(payment)}
+      </div>
+    ` : ''}
 
     ${['rejected','cancel'].includes(order.status) ? '' : `
       <div style="margin:16px 0">
         ${steps.map((label, index) => {
           const stepNo = index + 1;
-          const cls = stepNo < info.step ? 'done' :
-                      stepNo === info.step ? 'current' : '';
+          const cls =
+            stepNo < info.step ? 'done' :
+            stepNo === info.step ? 'current' : '';
+
           return `
             <div class="timeline-row ${cls}">
               <span class="dot">${stepNo < info.step ? '✓' : stepNo}</span>
@@ -419,23 +521,28 @@ function liveOrderKholo() {
     `}
 
     <div style="background:#f8fafc;border-radius:14px;padding:14px">
-      <div class="order-line"><span>Order No.</span><b>${esc(order.orderNo)}</b></div>
+      <div class="order-line">
+        <span>Order No.</span><b>${esc(order.orderNo)}</b>
+      </div>
       <div class="order-line">
         <span>Type</span>
         <b>${order.orderType === 'table'
           ? 'Dine-In · Table ' + esc(order.tableNo || '')
-          : order.orderType === 'delivery' ? 'Delivery' : 'Parcel'}</b>
+          : order.orderType === 'delivery'
+            ? 'Delivery'
+            : 'Parcel'}</b>
       </div>
       <div class="order-line">
         <span>Payment</span>
         <b>${order.paymentStatus === 'paid'
           ? '✅ Paid'
           : order.paymentTiming === 'pay-first'
-            ? 'Pehle payment'
+            ? 'Pehle UPI payment'
             : 'Baad me payment'}</b>
       </div>
       <div class="order-line" style="border:none">
-        <span>Total</span><b>${HotelAPI.paisa(order.totalAmount)}</b>
+        <span>Total</span>
+        <b>${HotelAPI.paisa(order.totalAmount)}</b>
       </div>
       ${baki && order.paidAmount
         ? '<div class="order-line"><span>Baki</span><b>' +
@@ -448,7 +555,8 @@ function liveOrderKholo() {
       .filter(item => item.kotStatus !== 'cancel')
       .map(item => `
         <div class="order-line">
-          <span>${item.qty} × ${esc(item.name)}
+          <span>
+            ${item.qty} × ${esc(item.name)}
             ${item.size === 'half' ? '(Half)' : ''}
             <span class="chhota">
               ${item.kotStatus === 'ready' ? '· ✅ Ready' :
@@ -461,31 +569,83 @@ function liveOrderKholo() {
       `).join('')}
 
     ${order.status === 'payment-pending' ? `
-      <button style="width:100%;padding:15px;margin-top:16px;background:#2563eb"
-        onclick="callKaro()">📞 Payment Ke Liye Hotel Ko Call Karein</button>
+      <button style="width:100%;padding:14px;margin-top:14px;background:#2563eb"
+        onclick="callKaro()">
+        📞 Payment Me Problem Hai? Hotel Ko Call Karein
+      </button>
     ` : ''}
 
     ${['kot-gaya','ready','served'].includes(order.status) &&
       order.orderType === 'table' ? `
       <button class="hara" style="width:100%;padding:15px;margin-top:16px"
-        onclick="tableOrderKholoSaved()">🍽️ Aur Items Order Karein</button>
+        onclick="tableOrderKholoSaved()">
+        🍽️ Aur Items Order Karein
+      </button>
       <button style="width:100%;padding:15px;margin-top:9px;background:#b45309"
-        onclick="billRequest()">🧾 Bill Mangwayein</button>
+        onclick="billRequest()">
+        🧾 Bill Mangwayein
+      </button>
     ` : ''}
 
     ${['complete','rejected','cancel'].includes(order.status) ? `
       <button class="hara" style="width:100%;padding:15px;margin-top:16px"
-        onclick="liveOrderSaaf()">🍽️ Naya Order Karein</button>
+        onclick="liveOrderSaaf()">
+        🍽️ Naya Order Karein
+      </button>
     ` : `
       <button class="halka" style="width:100%;padding:14px;margin-top:12px"
-        onclick="liveOrderLoad()">🔄 Status Refresh Karein</button>
+        onclick="liveOrderLoad()">
+        🔄 Status Refresh Karein
+      </button>
     `}
 
     <button class="halka" style="width:100%;padding:14px;margin-top:9px"
-      onclick="popupBand()">Close</button>
+      onclick="popupBand()">
+      Close
+    </button>
   `;
 
   popup.style.display = 'flex';
+
+  if (paymentDikhana && payment?.enabled) {
+    DirectUPI.paymentStart(payment, {
+      onPaidClaim: paymentClaimBhejo,
+      onExpire: function () {
+        HotelAPI.toast('QR ka samay khatam ho gaya, naya QR aa raha hai');
+        lastRenderedLiveKey = '';
+        liveOrderLoad();
+      }
+    });
+  }
+}
+
+async function paymentClaimBhejo(paymentClaim) {
+  if (!liveOrder) return;
+
+  const phone =
+    localStorage.getItem('lastHotelOrderPhone') ||
+    localStorage.getItem('meraPhone') ||
+    '';
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/order/' + liveOrder._id + '/payment-claim',
+      {
+        customerPhone: phone,
+        utr: paymentClaim.utr || ''
+      }
+    );
+
+    liveOrder = response.data;
+    lastRenderedLiveKey = '';
+    HotelAPI.toast(response.message);
+    liveStripDikhao();
+    liveOrderKholo();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
 }
 
 function tableOrderKholoSaved() {
@@ -512,6 +672,7 @@ async function billRequest() {
     );
 
     liveOrder = response.data;
+    lastRenderedLiveKey = '';
     HotelAPI.toast(response.message);
     liveStripDikhao();
     liveOrderKholo();
@@ -527,12 +688,12 @@ function liveOrderSaaf() {
   localStorage.removeItem('lastHotelOrderPhone');
   liveOrder = null;
   puranaLiveStatus = '';
+  puranaClaimStatus = '';
+  lastRenderedLiveKey = '';
   liveStrip.style.display = 'none';
   popupBand();
   menuKholo();
 }
-
-/* ---------- TABLE MAP ---------- */
 
 async function tableMapLoad() {
   try {
@@ -545,7 +706,9 @@ async function tableMapLoad() {
     }
 
     tableCard.style.display = 'block';
-    availableBadge.textContent = response.ginati.khali + ' Available';
+    availableBadge.textContent =
+      response.ginati.khali + ' Available';
+
     tableSummary.textContent =
       response.ginati.khali + ' table available, ' +
       response.ginati.bhara + ' occupied aur ' +
@@ -556,7 +719,8 @@ async function tableMapLoad() {
       <div class="area-box">
         <div class="area-head">
           <b>${esc(area)}</b>
-          <span>${response.areas[area].filter(t => t.status === 'khali').length} available</span>
+          <span>${response.areas[area]
+            .filter(t => t.status === 'khali').length} available</span>
         </div>
         <div class="table-map">
           ${response.areas[area].map(table => `
@@ -568,8 +732,10 @@ async function tableMapLoad() {
               ${table.jagah ? '<small>' + esc(table.jagah) + '</small>' : ''}
               ${table.bookedTill
                 ? '<small>' + new Date(table.bookedTill)
-                    .toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}) +
-                  ' tak booked</small>'
+                    .toLocaleTimeString('en-IN', {
+                      hour:'numeric',
+                      minute:'2-digit'
+                    }) + ' tak booked</small>'
                 : ''}
             </div>
           `).join('')}
@@ -586,7 +752,8 @@ function tableSelect(tableId) {
   if (!selectedTable) return;
 
   const table = selectedTable;
-  const canOrder = hotel.isOpen && !['band','bill'].includes(table.status);
+  const canOrder =
+    hotel.isOpen && !['band','bill'].includes(table.status);
   const canBook = table.status !== 'band';
 
   popupInner.dataset.type = 'table';
@@ -640,11 +807,13 @@ function tableSelect(tableId) {
 }
 
 function menuKholo() {
-  location.href = '/hotellive/menu.html?hotelId=' + encodeURIComponent(hotelId);
+  location.href =
+    '/hotellive/menu.html?hotelId=' + encodeURIComponent(hotelId);
 }
 
 function tableOrderKholo() {
   if (!selectedTable) return;
+
   location.href =
     '/hotellive/menu.html?hotelId=' + encodeURIComponent(hotelId) +
     '&tableId=' + encodeURIComponent(selectedTable._id) +
@@ -653,8 +822,10 @@ function tableOrderKholo() {
 
 function tableBookingKholo() {
   if (!selectedTable) return;
+
   location.href =
-    '/hotellive/table-booking.html?hotelId=' + encodeURIComponent(hotelId) +
+    '/hotellive/table-booking.html?hotelId=' +
+    encodeURIComponent(hotelId) +
     '&tableId=' + encodeURIComponent(selectedTable._id);
 }
 
@@ -664,39 +835,66 @@ function callKaro() {
 
 function whatsappKaro() {
   if (!hotel) return;
+
   const number = hotel.whatsapp || hotel.phone;
+
   window.open(
     'https://wa.me/91' + number + '?text=' +
-    encodeURIComponent('Namaste, mujhe ' + hotel.hotelName + ' ke baare me jaankari chahiye')
+    encodeURIComponent(
+      'Namaste, mujhe ' + hotel.hotelName +
+      ' ke baare me jaankari chahiye'
+    )
   );
 }
-
-/* ---------- BANQUET ---------- */
 
 function banquetKholo() {
   popupInner.dataset.type = 'banquet';
   popupInner.innerHTML = `
     <b style="font-size:20px">🎉 Party / Banquet Booking</b>
     <div style="height:14px"></div>
-    <label>Your name *</label><input id="bName" placeholder="Full name">
+
+    <label>Your name *</label>
+    <input id="bName" placeholder="Full name">
+
     <label>Mobile number *</label>
-    <input id="bPhone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+    <input id="bPhone" type="tel" maxlength="10"
+      placeholder="10 digit mobile number">
+
     <div class="grid2">
-      <div><label>Date *</label>
-        <input id="bDate" type="date" min="${HotelAPI.aaj()}" value="${HotelAPI.aaj()}"></div>
-      <div><label>Time</label><input id="bTime" type="time" value="19:30"></div>
+      <div>
+        <label>Date *</label>
+        <input id="bDate" type="date"
+          min="${HotelAPI.aaj()}" value="${HotelAPI.aaj()}">
+      </div>
+      <div>
+        <label>Time</label>
+        <input id="bTime" type="time" value="19:30">
+      </div>
     </div>
-    <label>Expected guests</label><input id="bPeople" type="number" value="50" min="1">
-    <label>Occasion</label><input id="bOccasion" placeholder="Wedding, birthday, party">
+
+    <label>Expected guests</label>
+    <input id="bPeople" type="number" value="50" min="1">
+
+    <label>Occasion</label>
+    <input id="bOccasion" placeholder="Wedding, birthday, party">
+
     <label>Additional requirement</label>
     <input id="bNote" placeholder="DJ, decoration, special food...">
+
     <button class="hara" style="width:100%;padding:15px;margin-top:6px"
-      onclick="banquetBookingBhejo()">Booking Request Bhejein</button>
+      onclick="banquetBookingBhejo()">
+      Booking Request Bhejein
+    </button>
+
     <div class="chhota" style="text-align:center;margin-top:9px">
       Hotel owner accept karega tab booking confirm hogi.
     </div>
-    <button class="halka" style="width:100%;margin-top:10px" onclick="popupBand()">Close</button>
+
+    <button class="halka" style="width:100%;margin-top:10px" onclick="popupBand()">
+      Close
+    </button>
   `;
+
   popup.style.display = 'flex';
 }
 
@@ -704,7 +902,10 @@ async function banquetBookingBhejo() {
   const phone = val('bPhone').replace(/\D/g,'').slice(-10);
 
   if (!val('bName') || phone.length !== 10 || !val('bDate')) {
-    return HotelAPI.toast('Naam, mobile number aur date zaroori hai', true);
+    return HotelAPI.toast(
+      'Naam, mobile number aur date zaroori hai',
+      true
+    );
   }
 
   HotelAPI.loading(true);
@@ -726,7 +927,9 @@ async function banquetBookingBhejo() {
     popupInner.innerHTML = `
       <div class="khali">
         <span class="icon">⏳</span>
-        <b style="font-size:20px;color:#1e293b">Request bhej di gayi hai</b>
+        <b style="font-size:20px;color:#1e293b">
+          Request bhej di gayi hai
+        </b>
         <p class="chhota" style="margin:10px 0 18px;line-height:1.6">
           Hotel owner accept karega tab booking confirm hogi.
         </p>
@@ -739,8 +942,6 @@ async function banquetBookingBhejo() {
   }
   HotelAPI.loading(false);
 }
-
-/* ---------- REVIEWS ---------- */
 
 async function reviewLoad() {
   try {
@@ -779,9 +980,12 @@ async function reviewLoad() {
           <b>${esc(review.customerName)}</b>
           <span style="color:#f59e0b">${starText(review.rating)}</span>
         </div>
-        <div class="chhota">${new Date(review.createdAt).toLocaleDateString('en-IN')}</div>
+        <div class="chhota">
+          ${new Date(review.createdAt).toLocaleDateString('en-IN')}
+        </div>
         ${review.comment
-          ? '<div style="margin-top:5px;line-height:1.55">' + esc(review.comment) + '</div>'
+          ? '<div style="margin-top:5px;line-height:1.55">' +
+            esc(review.comment) + '</div>'
           : ''}
         ${review.ownerReply
           ? '<div style="background:#fff7ed;border-radius:10px;padding:9px 11px;margin-top:8px;color:#1e293b">' +
@@ -806,6 +1010,7 @@ function starRow(key, label) {
 
 function starSelect(key, value) {
   stars[key] = value;
+
   document.getElementById('star-' + key).innerHTML =
     [1,2,3,4,5].map(n =>
       '<span class="' + (value >= n ? 'filled' : '') +
@@ -814,25 +1019,43 @@ function starSelect(key, value) {
 }
 
 function reviewKholo() {
-  stars = { rating:5, foodRating:0, serviceRating:0, cleanRating:0 };
+  stars = {
+    rating:5,
+    foodRating:0,
+    serviceRating:0,
+    cleanRating:0
+  };
+
   popupInner.dataset.type = 'review';
   popupInner.innerHTML = `
     <b style="font-size:20px">⭐ ${esc(hotel.hotelName)} kaisa laga?</b>
     <div style="height:12px"></div>
+
     ${starRow('rating','Overall rating')}
     ${starRow('foodRating','🍽️ Food')}
     ${starRow('serviceRating','🙏 Service')}
     ${starRow('cleanRating','✨ Cleanliness')}
-    <label>Your name *</label><input id="rName" placeholder="Full name">
+
+    <label>Your name *</label>
+    <input id="rName" placeholder="Full name">
+
     <label>Mobile number *</label>
-    <input id="rPhone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+    <input id="rPhone" type="tel" maxlength="10"
+      placeholder="10 digit mobile number">
+
     <label>Review</label>
-    <textarea id="rComment" rows="3" placeholder="Food aur service kaisi lagi?"></textarea>
+    <textarea id="rComment" rows="3"
+      placeholder="Food aur service kaisi lagi?"></textarea>
+
     <button class="hara" style="width:100%;padding:15px" onclick="reviewBhejo()">
       Rating Submit Karein
     </button>
-    <button class="halka" style="width:100%;margin-top:9px" onclick="popupBand()">Close</button>
+
+    <button class="halka" style="width:100%;margin-top:9px" onclick="popupBand()">
+      Close
+    </button>
   `;
+
   popup.style.display = 'flex';
 }
 
@@ -840,7 +1063,10 @@ async function reviewBhejo() {
   const phone = val('rPhone').replace(/\D/g,'').slice(-10);
 
   if (!val('rName') || phone.length !== 10) {
-    return HotelAPI.toast('Naam aur 10 digit mobile number zaroori hai', true);
+    return HotelAPI.toast(
+      'Naam aur 10 digit mobile number zaroori hai',
+      true
+    );
   }
 
   HotelAPI.loading(true);
@@ -865,6 +1091,7 @@ async function reviewBhejo() {
 function popupBand() {
   popup.style.display = 'none';
   popupInner.dataset.type = '';
+  lastRenderedLiveKey = '';
 }
 
 function popupBahirClick(event) {
@@ -873,10 +1100,7 @@ function popupBahirClick(event) {
 
 shuru();
 
-// Live order patti har 4 second me update hogi
 setInterval(liveOrderLoad, 4000);
-
-// Table map har 20 second me update hoga
 setInterval(tableMapLoad, 20000);
 </script>
 </body>

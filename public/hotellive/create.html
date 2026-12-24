@@ -1,4 +1,4 @@
-<!-- LOCATION: public/hotellive/create.html - V1 HOTEL SYSTEM - NAYA DHABA/HOTEL BANAO - FULL CODE -->
+<!-- LOCATION: public/hotellive/create.html - V2 HOTEL SYSTEM - NAYA DHABA/HOTEL + DIRECT UPI - FULL CODE -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -11,33 +11,78 @@
 .mode-box{border:2px solid #e2e8f0;border-radius:14px;padding:16px 6px;
   text-align:center;cursor:pointer;background:#fff}
 .mode-box .icon{font-size:32px;display:block}
-.mode-box b{font-size:14px}.mode-box p{font-size:11px;color:#64748b;margin-top:3px}
+.mode-box b{font-size:14px}
+.mode-box p{font-size:11px;color:#64748b;margin-top:3px}
 .mode-box.chuna{border-color:#ea580c;background:#fff7ed}
+.payment-options{display:grid;gap:10px;margin:10px 0 4px}
+.payment-option{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;
+  background:#f8fafc;color:#1e293b;border:1.5px solid #e2e8f0;
+  border-radius:15px;padding:14px}
+.payment-option .radio{width:22px;height:22px;border-radius:50%;
+  border:2px solid #cbd5e1;flex:0 0 auto;margin-top:2px;position:relative}
+.payment-option.selected{border-color:#16a34a;background:#f0fdf4}
+.payment-option.selected .radio{border-color:#16a34a}
+.payment-option.selected .radio::after{content:'';position:absolute;inset:4px;
+  border-radius:50%;background:#16a34a}
+.payment-option b{display:block;font-size:15px}
+.payment-option small{display:block;color:#64748b;line-height:1.55;margin-top:3px}
+.check-row{display:flex;gap:11px;align-items:flex-start;background:#fff7ed;
+  border:1.5px solid #fed7aa;border-radius:13px;padding:13px;margin-top:12px;cursor:pointer}
+.check-row input{width:21px;height:21px;margin:1px 0 0;flex:0 0 auto}
+.check-row b{display:block}
+.check-row small{display:block;color:#64748b;line-height:1.55;margin-top:3px}
+.upi-test-box{display:none;text-align:center;background:#f8fafc;
+  border:1.5px dashed #94a3b8;border-radius:16px;padding:16px;margin-top:14px}
+.upi-test-qr{width:220px;min-height:220px;margin:12px auto;background:#fff;
+  border-radius:14px;padding:10px;display:grid;place-items:center}
+.zero-commission{background:linear-gradient(135deg,#14532d,#16a34a);
+  color:#fff;border-radius:16px;padding:16px;margin-bottom:14px;line-height:1.6}
+.zero-commission b{font-size:17px}
+.zero-commission span{display:block;font-size:13px;opacity:.92;margin-top:4px}
 </style>
 </head>
 <body>
-<header class="hotel-header"><h1>🍽️ Naya Dhaba / Hotel</h1></header>
+
+<header class="hotel-header">
+  <h1>🍽️ Naya Dhaba / Hotel</h1>
+</header>
 
 <div class="hotel-wrap">
+  <div class="zero-commission">
+    <b>💰 Zero Commission System</b>
+    <span>
+      Customer ka UPI payment seedha aapke account me jayega.
+      Har order par website paisa nahi kaategi.
+    </span>
+  </div>
+
   <label>Kis type ka hai?</label>
   <div class="mode-grid">
     <div class="mode-box chuna" data-mode="dhaba" onclick="modeChuno(this)">
-      <span class="icon">🛖</span><b>Dhaba</b><p>Table, bill, hisab</p></div>
+      <span class="icon">🛖</span><b>Dhaba</b><p>Table, bill, hisab</p>
+    </div>
     <div class="mode-box" data-mode="restaurant" onclick="modeChuno(this)">
-      <span class="icon">🍽️</span><b>Restaurant</b><p>+ Table booking</p></div>
+      <span class="icon">🍽️</span><b>Restaurant</b><p>+ Table booking</p>
+    </div>
     <div class="mode-box" data-mode="hotel" onclick="modeChuno(this)">
-      <span class="icon">🏨</span><b>Hotel</b><p>+ Room, banquet</p></div>
+      <span class="icon">🏨</span><b>Hotel</b><p>+ Room, banquet</p>
+    </div>
   </div>
 
   <div class="card">
     <label>Hotel / Dhaba ka naam *</label>
     <input id="hotelName" placeholder="Jaise: Sharma Dhaba">
+
     <label>Malik ka naam *</label>
     <input id="ownerName" placeholder="Poora naam">
+
     <label>Mobile number *</label>
     <input id="phone" type="tel" maxlength="10" placeholder="10 digit">
+
     <label>WhatsApp number</label>
-    <input id="whatsapp" type="tel" maxlength="10" placeholder="Wahi hai toh khali chhodo">
+    <input id="whatsapp" type="tel" maxlength="10"
+      placeholder="Wahi hai toh khali chhodo">
+
     <label>Khana kaisa hai?</label>
     <select id="foodType">
       <option value="veg">Sirf Veg</option>
@@ -47,13 +92,81 @@
   </div>
 
   <div class="card">
+    <b style="font-size:17px">💳 Direct UPI Payment</b>
+    <div class="chhota" style="margin:6px 0 12px;line-height:1.65">
+      Apna wahi UPI ID likhein jisse aapka soundbox/dabba connected hai.
+      Customer ka paisa seedha usi account me jayega aur dabba bolega.
+    </div>
+
+    <label>Soundbox/Dabbe Wala UPI ID</label>
+    <input id="upiId" placeholder="Example: sharmadhaba@okhdfcbank"
+      autocomplete="off" oninput="upiBadla()">
+
+    <label>UPI App Me Dikhne Wala Naam</label>
+    <input id="upiName" placeholder="Hotel ka naam"
+      oninput="upiBadla()">
+
+    <label class="check-row">
+      <input id="soundboxAvailable" type="checkbox" checked>
+      <span>
+        <b>🔊 Mere paas soundbox/dabba hai</b>
+        <small>
+          Payment aane par dabba amount bolta hai.
+          Owner dabba sunkar payment confirm karega.
+        </small>
+      </span>
+    </label>
+
+    <button class="halka" style="width:100%;padding:13px;margin-top:12px"
+      onclick="testQrDikhao()">
+      🔍 UPI ID Check Karke Test QR Dekhein
+    </button>
+
+    <div class="upi-test-box" id="upiTestBox">
+      <b>Test QR</b>
+      <div class="chhota" style="line-height:1.6;margin-top:5px">
+        Dusre phone se scan karke sirf naam check karein.
+        <b>Is QR par payment mat karein.</b>
+      </div>
+      <div class="upi-test-qr" id="upiTestQr"></div>
+      <div id="upiTestDetails"></div>
+    </div>
+
+    <div class="chhota" style="margin-top:11px;line-height:1.65">
+      Abhi UPI ID nahi hai to khali chhod sakte hain.
+      Baad me Settings me jaakar jod sakte hain.
+    </div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:17px">🧾 Customer Order Ka Rule</b>
+    <div class="chhota" style="margin:6px 0 4px;line-height:1.65">
+      Customer order karega to pehle aapke paas aayega.
+      Aap Accept karenge tabhi order aage badhega.
+    </div>
+
+    <label style="margin-top:12px">Payment kab lena hai?</label>
+    <div class="payment-options" id="paymentOptions"></div>
+  </div>
+
+  <div class="card">
     <label>Kitni table hai? *</label>
     <input id="tableCount" type="number" value="6" min="1" max="100">
-    <div class="chhota" style="margin:-4px 0 12px">Table apne aap ban jayegi, baad me badha sakte ho</div>
-    <div class="grid2">
-      <div><label>Khulne ka time</label><input id="openTime" type="time" value="08:00"></div>
-      <div><label>Band hone ka time</label><input id="closeTime" type="time" value="23:00"></div>
+    <div class="chhota" style="margin:-4px 0 12px">
+      Table apne aap ban jayegi, baad me badha sakte ho
     </div>
+
+    <div class="grid2">
+      <div>
+        <label>Khulne ka time</label>
+        <input id="openTime" type="time" value="08:00">
+      </div>
+      <div>
+        <label>Band hone ka time</label>
+        <input id="closeTime" type="time" value="23:00">
+      </div>
+    </div>
+
     <label>GST % bill pe</label>
     <select id="gstPercent">
       <option value="0">GST nahi lagana</option>
@@ -66,66 +179,259 @@
   <div class="card">
     <label>Pata</label>
     <input id="line1" placeholder="Dukaan / gali / road">
+
     <div class="grid2">
-      <div><label>Sheher</label><input id="city" placeholder="Sheher"></div>
-      <div><label>Pincode</label><input id="pincode" maxlength="6" placeholder="6 digit"></div>
+      <div>
+        <label>Sheher</label>
+        <input id="city" placeholder="Sheher">
+      </div>
+      <div>
+        <label>Pincode</label>
+        <input id="pincode" maxlength="6" placeholder="6 digit">
+      </div>
     </div>
+
     <label>Area code</label>
-    <input id="areaCode" placeholder="Jaise: MRT01" style="text-transform:uppercase">
+    <input id="areaCode" placeholder="Jaise: MRT01"
+      style="text-transform:uppercase">
+
     <label>GST number (hai toh)</label>
-    <input id="gstNo" placeholder="15 digit" style="text-transform:uppercase">
+    <input id="gstNo" placeholder="15 digit"
+      style="text-transform:uppercase">
+
     <label>FSSAI number (hai toh)</label>
     <input id="fssaiNo" placeholder="Khane ka license number">
   </div>
 
-  <button id="banaoBtn" style="width:100%;padding:15px;font-size:17px" onclick="banao()">
-    ✅ Bana do
+  <button id="banaoBtn" style="width:100%;padding:15px;font-size:17px"
+    onclick="banao()">
+    ✅ Dhaba / Hotel Bana Do
   </button>
-  <div class="chhota" style="text-align:center;margin-top:10px">
-    Banne ke baad menu dalna hoga. Customer ko tab dikhega jab admin live karega.
+
+  <div class="chhota" style="text-align:center;margin-top:10px;line-height:1.65">
+    Banne ke baad menu dalna hoga.
+    Customer ko tab dikhega jab admin live karega.
   </div>
 </div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
 <script>
 let mode = 'dhaba';
-function modeChuno(el){
-  document.querySelectorAll('.mode-box').forEach(b => b.classList.remove('chuna'));
+let paymentTiming = 'both';
+
+const val = id => document.getElementById(id).value.trim();
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+const PAYMENT_OPTIONS = [
+  {
+    value:'both',
+    title:'🔀 Customer Khud Select Kare',
+    text:'Customer order karte samay select karega ki payment abhi UPI se karna hai ya khana khane ke baad.'
+  },
+  {
+    value:'pay-first',
+    title:'💳 Payment Pehle',
+    text:'Aap order Accept karenge, customer UPI payment karega, aap dabba sunkar confirm karenge, phir KOT kitchen me jayega.'
+  },
+  {
+    value:'pay-later',
+    title:'🍽️ Payment Baad Me',
+    text:'Aap order Accept karte hi KOT kitchen me jayega. Payment khana khane ke baad hoga.'
+  }
+];
+
+function modeChuno(el) {
+  document.querySelectorAll('.mode-box')
+    .forEach(box => box.classList.remove('chuna'));
+
   el.classList.add('chuna');
   mode = el.dataset.mode;
 }
-const val = id => document.getElementById(id).value.trim();
 
-async function banao(){
-  if (!HotelAPI.loginCheck()) return;
-  if (!val('hotelName')) return HotelAPI.toast('Hotel ka naam likho', true);
-  if (!val('ownerName')) return HotelAPI.toast('Malik ka naam likho', true);
-  if (val('phone').length !== 10) return HotelAPI.toast('Mobile 10 digit ka hona chahiye', true);
+function paymentOptionsDikhao() {
+  paymentOptions.innerHTML = PAYMENT_OPTIONS.map(option => `
+    <button
+      class="payment-option ${paymentTiming === option.value ? 'selected' : ''}"
+      onclick="paymentTimingChuno('${option.value}')">
+      <span class="radio"></span>
+      <span>
+        <b>${option.title}</b>
+        <small>${option.text}</small>
+      </span>
+    </button>
+  `).join('');
+}
 
-  banaoBtn.disabled = true; banaoBtn.textContent = 'Ban raha hai...';
-  HotelAPI.loading(true);
-  try {
-    const r = await HotelAPI.post('/create', {
-      hotelName:val('hotelName'), ownerName:val('ownerName'),
-      phone:val('phone'), whatsapp:val('whatsapp') || val('phone'),
-      mode, foodType:val('foodType'),
-      tableCount:Number(val('tableCount')) || 6,
-      openTime:val('openTime'), closeTime:val('closeTime'),
-      gstPercent:Number(val('gstPercent')),
-      address:{ line1:val('line1'), city:val('city'), pincode:val('pincode') },
-      areaCode:val('areaCode').toUpperCase(),
-      gstNo:val('gstNo').toUpperCase(), fssaiNo:val('fssaiNo')
-    });
-    HotelAPI.setHotelId(r.hotel._id);
-    HotelAPI.toast(r.hotel.hotelName + ' ban gaya, ' + r.tableCount + ' table ready');
-    setTimeout(()=> location.href =
-      '/hotellive/dashboard/menu.html?hotelId=' + r.hotel._id + '&naya=1', 900);
-  } catch(e){
-    HotelAPI.toast(e.message, true);
-    banaoBtn.disabled = false; banaoBtn.textContent = '✅ Bana do';
+function paymentTimingChuno(value) {
+  paymentTiming = value;
+  paymentOptionsDikhao();
+}
+
+function sahiUpiId(value) {
+  return /^[a-z0-9._-]{2,}@[a-z][a-z0-9._-]{1,}$/i
+    .test(String(value || '').trim());
+}
+
+function upiBadla() {
+  upiTestBox.style.display = 'none';
+}
+
+async function testQrDikhao() {
+  const upiId = val('upiId').toLowerCase();
+
+  if (!sahiUpiId(upiId)) {
+    return HotelAPI.toast(
+      'Sahi UPI ID likhein, example: sharmadhaba@okhdfcbank',
+      true
+    );
   }
+
+  const naam =
+    val('upiName') ||
+    val('hotelName') ||
+    'Hotel';
+
+  const params = new URLSearchParams({
+    pa: upiId,
+    pn: naam,
+    cu: 'INR',
+    tn: 'UPI ID Test'
+  });
+
+  const qrText = 'upi://pay?' + params.toString();
+
+  upiTestBox.style.display = 'block';
+
+  upiTestDetails.innerHTML = `
+    <div class="chhota" style="line-height:1.7">
+      Naam: <b>${esc(naam)}</b><br>
+      UPI ID: <b>${esc(upiId)}</b><br>
+      <span class="hara-text">
+        Scan karke UPI app me apna sahi naam check karein
+      </span>
+    </div>
+  `;
+
+  await DirectUPI.qrDikhao('upiTestQr', qrText);
+
+  upiTestBox.scrollIntoView({
+    behavior:'smooth',
+    block:'center'
+  });
+}
+
+async function banao() {
+  if (!HotelAPI.loginCheck()) return;
+
+  const hotelName = val('hotelName');
+  const ownerName = val('ownerName');
+  const phone = val('phone').replace(/\D/g, '').slice(-10);
+  const whatsapp =
+    val('whatsapp').replace(/\D/g, '').slice(-10) || phone;
+  const upiId = val('upiId').toLowerCase();
+
+  if (!hotelName) {
+    return HotelAPI.toast('Hotel ka naam likho', true);
+  }
+
+  if (!ownerName) {
+    return HotelAPI.toast('Malik ka naam likho', true);
+  }
+
+  if (phone.length !== 10) {
+    return HotelAPI.toast('Mobile 10 digit ka hona chahiye', true);
+  }
+
+  if (upiId && !sahiUpiId(upiId)) {
+    return HotelAPI.toast(
+      'UPI ID sahi nahi hai. Example: sharmadhaba@okhdfcbank',
+      true
+    );
+  }
+
+  if (paymentTiming === 'pay-first' && !upiId) {
+    const ok = confirm(
+      'Payment pehle wala option chuna hai, lekin UPI ID nahi dala hai.\n\n' +
+      'Customer ko counter par payment karna padega. Phir bhi hotel bana dein?'
+    );
+
+    if (!ok) return;
+  }
+
+  banaoBtn.disabled = true;
+  banaoBtn.textContent = 'Ban raha hai...';
+  HotelAPI.loading(true);
+
+  try {
+    const response = await HotelAPI.post('/create', {
+      hotelName,
+      ownerName,
+      phone,
+      whatsapp,
+      mode,
+      foodType: val('foodType'),
+      tableCount: Number(val('tableCount')) || 6,
+      openTime: val('openTime'),
+      closeTime: val('closeTime'),
+      gstPercent: Number(val('gstPercent')),
+
+      address: {
+        line1: val('line1'),
+        city: val('city'),
+        pincode: val('pincode')
+      },
+
+      areaCode: val('areaCode').toUpperCase(),
+      gstNo: val('gstNo').toUpperCase(),
+      fssaiNo: val('fssaiNo'),
+
+      orderSettings: {
+        approvalRequired: true,
+        paymentTiming,
+        approvalTimeoutMin: 10
+      },
+
+      paymentSettings: {
+        directUpiEnabled: !!upiId,
+        upiId,
+        upiName: val('upiName') || hotelName,
+        soundboxAvailable:
+          document.getElementById('soundboxAvailable').checked,
+        qrExpiryMin: 10,
+        utrRequired: false
+      }
+    });
+
+    HotelAPI.setHotelId(response.hotel._id);
+
+    HotelAPI.toast(
+      response.hotel.hotelName + ' ban gaya, ' +
+      response.tableCount + ' table ready'
+    );
+
+    setTimeout(() => {
+      location.href =
+        '/hotellive/dashboard/menu.html?hotelId=' +
+        response.hotel._id + '&naya=1';
+    }, 900);
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+    banaoBtn.disabled = false;
+    banaoBtn.textContent = '✅ Dhaba / Hotel Bana Do';
+  }
+
   HotelAPI.loading(false);
 }
+
+paymentOptionsDikhao();
+
+// Login nahi hai to page khulte hi bata do
+HotelAPI.loginCheck();
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-<!-- LOCATION: public/hotellive/menu.html - V2 HOTEL SYSTEM - PROFESSIONAL MENU + LIVE ORDER STATUS - FULL CODE -->
+<!-- LOCATION: public/hotellive/menu.html - V3 HOTEL SYSTEM - MENU + DIRECT UPI PAYMENT - FULL CODE -->
 <!-- URL: /hotellive/menu.html?hotelId=... -->
 <!-- Dine-In: /hotellive/menu.html?hotelId=...&tableId=...&tableNo=T1 -->
 <!DOCTYPE html>
@@ -60,8 +60,8 @@ body{background:#e8ddc9;color:var(--ink);padding-bottom:96px}
   background:#fef3c7;color:#92400e}
 .mini-badge.green{background:#dcfce7;color:#166534}
 .dish-side{text-align:center}
-.dish-img{width:86px;height:74px;object-fit:cover;border-radius:12px;
-  background:#fde68a;display:grid;place-items:center;font-size:34px;overflow:hidden}
+.dish-img{width:86px;height:74px;border-radius:12px;background:#fde68a;
+  display:grid;place-items:center;font-size:34px;overflow:hidden}
 .dish-img img{width:100%;height:100%;object-fit:cover}
 .add-btn{margin-top:-14px;position:relative;background:#fff;color:#15803d;
   border:1.5px solid #bbf7d0;padding:7px 20px;border-radius:9px;
@@ -167,6 +167,7 @@ body{background:#e8ddc9;color:var(--ink);padding-bottom:96px}
 </div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
 <script>
 const params = new URLSearchParams(location.search);
 const hotelId = params.get('hotelId') || HotelAPI.hotelId();
@@ -185,6 +186,7 @@ let orderType = tableId ? 'dine-in' : 'parcel';
 let paymentTiming = 'pay-later';
 let lastOrder = null;
 let statusTimer = null;
+let lastRenderedStatusKey = '';
 
 const esc = value => String(value ?? '')
   .replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -228,7 +230,9 @@ async function shuru() {
     document.title = hotel.hotelName + ' - Menu';
     hotelName.textContent = hotel.hotelName;
     topHotelName.textContent = hotel.hotelName;
-    hotelTag.textContent = hotel.description || 'Fresh taste, served with care';
+    hotelTag.textContent =
+      hotel.description || 'Fresh taste, served with care';
+
     hotelMeta.textContent =
       (hotel.isOpen ? '● Open Now' : '● Closed') +
       '  ·  ' + hotel.openTime + ' - ' + hotel.closeTime +
@@ -238,7 +242,8 @@ async function shuru() {
       tableChip.innerHTML =
         '<span class="table-chip">🪑 Table ' + esc(tableNo || '') +
         ' · Dine-In Order</span>';
-      topSub.textContent = 'Table ' + (tableNo || '') + ' par order karein';
+      topSub.textContent =
+        'Table ' + (tableNo || '') + ' par order karein';
     }
 
     savedOrderButtonDikhao();
@@ -350,9 +355,7 @@ function menuRender() {
               <span class="price">${HotelAPI.paisa(item.price)}</span>
             </div>
 
-            <p class="desc">
-              ${esc(item.description || 'Freshly prepared')}
-            </p>
+            <p class="desc">${esc(item.description || 'Freshly prepared')}</p>
 
             <div class="badges">
               ${item.isBestseller
@@ -576,6 +579,7 @@ function checkoutFormValues() {
 
 function paymentOptionHtml() {
   const setting = hotel.orderSettings?.paymentTiming || 'both';
+  const upiChalu = !!hotel.paymentSettings?.directUpiEnabled;
 
   if (setting === 'pay-first') {
     return `
@@ -583,8 +587,11 @@ function paymentOptionHtml() {
       <div class="status-box payment" style="margin:8px 0 14px">
         <b>💳 Payment pehle karna hoga</b>
         <div class="chhota" style="margin-top:5px;line-height:1.6">
-          Owner order accept karega. Uske baad payment confirm hote hi
-          order kitchen me jayega.
+          Owner order accept karega.
+          ${upiChalu
+            ? 'Uske baad yahi screen par UPI QR aa jayega. Paisa seedha hotel ke account me jayega.'
+            : 'Uske baad counter par payment karna hoga.'}
+          Owner confirm karega tab order kitchen me jayega.
         </div>
       </div>
     `;
@@ -608,8 +615,8 @@ function paymentOptionHtml() {
     <div class="payment-grid">
       <button class="payment-card ${paymentTiming === 'pay-first' ? 'on' : ''}"
         onclick="paymentTimingSelect('pay-first')">
-        <b>💳 Abhi Payment</b>
-        <small>Owner accept karega, payment ke baad kitchen me jayega</small>
+        <b>💳 Abhi UPI Payment</b>
+        <small>Owner accept karega, yahi QR aa jayega, payment ke baad kitchen me jayega</small>
       </button>
 
       <button class="payment-card ${paymentTiming === 'pay-later' ? 'on' : ''}"
@@ -809,6 +816,7 @@ async function orderPlace() {
     }
 
     lastOrder = response.data;
+    lastRenderedStatusKey = '';
 
     localStorage.setItem('lastHotelOrderId', lastOrder._id);
     localStorage.setItem('lastHotelOrderHotelId', hotelId);
@@ -837,8 +845,12 @@ function statusInfo(order) {
     },
     'payment-pending': {
       icon:'💳',
-      title:'Order accept ho gaya hai',
-      text:'Ab payment complete karein. Payment confirm hote hi order kitchen me jayega.',
+      title: order.paymentClaimStatus === 'claimed'
+        ? 'Payment confirm hone ka wait karein'
+        : 'Order accept ho gaya hai',
+      text: order.paymentClaimStatus === 'claimed'
+        ? 'Hotel owner soundbox/bank alert dekhkar payment confirm karega.'
+        : 'Neeche diye UPI QR se payment karein. Owner confirm karega tab order kitchen me jayega.',
       box:'payment',
       step:2
     },
@@ -910,7 +922,7 @@ function timelineHtml(order, currentStep) {
   const steps = [
     'Order bheja gaya',
     order.paymentTiming === 'pay-first'
-      ? 'Owner approval aur payment'
+      ? 'Owner approval aur UPI payment'
       : 'Owner approval',
     'Kitchen me khana ban raha hai',
     'Khana ready',
@@ -937,12 +949,33 @@ function timelineHtml(order, currentStep) {
   `;
 }
 
+function statusKey(order) {
+  return [
+    order._id,
+    order.status,
+    order.paymentClaimStatus || 'none',
+    order.payment?.enabled ? 'upi-on' : 'upi-off',
+    order.totalAmount,
+    order.paidAmount
+  ].join('|');
+}
+
 function orderStatusRender(message) {
   if (!lastOrder) return;
 
   const order = lastOrder;
   const info = statusInfo(order);
   const baki = Math.max(0, order.totalAmount - order.paidAmount);
+  const payment = order.payment;
+  const paymentClaimed =
+    order.status === 'payment-pending' &&
+    order.paymentClaimStatus === 'claimed';
+
+  const paymentDikhana =
+    order.status === 'payment-pending' &&
+    !paymentClaimed;
+
+  lastRenderedStatusKey = statusKey(order);
 
   sheet.innerHTML = `
     <div class="success">
@@ -952,23 +985,47 @@ function orderStatusRender(message) {
       <div class="status-box ${info.box}">
         <div style="line-height:1.65">${esc(message || info.text)}</div>
 
-        ${order.status === 'payment-pending' ? `
-          <div style="margin-top:10px;line-height:1.65">
-            <b>Payment Amount: ${HotelAPI.paisa(baki)}</b><br>
-            <span class="chhota">
-              Counter par Cash/UPI payment karke owner ko batayein.
-              Owner confirm karega tab KOT kitchen me jayega.
+        ${order.paymentClaimStatus === 'rejected' &&
+          order.status === 'payment-pending' ? `
+          <div style="margin-top:9px;color:#991b1b;font-weight:800;line-height:1.6">
+            ⚠️ ${esc(order.paymentRejectReason ||
+              'Hotel ko abhi payment nahi mila hai')}
+            <br>
+            <span style="font-weight:600">
+              Payment ho gaya hai to sahi UTR daalkar dobara batayein,
+              ya hotel ko call karein.
             </span>
           </div>
         ` : ''}
 
-        ${order.status === 'pending-approval' ? `
-          <div class="chhota" style="margin-top:8px">
-            Page band karne ke baad bhi menu page par
-            “Mera Order Status” button se status dekh sakte hain.
+        ${paymentClaimed ? `
+          <div style="margin-top:10px;line-height:1.65">
+            <b>Payment Amount: ${HotelAPI.paisa(order.paymentClaimAmount || baki)}</b>
+            ${order.paymentUtr
+              ? '<br><span class="chhota">UTR: ' +
+                esc(order.paymentUtr) + '</span>'
+              : ''}
+            <br>
+            <span class="chhota">
+              Owner ke confirm karte hi ye screen apne aap
+              “Kitchen me ban raha hai” ho jayegi.
+            </span>
           </div>
         ` : ''}
       </div>
+
+      ${paymentDikhana ? `
+        <div id="directUpiBox" style="text-align:left;margin:14px 0">
+          ${DirectUPI.paymentHtml(payment)}
+        </div>
+
+        ${hotel.phone ? `
+          <button style="width:100%;padding:14px;margin-top:10px;background:#2563eb"
+            onclick="location.href='tel:${esc(hotel.phone)}'">
+            📞 Payment Me Problem Hai? Hotel Ko Call Karein
+          </button>
+        ` : ''}
+      ` : ''}
 
       ${timelineHtml(order, info.step)}
 
@@ -991,9 +1048,9 @@ function orderStatusRender(message) {
         <div class="total-line">
           <span>Payment</span>
           <b>${order.paymentStatus === 'paid'
-            ? 'Paid'
+            ? '✅ Paid'
             : order.paymentTiming === 'pay-first'
-              ? 'Pehle payment'
+              ? 'Pehle UPI payment'
               : 'Baad me payment'}</b>
         </div>
         ${order.paidAmount
@@ -1022,13 +1079,6 @@ function orderStatusRender(message) {
             </div>
           `).join('')}
       </div>
-
-      ${order.status === 'payment-pending' && hotel.phone ? `
-        <button style="width:100%;padding:15px;margin-top:16px;background:#2563eb"
-          onclick="location.href='tel:${esc(hotel.phone)}'">
-          📞 Hotel Ko Call Karein
-        </button>
-      ` : ''}
 
       ${['kot-gaya','ready','served'].includes(order.status) &&
         order.orderType === 'table' ? `
@@ -1059,6 +1109,46 @@ function orderStatusRender(message) {
       `}
     </div>
   `;
+
+  if (paymentDikhana && payment?.enabled) {
+    DirectUPI.paymentStart(payment, {
+      onPaidClaim: paymentClaimBhejo,
+      onExpire: function () {
+        HotelAPI.toast('QR ka samay khatam ho gaya, naya QR aa raha hai');
+        lastRenderedStatusKey = '';
+        orderStatusRefresh(false);
+      }
+    });
+  }
+}
+
+async function paymentClaimBhejo(paymentClaim) {
+  if (!lastOrder) return;
+
+  const phone =
+    localStorage.getItem('lastHotelOrderPhone') ||
+    localStorage.getItem('meraPhone') ||
+    '';
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/order/' + lastOrder._id + '/payment-claim',
+      {
+        customerPhone: phone,
+        utr: paymentClaim.utr || ''
+      }
+    );
+
+    lastOrder = response.data;
+    lastRenderedStatusKey = '';
+    HotelAPI.toast(response.message);
+    orderStatusRender(response.message);
+    statusPollingStart();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
 }
 
 async function orderStatusRefresh(showToast) {
@@ -1079,16 +1169,28 @@ async function orderStatusRefresh(showToast) {
     );
 
     const puranaStatus = lastOrder?.status;
+    const puranaClaim = lastOrder?.paymentClaimStatus;
     lastOrder = response.data;
 
     if (sheetWrap.style.display === 'flex') {
-      orderStatusRender(response.message);
+      const nayaKey = statusKey(lastOrder);
+
+      // QR screen baar-baar refresh nahi hogi,
+      // warna customer ka likha UTR gayab ho jayega
+      if (nayaKey !== lastRenderedStatusKey) {
+        orderStatusRender(response.message);
+      }
     }
 
     if (showToast) {
       HotelAPI.toast('Status update ho gaya');
-    } else if (puranaStatus && puranaStatus !== lastOrder.status) {
+    } else if (
+      puranaStatus &&
+      (puranaStatus !== lastOrder.status ||
+       puranaClaim !== lastOrder.paymentClaimStatus)
+    ) {
       HotelAPI.toast(statusInfo(lastOrder).title);
+      if (navigator.vibrate) navigator.vibrate(180);
     }
 
     if (['complete','rejected','cancel'].includes(lastOrder.status)) {
@@ -1101,10 +1203,9 @@ async function orderStatusRefresh(showToast) {
 
 function statusPollingStart() {
   statusPollingBand();
-
   statusTimer = setInterval(() => {
     orderStatusRefresh(false);
-  }, 5000);
+  }, 4000);
 }
 
 function statusPollingBand() {
@@ -1118,6 +1219,7 @@ async function savedOrderStatusKholo() {
   sheet.innerHTML =
     '<div class="khali"><span class="icon">🧾</span>Order status load ho raha hai...</div>';
   sheetWrap.style.display = 'flex';
+  lastRenderedStatusKey = '';
 
   await orderStatusRefresh(false);
 
@@ -1135,6 +1237,7 @@ function nayaOrderShuru() {
   localStorage.removeItem('lastHotelOrderHotelId');
   localStorage.removeItem('lastHotelOrderPhone');
   lastOrder = null;
+  lastRenderedStatusKey = '';
   savedOrderButtonDikhao();
   sheetBand();
 }
@@ -1154,6 +1257,7 @@ async function billRequest() {
     );
 
     lastOrder = response.data;
+    lastRenderedStatusKey = '';
     HotelAPI.toast(response.message);
     orderStatusRender(response.message);
     statusPollingStart();

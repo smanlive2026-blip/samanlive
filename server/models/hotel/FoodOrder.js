@@ -1,6 +1,7 @@
-// LOCATION: server/models/hotel/FoodOrder.js - V3 HOTEL SYSTEM - ORDER APPROVAL / PAYMENT / KOT - FULL CODE
-// FLOW: Customer Order -> Owner Accept/Reject -> Payment -> Kitchen KOT
-//       -> Ready -> Served -> Bill -> Final Payment -> Complete
+// LOCATION: server/models/hotel/FoodOrder.js - V4 HOTEL SYSTEM - DIRECT UPI PAYMENT - FULL CODE
+// FLOW: Customer Order -> Owner Accept -> Direct UPI QR -> Customer Payment
+//       -> Owner Soundbox/Bank Alert Dekhkar Confirm -> Kitchen KOT
+//       -> Ready -> Served -> Bill -> Complete
 
 const mongoose = require('mongoose');
 
@@ -53,7 +54,6 @@ const foodOrderSchema = new mongoose.Schema({
     index: true
   },
 
-  // Order kisne banaya: customer ne ya owner/POS ne
   orderSource: {
     type: String,
     enum: ['customer', 'owner'],
@@ -66,6 +66,7 @@ const foodOrderSchema = new mongoose.Schema({
     ref: 'HotelTable',
     default: null
   },
+
   tableNo: { type: String, default: '' },
 
   customer: {
@@ -89,9 +90,6 @@ const foodOrderSchema = new mongoose.Schema({
   deliveryCharge: { type: Number, default: 0 },
   totalAmount: { type: Number, default: 0 },
 
-  // Payment kab lena hai
-  // pay-first: KOT se pehle
-  // pay-later: khana khane ke baad
   paymentTiming: {
     type: String,
     enum: ['pay-first', 'pay-later'],
@@ -106,7 +104,15 @@ const foodOrderSchema = new mongoose.Schema({
 
   paymentStatus: {
     type: String,
-    enum: ['pending', 'partial', 'paid', 'udhaar', 'cancel', 'refund-pending', 'refunded'],
+    enum: [
+      'pending',
+      'partial',
+      'paid',
+      'udhaar',
+      'cancel',
+      'refund-pending',
+      'refunded'
+    ],
     default: 'pending',
     index: true
   },
@@ -115,18 +121,61 @@ const foodOrderSchema = new mongoose.Schema({
   paymentAt: { type: Date, default: null },
   paymentReference: { type: String, default: '' },
 
+  // Direct UPI payment ki jaankari
+  paymentMethodDetail: {
+    type: String,
+    enum: ['direct-upi', 'cash', 'card', 'gateway', ''],
+    default: ''
+  },
+
+  // Customer ne kaha ki payment kar diya hai
+  // Ye final proof nahi hai, owner confirm karega tab Paid hoga
+  paymentClaimStatus: {
+    type: String,
+    enum: ['none', 'claimed', 'confirmed', 'rejected'],
+    default: 'none',
+    index: true
+  },
+
+  paymentClaimedAt: { type: Date, default: null },
+  paymentClaimAmount: { type: Number, default: 0 },
+
+  // UTR/reference number ek hi order me use hoga
+  paymentUtr: {
+    type: String,
+    trim: true,
+    uppercase: true,
+    default: undefined,
+    unique: true,
+    sparse: true,
+    index: true
+  },
+
+  // Har order ka QR kab expire hoga
+  paymentQrExpiresAt: { type: Date, default: null },
+
+  // Owner ne soundbox/bank alert dekhkar kab confirm kiya
+  paymentConfirmedAt: { type: Date, default: null },
+  paymentConfirmedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null
+  },
+
+  paymentRejectReason: { type: String, default: '' },
+
   status: {
     type: String,
     enum: [
-      'pending-approval', // Owner ke Accept/Reject ka wait
-      'payment-pending',  // Accept ho gaya, payment baki hai
-      'khula',            // Owner/POS ka direct table order
-      'kot-gaya',         // Kitchen me KOT gaya
-      'ready',            // Khana ready hai
-      'served',           // Table par serve ho gaya
-      'bill-bana',        // Bill ban gaya
-      'complete',         // Payment complete
-      'rejected',         // Owner ne reject kiya
+      'pending-approval',
+      'payment-pending',
+      'khula',
+      'kot-gaya',
+      'ready',
+      'served',
+      'bill-bana',
+      'complete',
+      'rejected',
       'cancel'
     ],
     default: 'khula',
@@ -168,13 +217,31 @@ foodOrderSchema.pre('save', function () {
   this.gstAmount = Math.round(taxable * this.gstPercent / 100);
   this.totalAmount = taxable + this.gstAmount + this.deliveryCharge;
 
-  if (this.paidAmount > 0 && this.paidAmount < this.totalAmount &&
-      !['udhaar', 'cancel'].includes(this.paymentStatus)) {
+  // UTR saaf karke rakho
+  if (this.paymentUtr) {
+    this.paymentUtr = String(this.paymentUtr)
+      .replace(/\s+/g, '')
+      .trim()
+      .toUpperCase();
+
+    if (!this.paymentUtr) {
+      this.paymentUtr = undefined;
+    }
+  }
+
+  if (
+    this.paidAmount > 0 &&
+    this.paidAmount < this.totalAmount &&
+    !['udhaar', 'cancel'].includes(this.paymentStatus)
+  ) {
     this.paymentStatus = 'partial';
   }
 
-  if (this.totalAmount > 0 && this.paidAmount >= this.totalAmount &&
-      this.paymentStatus !== 'cancel') {
+  if (
+    this.totalAmount > 0 &&
+    this.paidAmount >= this.totalAmount &&
+    this.paymentStatus !== 'cancel'
+  ) {
     this.paymentStatus = 'paid';
     if (!this.paymentAt) this.paymentAt = new Date();
   }
@@ -202,6 +269,11 @@ foodOrderSchema.virtual('bakiAmount').get(function () {
 
 foodOrderSchema.index({ hotelId: 1, createdAt: -1 });
 foodOrderSchema.index({ hotelId: 1, status: 1, createdAt: 1 });
+foodOrderSchema.index({
+  hotelId: 1,
+  paymentClaimStatus: 1,
+  paymentClaimedAt: -1
+});
 
 module.exports =
   mongoose.models.FoodOrder ||

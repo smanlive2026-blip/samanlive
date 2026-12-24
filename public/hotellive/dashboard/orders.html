@@ -1,5 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/orders.html - V2 HOTEL SYSTEM - ORDER APPROVAL - FULL CODE -->
-<!-- Flow: New Order -> Accept/Reject -> Payment -> Kitchen KOT -->
+<!-- LOCATION: public/hotellive/dashboard/orders.html - V3 HOTEL SYSTEM - DIRECT UPI CONFIRMATION - FULL CODE -->
+<!-- Flow: New Order -> Accept -> Customer UPI Payment -> Owner Confirm -> Kitchen KOT -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -16,6 +16,8 @@
 .order-card{border:1.5px solid #e2e8f0}
 .order-card.pending{border:2px solid #f59e0b;background:#fffbeb}
 .order-card.payment{border:2px solid #3b82f6;background:#eff6ff}
+.order-card.claimed{border:2.5px solid #dc2626;background:#fef2f2;
+  box-shadow:0 10px 28px rgba(220,38,38,.16)}
 .order-head{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .order-title{font-size:18px;font-weight:900}
 .order-meta{color:#64748b;font-size:12px;line-height:1.7;margin-top:4px}
@@ -32,7 +34,19 @@
 .status-badge{white-space:nowrap}
 .new-alert{background:#7c2d12;color:#fff;border-radius:14px;padding:13px 15px;
   margin-bottom:12px;display:none;justify-content:space-between;align-items:center;
-  font-weight:800;box-shadow:0 8px 22px rgba(124,45,18,.25)}
+  gap:10px;font-weight:800;box-shadow:0 8px 22px rgba(124,45,18,.25)}
+.payment-alert{background:#dc2626;color:#fff;border-radius:14px;
+  padding:14px 15px;margin-bottom:12px;display:none;
+  justify-content:space-between;align-items:center;gap:10px;
+  font-weight:900;box-shadow:0 10px 28px rgba(220,38,38,.28)}
+.claim-box{background:#fff;border:1.5px solid #fecaca;border-radius:14px;
+  padding:13px;margin-top:13px;line-height:1.65}
+.claim-box b{color:#991b1b}
+.claim-amount{font-size:24px;font-weight:900;color:#991b1b}
+.utr-box{background:#f8fafc;border:1px dashed #94a3b8;border-radius:10px;
+  padding:9px 11px;margin-top:9px;word-break:break-all}
+.confirm-btn{width:100%;padding:16px;margin-top:12px;font-size:16px}
+.not-received-btn{width:100%;padding:13px;margin-top:9px}
 </style>
 </head>
 <body>
@@ -43,6 +57,13 @@
 </header>
 
 <div class="hotel-wrap">
+  <div class="payment-alert" id="paymentAlert">
+    <span>🔔 Customer ne payment karne ko kaha hai</span>
+    <button class="halka" style="padding:8px 12px" onclick="tabBadlo('new')">
+      Check Karein
+    </button>
+  </div>
+
   <div class="new-alert" id="newAlert">
     <span>🔔 Naya order aaya hai</span>
     <button class="halka" style="padding:8px 12px" onclick="tabBadlo('new')">
@@ -83,6 +104,7 @@
 const hotelId = HotelAPI.hotelId();
 let activeTab = 'new';
 let puranaPendingCount = -1;
+let puranaClaimCount = -1;
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
 
@@ -112,6 +134,7 @@ function tabBadlo(tab) {
   tabUdhaar.classList.toggle('active', tab === 'udhaar');
 
   newAlert.style.display = 'none';
+  paymentAlert.style.display = 'none';
   loadKaro();
 }
 
@@ -126,7 +149,7 @@ function samay(date) {
 
 function kitniDer(date) {
   const minute = Math.floor((Date.now() - new Date(date)) / 60000);
-  if (minute < 1) return 'Abhi aaya hai';
+  if (minute < 1) return 'Abhi';
   if (minute === 1) return '1 minute pehle';
   return minute + ' minute pehle';
 }
@@ -146,21 +169,38 @@ function ghanti() {
     oscillator.connect(gain);
     gain.connect(ctx.destination);
     oscillator.frequency.value = 880;
-    gain.gain.value = 0.14;
+    gain.gain.value = 0.15;
     oscillator.start();
-    oscillator.stop(ctx.currentTime + 0.35);
+    oscillator.stop(ctx.currentTime + 0.4);
   } catch (e) {}
+
+  if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
 }
 
 function orderCard(order, udhaarWala) {
   const baki = Math.max(0, order.totalAmount - order.paidAmount);
-  const cardClass =
-    order.status === 'pending-approval' ? 'pending' :
-    order.status === 'payment-pending' ? 'payment' : '';
+  const paymentClaimed =
+    order.status === 'payment-pending' &&
+    order.paymentClaimStatus === 'claimed';
+
+  const cardClass = paymentClaimed
+    ? 'claimed'
+    : order.status === 'pending-approval'
+      ? 'pending'
+      : order.status === 'payment-pending'
+        ? 'payment'
+        : '';
 
   const badgeClass =
+    paymentClaimed ? 'laal' :
     order.status === 'complete' || order.status === 'ready' ? 'hara' :
     ['rejected','cancel'].includes(order.status) ? 'laal' : '';
+
+  const badgeText = paymentClaimed
+    ? '🔔 Payment Claim'
+    : order.paymentStatus === 'udhaar' && udhaarWala
+      ? '📒 Udhaar'
+      : STATUS[order.status] || order.status;
 
   return `
     <div class="card order-card ${cardClass}">
@@ -185,9 +225,7 @@ function orderCard(order, udhaarWala) {
         </div>
 
         <span class="badge status-badge ${badgeClass}">
-          ${order.paymentStatus === 'udhaar' && udhaarWala
-            ? '📒 Udhaar'
-            : STATUS[order.status] || order.status}
+          ${badgeText}
         </span>
       </div>
 
@@ -226,7 +264,9 @@ function orderCard(order, udhaarWala) {
             ${order.paymentTiming === 'pay-first'
               ? 'Payment pehle lena hai'
               : 'Payment baad me lena hai'}
-            ${order.paymentMode ? ' · ' + esc(order.paymentMode.toUpperCase()) : ''}
+            ${order.paymentMode
+              ? ' · ' + esc(order.paymentMode.toUpperCase())
+              : ''}
           </div>
           ${order.paidAmount
             ? '<div class="chhota hara-text">Paid: ' +
@@ -254,12 +294,64 @@ function orderCard(order, udhaarWala) {
         </div>
         <div class="chhota" style="text-align:center;margin-top:8px">
           ${order.paymentTiming === 'pay-first'
-            ? 'Accept ke baad payment milega, phir KOT kitchen me jayega'
+            ? 'Accept karte hi customer ko UPI QR mil jayega'
             : 'Accept karte hi KOT kitchen me jayega'}
         </div>
       ` : ''}
 
-      ${order.status === 'payment-pending' ? `
+      ${order.status === 'payment-pending' && paymentClaimed ? `
+        <div class="claim-box">
+          <b>🔔 Customer keh raha hai payment ho gaya</b>
+          <div class="claim-amount">
+            ${HotelAPI.paisa(order.paymentClaimAmount || baki)}
+          </div>
+          <div class="chhota">
+            ${order.paymentClaimedAt
+              ? kitniDer(order.paymentClaimedAt) + ' claim kiya'
+              : ''}
+          </div>
+
+          ${order.paymentUtr ? `
+            <div class="utr-box">
+              <span class="chhota">UTR / Reference Number</span><br>
+              <b>${esc(order.paymentUtr)}</b>
+            </div>
+          ` : `
+            <div class="chhota" style="margin-top:8px">
+              Customer ne UTR number nahi dala hai.
+            </div>
+          `}
+
+          <div class="chhota" style="margin-top:10px;line-height:1.6">
+            Pehle dabbe ki awaaz ya bank/UPI app ka alert check karein.
+            Amount mil gaya ho tabhi confirm karein.
+          </div>
+        </div>
+
+        <button class="hara confirm-btn"
+          onclick="paymentConfirm('${order._id}','upi',${order.totalAmount})">
+          ✅ Payment Mil Gaya, KOT Bhejein
+        </button>
+
+        <button class="laal not-received-btn"
+          onclick="paymentNotReceived('${order._id}')">
+          ❌ Payment Abhi Nahi Aaya
+        </button>
+      ` : ''}
+
+      ${order.status === 'payment-pending' && !paymentClaimed ? `
+        <div class="claim-box" style="border-color:#bfdbfe">
+          <b style="color:#1d4ed8">💳 Customer ke UPI payment ka wait hai</b>
+          <div class="chhota" style="margin-top:5px;line-height:1.6">
+            Customer QR se payment karke
+            <b>“Maine Payment Kar Diya”</b> dabayega,
+            tab yahan alert aayega.
+            <br>
+            Agar customer counter par Cash/UPI de de,
+            to neeche se confirm kar sakte hain.
+          </div>
+        </div>
+
         <div class="payment-grid">
           <button onclick="paymentConfirm('${order._id}','cash',${order.totalAmount})">
             💵 Cash Mil Gaya
@@ -268,13 +360,11 @@ function orderCard(order, udhaarWala) {
             📱 UPI Mil Gaya
           </button>
         </div>
+
         <button class="laal" style="width:100%;margin-top:9px"
           onclick="orderReject('${order._id}')">
           Order Reject Karein
         </button>
-        <div class="chhota" style="text-align:center;margin-top:8px">
-          Payment confirm karte hi KOT kitchen me jayega
-        </div>
       ` : ''}
 
       ${udhaarWala ? `
@@ -291,11 +381,25 @@ async function pendingCountLoad() {
   try {
     const response = await HotelAPI.get('/order/pending/' + hotelId);
     const count = response.count || 0;
+    const claimCount = response.paymentClaimCount || 0;
 
     newCount.textContent = count;
     pendingBadge.textContent = count + ' New';
 
-    if (puranaPendingCount >= 0 && count > puranaPendingCount) {
+    if (
+      puranaClaimCount >= 0 &&
+      claimCount > puranaClaimCount
+    ) {
+      ghanti();
+      HotelAPI.toast('🔔 Customer ne payment claim kiya hai');
+
+      if (activeTab !== 'new') {
+        paymentAlert.style.display = 'flex';
+      }
+    } else if (
+      puranaPendingCount >= 0 &&
+      count > puranaPendingCount
+    ) {
       ghanti();
       HotelAPI.toast('🔔 Naya customer order aaya hai');
 
@@ -305,6 +409,7 @@ async function pendingCountLoad() {
     }
 
     puranaPendingCount = count;
+    puranaClaimCount = claimCount;
     return response;
   } catch (e) {
     return null;
@@ -314,7 +419,6 @@ async function pendingCountLoad() {
 async function loadKaro() {
   if (!HotelAPI.loginCheck()) return;
 
-  HotelAPI.loading(true);
   try {
     const pendingResponse = await pendingCountLoad();
 
@@ -325,13 +429,29 @@ async function loadKaro() {
       box1.textContent = pendingResponse?.approvalCount || 0;
       box1.className = 'badi-ginati narangi-text';
 
-      box2Name.textContent = 'Payment Pending';
-      box2.textContent = pendingResponse?.paymentCount || 0;
-      box2.className = 'badi-ginati';
-      box2.style.color = '#2563eb';
+      box2Name.textContent =
+        pendingResponse?.paymentClaimCount
+          ? '🔔 Payment Claim'
+          : 'Payment Pending';
 
-      list.innerHTML = orders.length
-        ? orders.map(order => orderCard(order, false)).join('')
+      box2.textContent =
+        pendingResponse?.paymentClaimCount ||
+        pendingResponse?.paymentCount ||
+        0;
+
+      box2.className = 'badi-ginati';
+      box2.style.color =
+        pendingResponse?.paymentClaimCount ? '#dc2626' : '#2563eb';
+
+      const sortedOrders = [...orders].sort((a, b) => {
+        const aClaim = a.paymentClaimStatus === 'claimed' ? 0 : 1;
+        const bClaim = b.paymentClaimStatus === 'claimed' ? 0 : 1;
+        if (aClaim !== bClaim) return aClaim - bClaim;
+        return new Date(a.createdAt) - new Date(b.createdAt);
+      });
+
+      list.innerHTML = sortedOrders.length
+        ? sortedOrders.map(order => orderCard(order, false)).join('')
         : `<div class="khali">
              <span class="icon">✅</span>
              Abhi koi naya order pending nahi hai
@@ -380,7 +500,6 @@ async function loadKaro() {
   } catch (e) {
     HotelAPI.toast(e.message, true);
   }
-  HotelAPI.loading(false);
 }
 
 async function orderAccept(orderId) {
@@ -395,6 +514,7 @@ async function orderAccept(orderId) {
 
     HotelAPI.toast(response.message);
     puranaPendingCount = -1;
+    puranaClaimCount = -1;
     await loadKaro();
   } catch (e) {
     HotelAPI.toast(e.message, true);
@@ -420,6 +540,7 @@ async function orderReject(orderId) {
 
     HotelAPI.toast(response.message);
     puranaPendingCount = -1;
+    puranaClaimCount = -1;
     await loadKaro();
   } catch (e) {
     HotelAPI.toast(e.message, true);
@@ -432,7 +553,9 @@ async function paymentConfirm(orderId, paymentMode, totalAmount) {
 
   if (!confirm(
     modeText + ' se ' + HotelAPI.paisa(totalAmount) +
-    ' mil gaya hai?\n\nConfirm karte hi KOT kitchen me jayega.'
+    ' mil gaya hai?\n\n' +
+    'Dabbe ki awaaz ya bank alert check kar liya hai?\n' +
+    'Confirm karte hi KOT kitchen me jayega.'
   )) return;
 
   HotelAPI.loading(true);
@@ -447,6 +570,31 @@ async function paymentConfirm(orderId, paymentMode, totalAmount) {
 
     HotelAPI.toast(response.message);
     puranaPendingCount = -1;
+    puranaClaimCount = -1;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function paymentNotReceived(orderId) {
+  const reason = prompt(
+    'Customer ko kya batana hai?',
+    'Hotel ko abhi payment nahi mila hai. Sahi UTR daalkar dobara batayein'
+  );
+
+  if (reason === null) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/order/' + orderId + '/payment-not-received',
+      { reason }
+    );
+
+    HotelAPI.toast(response.message);
+    puranaClaimCount = -1;
     await loadKaro();
   } catch (e) {
     HotelAPI.toast(e.message, true);
@@ -483,7 +631,7 @@ async function udhaarLiya(orderId, baki) {
 }
 
 loadKaro();
-setInterval(loadKaro, 10000);
+setInterval(loadKaro, 6000);
 </script>
 </body>
 </html>

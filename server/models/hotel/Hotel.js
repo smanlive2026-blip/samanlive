@@ -1,6 +1,6 @@
-// LOCATION: server/models/hotel/Hotel.js - V3 HOTEL SYSTEM - DHABA / RESTAURANT / HOTEL - FULL CODE
-// Owner decide karega: order approval chahiye ya nahi
-// Owner decide karega: payment pehle, baad me, ya customer ki choice
+// LOCATION: server/models/hotel/Hotel.js - V4 HOTEL SYSTEM - DIRECT UPI PAYMENT - FULL CODE
+// Paisa seedha hotel owner ke UPI account me jayega
+// Payment gateway nahi lagega, isliye per-order charge nahi katega
 
 const mongoose = require('mongoose');
 
@@ -8,6 +8,10 @@ function normPhone(value) {
   if (!value) return value;
   const digits = String(value).replace(/\D/g, '');
   return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function normUpiId(value) {
+  return String(value || '').trim().toLowerCase();
 }
 
 const hotelSchema = new mongoose.Schema({
@@ -123,29 +127,74 @@ const hotelSchema = new mongoose.Schema({
 
   // Customer order settings
   orderSettings: {
-    // true: Owner Accept karega tabhi order aage badhega
-    // false: Order seedha kitchen me jayega
     approvalRequired: {
       type: Boolean,
       default: true
     },
 
-    // pay-first: KOT se pehle full payment
-    // pay-later: Khana khane ke baad payment
-    // both: Customer khud select karega
     paymentTiming: {
       type: String,
       enum: ['pay-first', 'pay-later', 'both'],
       default: 'both'
     },
 
-    // Customer order kitni der me auto-cancel hoga
-    // Agar owner ne Accept/Reject nahi kiya
     approvalTimeoutMin: {
       type: Number,
       default: 10,
       min: 2,
       max: 60
+    }
+  },
+
+  // Direct UPI payment settings
+  // Owner wahi UPI ID dalega jisse uska soundbox/dabba connected hai
+  paymentSettings: {
+    directUpiEnabled: {
+      type: Boolean,
+      default: false
+    },
+
+    upiId: {
+      type: String,
+      default: '',
+      trim: true,
+      lowercase: true,
+      set: normUpiId,
+      validate: {
+        validator: function (value) {
+          if (!value) return true;
+          return /^[a-z0-9._-]{2,}@[a-z][a-z0-9._-]{1,}$/i.test(value);
+        },
+        message: 'Sahi UPI ID likhein, example: hotelname@okhdfcbank'
+      }
+    },
+
+    // UPI app me customer ko dikhne wala naam
+    upiName: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 50
+    },
+
+    // Owner ke paas soundbox hai ya nahi
+    soundboxAvailable: {
+      type: Boolean,
+      default: false
+    },
+
+    // QR kitni der valid rahega
+    qrExpiryMin: {
+      type: Number,
+      default: 10,
+      min: 3,
+      max: 30
+    },
+
+    // Customer payment ke baad UTR/reference dal sakta hai ya nahi
+    utrRequired: {
+      type: Boolean,
+      default: false
     }
   },
 
@@ -155,6 +204,7 @@ const hotelSchema = new mongoose.Schema({
   rating: { type: Number, default: 0 },
   totalReviews: { type: Number, default: 0 },
 
+  // Website owner ki income subscription se hogi
   plan: {
     type: String,
     enum: ['free', 'basic', 'pro'],
@@ -169,6 +219,7 @@ hotelSchema.index({ location: '2dsphere' });
 hotelSchema.pre('save', function () {
   if (!this.features) this.features = {};
   if (!this.orderSettings) this.orderSettings = {};
+  if (!this.paymentSettings) this.paymentSettings = {};
 
   if (this.mode === 'hotel') {
     this.features.rooms = true;
@@ -181,6 +232,16 @@ hotelSchema.pre('save', function () {
   }
 
   this.features.table = true;
+
+  // UPI ID nahi hai to Direct UPI apne aap band rahega
+  if (!this.paymentSettings.upiId) {
+    this.paymentSettings.directUpiEnabled = false;
+  }
+
+  // UPI par dikhne wala naam khali hai to hotel ka naam use hoga
+  if (!this.paymentSettings.upiName) {
+    this.paymentSettings.upiName = this.hotelName;
+  }
 });
 
 module.exports =

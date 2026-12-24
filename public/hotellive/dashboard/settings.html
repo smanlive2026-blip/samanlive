@@ -1,5 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/settings.html - V3 HOTEL SYSTEM - SETTINGS + ORDER APPROVAL - FULL CODE -->
-<!-- Owner decide karega: Approval ON/OFF, Payment pehle/baad me/customer choice -->
+<!-- LOCATION: public/hotellive/dashboard/settings.html - V4 HOTEL SYSTEM - DIRECT UPI SETTINGS - FULL CODE -->
+<!-- Owner apna soundbox wala UPI ID yahan dalega -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -42,7 +42,15 @@
   padding:14px;margin-top:14px;line-height:1.7}
 .flow-preview b{color:#92400e}
 .setting-note{background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:13px;
-  padding:12px 13px;color:#1e3a8a;font-size:13px;line-height:1.6;margin-top:12px}
+  padding:12px 13px;color:#1e3a8a;font-size:13px;line-height:1.65;margin-top:12px}
+.warning-note{background:#fef2f2;border:1.5px solid #fecaca;border-radius:13px;
+  padding:12px 13px;color:#991b1b;font-size:13px;line-height:1.65;margin-top:12px}
+.upi-test-box{display:none;text-align:center;background:#f8fafc;
+  border:1.5px dashed #94a3b8;border-radius:16px;padding:16px;margin-top:14px}
+.upi-test-qr{width:220px;min-height:220px;margin:12px auto;background:#fff;
+  border-radius:14px;padding:10px;display:grid;place-items:center}
+.upi-status{font-weight:900;margin-top:10px}
+.upi-status.ok{color:#15803d}.upi-status.bad{color:#dc2626}
 </style>
 </head>
 <body>
@@ -83,17 +91,101 @@
       <option value="30">30 minute</option>
       <option value="60">60 minute</option>
     </select>
+
     <div class="chhota" style="line-height:1.55">
       Itni der me Accept/Reject nahi hua to order apne aap reject ho jayega.
     </div>
 
     <div class="flow-preview" id="flowPreview"></div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:17px">💳 Direct UPI Payment</b>
+    <div class="chhota" style="margin:5px 0 8px;line-height:1.65">
+      Customer ka paisa seedha aapke UPI account me jayega.
+      Payment gateway nahi lagega, isliye har order par charge nahi katega.
+    </div>
+
+    <div class="switch-row">
+      <div>
+        <b>📱 Direct UPI QR Chalu Karein</b>
+        <div class="chhota" style="line-height:1.55">
+          Har order ke liye alag QR banega. Amount pehle se bhara rahega.
+        </div>
+      </div>
+      <div class="switch" id="directUpiSwitch" onclick="directUpiBadlo()"></div>
+    </div>
+
+    <div style="height:13px"></div>
+
+    <label>Soundbox/Dabbe Wala UPI ID *</label>
+    <input id="upiId" placeholder="Example: hotelname@okhdfcbank"
+      autocomplete="off" oninput="upiSettingsBadlo()">
+
+    <div class="chhota" style="line-height:1.6">
+      Wahi UPI ID likhein jisse aapka dabba connected hai.
+      Dusra UPI ID dalenge to paisa account me aayega, lekin dabba nahi bolega.
+    </div>
+
+    <label style="margin-top:13px">UPI App Me Dikhne Wala Naam</label>
+    <input id="upiName" placeholder="Hotel ka naam"
+      oninput="upiSettingsBadlo()">
+
+    <div class="switch-row">
+      <div>
+        <b>🔊 Soundbox/Dabba Hai</b>
+        <div class="chhota" style="line-height:1.55">
+          Payment aane par dabba amount bolta hai.
+        </div>
+      </div>
+      <div class="switch" id="soundboxSwitch" onclick="soundboxBadlo()"></div>
+    </div>
+
+    <div class="switch-row">
+      <div>
+        <b>🧾 UTR Number Zaroori Rakhein</b>
+        <div class="chhota" style="line-height:1.55">
+          Customer ko payment ke baad UTR/reference number dalna padega.
+        </div>
+      </div>
+      <div class="switch" id="utrSwitch" onclick="utrBadlo()"></div>
+    </div>
+
+    <div style="height:13px"></div>
+    <label>Payment QR Kitni Der Valid Rahe?</label>
+    <select id="qrExpiryMin" onchange="upiSettingsBadlo()">
+      <option value="5">5 minute</option>
+      <option value="10">10 minute</option>
+      <option value="15">15 minute</option>
+      <option value="30">30 minute</option>
+    </select>
+
+    <button class="hara" style="width:100%;padding:14px;margin-top:14px"
+      onclick="testQrDikhao()">
+      🔍 UPI ID Check Karke Test QR Dekhein
+    </button>
+
+    <div class="upi-test-box" id="upiTestBox">
+      <b>Test QR</b>
+      <div class="chhota" style="line-height:1.6;margin-top:5px">
+        Dusre phone se scan karke sirf naam check karein.
+        <b>Is QR par payment mat karein.</b>
+      </div>
+      <div class="upi-test-qr" id="upiTestQr"></div>
+      <div id="upiTestDetails"></div>
+      <div class="upi-status" id="upiStatus"></div>
+    </div>
 
     <div class="setting-note">
-      Online payment gateway abhi connected nahi hai.
-      Payment-first order me customer counter par Cash/UPI dega,
-      phir aap Orders page se <b>Payment Confirm</b> karenge.
-      Uske baad hi KOT kitchen me jayega.
+      <b>Payment flow:</b><br>
+      Customer payment karega → Dabba bolega →
+      Aap Orders page par <b>Payment Mil Gaya</b> dabayenge →
+      KOT kitchen me jayega.
+    </div>
+
+    <div class="warning-note">
+      Customer ke screenshot ya “payment kar diya” kehne par confirm na karein.
+      Pehle dabbe ki awaaz ya bank/UPI app ka alert zaroor check karein.
     </div>
   </div>
 
@@ -110,7 +202,6 @@
         <b id="ownerProfileName">Owner</b>
         <div class="chhota" style="line-height:1.55">
           Ye photo aapki main profile se aa rahi hai.
-          Badalna hai to profile me badlein, yahan apne aap badal jayegi.
         </div>
       </div>
     </div>
@@ -253,6 +344,7 @@
 <div id="nav"></div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
 
@@ -264,6 +356,15 @@ let orderSettings = {
   approvalRequired: true,
   paymentTiming: 'both',
   approvalTimeoutMin: 10
+};
+
+let paymentSettings = {
+  directUpiEnabled: false,
+  upiId: '',
+  upiName: '',
+  soundboxAvailable: false,
+  qrExpiryMin: 10,
+  utrRequired: false
 };
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
@@ -289,7 +390,7 @@ const PAYMENT_OPTIONS = [
   {
     value:'pay-first',
     title:'💳 Payment Pehle',
-    text:'Owner Accept karega, customer payment karega, phir KOT kitchen me jayega.'
+    text:'Owner Accept karega, customer UPI payment karega, owner confirm karega, phir KOT kitchen me jayega.'
   },
   {
     value:'pay-later',
@@ -302,6 +403,11 @@ const PAYMENT_OPTIONS = [
     text:'Customer order karte samay select karega ki payment abhi karna hai ya baad me.'
   }
 ];
+
+function sahiUpiId(value) {
+  return /^[a-z0-9._-]{2,}@[a-z][a-z0-9._-]{1,}$/i
+    .test(String(value || '').trim());
+}
 
 async function loadKaro() {
   if (!HotelAPI.loginCheck()) return;
@@ -321,6 +427,21 @@ async function loadKaro() {
         hotel.orderSettings?.approvalTimeoutMin || 10
     };
 
+    paymentSettings = {
+      directUpiEnabled:
+        !!hotel.paymentSettings?.directUpiEnabled,
+      upiId:
+        hotel.paymentSettings?.upiId || '',
+      upiName:
+        hotel.paymentSettings?.upiName || hotel.hotelName || '',
+      soundboxAvailable:
+        !!hotel.paymentSettings?.soundboxAvailable,
+      qrExpiryMin:
+        hotel.paymentSettings?.qrExpiryMin || 10,
+      utrRequired:
+        !!hotel.paymentSettings?.utrRequired
+    };
+
     [
       'hotelName','ownerName','phone','whatsapp','mode','foodType',
       'description','openTime','closeTime','gstPercent',
@@ -332,7 +453,13 @@ async function loadKaro() {
     line1.value = hotel.address?.line1 || '';
     city.value = hotel.address?.city || '';
     pincode.value = hotel.address?.pincode || '';
-    approvalTimeoutMin.value = String(orderSettings.approvalTimeoutMin);
+
+    approvalTimeoutMin.value =
+      String(orderSettings.approvalTimeoutMin);
+
+    upiId.value = paymentSettings.upiId;
+    upiName.value = paymentSettings.upiName;
+    qrExpiryMin.value = String(paymentSettings.qrExpiryMin);
 
     ownerPhoto.src =
       hotel.ownerPhoto || '/assets/default-avatar.png';
@@ -342,6 +469,7 @@ async function loadKaro() {
 
     photoDikhao();
     orderSettingsDikhao();
+    upiSettingsDikhao();
     featureDikhao();
 
     liveCard.innerHTML = hotel.isLive
@@ -392,7 +520,7 @@ function flowText() {
 
   if (orderSettings.paymentTiming === 'pay-first') {
     return approval +
-      ' → Payment → Kitchen KOT → Ready → Served → Bill';
+      ' → UPI QR Payment → Owner Confirm → Kitchen KOT → Ready → Served';
   }
 
   if (orderSettings.paymentTiming === 'pay-later') {
@@ -401,13 +529,12 @@ function flowText() {
   }
 
   return approval +
-    ' → Customer payment option select karega → Kitchen KOT → Ready → Served → Bill';
+    ' → Customer payment option select karega → Kitchen KOT → Ready → Served';
 }
 
 function approvalBadlo() {
   orderSettings.approvalRequired =
     !orderSettings.approvalRequired;
-
   orderSettingsDikhao();
 }
 
@@ -419,8 +546,98 @@ function paymentTimingBadlo(value) {
 function orderSettingsBadlo() {
   orderSettings.approvalTimeoutMin =
     Number(approvalTimeoutMin.value) || 10;
-
   orderSettingsDikhao();
+}
+
+function upiSettingsDikhao() {
+  directUpiSwitch.classList.toggle(
+    'on',
+    paymentSettings.directUpiEnabled
+  );
+
+  soundboxSwitch.classList.toggle(
+    'on',
+    paymentSettings.soundboxAvailable
+  );
+
+  utrSwitch.classList.toggle(
+    'on',
+    paymentSettings.utrRequired
+  );
+}
+
+function upiSettingsBadlo() {
+  paymentSettings.upiId =
+    val('upiId').toLowerCase();
+  paymentSettings.upiName =
+    val('upiName');
+  paymentSettings.qrExpiryMin =
+    Number(qrExpiryMin.value) || 10;
+
+  upiTestBox.style.display = 'none';
+}
+
+function directUpiBadlo() {
+  paymentSettings.directUpiEnabled =
+    !paymentSettings.directUpiEnabled;
+  upiSettingsDikhao();
+}
+
+function soundboxBadlo() {
+  paymentSettings.soundboxAvailable =
+    !paymentSettings.soundboxAvailable;
+  upiSettingsDikhao();
+}
+
+function utrBadlo() {
+  paymentSettings.utrRequired =
+    !paymentSettings.utrRequired;
+  upiSettingsDikhao();
+}
+
+async function testQrDikhao() {
+  upiSettingsBadlo();
+
+  if (!sahiUpiId(paymentSettings.upiId)) {
+    HotelAPI.toast(
+      'Sahi UPI ID likhein, example: hotelname@okhdfcbank',
+      true
+    );
+    return;
+  }
+
+  const naam =
+    paymentSettings.upiName ||
+    val('hotelName') ||
+    'Hotel';
+
+  const params = new URLSearchParams({
+    pa: paymentSettings.upiId,
+    pn: naam,
+    cu: 'INR',
+    tn: 'UPI ID Test'
+  });
+
+  const qrText = 'upi://pay?' + params.toString();
+
+  upiTestBox.style.display = 'block';
+  upiTestDetails.innerHTML = `
+    <div class="chhota" style="line-height:1.7">
+      Naam: <b>${esc(naam)}</b><br>
+      UPI ID: <b>${esc(paymentSettings.upiId)}</b>
+    </div>
+  `;
+
+  upiStatus.className = 'upi-status ok';
+  upiStatus.textContent =
+    'Scan karke UPI app me apna sahi naam check karein';
+
+  await DirectUPI.qrDikhao('upiTestQr', qrText);
+
+  upiTestBox.scrollIntoView({
+    behavior:'smooth',
+    block:'center'
+  });
 }
 
 function photoDikhao() {
@@ -446,14 +663,12 @@ function photoDikhao() {
         </div>
       `).join('')
     : `<div class="chhota" style="grid-column:1/-1;line-height:1.6">
-         Abhi koi photo nahi hai. Pehli photo add karein,
-         wahi banner me bhi dikhegi.
+         Abhi koi photo nahi hai. Pehli photo add karein.
        </div>`;
 }
 
 function photoChuno(type) {
   photoType = type;
-
   const input = document.getElementById('photoInput');
   input.multiple = type === 'gallery';
   input.value = '';
@@ -572,7 +787,34 @@ async function saveKaro() {
   }
 
   if (val('phone').replace(/\D/g, '').length !== 10) {
-    return HotelAPI.toast('Mobile number 10 digit ka hona chahiye', true);
+    return HotelAPI.toast(
+      'Mobile number 10 digit ka hona chahiye',
+      true
+    );
+  }
+
+  upiSettingsBadlo();
+
+  if (
+    paymentSettings.directUpiEnabled &&
+    !sahiUpiId(paymentSettings.upiId)
+  ) {
+    return HotelAPI.toast(
+      'Direct UPI chalu karne ke liye sahi UPI ID likhein',
+      true
+    );
+  }
+
+  if (
+    orderSettings.paymentTiming === 'pay-first' &&
+    !paymentSettings.directUpiEnabled
+  ) {
+    const ok = confirm(
+      'Payment pehle wala option chalu hai, lekin Direct UPI band hai.\n\n' +
+      'Customer ko counter par payment karna padega. Phir bhi save karein?'
+    );
+
+    if (!ok) return;
   }
 
   orderSettings.approvalTimeoutMin =
@@ -606,7 +848,8 @@ async function saveKaro() {
       },
 
       features,
-      orderSettings
+      orderSettings,
+      paymentSettings
     });
 
     HotelAPI.toast('Settings save ho gayi ✅');
