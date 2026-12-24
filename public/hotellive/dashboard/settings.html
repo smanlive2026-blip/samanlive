@@ -1,5 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/settings.html - V2 HOTEL SYSTEM - SETTINGS + PHOTO GALLERY - FULL CODE -->
-<!-- V2: Banner, Logo, Gallery photo seedha phone se. Malik ka photo main profile se apne aap. -->
+<!-- LOCATION: public/hotellive/dashboard/settings.html - V3 HOTEL SYSTEM - SETTINGS + ORDER APPROVAL - FULL CODE -->
+<!-- Owner decide karega: Approval ON/OFF, Payment pehle/baad me/customer choice -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -8,8 +8,9 @@
 <title>Settings</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
-.switch-row{display:flex;justify-content:space-between;align-items:center;
+.switch-row{display:flex;justify-content:space-between;align-items:center;gap:14px;
   padding:13px 0;border-bottom:1px solid #f1f5f9}
+.switch-row:last-child{border-bottom:none}
 .switch{width:52px;height:29px;background:#cbd5e1;border-radius:20px;
   position:relative;cursor:pointer;flex-shrink:0}
 .switch::after{content:'';position:absolute;width:23px;height:23px;background:#fff;
@@ -18,275 +19,604 @@
 .banner-box{width:100%;height:165px;border-radius:14px;object-fit:cover;
   background:#ffedd5;display:block}
 .logo-box{width:76px;height:76px;border-radius:16px;object-fit:cover;background:#ffedd5}
-.malik-photo{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#ffedd5}
+.owner-photo{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#ffedd5}
 .gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .gallery-grid .photo{position:relative}
 .gallery-grid img{width:100%;height:96px;object-fit:cover;border-radius:12px;display:block}
-.gallery-grid .hatao{position:absolute;top:5px;right:5px;width:27px;height:27px;
+.gallery-grid .remove{position:absolute;top:5px;right:5px;width:27px;height:27px;
   padding:0;border-radius:50%;background:rgba(220,38,38,.94);font-size:14px}
 .photo-btn{width:100%;padding:13px;margin-top:10px}
+.payment-options{display:grid;gap:10px;margin-top:10px}
+.payment-option{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;
+  background:#f8fafc;color:#1e293b;border:1.5px solid #e2e8f0;
+  border-radius:15px;padding:14px}
+.payment-option .radio{width:22px;height:22px;border-radius:50%;
+  border:2px solid #cbd5e1;flex:0 0 auto;margin-top:2px;position:relative}
+.payment-option.selected{border-color:#16a34a;background:#f0fdf4}
+.payment-option.selected .radio{border-color:#16a34a}
+.payment-option.selected .radio::after{content:'';position:absolute;inset:4px;
+  border-radius:50%;background:#16a34a}
+.payment-option b{display:block;font-size:15px}
+.payment-option small{display:block;color:#64748b;line-height:1.55;margin-top:3px}
+.flow-preview{background:#fffbeb;border:1.5px solid #f59e0b;border-radius:15px;
+  padding:14px;margin-top:14px;line-height:1.7}
+.flow-preview b{color:#92400e}
+.setting-note{background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:13px;
+  padding:12px 13px;color:#1e3a8a;font-size:13px;line-height:1.6;margin-top:12px}
 </style>
 </head>
 <body>
-<header class="hotel-header"><h1>⚙️ Settings</h1></header>
-<div class="hotel-wrap">
 
+<header class="hotel-header">
+  <h1>⚙️ Settings</h1>
+</header>
+
+<div class="hotel-wrap">
   <div class="card" id="liveCard"></div>
 
   <div class="card">
+    <b style="font-size:17px">🧾 Customer Order Settings</b>
+    <div class="chhota" style="margin:5px 0 8px;line-height:1.6">
+      Faltu order kitchen tak na jaye, iske liye order approval aur payment ka rule select karein.
+    </div>
+
+    <div class="switch-row">
+      <div>
+        <b>✅ Order Approval</b>
+        <div class="chhota" style="line-height:1.55">
+          ON rahega to customer ka order pehle aapke paas aayega.
+          Aap Accept karenge tabhi order aage badhega.
+        </div>
+      </div>
+      <div class="switch" id="approvalSwitch" onclick="approvalBadlo()"></div>
+    </div>
+
+    <label style="margin-top:14px">Payment kab lena hai?</label>
+    <div class="payment-options" id="paymentOptions"></div>
+
+    <div style="height:14px"></div>
+    <label>Approval ka wait kitni der karein?</label>
+    <select id="approvalTimeoutMin" onchange="orderSettingsBadlo()">
+      <option value="5">5 minute</option>
+      <option value="10">10 minute</option>
+      <option value="15">15 minute</option>
+      <option value="30">30 minute</option>
+      <option value="60">60 minute</option>
+    </select>
+    <div class="chhota" style="line-height:1.55">
+      Itni der me Accept/Reject nahi hua to order apne aap reject ho jayega.
+    </div>
+
+    <div class="flow-preview" id="flowPreview"></div>
+
+    <div class="setting-note">
+      Online payment gateway abhi connected nahi hai.
+      Payment-first order me customer counter par Cash/UPI dega,
+      phir aap Orders page se <b>Payment Confirm</b> karenge.
+      Uske baad hi KOT kitchen me jayega.
+    </div>
+  </div>
+
+  <div class="card">
     <b>📸 Photo Gallery</b>
-    <div class="chhota" style="margin:5px 0 12px">
-      Achhi photo hogi toh customer rukega. Dhabe ki, khane ki, baithne ki jagah ki photo dalo.</div>
+    <div class="chhota" style="margin:5px 0 12px;line-height:1.6">
+      Achhi photo hogi to customer rukega. Hotel, khana aur baithne ki jagah ki photo lagayein.
+    </div>
 
     <div style="display:flex;gap:12px;align-items:center;background:#fff7ed;
       border-radius:14px;padding:11px">
-      <img id="malikPhoto" class="malik-photo" alt="Malik">
-      <div><b id="malikNaam">Malik</b>
-        <div class="chhota">Ye photo tumhari main profile se aa rahi hai.
-          Badalna hai toh profile me badlo, yahan apne aap badal jayegi.</div></div>
+      <img id="ownerPhoto" class="owner-photo" alt="Owner">
+      <div>
+        <b id="ownerProfileName">Owner</b>
+        <div class="chhota" style="line-height:1.55">
+          Ye photo aapki main profile se aa rahi hai.
+          Badalna hai to profile me badlein, yahan apne aap badal jayegi.
+        </div>
+      </div>
     </div>
 
     <div style="height:14px"></div>
-    <label>Upar dikhne wali badi photo (Banner)</label>
+    <label>Banner Photo</label>
     <img id="bannerPhoto" class="banner-box" alt="Banner">
-    <button class="halka photo-btn" onclick="photoChuno('banner')">📷 Banner photo badlo</button>
+    <button class="halka photo-btn" onclick="photoChuno('banner')">
+      📷 Banner Photo Badlein
+    </button>
 
     <div style="height:14px"></div>
     <label>Logo</label>
     <div style="display:flex;gap:12px;align-items:center">
       <img id="logoPhoto" class="logo-box" alt="Logo">
-      <button class="halka" style="flex:1;padding:13px" onclick="photoChuno('logo')">📷 Logo badlo</button>
+      <button class="halka" style="flex:1;padding:13px" onclick="photoChuno('logo')">
+        📷 Logo Badlein
+      </button>
     </div>
 
     <div style="height:14px"></div>
-    <label>Dhabe ki photo <span class="chhota" id="galleryGinati"></span></label>
+    <label>Hotel Photos <span class="chhota" id="galleryCount"></span></label>
     <div class="gallery-grid" id="galleryGrid"></div>
-    <button class="hara photo-btn" onclick="photoChuno('gallery')">➕ Photo jodo (ek saath kai bhi)</button>
+    <button class="hara photo-btn" onclick="photoChuno('gallery')">
+      ➕ Photo Add Karein
+    </button>
     <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
   </div>
 
   <div class="card">
-    <b>🏪 Hotel ki jaankari</b><div style="height:11px"></div>
-    <label>Naam</label><input id="hotelName">
-    <label>Malik ka naam</label><input id="ownerName">
+    <b>🏪 Hotel Information</b>
+    <div style="height:11px"></div>
+
+    <label>Hotel Name</label>
+    <input id="hotelName">
+
+    <label>Owner Name</label>
+    <input id="ownerName">
+
     <div class="grid2">
-      <div><label>Mobile</label><input id="phone" type="tel" maxlength="10"></div>
-      <div><label>WhatsApp</label><input id="whatsapp" type="tel" maxlength="10"></div>
+      <div>
+        <label>Mobile</label>
+        <input id="phone" type="tel" maxlength="10">
+      </div>
+      <div>
+        <label>WhatsApp</label>
+        <input id="whatsapp" type="tel" maxlength="10">
+      </div>
     </div>
+
     <label>Type</label>
     <select id="mode">
       <option value="dhaba">🛖 Dhaba</option>
       <option value="restaurant">🍽️ Restaurant</option>
       <option value="hotel">🏨 Hotel</option>
     </select>
-    <label>Khana</label>
+
+    <label>Food Type</label>
     <select id="foodType">
-      <option value="veg">Sirf Veg</option>
+      <option value="veg">Pure Veg</option>
       <option value="both">Veg + Non-Veg</option>
-      <option value="nonveg">Sirf Non-Veg</option>
+      <option value="nonveg">Non-Veg</option>
     </select>
-    <label>Apne baare me likho</label>
-    <textarea id="description" rows="2" placeholder="Jaise: 20 saal purana dhaba, desi ghee ka khana"></textarea>
+
+    <label>Description</label>
+    <textarea id="description" rows="2"
+      placeholder="Example: 20 saal purana dhaba, desi ghee ka khana"></textarea>
   </div>
 
   <div class="card">
-    <b>🕐 Time aur bill</b><div style="height:11px"></div>
+    <b>🕐 Timing & Billing</b>
+    <div style="height:11px"></div>
+
     <div class="grid2">
-      <div><label>Khulne ka time</label><input id="openTime" type="time"></div>
-      <div><label>Band hone ka time</label><input id="closeTime" type="time"></div>
+      <div>
+        <label>Opening Time</label>
+        <input id="openTime" type="time">
+      </div>
+      <div>
+        <label>Closing Time</label>
+        <input id="closeTime" type="time">
+      </div>
     </div>
+
     <div class="grid2">
-      <div><label>GST %</label><select id="gstPercent">
-        <option value="0">GST nahi</option><option value="5">5%</option>
-        <option value="12">12%</option><option value="18">18%</option></select></div>
-      <div><label>Delivery charge ₹</label><input id="deliveryCharge" type="number"></div>
+      <div>
+        <label>GST %</label>
+        <select id="gstPercent">
+          <option value="0">GST Nahi</option>
+          <option value="5">5%</option>
+          <option value="12">12%</option>
+          <option value="18">18%</option>
+        </select>
+      </div>
+      <div>
+        <label>Delivery Charge ₹</label>
+        <input id="deliveryCharge" type="number" min="0">
+      </div>
     </div>
-    <label>Kam se kam order ₹ (online ke liye)</label>
-    <input id="minOrder" type="number">
-    <label>GST number</label><input id="gstNo" style="text-transform:uppercase">
-    <label>FSSAI number</label><input id="fssaiNo">
+
+    <label>Minimum Online Order ₹</label>
+    <input id="minOrder" type="number" min="0">
+
+    <label>GST Number</label>
+    <input id="gstNo" style="text-transform:uppercase">
+
+    <label>FSSAI Number</label>
+    <input id="fssaiNo">
   </div>
 
   <div class="card">
-    <b>🔘 Kya kya chalu rakhna hai</b>
+    <b>🔘 Features</b>
     <div id="featureList" style="margin-top:6px"></div>
   </div>
 
   <div class="card">
-    <b>📍 Pata</b><div style="height:11px"></div>
-    <label>Dukaan / road</label><input id="line1">
+    <b>📍 Address</b>
+    <div style="height:11px"></div>
+
+    <label>Shop / Road</label>
+    <input id="line1">
+
     <div class="grid2">
-      <div><label>Sheher</label><input id="city"></div>
-      <div><label>Pincode</label><input id="pincode" maxlength="6"></div>
+      <div>
+        <label>City</label>
+        <input id="city">
+      </div>
+      <div>
+        <label>Pincode</label>
+        <input id="pincode" maxlength="6">
+      </div>
     </div>
   </div>
 
-  <button style="width:100%;padding:15px;font-size:16px" onclick="saveKaro()">
-    ✅ Save kar do</button>
+  <button style="width:100%;padding:16px;font-size:16px" onclick="saveKaro()">
+    ✅ Settings Save Karein
+  </button>
 </div>
+
 <div id="nav"></div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
-let hotel = null, features = {}, photoType = 'gallery';
+
+let hotel = null;
+let features = {};
+let photoType = 'gallery';
+
+let orderSettings = {
+  approvalRequired: true,
+  paymentTiming: 'both',
+  approvalTimeoutMin: 10
+};
+
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+
 const val = id => document.getElementById(id).value.trim();
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
 const FEATURE = [
-  ['onlineOrder','📱 Online order','Customer phone se order kare'],
-  ['delivery','🛵 Home delivery','Ghar tak khana bhejna hai'],
-  ['tableBooking','🪑 Table booking','Customer apni table chun ke book kare'],
-  ['rooms','🛏️ Room','Rukne ke kamre hai'],
-  ['banquet','🎉 Banquet / Party','Shaadi party ki booking'],
-  ['stock','📦 Stock','Raw material ka hisab'],
-  ['staff','👥 Staff','Haziri aur salary']
+  ['onlineOrder','📱 Online Order','Customer phone se order karega'],
+  ['delivery','🛵 Home Delivery','Ghar tak khana bhejna hai'],
+  ['tableBooking','🪑 Table Booking','Customer table select karke book karega'],
+  ['rooms','🛏️ Rooms','Rukne ke kamre hain'],
+  ['banquet','🎉 Banquet / Party','Shaadi aur party booking'],
+  ['stock','📦 Stock','Raw material ka hisaab'],
+  ['staff','👥 Staff','Attendance aur salary']
 ];
 
-async function loadKaro(){
+const PAYMENT_OPTIONS = [
+  {
+    value:'pay-first',
+    title:'💳 Payment Pehle',
+    text:'Owner Accept karega, customer payment karega, phir KOT kitchen me jayega.'
+  },
+  {
+    value:'pay-later',
+    title:'🍽️ Payment Baad Me',
+    text:'Owner Accept karte hi KOT kitchen me jayega. Payment khana khane ke baad hoga.'
+  },
+  {
+    value:'both',
+    title:'🔀 Customer Khud Select Kare',
+    text:'Customer order karte samay select karega ki payment abhi karna hai ya baad me.'
+  }
+];
+
+async function loadKaro() {
   if (!HotelAPI.loginCheck()) return;
+
   HotelAPI.loading(true);
   try {
-    const r = await HotelAPI.get('/' + hotelId);
-    hotel = r.data; features = { ...hotel.features };
-    ['hotelName','ownerName','phone','whatsapp','mode','foodType','description',
-     'openTime','closeTime','gstPercent','deliveryCharge','minOrder','gstNo',
-     'fssaiNo'].forEach(id => {
-       document.getElementById(id).value = hotel[id] ?? '';
-     });
+    const response = await HotelAPI.get('/' + hotelId);
+    hotel = response.data;
+    features = { ...(hotel.features || {}) };
+
+    orderSettings = {
+      approvalRequired:
+        hotel.orderSettings?.approvalRequired !== false,
+      paymentTiming:
+        hotel.orderSettings?.paymentTiming || 'both',
+      approvalTimeoutMin:
+        hotel.orderSettings?.approvalTimeoutMin || 10
+    };
+
+    [
+      'hotelName','ownerName','phone','whatsapp','mode','foodType',
+      'description','openTime','closeTime','gstPercent',
+      'deliveryCharge','minOrder','gstNo','fssaiNo'
+    ].forEach(id => {
+      document.getElementById(id).value = hotel[id] ?? '';
+    });
+
     line1.value = hotel.address?.line1 || '';
     city.value = hotel.address?.city || '';
     pincode.value = hotel.address?.pincode || '';
+    approvalTimeoutMin.value = String(orderSettings.approvalTimeoutMin);
 
-    malikPhoto.src = hotel.ownerPhoto || '/assets/default-avatar.png';
-    malikNaam.textContent = hotel.ownerProfileName || hotel.ownerName || 'Malik';
+    ownerPhoto.src =
+      hotel.ownerPhoto || '/assets/default-avatar.png';
+
+    ownerProfileName.textContent =
+      hotel.ownerProfileName || hotel.ownerName || 'Owner';
+
     photoDikhao();
+    orderSettingsDikhao();
+    featureDikhao();
 
     liveCard.innerHTML = hotel.isLive
-      ? `<b class="hara-text">🟢 Tumhara hotel LIVE hai</b>
-         <div class="chhota" style="margin-top:5px">
-           Customer ko Khana me dikh raha hai. Plan: ${hotel.plan}
-           ${hotel.rating ? '· ⭐ ' + hotel.rating + ' (' + hotel.totalReviews + ' review)' : ''}</div>`
-      : `<b class="laal-text">🔴 Abhi LIVE nahi hai</b>
-         <div class="chhota" style="margin-top:5px">
-           Photo aur menu daal do, phir admin live karega. Tab tak sirf tumhe dikhega.</div>`;
-    featureDikhao();
-  } catch(e){ HotelAPI.toast(e.message, true); }
+      ? `<b class="hara-text">🟢 Aapka hotel LIVE hai</b>
+         <div class="chhota" style="margin-top:5px;line-height:1.6">
+           Customer ko dikh raha hai. Plan: ${esc(hotel.plan)}
+           ${hotel.rating
+             ? ' · ⭐ ' + hotel.rating +
+               ' (' + hotel.totalReviews + ' reviews)'
+             : ''}
+         </div>`
+      : `<b class="laal-text">🔴 Hotel abhi LIVE nahi hai</b>
+         <div class="chhota" style="margin-top:5px;line-height:1.6">
+           Photo aur menu add kar dein. Admin live karega tab customer ko dikhega.
+         </div>`;
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
   HotelAPI.loading(false);
 }
 
-function photoDikhao(){
-  bannerPhoto.src = hotel.banner || (hotel.gallery && hotel.gallery[0]) || '';
-  bannerPhoto.style.display = bannerPhoto.src ? 'block' : 'none';
-  logoPhoto.src = hotel.logo || '';
-  logoPhoto.style.display = hotel.logo ? 'block' : 'none';
-  const gallery = hotel.gallery || [];
-  galleryGinati.textContent = '(' + gallery.length + '/20)';
-  galleryGrid.innerHTML = gallery.length ? gallery.map(u => `
-    <div class="photo"><img src="${u}" alt="Hotel photo">
-      <button class="hatao" onclick="photoHatao('${u}')">✕</button></div>`).join('')
-    : '<div class="chhota" style="grid-column:1/-1">Abhi koi photo nahi hai. Pehli photo dalo, wahi upar bhi dikhegi.</div>';
+function orderSettingsDikhao() {
+  approvalSwitch.classList.toggle(
+    'on',
+    orderSettings.approvalRequired
+  );
+
+  paymentOptions.innerHTML = PAYMENT_OPTIONS.map(option => `
+    <button
+      class="payment-option ${orderSettings.paymentTiming === option.value ? 'selected' : ''}"
+      onclick="paymentTimingBadlo('${option.value}')">
+      <span class="radio"></span>
+      <span>
+        <b>${option.title}</b>
+        <small>${option.text}</small>
+      </span>
+    </button>
+  `).join('');
+
+  flowPreview.innerHTML =
+    '<b>Order Flow:</b><br>' + flowText();
 }
 
-function photoChuno(type){
+function flowText() {
+  const approval = orderSettings.approvalRequired
+    ? 'Customer Order → Owner Accept/Reject'
+    : 'Customer Order';
+
+  if (orderSettings.paymentTiming === 'pay-first') {
+    return approval +
+      ' → Payment → Kitchen KOT → Ready → Served → Bill';
+  }
+
+  if (orderSettings.paymentTiming === 'pay-later') {
+    return approval +
+      ' → Kitchen KOT → Ready → Served → Bill → Payment';
+  }
+
+  return approval +
+    ' → Customer payment option select karega → Kitchen KOT → Ready → Served → Bill';
+}
+
+function approvalBadlo() {
+  orderSettings.approvalRequired =
+    !orderSettings.approvalRequired;
+
+  orderSettingsDikhao();
+}
+
+function paymentTimingBadlo(value) {
+  orderSettings.paymentTiming = value;
+  orderSettingsDikhao();
+}
+
+function orderSettingsBadlo() {
+  orderSettings.approvalTimeoutMin =
+    Number(approvalTimeoutMin.value) || 10;
+
+  orderSettingsDikhao();
+}
+
+function photoDikhao() {
+  bannerPhoto.src =
+    hotel.banner || hotel.gallery?.[0] || '';
+
+  bannerPhoto.style.display =
+    bannerPhoto.src ? 'block' : 'none';
+
+  logoPhoto.src = hotel.logo || '';
+  logoPhoto.style.display =
+    hotel.logo ? 'block' : 'none';
+
+  const gallery = hotel.gallery || [];
+  galleryCount.textContent = '(' + gallery.length + '/20)';
+
+  galleryGrid.innerHTML = gallery.length
+    ? gallery.map(url => `
+        <div class="photo">
+          <img src="${esc(url)}" alt="Hotel photo">
+          <button class="remove"
+            onclick="photoHatao('${esc(url)}')">✕</button>
+        </div>
+      `).join('')
+    : `<div class="chhota" style="grid-column:1/-1;line-height:1.6">
+         Abhi koi photo nahi hai. Pehli photo add karein,
+         wahi banner me bhi dikhegi.
+       </div>`;
+}
+
+function photoChuno(type) {
   photoType = type;
+
   const input = document.getElementById('photoInput');
   input.multiple = type === 'gallery';
   input.value = '';
   input.click();
 }
 
-document.getElementById('photoInput').addEventListener('change', async function(){
-  const files = [...this.files];
-  if (!files.length) return;
-  HotelAPI.loading(true);
-  try {
-    for (const file of files) {
-      const form = new FormData();
-      form.append('photo', file);
-      form.append('hotelId', hotelId);
-      form.append('type', photoType);
-      const res = await fetch('/api/hotel/photo/upload', {
-        method:'POST',
-        headers:{ 'Authorization':'Bearer ' +
-          (localStorage.getItem('userToken') || localStorage.getItem('token') || '') },
-        body:form
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.success === false)
-        throw new Error(data.error || 'Photo nahi chadhi');
-      hotel.banner = data.banner;
-      hotel.logo = data.logo;
-      hotel.gallery = data.gallery;
-      photoDikhao();
-    }
-    HotelAPI.toast('Photo lag gayi 📸');
-  } catch(e){ HotelAPI.toast(e.message, true); }
-  HotelAPI.loading(false);
-});
+function authToken() {
+  return localStorage.getItem('userToken') ||
+    localStorage.getItem('TOKEN') ||
+    localStorage.getItem('token') ||
+    '';
+}
 
-async function photoHatao(url){
-  if (!confirm('Ye photo hata du?')) return;
+document.getElementById('photoInput')
+  .addEventListener('change', async function () {
+    const files = [...this.files];
+    if (!files.length) return;
+
+    HotelAPI.loading(true);
+    try {
+      for (const file of files) {
+        const form = new FormData();
+        form.append('photo', file);
+        form.append('hotelId', hotelId);
+        form.append('type', photoType);
+
+        const response = await fetch('/api/hotel/photo/upload', {
+          method:'POST',
+          headers:{
+            'Authorization':'Bearer ' + authToken()
+          },
+          body:form
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || data.success === false) {
+          throw new Error(data.error || 'Photo upload nahi hui');
+        }
+
+        hotel.banner = data.banner;
+        hotel.logo = data.logo;
+        hotel.gallery = data.gallery;
+        photoDikhao();
+      }
+
+      HotelAPI.toast('Photo add ho gayi 📸');
+    } catch (e) {
+      HotelAPI.toast(e.message, true);
+    }
+    HotelAPI.loading(false);
+  });
+
+async function photoHatao(url) {
+  if (!confirm('Ye photo hata dein?')) return;
+
   HotelAPI.loading(true);
   try {
-    const res = await fetch('/api/hotel/photo/' + hotelId + '/gallery', {
-      method:'DELETE',
-      headers:{ 'Content-Type':'application/json',
-        'Authorization':'Bearer ' +
-          (localStorage.getItem('userToken') || localStorage.getItem('token') || '') },
-      body:JSON.stringify({ url })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.success === false)
-      throw new Error(data.error || 'Photo nahi hati');
+    const response = await fetch(
+      '/api/hotel/photo/' + hotelId + '/gallery',
+      {
+        method:'DELETE',
+        headers:{
+          'Content-Type':'application/json',
+          'Authorization':'Bearer ' + authToken()
+        },
+        body:JSON.stringify({ url })
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || 'Photo remove nahi hui');
+    }
+
     hotel.banner = data.banner;
     hotel.gallery = data.gallery;
     photoDikhao();
-    HotelAPI.toast('Photo hata di');
-  } catch(e){ HotelAPI.toast(e.message, true); }
+    HotelAPI.toast('Photo hata di gayi');
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
   HotelAPI.loading(false);
 }
 
-function featureDikhao(){
+function featureDikhao() {
   featureList.innerHTML =
-    `<div class="switch-row"><div><b>🪑 Table</b>
-       <div class="chhota">Ye hamesha chalu rahegi</div></div>
-       <div class="switch on" style="opacity:.5"></div></div>` +
-    FEATURE.map(f => `
+    `<div class="switch-row">
+       <div>
+         <b>🪑 Table</b>
+         <div class="chhota">Table system hamesha ON rahega</div>
+       </div>
+       <div class="switch on" style="opacity:.5"></div>
+     </div>` +
+    FEATURE.map(feature => `
       <div class="switch-row">
-        <div><b>${f[1]}</b><div class="chhota">${f[2]}</div></div>
-        <div class="switch ${features[f[0]] ? 'on' : ''}"
-             onclick="featureBadlo('${f[0]}')"></div>
-      </div>`).join('');
+        <div>
+          <b>${feature[1]}</b>
+          <div class="chhota">${feature[2]}</div>
+        </div>
+        <div class="switch ${features[feature[0]] ? 'on' : ''}"
+          onclick="featureBadlo('${feature[0]}')"></div>
+      </div>
+    `).join('');
 }
-function featureBadlo(key){
+
+function featureBadlo(key) {
   features[key] = !features[key];
   featureDikhao();
 }
 
-async function saveKaro(){
-  if (!val('hotelName')) return HotelAPI.toast('Naam khali mat chhodo', true);
-  if (val('phone').length !== 10)
-    return HotelAPI.toast('Mobile 10 digit ka hona chahiye', true);
+async function saveKaro() {
+  if (!val('hotelName')) {
+    return HotelAPI.toast('Hotel ka naam khali mat chhodein', true);
+  }
+
+  if (val('phone').replace(/\D/g, '').length !== 10) {
+    return HotelAPI.toast('Mobile number 10 digit ka hona chahiye', true);
+  }
+
+  orderSettings.approvalTimeoutMin =
+    Number(approvalTimeoutMin.value) || 10;
+
   HotelAPI.loading(true);
   try {
     await HotelAPI.put('/' + hotelId, {
-      hotelName:val('hotelName'), ownerName:val('ownerName'),
-      phone:val('phone'), whatsapp:val('whatsapp'),
-      mode:val('mode'), foodType:val('foodType'),
-      description:val('description'),
-      openTime:val('openTime'), closeTime:val('closeTime'),
-      gstPercent:Number(val('gstPercent')),
-      deliveryCharge:Number(val('deliveryCharge'))||0,
-      minOrder:Number(val('minOrder'))||0,
-      gstNo:val('gstNo').toUpperCase(), fssaiNo:val('fssaiNo'),
-      address:{ line1:val('line1'), city:val('city'), pincode:val('pincode') },
-      features
+      hotelName: val('hotelName'),
+      ownerName: val('ownerName'),
+      phone: val('phone'),
+      whatsapp: val('whatsapp'),
+      mode: val('mode'),
+      foodType: val('foodType'),
+      description: val('description'),
+
+      openTime: val('openTime'),
+      closeTime: val('closeTime'),
+
+      gstPercent: Number(val('gstPercent')),
+      deliveryCharge: Number(val('deliveryCharge')) || 0,
+      minOrder: Number(val('minOrder')) || 0,
+
+      gstNo: val('gstNo').toUpperCase(),
+      fssaiNo: val('fssaiNo'),
+
+      address: {
+        line1: val('line1'),
+        city: val('city'),
+        pincode: val('pincode')
+      },
+
+      features,
+      orderSettings
     });
+
     HotelAPI.toast('Settings save ho gayi ✅');
-    loadKaro();
-  } catch(e){ HotelAPI.toast(e.message, true); }
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
   HotelAPI.loading(false);
 }
+
 loadKaro();
 </script>
 </body>

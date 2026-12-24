@@ -1,117 +1,430 @@
-<!-- LOCATION: public/hotellive/dashboard/kitchen.html - V1 HOTEL SYSTEM - KITCHEN KOT SCREEN - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/kitchen.html - V2 HOTEL SYSTEM - KITCHEN KOT SCREEN - FULL CODE -->
+<!-- Sirf approved KOT kitchen me dikhega -->
+<!-- Flow: KOT -> Preparing -> Ready -> Served -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kitchen</title>
+<title>Kitchen KOT</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
-.kot-card{border-left:6px solid #f97316}
-.kot-card.der{border-left-color:#dc2626;background:#fef2f2}
-.kot-item{display:flex;justify-content:space-between;align-items:center;
-  padding:11px 0;border-bottom:1px solid #f1f5f9;font-size:17px}
-.kot-item .qty{background:#ea580c;color:#fff;border-radius:8px;
-  padding:2px 11px;font-weight:800;margin-right:9px}
+.kitchen-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px}
+.summary-card{background:#fff;border-radius:14px;padding:14px 8px;text-align:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.summary-card b{display:block;font-size:25px}
+.summary-card span{font-size:11px;color:#64748b;font-weight:800}
+.kot-card{border-left:7px solid #f97316;padding:0;overflow:hidden}
+.kot-card.ready-card{border-left-color:#16a34a;background:#f0fdf4}
+.kot-card.late{border-left-color:#dc2626}
+.kot-head{display:flex;justify-content:space-between;gap:10px;align-items:start;
+  padding:15px 16px 11px;border-bottom:1px dashed #e2e8f0}
+.kot-title{font-size:21px;font-weight:900}
+.kot-meta{color:#64748b;font-size:12px;line-height:1.65;margin-top:3px}
+.time-badge{white-space:nowrap}
+.time-badge.late{background:#fee2e2;color:#991b1b}
+.kot-items{padding:5px 16px}
+.kot-item{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid #f1f5f9}
+.kot-item:last-child{border-bottom:none}
+.kot-item.done{opacity:.55}
+.qty{background:#ea580c;color:#fff;border-radius:9px;padding:3px 11px;
+  font-weight:900;margin-right:9px;display:inline-block;min-width:38px;text-align:center}
+.item-name{font-size:17px;font-weight:800}
+.item-note{color:#dc2626;font-size:12px;font-weight:800;margin-top:4px}
+.item-status{font-size:11px;font-weight:900;margin-top:4px}
+.item-actions{display:flex;gap:7px;flex:0 0 auto}
+.item-actions button{padding:10px 12px;font-size:13px}
+.preparing-btn{background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b}
+.kot-footer{padding:13px 16px 16px;background:rgba(248,250,252,.75)}
+.order-note{background:#fef2f2;color:#991b1b;border-radius:10px;
+  padding:10px 12px;font-weight:800;margin-bottom:11px}
+.footer-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.footer-actions button{padding:14px 8px}
+.footer-actions .full{grid-column:1 / -1}
+.section-title{font-size:17px;font-weight:900;margin:18px 0 10px}
+.new-kot-alert{background:#7c2d12;color:#fff;border-radius:14px;padding:13px 15px;
+  margin-bottom:12px;display:none;font-weight:900;text-align:center;
+  box-shadow:0 8px 22px rgba(124,45,18,.25)}
+@media(max-width:560px){
+  .kot-item{align-items:flex-start}
+  .item-actions{flex-direction:column}
+  .item-actions button{width:104px}
+}
 </style>
 </head>
 <body>
-<header class="hotel-header"><h1>👨‍🍳 Kitchen</h1>
-  <span class="badge" id="ginati">0 order baki</span></header>
+
+<header class="hotel-header">
+  <h1>👨‍🍳 Kitchen KOT</h1>
+  <span class="badge" id="headerCount">0 KOT</span>
+</header>
 
 <div class="hotel-wrap">
-  <div class="chhota" style="margin-bottom:11px">
-    Jo ban jaye uske saamne <b>Ready</b> dabao. Counter pe dikh jayega.
-    20 minute se purana order laal ho jayega.</div>
-  <div id="list"></div>
+  <div class="new-kot-alert" id="newKotAlert">
+    🔔 Naya KOT aaya hai
+  </div>
+
+  <div class="kitchen-summary">
+    <div class="summary-card">
+      <b class="narangi-text" id="kotCount">0</b>
+      <span>KOT Baki</span>
+    </div>
+    <div class="summary-card">
+      <b style="color:#d97706" id="preparingCount">0</b>
+      <span>Ban Raha Hai</span>
+    </div>
+    <div class="summary-card">
+      <b class="hara-text" id="readyCount">0</b>
+      <span>Ready / Serve Baki</span>
+    </div>
+  </div>
+
+  <div class="chhota" style="margin-bottom:12px;line-height:1.6">
+    Sirf owner-approved order yahan dikhega.
+    Item banana shuru karein to <b>Preparing</b>, ban jaye to <b>Ready</b> dabayein.
+    20 minute se purana KOT red ho jayega.
+  </div>
+
+  <div id="kotList"></div>
+  <div id="readyList"></div>
 </div>
+
 <div id="nav"></div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
-let puraniGinati = -1;
+let puraneKotIds = null;
+let loading = false;
+
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
 
-function kitniDer(se){
-  const minute = Math.floor((Date.now() - new Date(se)) / 60000);
-  return minute < 1 ? 'abhi aaya' : minute + ' minute pehle';
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+function orderTitle(order) {
+  if (order.orderType === 'table') return '🪑 Table ' + (order.tableNo || '');
+  if (order.orderType === 'delivery') return '🛵 Delivery';
+  return '📦 Parcel';
 }
-function ghanti(){
+
+function orderSamay(order) {
+  return order.kotAt || order.acceptedAt || order.createdAt;
+}
+
+function kitniDer(date) {
+  const minute = Math.floor((Date.now() - new Date(date)) / 60000);
+  if (minute < 1) return 'Abhi aaya';
+  if (minute === 1) return '1 min pehle';
+  return minute + ' min pehle';
+}
+
+function ghanti() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.connect(g); g.connect(ctx.destination);
-    o.frequency.value = 880; g.gain.value = 0.15;
-    o.start(); o.stop(ctx.currentTime + 0.35);
-  } catch(e){}
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.15;
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.4);
+  } catch (e) {}
 }
 
-async function loadKaro(){
-  if (!HotelAPI.loginCheck()) return;
-  try {
-    const r = await HotelAPI.get('/order/kitchen/' + hotelId);
-    const orders = r.data;
-    ginati.textContent = orders.length + ' order baki';
-    if (puraniGinati >= 0 && orders.length > puraniGinati){
-      ghanti(); HotelAPI.toast('🔔 Naya order aaya!');
-    }
-    puraniGinati = orders.length;
+function itemStatusText(item) {
+  if (item.kotStatus === 'bann-raha') return '👨‍🍳 Ban raha hai';
+  if (item.kotStatus === 'ready') return '✅ Ready';
+  if (item.kotStatus === 'served') return '🍽️ Served';
+  return '⏳ Banana baki hai';
+}
 
-    if (!orders.length){
-      list.innerHTML = `<div class="khali"><span class="icon">😌</span>
-        Kitchen khali hai, koi order baki nahi.</div>`;
-      return;
-    }
-    list.innerHTML = orders.map(o => {
-      const minute = Math.floor((Date.now() - new Date(o.createdAt)) / 60000);
-      const baki = o.items.filter(i => ['pending','bann-raha'].includes(i.kotStatus));
-      return `<div class="card kot-card ${minute >= 20 ? 'der' : ''}">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <b style="font-size:19px">${o.tableNo ? '🪑 ' + o.tableNo : '📦 Parcel'}</b>
-          <span class="badge ${minute >= 20 ? 'laal' : ''}">${kitniDer(o.createdAt)}</span>
+function itemRow(order, item) {
+  const done = ['ready','served'].includes(item.kotStatus);
+
+  return `
+    <div class="kot-item ${done ? 'done' : ''}">
+      <div>
+        <span class="qty">${item.qty}</span>
+        <span class="item-name">${esc(item.name)}</span>
+        ${item.size === 'half'
+          ? '<span class="chhota">(Half)</span>'
+          : ''}
+
+        ${item.note
+          ? '<div class="item-note">⚠️ ' + esc(item.note) + '</div>'
+          : ''}
+
+        <div class="item-status">${itemStatusText(item)}</div>
+      </div>
+
+      ${done ? '' : `
+        <div class="item-actions">
+          ${item.kotStatus === 'pending' ? `
+            <button class="preparing-btn"
+              onclick="itemStatusBadlo('${order._id}','${item._id}','bann-raha')">
+              👨‍🍳 Preparing
+            </button>
+          ` : ''}
+
+          <button class="hara"
+            onclick="itemStatusBadlo('${order._id}','${item._id}','ready')">
+            ✅ Ready
+          </button>
         </div>
-        ${baki.map(i => `
-          <div class="kot-item">
-            <span><span class="qty">${i.qty}</span>
-              <b>${i.name}</b> ${i.size === 'half' ? '(Half)' : ''}
-              ${i.note ? `<br><span class="chhota laal-text">⚠️ ${i.note}</span>` : ''}</span>
-            <button class="hara" onclick="readyKaro('${o._id}','${i._id}')">✅ Ready</button>
-          </div>`).join('')}
-        <button style="width:100%;margin-top:11px" onclick="sabReady('${o._id}')">
-          Sab ready hai</button>
-      </div>`;
-    }).join('');
-  } catch(e){ HotelAPI.toast(e.message, true); }
+      `}
+    </div>
+  `;
 }
 
-async function readyKaro(orderId, itemId){
+function kotCard(order) {
+  const minute = Math.floor(
+    (Date.now() - new Date(orderSamay(order))) / 60000
+  );
+
+  const activeItems = order.items.filter(
+    item => item.kotStatus !== 'cancel'
+  );
+
+  const bakiItems = activeItems.filter(
+    item => ['pending','bann-raha'].includes(item.kotStatus)
+  );
+
+  const readyItems = activeItems.filter(
+    item => item.kotStatus === 'ready'
+  );
+
+  const isReady = order.status === 'ready';
+
+  return `
+    <div class="card kot-card ${isReady ? 'ready-card' : ''} ${minute >= 20 && !isReady ? 'late' : ''}">
+      <div class="kot-head">
+        <div>
+          <div class="kot-title">${orderTitle(order)}</div>
+          <div class="kot-meta">
+            Order: ${esc(order.orderNo)}
+            ${order.customer?.name
+              ? '<br>👤 ' + esc(order.customer.name)
+              : ''}
+            ${order.customer?.phone
+              ? ' · 📞 ' + esc(order.customer.phone)
+              : ''}
+            ${order.customer?.address
+              ? '<br>📍 ' + esc(order.customer.address)
+              : ''}
+            <br>
+            ${order.paymentStatus === 'paid'
+              ? '✅ Payment ho gaya hai'
+              : '💳 Payment baad me lena hai'}
+          </div>
+        </div>
+
+        <span class="badge time-badge ${minute >= 20 && !isReady ? 'late' : ''}">
+          ${isReady ? '✅ Ready' : '🕐 ' + kitniDer(orderSamay(order))}
+        </span>
+      </div>
+
+      <div class="kot-items">
+        ${activeItems.map(item => itemRow(order, item)).join('')}
+      </div>
+
+      <div class="kot-footer">
+        ${order.note
+          ? '<div class="order-note">⚠️ Order Note: ' +
+            esc(order.note) + '</div>'
+          : ''}
+
+        <div class="footer-actions">
+          ${bakiItems.length ? `
+            <button onclick="sabPreparing('${order._id}')">
+              👨‍🍳 Sab Preparing
+            </button>
+            <button class="hara" onclick="sabReady('${order._id}')">
+              ✅ Sab Ready
+            </button>
+          ` : ''}
+
+          ${isReady || (readyItems.length && !bakiItems.length) ? `
+            <button class="hara full" onclick="orderServed('${order._id}')">
+              🍽️ ${order.orderType === 'table'
+                ? 'Table Par Serve Ho Gaya'
+                : 'Customer Ko De Diya'}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function loadKaro() {
+  if (!HotelAPI.loginCheck() || loading) return;
+
+  loading = true;
   try {
-    await HotelAPI.patch('/order/' + orderId + '/item/' + itemId,
-      { kotStatus:'ready' });
-    loadKaro();
-  } catch(e){ HotelAPI.toast(e.message, true); }
+    const response = await HotelAPI.get('/order/today/' + hotelId);
+    const orders = response.data || [];
+
+    const kotOrders = orders
+      .filter(order => order.status === 'kot-gaya')
+      .sort((a, b) =>
+        new Date(orderSamay(a)) - new Date(orderSamay(b))
+      );
+
+    const readyOrders = orders
+      .filter(order => order.status === 'ready')
+      .sort((a, b) =>
+        new Date(a.readyAt || a.updatedAt) -
+        new Date(b.readyAt || b.updatedAt)
+      );
+
+    const preparingItems = kotOrders.reduce((sum, order) =>
+      sum + order.items.filter(
+        item => item.kotStatus === 'bann-raha'
+      ).length, 0
+    );
+
+    headerCount.textContent = kotOrders.length + ' KOT';
+    kotCount.textContent = kotOrders.length;
+    preparingCount.textContent = preparingItems;
+    readyCount.textContent = readyOrders.length;
+
+    const nayeKotIds = new Set(kotOrders.map(order => String(order._id)));
+
+    if (puraneKotIds) {
+      const nayaAaya = [...nayeKotIds].some(id => !puraneKotIds.has(id));
+
+      if (nayaAaya) {
+        ghanti();
+        HotelAPI.toast('🔔 Naya KOT aaya hai');
+        newKotAlert.style.display = 'block';
+
+        setTimeout(() => {
+          newKotAlert.style.display = 'none';
+        }, 5000);
+      }
+    }
+
+    puraneKotIds = nayeKotIds;
+
+    kotList.innerHTML = kotOrders.length
+      ? '<div class="section-title">👨‍🍳 Banana Baki Hai</div>' +
+        kotOrders.map(kotCard).join('')
+      : `<div class="khali">
+           <span class="icon">😌</span>
+           Kitchen me abhi koi KOT baki nahi hai
+         </div>`;
+
+    readyList.innerHTML = readyOrders.length
+      ? '<div class="section-title">✅ Ready Hai, Serve Karna Baki Hai</div>' +
+        readyOrders.map(kotCard).join('')
+      : '';
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  loading = false;
 }
 
-async function sabReady(orderId){
+async function itemStatusBadlo(orderId, itemId, kotStatus) {
+  try {
+    await HotelAPI.patch(
+      '/order/' + orderId + '/item/' + itemId,
+      { kotStatus }
+    );
+
+    HotelAPI.toast(
+      kotStatus === 'ready'
+        ? 'Item ready mark ho gaya'
+        : 'Item banana shuru ho gaya'
+    );
+
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+}
+
+async function sabPreparing(orderId) {
   HotelAPI.loading(true);
   try {
-    const r = await HotelAPI.get('/order/kitchen/' + hotelId);
-    const order = r.data.find(o => o._id === orderId);
-    if (order){
-      for (const i of order.items.filter(x =>
-          ['pending','bann-raha'].includes(x.kotStatus)))
-        await HotelAPI.patch('/order/' + orderId + '/item/' + i._id,
-          { kotStatus:'ready' });
+    const response = await HotelAPI.get('/order/today/' + hotelId);
+    const order = response.data.find(o => String(o._id) === String(orderId));
+
+    if (order) {
+      const pendingItems = order.items.filter(
+        item => item.kotStatus === 'pending'
+      );
+
+      for (const item of pendingItems) {
+        await HotelAPI.patch(
+          '/order/' + orderId + '/item/' + item._id,
+          { kotStatus:'bann-raha' }
+        );
+      }
     }
-    HotelAPI.toast('Sab ready, counter ko bata diya');
-    loadKaro();
-  } catch(e){ HotelAPI.toast(e.message, true); }
+
+    HotelAPI.toast('Saare items banana shuru ho gaye');
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function sabReady(orderId) {
+  if (!confirm('Is order ke saare items ready ho gaye hain?')) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.get('/order/today/' + hotelId);
+    const order = response.data.find(o => String(o._id) === String(orderId));
+
+    if (order) {
+      const bakiItems = order.items.filter(
+        item => ['pending','bann-raha'].includes(item.kotStatus)
+      );
+
+      for (const item of bakiItems) {
+        await HotelAPI.patch(
+          '/order/' + orderId + '/item/' + item._id,
+          { kotStatus:'ready' }
+        );
+      }
+    }
+
+    HotelAPI.toast('Poora order ready hai ✅');
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function orderServed(orderId) {
+  if (!confirm('Khana customer ko serve ho gaya hai?')) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/order/' + orderId + '/served',
+      {}
+    );
+
+    HotelAPI.toast(response.message);
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
   HotelAPI.loading(false);
 }
 
 loadKaro();
-setInterval(loadKaro, 10000);
+setInterval(loadKaro, 8000);
 </script>
 </body>
 </html>
