@@ -1,6 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/kitchen.html - V2 HOTEL SYSTEM - KITCHEN KOT SCREEN - FULL CODE -->
-<!-- Sirf approved KOT kitchen me dikhega -->
-<!-- Flow: KOT -> Preparing -> Ready -> Served -->
+<!-- LOCATION: public/hotellive/dashboard/kitchen.html - V3 HOTEL SYSTEM - STAGE WISE KITCHEN FLOW - FULL CODE -->
+<!-- Flow: New KOT -> Preparing -> Ready -> Served -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -9,85 +8,110 @@
 <title>Kitchen KOT</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
-.kitchen-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px}
-.summary-card{background:#fff;border-radius:14px;padding:14px 8px;text-align:center;
-  box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.summary-card b{display:block;font-size:25px}
-.summary-card span{font-size:11px;color:#64748b;font-weight:800}
-.kot-card{border-left:7px solid #f97316;padding:0;overflow:hidden}
-.kot-card.ready-card{border-left-color:#16a34a;background:#f0fdf4}
-.kot-card.late{border-left-color:#dc2626}
+.flow-bar{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;
+  align-items:center;gap:5px;margin-bottom:13px}
+.flow-step{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;
+  padding:11px 4px;text-align:center;cursor:pointer;color:#334155}
+.flow-step b{display:block;font-size:22px;line-height:1.1}
+.flow-step span{font-size:10px;font-weight:900}
+.flow-step.active{border-color:#ea580c;background:#fff7ed;color:#9a3412}
+.flow-arrow{color:#94a3b8;font-weight:900}
+.stage-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;
+  position:sticky;top:0;z-index:30;background:#f8fafc;padding:8px 0}
+.stage-tab{background:#e2e8f0;color:#334155;padding:11px 3px;font-size:12px}
+.stage-tab.active{background:#ea580c;color:#fff}
+.stage-section{scroll-margin-top:64px;margin-top:18px}
+.stage-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.stage-head .stage-icon{width:42px;height:42px;border-radius:50%;display:grid;
+  place-items:center;font-size:22px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.stage-head h2{font-size:18px}
+.stage-head p{font-size:12px;color:#64748b;margin-top:2px}
+.stage-head .count{margin-left:auto;background:#1e293b;color:#fff;border-radius:20px;
+  padding:3px 11px;font-weight:900;font-size:13px}
+.stage-line{height:3px;border-radius:10px;margin:-4px 0 13px}
+.new-line{background:#f59e0b}.preparing-line{background:#ea580c}
+.ready-line{background:#16a34a}
+.kot-card{padding:0;overflow:hidden;border:1.5px solid #e2e8f0}
+.kot-card.new-card{border-left:7px solid #f59e0b}
+.kot-card.preparing-card{border-left:7px solid #ea580c}
+.kot-card.ready-card{border-left:7px solid #16a34a;background:#f0fdf4}
+.kot-card.late{border-color:#fecaca;border-left-color:#dc2626}
 .kot-head{display:flex;justify-content:space-between;gap:10px;align-items:start;
-  padding:15px 16px 11px;border-bottom:1px dashed #e2e8f0}
-.kot-title{font-size:21px;font-weight:900}
+  padding:14px 15px 10px;border-bottom:1px dashed #e2e8f0}
+.kot-title{font-size:20px;font-weight:900}
 .kot-meta{color:#64748b;font-size:12px;line-height:1.65;margin-top:3px}
 .time-badge{white-space:nowrap}
 .time-badge.late{background:#fee2e2;color:#991b1b}
-.kot-items{padding:5px 16px}
-.kot-item{display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:12px 0;border-bottom:1px solid #f1f5f9}
+.progress-track{height:7px;background:#e2e8f0;margin:12px 15px 2px;border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;background:#16a34a;border-radius:20px;transition:.3s}
+.progress-text{font-size:11px;color:#64748b;font-weight:800;margin:5px 15px 0}
+.kot-items{padding:4px 15px}
+.kot-item{display:flex;justify-content:space-between;align-items:center;gap:11px;
+  padding:11px 0;border-bottom:1px solid #f1f5f9}
 .kot-item:last-child{border-bottom:none}
-.kot-item.done{opacity:.55}
-.qty{background:#ea580c;color:#fff;border-radius:9px;padding:3px 11px;
-  font-weight:900;margin-right:9px;display:inline-block;min-width:38px;text-align:center}
-.item-name{font-size:17px;font-weight:800}
+.kot-item.done{opacity:.52}
+.qty{background:#ea580c;color:#fff;border-radius:9px;padding:3px 10px;
+  font-weight:900;margin-right:8px;display:inline-block;min-width:36px;text-align:center}
+.item-name{font-size:16px;font-weight:800}
 .item-note{color:#dc2626;font-size:12px;font-weight:800;margin-top:4px}
 .item-status{font-size:11px;font-weight:900;margin-top:4px}
-.item-actions{display:flex;gap:7px;flex:0 0 auto}
-.item-actions button{padding:10px 12px;font-size:13px}
+.item-btn{padding:9px 11px;font-size:12px;white-space:nowrap}
 .preparing-btn{background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b}
-.kot-footer{padding:13px 16px 16px;background:rgba(248,250,252,.75)}
+.kot-footer{padding:12px 15px 15px;background:rgba(248,250,252,.8)}
 .order-note{background:#fef2f2;color:#991b1b;border-radius:10px;
   padding:10px 12px;font-weight:800;margin-bottom:11px}
-.footer-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.footer-actions button{padding:14px 8px}
-.footer-actions .full{grid-column:1 / -1}
-.section-title{font-size:17px;font-weight:900;margin:18px 0 10px}
+.next-btn{width:100%;padding:15px;font-size:16px;border-radius:13px}
+.next-btn.start{background:#ea580c}
+.next-btn.ready{background:#16a34a}
+.next-btn.serve{background:#14532d}
+.empty-stage{background:#fff;border:1.5px dashed #cbd5e1;border-radius:15px;
+  padding:22px 14px;text-align:center;color:#94a3b8;font-weight:700}
 .new-kot-alert{background:#7c2d12;color:#fff;border-radius:14px;padding:13px 15px;
   margin-bottom:12px;display:none;font-weight:900;text-align:center;
   box-shadow:0 8px 22px rgba(124,45,18,.25)}
 @media(max-width:560px){
+  .flow-step span{font-size:9px}
+  .stage-tab{font-size:11px}
   .kot-item{align-items:flex-start}
-  .item-actions{flex-direction:column}
-  .item-actions button{width:104px}
 }
 </style>
 </head>
 <body>
 
 <header class="hotel-header">
-  <h1>👨‍🍳 Kitchen KOT</h1>
+  <h1>👨‍🍳 Kitchen</h1>
   <span class="badge" id="headerCount">0 KOT</span>
 </header>
 
 <div class="hotel-wrap">
-  <div class="new-kot-alert" id="newKotAlert">
-    🔔 Naya KOT aaya hai
+  <div class="new-kot-alert" id="newKotAlert">🔔 Naya KOT aaya hai</div>
+
+  <div class="flow-bar">
+    <button class="flow-step" onclick="stageParJao('new')">
+      <b id="flowNew">0</b><span>🆕 NEW</span>
+    </button>
+    <span class="flow-arrow">›</span>
+    <button class="flow-step" onclick="stageParJao('preparing')">
+      <b id="flowPreparing">0</b><span>👨‍🍳 PREPARING</span>
+    </button>
+    <span class="flow-arrow">›</span>
+    <button class="flow-step" onclick="stageParJao('ready')">
+      <b id="flowReady">0</b><span>✅ READY</span>
+    </button>
+    <span class="flow-arrow">›</span>
+    <button class="flow-step" onclick="stageParJao('ready')">
+      <b>🍽️</b><span>SERVED</span>
+    </button>
   </div>
 
-  <div class="kitchen-summary">
-    <div class="summary-card">
-      <b class="narangi-text" id="kotCount">0</b>
-      <span>KOT Baki</span>
-    </div>
-    <div class="summary-card">
-      <b style="color:#d97706" id="preparingCount">0</b>
-      <span>Ban Raha Hai</span>
-    </div>
-    <div class="summary-card">
-      <b class="hara-text" id="readyCount">0</b>
-      <span>Ready / Serve Baki</span>
-    </div>
+  <div class="stage-tabs">
+    <button class="stage-tab active" id="tabAll" onclick="filterBadlo('all')">Sab</button>
+    <button class="stage-tab" id="tabNew" onclick="filterBadlo('new')">🆕 New</button>
+    <button class="stage-tab" id="tabPreparing" onclick="filterBadlo('preparing')">👨‍🍳 Preparing</button>
+    <button class="stage-tab" id="tabReady" onclick="filterBadlo('ready')">✅ Ready</button>
   </div>
 
-  <div class="chhota" style="margin-bottom:12px;line-height:1.6">
-    Sirf owner-approved order yahan dikhega.
-    Item banana shuru karein to <b>Preparing</b>, ban jaye to <b>Ready</b> dabayein.
-    20 minute se purana KOT red ho jayega.
-  </div>
-
-  <div id="kotList"></div>
-  <div id="readyList"></div>
+  <div id="kitchenBoard"></div>
 </div>
 
 <div id="nav"></div>
@@ -95,6 +119,8 @@
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
+let orders = [];
+let activeFilter = 'all';
 let puraneKotIds = null;
 let loading = false;
 
@@ -104,6 +130,21 @@ const esc = value => String(value ?? '')
   .replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;')
   .replaceAll("'","&#039;");
+
+function activeItems(order) {
+  return order.items.filter(item => item.kotStatus !== 'cancel');
+}
+
+function orderStage(order) {
+  if (order.status === 'ready') return 'ready';
+  if (order.status !== 'kot-gaya') return '';
+
+  const items = activeItems(order);
+  const preparing = items.some(item => item.kotStatus === 'bann-raha');
+  const ready = items.some(item => item.kotStatus === 'ready');
+
+  return preparing || ready ? 'preparing' : 'new';
+}
 
 function orderTitle(order) {
   if (order.orderType === 'table') return '🪑 Table ' + (order.tableNo || '');
@@ -127,7 +168,6 @@ function ghanti() {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const oscillator = ctx.createOscillator();
     const gain = ctx.createGain();
-
     oscillator.connect(gain);
     gain.connect(ctx.destination);
     oscillator.frequency.value = 880;
@@ -135,6 +175,28 @@ function ghanti() {
     oscillator.start();
     oscillator.stop(ctx.currentTime + 0.4);
   } catch (e) {}
+
+  if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+}
+
+function filterBadlo(filter) {
+  activeFilter = filter;
+
+  ['All','New','Preparing','Ready'].forEach(name => {
+    document.getElementById('tab' + name)
+      .classList.toggle('active', filter === name.toLowerCase());
+  });
+
+  boardDikhao();
+}
+
+function stageParJao(stage) {
+  filterBadlo('all');
+
+  setTimeout(() => {
+    document.getElementById('stage-' + stage)
+      ?.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 50);
 }
 
 function itemStatusText(item) {
@@ -152,114 +214,160 @@ function itemRow(order, item) {
       <div>
         <span class="qty">${item.qty}</span>
         <span class="item-name">${esc(item.name)}</span>
-        ${item.size === 'half'
-          ? '<span class="chhota">(Half)</span>'
-          : ''}
-
+        ${item.size === 'half' ? '<span class="chhota">(Half)</span>' : ''}
         ${item.note
-          ? '<div class="item-note">⚠️ ' + esc(item.note) + '</div>'
-          : ''}
-
+          ? '<div class="item-note">⚠️ ' + esc(item.note) + '</div>' : ''}
         <div class="item-status">${itemStatusText(item)}</div>
       </div>
 
-      ${done ? '' : `
-        <div class="item-actions">
-          ${item.kotStatus === 'pending' ? `
-            <button class="preparing-btn"
-              onclick="itemStatusBadlo('${order._id}','${item._id}','bann-raha')">
-              👨‍🍳 Preparing
-            </button>
-          ` : ''}
-
-          <button class="hara"
-            onclick="itemStatusBadlo('${order._id}','${item._id}','ready')">
-            ✅ Ready
-          </button>
-        </div>
+      ${done ? '' : item.kotStatus === 'pending' ? `
+        <button class="item-btn preparing-btn"
+          onclick="itemStatusBadlo('${order._id}','${item._id}','bann-raha')">
+          👨‍🍳 Start
+        </button>
+      ` : `
+        <button class="item-btn hara"
+          onclick="itemStatusBadlo('${order._id}','${item._id}','ready')">
+          ✅ Ready
+        </button>
       `}
     </div>
   `;
 }
 
 function kotCard(order) {
-  const minute = Math.floor(
-    (Date.now() - new Date(orderSamay(order))) / 60000
-  );
+  const stage = orderStage(order);
+  const minute = Math.floor((Date.now() - new Date(orderSamay(order))) / 60000);
+  const items = activeItems(order);
+  const readyCount = items.filter(item =>
+    ['ready','served'].includes(item.kotStatus)
+  ).length;
+  const progress = items.length
+    ? Math.round(readyCount / items.length * 100)
+    : 0;
 
-  const activeItems = order.items.filter(
-    item => item.kotStatus !== 'cancel'
-  );
+  let nextButton = '';
 
-  const bakiItems = activeItems.filter(
-    item => ['pending','bann-raha'].includes(item.kotStatus)
-  );
-
-  const readyItems = activeItems.filter(
-    item => item.kotStatus === 'ready'
-  );
-
-  const isReady = order.status === 'ready';
+  if (stage === 'new') {
+    nextButton = `
+      <button class="next-btn start" onclick="sabPreparing('${order._id}')">
+        👨‍🍳 Banana Shuru Karein
+      </button>`;
+  } else if (stage === 'preparing') {
+    nextButton = `
+      <button class="next-btn ready" onclick="sabReady('${order._id}')">
+        ✅ Poora Order Ready
+      </button>`;
+  } else if (stage === 'ready') {
+    nextButton = `
+      <button class="next-btn serve" onclick="orderServed('${order._id}')">
+        🍽️ ${order.orderType === 'table'
+          ? 'Table Par Serve Ho Gaya'
+          : 'Customer Ko De Diya'}
+      </button>`;
+  }
 
   return `
-    <div class="card kot-card ${isReady ? 'ready-card' : ''} ${minute >= 20 && !isReady ? 'late' : ''}">
+    <div class="card kot-card ${stage}-card ${minute >= 20 && stage !== 'ready' ? 'late' : ''}">
       <div class="kot-head">
         <div>
           <div class="kot-title">${orderTitle(order)}</div>
           <div class="kot-meta">
             Order: ${esc(order.orderNo)}
-            ${order.customer?.name
-              ? '<br>👤 ' + esc(order.customer.name)
-              : ''}
-            ${order.customer?.phone
-              ? ' · 📞 ' + esc(order.customer.phone)
-              : ''}
-            ${order.customer?.address
-              ? '<br>📍 ' + esc(order.customer.address)
-              : ''}
-            <br>
-            ${order.paymentStatus === 'paid'
+            ${order.customer?.name ? '<br>👤 ' + esc(order.customer.name) : ''}
+            ${order.customer?.phone ? ' · 📞 ' + esc(order.customer.phone) : ''}
+            ${order.customer?.address ? '<br>📍 ' + esc(order.customer.address) : ''}
+            <br>${order.paymentStatus === 'paid'
               ? '✅ Payment ho gaya hai'
               : '💳 Payment baad me lena hai'}
           </div>
         </div>
 
-        <span class="badge time-badge ${minute >= 20 && !isReady ? 'late' : ''}">
-          ${isReady ? '✅ Ready' : '🕐 ' + kitniDer(orderSamay(order))}
+        <span class="badge time-badge ${minute >= 20 && stage !== 'ready' ? 'late' : ''}">
+          ${stage === 'ready' ? '✅ Ready' : '🕐 ' + kitniDer(orderSamay(order))}
         </span>
       </div>
 
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${progress}%"></div>
+      </div>
+      <div class="progress-text">
+        ${readyCount}/${items.length} items ready · ${progress}%
+      </div>
+
       <div class="kot-items">
-        ${activeItems.map(item => itemRow(order, item)).join('')}
+        ${items.map(item => itemRow(order, item)).join('')}
       </div>
 
       <div class="kot-footer">
         ${order.note
-          ? '<div class="order-note">⚠️ Order Note: ' +
-            esc(order.note) + '</div>'
+          ? '<div class="order-note">⚠️ Order Note: ' + esc(order.note) + '</div>'
           : ''}
-
-        <div class="footer-actions">
-          ${bakiItems.length ? `
-            <button onclick="sabPreparing('${order._id}')">
-              👨‍🍳 Sab Preparing
-            </button>
-            <button class="hara" onclick="sabReady('${order._id}')">
-              ✅ Sab Ready
-            </button>
-          ` : ''}
-
-          ${isReady || (readyItems.length && !bakiItems.length) ? `
-            <button class="hara full" onclick="orderServed('${order._id}')">
-              🍽️ ${order.orderType === 'table'
-                ? 'Table Par Serve Ho Gaya'
-                : 'Customer Ko De Diya'}
-            </button>
-          ` : ''}
-        </div>
+        ${nextButton}
       </div>
     </div>
   `;
+}
+
+function stageSection(stage, title, subtitle, icon, list) {
+  if (activeFilter !== 'all' && activeFilter !== stage) return '';
+
+  return `
+    <section class="stage-section" id="stage-${stage}">
+      <div class="stage-head">
+        <div class="stage-icon">${icon}</div>
+        <div>
+          <h2>${title}</h2>
+          <p>${subtitle}</p>
+        </div>
+        <span class="count">${list.length}</span>
+      </div>
+      <div class="stage-line ${stage}-line"></div>
+
+      ${list.length
+        ? list.map(kotCard).join('')
+        : '<div class="empty-stage">Is stage me abhi koi order nahi hai</div>'}
+    </section>
+  `;
+}
+
+function boardDikhao() {
+  const sorted = [...orders].sort((a, b) =>
+    new Date(orderSamay(a)) - new Date(orderSamay(b))
+  );
+
+  const newOrders = sorted.filter(order => orderStage(order) === 'new');
+  const preparingOrders = sorted.filter(order => orderStage(order) === 'preparing');
+  const readyOrders = sorted.filter(order => orderStage(order) === 'ready');
+
+  flowNew.textContent = newOrders.length;
+  flowPreparing.textContent = preparingOrders.length;
+  flowReady.textContent = readyOrders.length;
+  headerCount.textContent =
+    (newOrders.length + preparingOrders.length) + ' KOT';
+
+  kitchenBoard.innerHTML =
+    stageSection(
+      'new',
+      '1. New KOT',
+      'Owner ne accept kiya hai, banana shuru karna hai',
+      '🆕',
+      newOrders
+    ) +
+    stageSection(
+      'preparing',
+      '2. Preparing',
+      'Khana kitchen me ban raha hai',
+      '👨‍🍳',
+      preparingOrders
+    ) +
+    stageSection(
+      'ready',
+      '3. Ready',
+      'Khana ready hai, serve karna baki hai',
+      '✅',
+      readyOrders
+    );
 }
 
 async function loadKaro() {
@@ -268,62 +376,30 @@ async function loadKaro() {
   loading = true;
   try {
     const response = await HotelAPI.get('/order/today/' + hotelId);
-    const orders = response.data || [];
 
-    const kotOrders = orders
-      .filter(order => order.status === 'kot-gaya')
-      .sort((a, b) =>
-        new Date(orderSamay(a)) - new Date(orderSamay(b))
-      );
-
-    const readyOrders = orders
-      .filter(order => order.status === 'ready')
-      .sort((a, b) =>
-        new Date(a.readyAt || a.updatedAt) -
-        new Date(b.readyAt || b.updatedAt)
-      );
-
-    const preparingItems = kotOrders.reduce((sum, order) =>
-      sum + order.items.filter(
-        item => item.kotStatus === 'bann-raha'
-      ).length, 0
+    orders = (response.data || []).filter(order =>
+      ['kot-gaya','ready'].includes(order.status)
     );
 
-    headerCount.textContent = kotOrders.length + ' KOT';
-    kotCount.textContent = kotOrders.length;
-    preparingCount.textContent = preparingItems;
-    readyCount.textContent = readyOrders.length;
-
-    const nayeKotIds = new Set(kotOrders.map(order => String(order._id)));
+    const kotIds = new Set(
+      orders
+        .filter(order => order.status === 'kot-gaya')
+        .map(order => String(order._id))
+    );
 
     if (puraneKotIds) {
-      const nayaAaya = [...nayeKotIds].some(id => !puraneKotIds.has(id));
+      const nayaAaya = [...kotIds].some(id => !puraneKotIds.has(id));
 
       if (nayaAaya) {
         ghanti();
         HotelAPI.toast('🔔 Naya KOT aaya hai');
         newKotAlert.style.display = 'block';
-
-        setTimeout(() => {
-          newKotAlert.style.display = 'none';
-        }, 5000);
+        setTimeout(() => newKotAlert.style.display = 'none', 5000);
       }
     }
 
-    puraneKotIds = nayeKotIds;
-
-    kotList.innerHTML = kotOrders.length
-      ? '<div class="section-title">👨‍🍳 Banana Baki Hai</div>' +
-        kotOrders.map(kotCard).join('')
-      : `<div class="khali">
-           <span class="icon">😌</span>
-           Kitchen me abhi koi KOT baki nahi hai
-         </div>`;
-
-    readyList.innerHTML = readyOrders.length
-      ? '<div class="section-title">✅ Ready Hai, Serve Karna Baki Hai</div>' +
-        readyOrders.map(kotCard).join('')
-      : '';
+    puraneKotIds = kotIds;
+    boardDikhao();
   } catch (e) {
     HotelAPI.toast(e.message, true);
   }
@@ -339,8 +415,8 @@ async function itemStatusBadlo(orderId, itemId, kotStatus) {
 
     HotelAPI.toast(
       kotStatus === 'ready'
-        ? 'Item ready mark ho gaya'
-        : 'Item banana shuru ho gaya'
+        ? 'Item ready ho gaya ✅'
+        : 'Item banana shuru ho gaya 👨‍🍳'
     );
 
     await loadKaro();
@@ -350,25 +426,23 @@ async function itemStatusBadlo(orderId, itemId, kotStatus) {
 }
 
 async function sabPreparing(orderId) {
+  const order = orders.find(o => String(o._id) === String(orderId));
+  if (!order) return;
+
   HotelAPI.loading(true);
   try {
-    const response = await HotelAPI.get('/order/today/' + hotelId);
-    const order = response.data.find(o => String(o._id) === String(orderId));
+    const pendingItems = order.items.filter(
+      item => item.kotStatus === 'pending'
+    );
 
-    if (order) {
-      const pendingItems = order.items.filter(
-        item => item.kotStatus === 'pending'
+    for (const item of pendingItems) {
+      await HotelAPI.patch(
+        '/order/' + orderId + '/item/' + item._id,
+        { kotStatus:'bann-raha' }
       );
-
-      for (const item of pendingItems) {
-        await HotelAPI.patch(
-          '/order/' + orderId + '/item/' + item._id,
-          { kotStatus:'bann-raha' }
-        );
-      }
     }
 
-    HotelAPI.toast('Saare items banana shuru ho gaye');
+    HotelAPI.toast('Order Preparing stage me chala gaya 👨‍🍳');
     await loadKaro();
   } catch (e) {
     HotelAPI.toast(e.message, true);
@@ -377,27 +451,25 @@ async function sabPreparing(orderId) {
 }
 
 async function sabReady(orderId) {
-  if (!confirm('Is order ke saare items ready ho gaye hain?')) return;
+  if (!confirm('Poora order ready ho gaya hai?')) return;
+
+  const order = orders.find(o => String(o._id) === String(orderId));
+  if (!order) return;
 
   HotelAPI.loading(true);
   try {
-    const response = await HotelAPI.get('/order/today/' + hotelId);
-    const order = response.data.find(o => String(o._id) === String(orderId));
+    const bakiItems = order.items.filter(
+      item => ['pending','bann-raha'].includes(item.kotStatus)
+    );
 
-    if (order) {
-      const bakiItems = order.items.filter(
-        item => ['pending','bann-raha'].includes(item.kotStatus)
+    for (const item of bakiItems) {
+      await HotelAPI.patch(
+        '/order/' + orderId + '/item/' + item._id,
+        { kotStatus:'ready' }
       );
-
-      for (const item of bakiItems) {
-        await HotelAPI.patch(
-          '/order/' + orderId + '/item/' + item._id,
-          { kotStatus:'ready' }
-        );
-      }
     }
 
-    HotelAPI.toast('Poora order ready hai ✅');
+    HotelAPI.toast('Order Ready stage me chala gaya ✅');
     await loadKaro();
   } catch (e) {
     HotelAPI.toast(e.message, true);
@@ -424,7 +496,7 @@ async function orderServed(orderId) {
 }
 
 loadKaro();
-setInterval(loadKaro, 8000);
+setInterval(loadKaro, 6000);
 </script>
 </body>
 </html>
