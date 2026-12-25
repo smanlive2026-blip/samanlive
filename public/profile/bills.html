@@ -1,0 +1,435 @@
+<!-- LOCATION: public/profile/bills.html - V1 MY BILLS - ASLI KAGAJ Jaisa BILL - FULL CODE -->
+<!-- Hotel, Shop, My Home, Hospital sabke bill ek jagah -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Bills - SAMANLIVE</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#e8e2d6;color:#1f2937}
+button,input{font-family:inherit}
+button{cursor:pointer;border:0}
+.wrap{max-width:760px;margin:auto;padding:0 14px 90px}
+.top{background:linear-gradient(135deg,#292524,#78350f);color:#fff;
+  margin:0 -14px;padding:16px;border-radius:0 0 24px 24px}
+.top-row{display:flex;align-items:center;gap:11px}
+.back{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);
+  color:#fff;font-size:24px;font-weight:900}
+.top h1{font-size:21px;margin:0}
+.top p{font-size:12px;opacity:.82;margin:3px 0 0}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}
+.summary div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);
+  border-radius:15px;padding:12px 7px;text-align:center}
+.summary b{display:block;font-size:17px}
+.summary span{font-size:10px;opacity:.82;font-weight:800}
+.search{width:100%;padding:14px;margin:16px 0 11px;border:1.5px solid #d6cbb8;
+  border-radius:14px;background:#fffdf7;font-size:15px;outline:none}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:11px}
+.filter{white-space:nowrap;background:#fffdf7;color:#57534e;border:1.5px solid #d6cbb8;
+  padding:10px 14px;border-radius:999px;font-weight:900}
+.filter.on{background:#78350f;color:#fff;border-color:#78350f}
+.bill-card{position:relative;background:#fffdf4;border-radius:5px;padding:16px;
+  margin-bottom:13px;cursor:pointer;box-shadow:0 5px 16px rgba(68,64,60,.14);
+  background-image:repeating-linear-gradient(0deg,rgba(120,113,108,.025) 0 1px,transparent 1px 5px)}
+.bill-card:before,.bill-card:after{content:"";position:absolute;left:0;right:0;height:8px;
+  background:linear-gradient(-45deg,transparent 6px,#fffdf4 0) 0 0/12px 12px repeat-x,
+             linear-gradient(45deg,transparent 6px,#fffdf4 0) 6px 0/12px 12px repeat-x}
+.bill-card:before{top:-7px;transform:rotate(180deg)}
+.bill-card:after{bottom:-7px}
+.bill-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.business{display:flex;gap:11px;align-items:center;min-width:0}
+.icon{width:46px;height:46px;border-radius:13px;background:#fef3c7;
+  display:grid;place-items:center;font-size:24px;flex:0 0 auto}
+.business b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.business small{color:#78716c;font-weight:700}
+.amount{text-align:right;flex:0 0 auto}
+.amount b{font-size:19px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900;margin-top:5px}
+.badge.paid{background:#dcfce7;color:#166534}
+.badge.pending,.badge.generated{background:#fef3c7;color:#92400e}
+.badge.partial{background:#ffedd5;color:#9a3412}
+.badge.cancel{background:#fee2e2;color:#991b1b}
+.dash{border-top:1.5px dashed #a8a29e;margin:13px 0}
+.meta{display:flex;justify-content:space-between;gap:10px;color:#57534e;
+  font-size:12px;font-weight:700;line-height:1.6}
+.items-preview{color:#44403c;font-size:13px;line-height:1.6}
+.empty{background:#fffdf7;border:1.5px dashed #c4b5a0;border-radius:18px;
+  padding:38px 18px;text-align:center;color:#78716c;line-height:1.7}
+.empty span{display:block;font-size:48px;margin-bottom:8px}
+.load-more{width:100%;padding:15px;border-radius:14px;background:#292524;color:#fff;font-weight:900}
+.popup{position:fixed;inset:0;background:rgba(28,25,23,.72);z-index:100;
+  display:none;overflow:auto;padding:22px 12px}
+.paper{position:relative;max-width:430px;margin:8px auto;background:#fffdf2;color:#292524;
+  padding:30px 22px 28px;box-shadow:0 24px 60px rgba(0,0,0,.38);
+  font-family:"Courier New",monospace;
+  background-image:repeating-linear-gradient(0deg,rgba(120,113,108,.035) 0 1px,transparent 1px 5px)}
+.paper:before,.paper:after{content:"";position:absolute;left:0;right:0;height:11px;
+  background:linear-gradient(-45deg,transparent 8px,#fffdf2 0) 0 0/16px 16px repeat-x,
+             linear-gradient(45deg,transparent 8px,#fffdf2 0) 8px 0/16px 16px repeat-x}
+.paper:before{top:-10px;transform:rotate(180deg)}
+.paper:after{bottom:-10px}
+.paper .center{text-align:center}
+.paper h2{margin:4px 0;font-size:25px;letter-spacing:.5px;text-transform:uppercase}
+.paper .small{font-size:12px;line-height:1.55}
+.paper .line{border-top:1.5px dashed #57534e;margin:13px 0}
+.paper .double{border-top:3px double #292524;margin:13px 0}
+.paper table{width:100%;border-collapse:collapse;font-size:13px}
+.paper th{text-align:left;border-bottom:1.5px dashed #57534e;padding:6px 2px}
+.paper td{padding:7px 2px;vertical-align:top}
+.paper .right{text-align:right}
+.paper .row{display:flex;justify-content:space-between;gap:14px;padding:3px 0;font-size:13px}
+.paper .grand{font-size:21px;font-weight:900;padding:8px 0}
+.stamp{position:absolute;right:22px;bottom:105px;transform:rotate(-13deg);
+  border:3px solid #15803d;color:#15803d;border-radius:8px;padding:5px 13px;
+  font-size:23px;font-weight:900;letter-spacing:2px;opacity:.72}
+.stamp.due{border-color:#dc2626;color:#dc2626}
+.barcode{height:42px;margin:15px 18px 5px;
+  background:repeating-linear-gradient(90deg,#292524 0 2px,transparent 2px 5px,#292524 5px 6px,transparent 6px 10px,#292524 10px 13px,transparent 13px 16px)}
+.actions{max-width:430px;margin:20px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.actions button{padding:15px;border-radius:14px;font-weight:900}
+.print{background:#15803d;color:#fff}
+.close{background:#fff;color:#292524}
+@media print{
+  body{background:#fff}
+  body *{visibility:hidden}
+  #paper,#paper *{visibility:visible}
+  #paper{position:absolute;left:0;right:0;top:0;box-shadow:none;margin:0 auto}
+  .actions{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="top-row">
+      <button class="back" onclick="location.href='/profile.html'">‹</button>
+      <div>
+        <h1>🧾 My Bills</h1>
+        <p>Hotel, Shop, My Home, Hospital sabke bill yahan</p>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div><b id="sumBills">0</b><span>Total Bill</span></div>
+      <div><b id="sumPaid">₹0</b><span>Payment Kiya</span></div>
+      <div><b id="sumDue">₹0</b><span>Baki Hai</span></div>
+    </div>
+  </div>
+
+  <input class="search" id="search" placeholder="🔍 Hotel, shop ya bill number khojo..."
+    oninput="searchBadla()">
+
+  <div class="filters" id="filters"></div>
+  <div id="billList"></div>
+  <button class="load-more" id="loadMore" style="display:none" onclick="aurBillLao()">
+    Aur Purane Bill Dekho
+  </button>
+</div>
+
+<div class="popup" id="popup" onclick="popupBahirClick(event)">
+  <div id="paperBox"></div>
+  <div class="actions">
+    <button class="close" onclick="popupBand()">Band Karo</button>
+    <button class="print" onclick="window.print()">🖨️ Print / PDF</button>
+  </div>
+</div>
+
+<script>
+let bills = [];
+let sourceType = 'all';
+let page = 1;
+let totalPages = 1;
+let searchTimer = null;
+
+const SOURCE = {
+  all:['🧾','Sab Bill'],
+  hotel:['🍽️','Hotel'],
+  shop:['🛍️','Shop'],
+  myhome:['🏠','My Home'],
+  hospital:['🏥','Hospital'],
+  clinic:['🩺','Clinic'],
+  medical:['💊','Medical'],
+  lab:['🧪','Lab'],
+  ambulance:['🚑','Ambulance'],
+  doctor:['👨‍⚕️','Doctor'],
+  other:['🧾','Other']
+};
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+const paisa = amount =>
+  '₹' + Number(amount || 0).toLocaleString('en-IN', {
+    maximumFractionDigits:2
+  });
+
+function tokenLao() {
+  const cookie = document.cookie.split(';')
+    .map(x => x.trim())
+    .find(x => x.startsWith('SL_TOKEN='));
+
+  return localStorage.getItem('userToken') ||
+    localStorage.getItem('TOKEN') ||
+    localStorage.getItem('token') ||
+    (cookie ? decodeURIComponent(cookie.slice(9)) : '');
+}
+
+function filterBanao() {
+  filters.innerHTML = Object.entries(SOURCE).map(([key, value]) => `
+    <button class="filter ${sourceType === key ? 'on' : ''}"
+      onclick="sourceBadlo('${key}')">
+      ${value[0]} ${value[1]}
+    </button>
+  `).join('');
+}
+
+function sourceBadlo(value) {
+  sourceType = value;
+  page = 1;
+  filterBanao();
+  billLao(true);
+}
+
+function searchBadla() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    page = 1;
+    billLao(true);
+  }, 400);
+}
+
+async function billLao(naya) {
+  const token = tokenLao();
+
+  if (!token) {
+    billList.innerHTML = `
+      <div class="empty">
+        <span>🔐</span>
+        <b>Login nahi mila</b><br>
+        Bill dekhne ke liye pehle login karo.
+      </div>`;
+    return;
+  }
+
+  if (naya) billList.innerHTML = '<div class="empty">Bill load ho rahe hain...</div>';
+
+  try {
+    const params = new URLSearchParams({
+      page,
+      limit:20,
+      sourceType,
+      search:document.getElementById('search').value.trim()
+    });
+
+    const response = await fetch('/api/my-bills?' + params, {
+      headers:{ Authorization:'Bearer ' + token }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || 'Bill load nahi hue');
+    }
+
+    bills = naya ? data.data : [...bills, ...data.data];
+    totalPages = data.pagination?.totalPages || 1;
+
+    sumBills.textContent = data.summary?.totalBills || 0;
+    sumPaid.textContent = paisa(data.summary?.paidAmount);
+    sumDue.textContent = paisa(data.summary?.dueAmount);
+
+    billDikhao();
+    loadMore.style.display = page < totalPages ? 'block' : 'none';
+  } catch (e) {
+    billList.innerHTML = `
+      <div class="empty">
+        <span>⚠️</span>
+        <b>Bill load nahi hue</b><br>${esc(e.message)}
+      </div>`;
+  }
+}
+
+function aurBillLao() {
+  page++;
+  billLao(false);
+}
+
+function dateText(date) {
+  return new Date(date).toLocaleString('en-IN', {
+    day:'2-digit',
+    month:'short',
+    year:'numeric',
+    hour:'numeric',
+    minute:'2-digit'
+  });
+}
+
+function statusText(bill) {
+  if (bill.billStatus === 'paid') return '✅ PAID';
+  if (bill.billStatus === 'partial') return '◐ PARTIAL';
+  if (bill.billStatus === 'cancel') return '✕ CANCEL';
+  return '⏳ BAKI';
+}
+
+function billDikhao() {
+  if (!bills.length) {
+    billList.innerHTML = `
+      <div class="empty">
+        <span>🧾</span>
+        <b>Abhi koi bill nahi hai</b><br>
+        Hotel, shop, My Home ya hospital se bill bante hi yahan dikhega.
+      </div>`;
+    return;
+  }
+
+  billList.innerHTML = bills.map((bill, index) => {
+    const source = SOURCE[bill.sourceType] || SOURCE.other;
+    const itemText = (bill.items || [])
+      .slice(0,3)
+      .map(item => item.qty + ' × ' + item.name)
+      .join(', ');
+
+    return `
+      <div class="bill-card" onclick="billKholo(${index})">
+        <div class="bill-head">
+          <div class="business">
+            <div class="icon">${source[0]}</div>
+            <div>
+              <b>${esc(bill.businessName)}</b>
+              <small>${source[1]} · Bill ${esc(bill.billNo)}</small>
+            </div>
+          </div>
+          <div class="amount">
+            <b>${paisa(bill.totalAmount)}</b><br>
+            <span class="badge ${esc(bill.billStatus)}">${statusText(bill)}</span>
+          </div>
+        </div>
+
+        <div class="dash"></div>
+        <div class="items-preview">${esc(itemText || 'Bill detail dekhne ke liye dabao')}</div>
+        <div class="meta">
+          <span>🕐 ${dateText(bill.issuedAt)}</span>
+          <span>${bill.dueAmount > 0
+            ? 'Baki ' + paisa(bill.dueAmount)
+            : esc((bill.paymentMode || '').toUpperCase())}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function billKholo(index) {
+  const bill = bills[index];
+  const source = SOURCE[bill.sourceType] || SOURCE.other;
+  const paid = bill.billStatus === 'paid';
+
+  paperBox.innerHTML = `
+    <div class="paper" id="paper">
+      <div class="center">
+        <div style="font-size:34px">${source[0]}</div>
+        <h2>${esc(bill.businessName)}</h2>
+        <div class="small">
+          ${bill.businessAddress ? esc(bill.businessAddress) + '<br>' : ''}
+          ${bill.businessPhone ? 'Phone: ' + esc(bill.businessPhone) + '<br>' : ''}
+          ${bill.gstNo ? 'GSTIN: ' + esc(bill.gstNo) + '<br>' : ''}
+          ${bill.fssaiNo ? 'FSSAI: ' + esc(bill.fssaiNo) : ''}
+        </div>
+      </div>
+
+      <div class="double"></div>
+      <div class="center"><b>*** ${source[1].toUpperCase()} BILL ***</b></div>
+      <div class="line"></div>
+
+      <div class="row"><span>Bill No</span><b>${esc(bill.billNo)}</b></div>
+      ${bill.orderNo ? `<div class="row"><span>Order No</span><span>${esc(bill.orderNo)}</span></div>` : ''}
+      <div class="row"><span>Date</span><span>${dateText(bill.issuedAt)}</span></div>
+      <div class="row"><span>Customer</span><span>${esc(bill.customerName || '-')}</span></div>
+      <div class="row"><span>Mobile</span><span>${esc(bill.customerPhone)}</span></div>
+      ${bill.tableNo ? `<div class="row"><span>Table</span><b>${esc(bill.tableNo)}</b></div>` : ''}
+      ${bill.roomNo ? `<div class="row"><span>Room</span><b>${esc(bill.roomNo)}</b></div>` : ''}
+
+      <div class="line"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ITEM</th>
+            <th class="right">QTY</th>
+            <th class="right">RATE</th>
+            <th class="right">AMOUNT</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(bill.items || []).map(item => `
+            <tr>
+              <td>
+                ${esc(item.name)}
+                ${item.note ? '<br><small>' + esc(item.note) + '</small>' : ''}
+              </td>
+              <td class="right">${esc(item.qty)}${item.unit ? ' ' + esc(item.unit) : ''}</td>
+              <td class="right">${paisa(item.rate)}</td>
+              <td class="right">${paisa(item.amount)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div class="line"></div>
+
+      <div class="row"><span>Subtotal</span><span>${paisa(bill.subTotal)}</span></div>
+      ${bill.discount ? `<div class="row"><span>Discount</span><span>- ${paisa(bill.discount)}</span></div>` : ''}
+      ${bill.gstAmount ? `<div class="row"><span>GST ${esc(bill.gstPercent)}%</span><span>${paisa(bill.gstAmount)}</span></div>` : ''}
+      ${bill.deliveryCharge ? `<div class="row"><span>Delivery</span><span>${paisa(bill.deliveryCharge)}</span></div>` : ''}
+      ${bill.otherCharge ? `<div class="row"><span>Other Charge</span><span>${paisa(bill.otherCharge)}</span></div>` : ''}
+
+      <div class="double"></div>
+      <div class="row grand"><span>TOTAL</span><span>${paisa(bill.totalAmount)}</span></div>
+      <div class="row"><span>Paid</span><b>${paisa(bill.paidAmount)}</b></div>
+      <div class="row"><span>Baki</span><b>${paisa(bill.dueAmount)}</b></div>
+      <div class="row">
+        <span>Payment</span>
+        <span>${esc((bill.paymentMode || '-').toUpperCase())}</span>
+      </div>
+      ${bill.paymentReference ? `
+        <div class="row">
+          <span>UTR / Ref</span>
+          <span>${esc(bill.paymentReference)}</span>
+        </div>` : ''}
+
+      <div class="stamp ${paid ? '' : 'due'}">
+        ${paid ? 'PAID' : 'DUE'}
+      </div>
+
+      <div class="line"></div>
+      <div class="center small">
+        ${bill.note ? esc(bill.note) + '<br>' : ''}
+        Dhanyavaad 🙏<br>
+        Dobara zaroor aaiye<br>
+        <b>SAMANLIVE</b>
+      </div>
+
+      <div class="barcode"></div>
+      <div class="center small">${esc(bill.billNo)}</div>
+    </div>
+  `;
+
+  popup.style.display = 'block';
+  popup.scrollTop = 0;
+}
+
+function popupBand() {
+  popup.style.display = 'none';
+}
+
+function popupBahirClick(event) {
+  if (event.target === popup) popupBand();
+}
+
+filterBanao();
+billLao(true);
+</script>
+</body>
+</html>

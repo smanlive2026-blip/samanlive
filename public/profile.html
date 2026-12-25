@@ -1,14 +1,6 @@
-<!-- LOCATION: public/profile.html - PROFILE - LINK FIX - V8 -->
-<!-- FIX V3: loadSehatBusiness - Purana saved data Server ko rokta tha, naya Doctor Profile par aata hi nahi tha -->
-<!-- FIX V4: Doctor List - Ek Phone ke saare Doctor ke alag-alag Card banenge - business.doctors[] se -->
-<!-- FIX V5: Ambulance List - Ek Malik ki saari Ambulance ke alag-alag Card banenge - business.ambulances[] se -->
-<!-- V7 MY HOME: Profile me sirf EK card - My Home. Dabate hi Dashboard, sab kuch usi ke andar -->
-<!--             Ghar, room, booking aayi, meri booking, kamai, naya ghar - sab Dashboard se -->
-<!-- V8 HOTELLIVE: Profile me upar koi alag Hotel link NAHI. Business wale hisse ke andar hi EK Hotel card hai -->
-<!--               Hotel nahi hai toh wahi card Dashboard banane / Apply karne ko bolega -->
-<!--               Hotel ban gaya toh wahi card uske Dashboard ka link ban jayega, hotel ke naam ke saath -->
-<!-- RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega, yahan nahi -->
-<!-- RULE: Baaki sab same hai - Photo / Wallet / Orders / Logout me kuch nahi chheda -->
+<!-- LOCATION: public/profile.html - PROFILE - MY BILLS - V9 -->
+<!-- V9: My Account me My Bills card - Hotel, Shop, My Home, Hospital sabke bill -->
+<!-- V8 HOTELLIVE: Business wale hisse ke andar hi EK Hotel card hai -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,6 +47,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .option-icon.sehat{background:#dcfce7}
 .option-icon.myhome{background:#ffedd5}
 .option-icon.hotel{background:#ffedd5}
+.option-icon.bills{background:#fef3c7}
 .option-text{flex:1;min-width:0}
 .option-text h3{font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .option-text p{font-size:11px;color:#64748b;font-weight:600;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -91,7 +84,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <div id="profVerified" class="prof-verified" style="display:none">✓ Verified Customer</div>
     <div class="prof-stats">
       <div class="prof-stat" onclick="location.href='/profile/orders.html'"><b id="statOrders">0</b><span>📦 Orders</span></div>
-      <div class="prof-stat" onclick="location.href='/profile/wishlist.html'"><b id="statWishlist">0</b><span>❤️ Wishlist</span></div>
+      <div class="prof-stat" onclick="location.href='/profile/bills.html'"><b id="statBills">0</b><span>🧾 My Bills</span></div>
       <div class="prof-stat" onclick="location.href='/shop-templates/common/wallet/wallet.html'"><b id="statWallet">₹0</b><span>💰 Wallet</span></div>
     </div>
     <div class="prof-upload" id="profUploadMsg">📷 Camera dabao - Photo seedha Cloudinary pe jayegi</div>
@@ -103,13 +96,12 @@ button{font-family:inherit;cursor:pointer;border:0}
     <div class="opt-section">👤 My Account</div>
     <a href="/profile/details.html" class="option-card"><div class="option-left"><div class="option-icon blue">👤</div><div class="option-text"><h3>My Details</h3><p>Name, phone, photo</p></div></div><div class="option-arrow">›</div></a>
     <a href="/profile/addresses.html" class="option-card"><div class="option-left"><div class="option-icon green">📍</div><div class="option-text"><h3>My Addresses</h3><p>Delivery addresses - Checkout me bhi yahi dikhega</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/profile/bills.html" class="option-card"><div class="option-left"><div class="option-icon bills">🧾</div><div class="option-text"><h3>My Bills</h3><p id="myBillsSub">Hotel, Shop, My Home, Hospital sabke bill</p></div></div><span class="option-badge" id="billBadge" style="display:none">0</span><div class="option-arrow">›</div></a>
     <a href="/profile/payments.html" class="option-card"><div class="option-left"><div class="option-icon purple">💳</div><div class="option-text"><h3>Payment Methods</h3><p>UPI, cards - Sirf saved list</p></div></div><div class="option-arrow">›</div></a>
-    <!-- V7 MY HOME: Sirf EK card. Dabate hi Dashboard, sab kuch usi ke andar -->
     <a href="/myhome/dashboard.html" class="option-card"><div class="option-left"><div class="option-icon myhome">🏠</div><div class="option-text"><h3>My Home</h3><p>Mera ghar, room, booking, kamai - sab yahin</p></div></div><div class="option-arrow">›</div></a>
 
     <div class="opt-section">💼 Business</div>
     <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Manager / SehatLive / My Home / HotelLive - Sab yahin se - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
-    <!-- V8 HOTELLIVE: Business ke andar hi EK card. Hotel nahi hai toh Dashboard banao, hai toh wahi card Dashboard ka link -->
     <a href="/hotellive/create.html" class="option-card" id="myHotelCard"><div class="option-left"><div class="option-icon hotel">🍽️</div><div class="option-text"><h3 id="myHotelTitle">HotelLive - Dhaba / Restaurant / Hotel</h3><p id="myHotelSub">Apna Dashboard banao - Apply karo, menu, table, order sab yahin</p></div></div><div class="option-arrow">›</div></a>
 
     <div id="mySehatSection" style="display:none">
@@ -117,7 +109,6 @@ button{font-family:inherit;cursor:pointer;border:0}
       <div id="mySehatCards" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
     <a href="/hospital/dashboard/index.html" class="option-card" id="mySehatCard" style="display:none"><div class="option-left"><div class="option-icon sehat">🏥</div><div class="option-text"><h3 id="mySehatTitle">Mera SehatLive</h3><p id="mySehatSub">Mera Hospital / Clinic Dashboard kholo</p></div></div><div class="option-arrow">›</div></a>
-
     <a href="/hospital/my.html" class="option-card"><div class="option-left"><div class="option-icon sehat">📋</div><div class="option-text"><h3>Meri Sehat</h3><p>Meri Appointment, Dawai Order - SehatLive me dekho</p></div></div><div class="option-arrow">›</div></a>
 
     <div class="opt-section">📦 Orders &amp; Savings</div>
@@ -131,7 +122,6 @@ button{font-family:inherit;cursor:pointer;border:0}
     <a href="/profile/notifications.html" class="option-card"><div class="option-left"><div class="option-icon blue">🔔</div><div class="option-text"><h3>Notifications</h3><p>Order updates &amp; offers</p></div></div><div class="option-arrow">›</div></a>
     <a href="/profile/settings.html" class="option-card"><div class="option-left"><div class="option-icon green">⚙️</div><div class="option-text"><h3>Settings</h3><p>Language, notifications &amp; more - Server pe save hoga</p></div></div><div class="option-arrow">›</div></a>
     <a href="/profile/help.html" class="option-card"><div class="option-left"><div class="option-icon orange">🆘</div><div class="option-text"><h3>Help &amp; Support</h3><p>FAQs + Report Issue - Ticket banega</p></div></div><div class="option-arrow">›</div></a>
-
     <div class="option-card logout-card" onclick="handleLogout()"><div class="option-left"><div class="option-icon">🚪</div><div class="option-text"><h3>Logout</h3><p>Sign out from your account</p></div></div><div class="option-arrow">›</div></div>
   </div>
 </div>
@@ -143,255 +133,248 @@ button{font-family:inherit;cursor:pointer;border:0}
 (function(){
   function _getCookie(name){
     try{
-      var parts = document.cookie.split(';');
-      for(var i = 0; i < parts.length; i++){
-        var p = parts[i].trim();
-        if(p.indexOf(name + '=') === 0) return decodeURIComponent(p.substring(name.length + 1));
+      var parts=document.cookie.split(';');
+      for(var i=0;i<parts.length;i++){
+        var p=parts[i].trim();
+        if(p.indexOf(name+'=')===0)return decodeURIComponent(p.substring(name.length+1));
       }
     }catch(e){}
     return '';
   }
-  function _setCookie(name, value, days){
+  function _setCookie(name,value,days){
     try{
-      var d = new Date();
-      d.setTime(d.getTime() + (days || 7) * 24 * 60 * 60 * 1000);
-      document.cookie = name + '=' + encodeURIComponent(value || '') + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax';
+      var d=new Date();
+      d.setTime(d.getTime()+(days||7)*24*60*60*1000);
+      document.cookie=name+'='+encodeURIComponent(value||'')+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';
     }catch(e){}
   }
   function _eraseCookie(name){
-    try{ document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax'; }catch(e){}
+    try{document.cookie=name+'=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax';}catch(e){}
   }
   function getToken(){
-    try{ if(window.AuthCore && window.AuthCore.getToken){ var t = window.AuthCore.getToken() || ''; if(t) return t; } }catch(e){}
-    if(window.USER_TOKEN) return window.USER_TOKEN;
-    var c = _getCookie('SL_TOKEN');
-    if(c){ window.USER_TOKEN = c; return c; }
+    try{if(window.AuthCore&&window.AuthCore.getToken){var t=window.AuthCore.getToken()||'';if(t)return t;}}catch(e){}
+    if(window.USER_TOKEN)return window.USER_TOKEN;
+    var c=_getCookie('SL_TOKEN');
+    if(c){window.USER_TOKEN=c;return c;}
     try{
-      var q = new URLSearchParams(location.search).get('token') || '';
-      if(q){ _setCookie('SL_TOKEN', q, 7); window.USER_TOKEN = q; return q; }
+      var q=new URLSearchParams(location.search).get('token')||'';
+      if(q){_setCookie('SL_TOKEN',q,7);window.USER_TOKEN=q;return q;}
     }catch(e){}
-    try{ if(window.name && window.name.indexOf('SL_TOKEN=') === 0) return window.name.replace('SL_TOKEN=', ''); }catch(e){}
+    try{if(window.name&&window.name.indexOf('SL_TOKEN=')===0)return window.name.replace('SL_TOKEN=','');}catch(e){}
     return '';
   }
   function getUserId(){
-    try{ if(window.AuthCore && window.AuthCore.getUserId){ var a = window.AuthCore.getUserId() || ''; if(a) return a; } }catch(e){}
-    if(window.USER_ID) return window.USER_ID;
-    var c = _getCookie('SL_UID');
-    if(c){ window.USER_ID = c; return c; }
-    if(window.currentUser && window.currentUser._id) return window.currentUser._id;
+    try{if(window.AuthCore&&window.AuthCore.getUserId){var a=window.AuthCore.getUserId()||'';if(a)return a;}}catch(e){}
+    if(window.USER_ID)return window.USER_ID;
+    var c=_getCookie('SL_UID');
+    if(c){window.USER_ID=c;return c;}
+    if(window.currentUser&&window.currentUser._id)return window.currentUser._id;
     try{
-      var q = new URLSearchParams(location.search).get('uid') || '';
-      if(q) return q;
+      var q=new URLSearchParams(location.search).get('uid')||'';
+      if(q)return q;
     }catch(e){}
     return '';
   }
-  function showHint(msg, good){
-    var h = document.getElementById('profHint');
-    if(h){ h.textContent = msg; h.className = 'hint ' + (good ? 'good' : 'bad'); }
+  function showHint(msg,good){
+    var h=document.getElementById('profHint');
+    if(h){h.textContent=msg;h.className='hint '+(good?'good':'bad');}
   }
   function setStats(user){
-    if(!user) return;
-    var orders = user.totalOrders || 0;
-    var walletBal = (user.wallet && user.wallet.balance) || user.walletBalance || 0;
-    document.getElementById('statOrders').innerText = orders;
-    document.getElementById('statWallet').innerText = '₹' + walletBal;
-    var badge = document.getElementById('orderBadge');
-    if(badge && orders > 0){ badge.style.display = 'inline-block'; badge.innerText = orders; }
-    if(user.isVerified) document.getElementById('profVerified').style.display = 'inline-block';
+    if(!user)return;
+    var orders=user.totalOrders||0;
+    var walletBal=(user.wallet&&user.wallet.balance)||user.walletBalance||0;
+    document.getElementById('statOrders').innerText=orders;
+    document.getElementById('statWallet').innerText='₹'+walletBal;
+    var badge=document.getElementById('orderBadge');
+    if(badge&&orders>0){badge.style.display='inline-block';badge.innerText=orders;}
+    if(user.isVerified)document.getElementById('profVerified').style.display='inline-block';
   }
-  // RULE: Har Kind apne Dashboard pe jayega - Sab Hospital pe nahi jayega
-  // RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega
-  function getDashboardUrl(kind, id){
-    kind = String(kind || 'hospital').toLowerCase();
-    if(kind === 'blood_bank') kind = 'blood';
-    var MAP = {
-      hospital:    '/hospital/dashboard/hospital-dashboard.html?hospitalId=',
-      clinic:      '/hospital/dashboard/clinic-dashboard.html?clinicId=',
-      doctor:      '/hospital/dashboard/doctor-dashboard.html?doctorId=',
-      lab:         '/hospital/dashboard/lab-dashboard.html?labId=',
-      pharmacy:    '/hospital/dashboard/medical-dashboard.html?medicalId=',
-      medical:     '/hospital/dashboard/medical-dashboard.html?medicalId=',
-      diagnostics: '/hospital/dashboard/lab-dashboard.html?labId=',
-      ambulance:   '/hospital/dashboard/ambulance-dashboard.html?ambulanceId=',
-      blood:       '/hospital/dashboard/blood-dashboard.html?bloodId='
+  async function loadMyBills(token){
+    try{
+      if(!token)return;
+      var res=await fetch('/api/my-bills?limit=1',{headers:{'Authorization':'Bearer '+token}});
+      var data=await res.json().catch(function(){return null;});
+      if(!data||!data.success)return;
+      var summary=data.summary||{};
+      var total=summary.totalBills||0;
+      var due=summary.dueAmount||0;
+      document.getElementById('statBills').innerText=total;
+      var badge=document.getElementById('billBadge');
+      var sub=document.getElementById('myBillsSub');
+      if(total>0){
+        badge.style.display='inline-block';
+        badge.innerText=total;
+        sub.textContent=total+' bill save hain'+(due>0?' • ₹'+due+' baki hai':' • Sab payment complete');
+      }else{
+        sub.textContent='Hotel, Shop, My Home, Hospital sabke bill';
+      }
+    }catch(e){}
+  }
+  function getDashboardUrl(kind,id){
+    kind=String(kind||'hospital').toLowerCase();
+    if(kind==='blood_bank')kind='blood';
+    var MAP={
+      hospital:'/hospital/dashboard/hospital-dashboard.html?hospitalId=',
+      clinic:'/hospital/dashboard/clinic-dashboard.html?clinicId=',
+      doctor:'/hospital/dashboard/doctor-dashboard.html?doctorId=',
+      lab:'/hospital/dashboard/lab-dashboard.html?labId=',
+      pharmacy:'/hospital/dashboard/medical-dashboard.html?medicalId=',
+      medical:'/hospital/dashboard/medical-dashboard.html?medicalId=',
+      diagnostics:'/hospital/dashboard/lab-dashboard.html?labId=',
+      ambulance:'/hospital/dashboard/ambulance-dashboard.html?ambulanceId=',
+      blood:'/hospital/dashboard/blood-dashboard.html?bloodId='
     };
-    return (MAP[kind] || MAP['hospital']) + (id || '');
+    return (MAP[kind]||MAP['hospital'])+(id||'');
   }
   function showSehatCard(business){
     try{
-      var sec = document.getElementById('mySehatSection');
-      var box = document.getElementById('mySehatCards');
-      var oldCard = document.getElementById('mySehatCard');
-      if(oldCard) oldCard.style.display = 'none';
-      if(!sec || !box || !business) return;
-      var list = [];
-      var push = function(arr, kind, icon){
-        (arr || []).forEach(function(x){
-          list.push({ _id: x._id || x.hospitalId || x.shopId || '', name: x.name || x.shopName || 'Mera SehatLive', kind: x.kind || kind, city: x.city || '', area: x.area || '', status: x.status || 'approved', icon: icon });
+      var sec=document.getElementById('mySehatSection');
+      var box=document.getElementById('mySehatCards');
+      var oldCard=document.getElementById('mySehatCard');
+      if(oldCard)oldCard.style.display='none';
+      if(!sec||!box||!business)return;
+      var list=[];
+      var push=function(arr,kind,icon){
+        (arr||[]).forEach(function(x){
+          list.push({_id:x._id||x.hospitalId||x.shopId||'',name:x.name||x.shopName||'Mera SehatLive',kind:x.kind||kind,city:x.city||'',area:x.area||'',status:x.status||'approved',icon:icon});
         });
       };
-      push(business.hospitals, 'hospital', '🏥');
-      push(business.clinics, 'clinic', '🩺');
-      push(business.pharmacies, 'pharmacy', '💊');
-      push(business.labs, 'lab', '🧪');
-      // FIX V4: Doctor List - Saare Doctor ke Card banenge
-      // Purana data ho jisme doctors[] na ho, wahan akela doctor wala Card banega - kuch tootega nahi
-      if(business.doctors && business.doctors.length){
-        push(business.doctors, 'doctor', '👨‍⚕️');
-      } else if(business.doctor){
-        list.push({ _id: business.doctor._id || '', name: business.doctor.name || 'Doctor', kind: 'doctor', city: business.doctor.city || '', area: business.doctor.area || '', status: business.doctor.status || 'approved', icon: '👨‍⚕️' });
+      push(business.hospitals,'hospital','🏥');
+      push(business.clinics,'clinic','🩺');
+      push(business.pharmacies,'pharmacy','💊');
+      push(business.labs,'lab','🧪');
+      if(business.doctors&&business.doctors.length){
+        push(business.doctors,'doctor','👨‍⚕️');
+      }else if(business.doctor){
+        list.push({_id:business.doctor._id||'',name:business.doctor.name||'Doctor',kind:'doctor',city:business.doctor.city||'',area:business.doctor.area||'',status:business.doctor.status||'approved',icon:'👨‍⚕️'});
       }
-      // FIX V5: Ambulance List - Ek Malik ki saari Ambulance ke alag-alag Card banenge
-      // Card par Gaadi Number dikhega - Driver ke naam se pata nahi chalta tha kaun si gaadi hai
-      // Pending wali par Pending likha aayega - Pehle sab par Approved jaisa dikhta tha
-      if(business.ambulances && business.ambulances.length){
+      if(business.ambulances&&business.ambulances.length){
         business.ambulances.forEach(function(a){
-          list.push({
-            _id: a._id || '',
-            name: (a.vehicleNo || 'Ambulance') + (a.serviceName ? ' - ' + a.serviceName : ''),
-            kind: 'ambulance',
-            city: a.city || '',
-            area: a.area || '',
-            status: a.status || 'pending',
-            icon: '🚑'
-          });
+          list.push({_id:a._id||'',name:(a.vehicleNo||'Ambulance')+(a.serviceName?' - '+a.serviceName:''),kind:'ambulance',city:a.city||'',area:a.area||'',status:a.status||'pending',icon:'🚑'});
         });
-      } else if(business.ambulance){
-        // Purana data ho jisme ambulances[] na ho, wahan akela wala Card banega - kuch tootega nahi
-        list.push({
-          _id: business.ambulance._id || '',
-          name: business.ambulance.vehicleNo || business.ambulance.driverName || 'Ambulance',
-          kind: 'ambulance',
-          city: business.ambulance.city || '',
-          area: business.ambulance.area || '',
-          status: business.ambulance.status || 'approved',
-          icon: '🚑'
-        });
+      }else if(business.ambulance){
+        list.push({_id:business.ambulance._id||'',name:business.ambulance.vehicleNo||business.ambulance.driverName||'Ambulance',kind:'ambulance',city:business.ambulance.city||'',area:business.ambulance.area||'',status:business.ambulance.status||'approved',icon:'🚑'});
       }
-      if(business.bloodBank) list.push({ _id: business.bloodBank._id || '', name: business.bloodBank.name || 'Blood Bank', kind: 'blood', city: '', area: '', status: 'approved', icon: '🩸' });
-      if(!list.length){ sec.style.display = 'none'; box.innerHTML = ''; return; }
-      var label = { hospital: 'Hospital', clinic: 'Clinic', pharmacy: 'Pharmacy', lab: 'Lab', doctor: 'Doctor', ambulance: 'Ambulance', blood: 'Blood Bank' };
-      box.innerHTML = list.map(function(it){
-        var url = getDashboardUrl(it.kind, it._id);
-        var statusText = it.status === 'pending' ? '⏳ Pending - Account Kholo' : '✅ Account Kholo';
-        return '<a href="' + url + '" class="option-card" style="display:flex">'
-                    + '<div class="option-left"><div class="option-icon sehat">' + it.icon + '</div>'
-                    + '<div class="option-text"><h3>' + it.name + ' - ' + (label[it.kind] || it.kind) + '</h3>'
-                    + '<p>' + (label[it.kind] || '') + (it.city ? ' • ' + it.city : '') + (it.area ? ' • ' + it.area : '') + ' • ' + statusText + '</p></div></div>'
-                    + '<div class="option-arrow">›</div></a>';
+      if(business.bloodBank)list.push({_id:business.bloodBank._id||'',name:business.bloodBank.name||'Blood Bank',kind:'blood',city:'',area:'',status:'approved',icon:'🩸'});
+      if(!list.length){sec.style.display='none';box.innerHTML='';return;}
+      var label={hospital:'Hospital',clinic:'Clinic',pharmacy:'Pharmacy',lab:'Lab',doctor:'Doctor',ambulance:'Ambulance',blood:'Blood Bank'};
+      box.innerHTML=list.map(function(it){
+        var url=getDashboardUrl(it.kind,it._id);
+        var statusText=it.status==='pending'?'⏳ Pending - Account Kholo':'✅ Account Kholo';
+        return '<a href="'+url+'" class="option-card" style="display:flex">'
+          +'<div class="option-left"><div class="option-icon sehat">'+it.icon+'</div>'
+          +'<div class="option-text"><h3>'+it.name+' - '+(label[it.kind]||it.kind)+'</h3>'
+          +'<p>'+(label[it.kind]||'')+(it.city?' • '+it.city:'')+(it.area?' • '+it.area:'')+' • '+statusText+'</p></div></div>'
+          +'<div class="option-arrow">›</div></a>';
       }).join('');
-      sec.style.display = 'block';
+      sec.style.display='block';
     }catch(e){}
   }
-  // FIX V3: Purana saved data pehle dikha do, par Server se taaza data laana kabhi band mat karo
   async function loadSehatBusiness(token){
     try{
-      var b = null;
-      try{ if(window.AuthCore && window.AuthCore.getBusiness) b = window.AuthCore.getBusiness(); }catch(e){}
-      if(b) showSehatCard(b);
-      if(!token) return;
-      var res = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
-      var data = await res.json().catch(function(){ return null; });
-      if(data && data.business){
-        try{ if(window.AuthCore && window.AuthCore.setBusiness) window.AuthCore.setBusiness(data.business); }catch(e){}
+      var b=null;
+      try{if(window.AuthCore&&window.AuthCore.getBusiness)b=window.AuthCore.getBusiness();}catch(e){}
+      if(b)showSehatCard(b);
+      if(!token)return;
+      var res=await fetch('/api/auth/me',{headers:{'Authorization':'Bearer '+token}});
+      var data=await res.json().catch(function(){return null;});
+      if(data&&data.business){
+        try{if(window.AuthCore&&window.AuthCore.setBusiness)window.AuthCore.setBusiness(data.business);}catch(e){}
         showSehatCard(data.business);
       }
     }catch(e){}
   }
-  // V8 HOTELLIVE: Business card ke andar hi Hotel ka haal
-  // Hotel nahi hai toh card Apply / Dashboard banane pe le jayega (upar HTML me wahi set hai)
-  // Hotel hai toh wahi card uske Dashboard ka link ban jayega
   async function loadHotelBusiness(token){
     try{
-      if(!token) return;
-      // Hotel wale page yahi token padhte hai, purana expired token hata ke taaza wala rakh do
-      try{ localStorage.setItem('userToken', token); }catch(e){}
-      var res = await fetch('/api/hotel/my', { headers: { 'Authorization': 'Bearer ' + token } });
-      var data = await res.json().catch(function(){ return null; });
-      var hotels = (data && data.data) || [];
-      if(!hotels.length) return;
-      var h = hotels[0];
-      var card = document.getElementById('myHotelCard');
-      var title = document.getElementById('myHotelTitle');
-      var sub = document.getElementById('myHotelSub');
-      if(!card) return;
-      card.href = '/hotellive/dashboard/?hotelId=' + h._id;
-      try{ localStorage.setItem('hotelId', h._id); }catch(e){}
-      if(title) title.textContent = h.hotelName + ' - HotelLive';
-      if(sub) sub.textContent = (h.isLive ? '🟢 Live hai' : '🔴 Live nahi hai - Admin live karega')
-        + ' • Apna Dashboard kholo'
-        + (hotels.length > 1 ? ' • ' + hotels.length + ' hotel hai' : '');
+      if(!token)return;
+      try{localStorage.setItem('userToken',token);}catch(e){}
+      var res=await fetch('/api/hotel/my',{headers:{'Authorization':'Bearer '+token}});
+      var data=await res.json().catch(function(){return null;});
+      var hotels=(data&&data.data)||[];
+      if(!hotels.length)return;
+      var h=hotels[0];
+      var card=document.getElementById('myHotelCard');
+      var title=document.getElementById('myHotelTitle');
+      var sub=document.getElementById('myHotelSub');
+      if(!card)return;
+      card.href='/hotellive/dashboard/?hotelId='+h._id;
+      try{localStorage.setItem('hotelId',h._id);}catch(e){}
+      if(title)title.textContent=h.hotelName+' - HotelLive';
+      if(sub)sub.textContent=(h.isLive?'🟢 Live hai':'🔴 Live nahi hai - Admin live karega')
+        +' • Apna Dashboard kholo'
+        +(hotels.length>1?' • '+hotels.length+' hotel hai':'');
     }catch(e){}
   }
-  window.addEventListener('DOMContentLoaded', async function(){
-    var token = getToken();
+  window.addEventListener('DOMContentLoaded',async function(){
+    var token=getToken();
     if(!token){
-      document.getElementById('userName').innerText = 'Login nahi hua';
-      document.getElementById('userPhone').innerText = 'Home jaake Login karo';
-      showHint('❌ Login nahi mila - Home jaake dobara Login karo, phir Profile khulega', false);
+      document.getElementById('userName').innerText='Login nahi hua';
+      document.getElementById('userPhone').innerText='Home jaake Login karo';
+      showHint('❌ Login nahi mila - Home jaake dobara Login karo, phir Profile khulega',false);
       return;
     }
-    _setCookie('SL_TOKEN', token, 7);
-    if(getUserId()) _setCookie('SL_UID', getUserId(), 7);
+    _setCookie('SL_TOKEN',token,7);
+    if(getUserId())_setCookie('SL_UID',getUserId(),7);
     loadSehatBusiness(token);
     loadHotelBusiness(token);
+    loadMyBills(token);
     try{
-      var user = null;
-      if(window.UnifiedProfile && window.UnifiedProfile.loadMyProfile){
+      var user=null;
+      if(window.UnifiedProfile&&window.UnifiedProfile.loadMyProfile){
         try{
-          var prof = await window.UnifiedProfile.loadMyProfile({ role: 'customer', userId: getUserId() });
-          if(prof && prof.success && prof.user) user = prof.user;
+          var prof=await window.UnifiedProfile.loadMyProfile({role:'customer',userId:getUserId()});
+          if(prof&&prof.success&&prof.user)user=prof.user;
         }catch(e){}
       }
       if(!user){
-        var res = await fetch('/api/common/profile/me?role=customer&buyerId=' + encodeURIComponent(getUserId()), { headers: { 'Authorization': 'Bearer ' + token, 'x-buyer-id': getUserId() } });
-        if(res.status === 401){
-          document.getElementById('userName').innerText = 'Customer';
-          showHint('❌ Session khatam ho gaya - Home jaake dobara Login karo', false);
+        var res=await fetch('/api/common/profile/me?role=customer&buyerId='+encodeURIComponent(getUserId()),{headers:{'Authorization':'Bearer '+token,'x-buyer-id':getUserId()}});
+        if(res.status===401){
+          document.getElementById('userName').innerText='Customer';
+          showHint('❌ Session khatam ho gaya - Home jaake dobara Login karo',false);
           return;
         }
-        var data = await res.json().catch(function(){ return null; });
-        if(data && data.success && data.user) user = data.user;
+        var data=await res.json().catch(function(){return null;});
+        if(data&&data.success&&data.user)user=data.user;
       }
       if(!user){
-        var res2 = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
-        var data2 = await res2.json().catch(function(){ return null; });
-        if(data2 && data2.user) user = data2.user;
-        if(data2 && data2.business) showSehatCard(data2.business);
+        var res2=await fetch('/api/auth/me',{headers:{'Authorization':'Bearer '+token}});
+        var data2=await res2.json().catch(function(){return null;});
+        if(data2&&data2.user)user=data2.user;
+        if(data2&&data2.business)showSehatCard(data2.business);
       }
       if(user){
-        window.currentUser = user;
-        if(window.AuthCore && window.AuthCore.setUser) window.AuthCore.setUser(user);
-        if(user._id){ window.USER_ID = user._id; _setCookie('SL_UID', user._id, 7); }
-        document.getElementById('userName').innerText = user.name || 'Customer';
-        document.getElementById('userPhone').innerText = user.phone ? ('📞 ' + user.phone) : (user.email || '');
-        document.getElementById('userIdLine').innerText = user._id ? ('ID: ...' + String(user._id).slice(-6)) : '';
-        var pic = user.profilePic || user.avatar || user.photo || '/assets/default-avatar.png';
-        document.getElementById('userProfilePic').src = pic;
-        window.USER_PIC = pic;
+        window.currentUser=user;
+        if(window.AuthCore&&window.AuthCore.setUser)window.AuthCore.setUser(user);
+        if(user._id){window.USER_ID=user._id;_setCookie('SL_UID',user._id,7);}
+        document.getElementById('userName').innerText=user.name||'Customer';
+        document.getElementById('userPhone').innerText=user.phone?('📞 '+user.phone):(user.email||'');
+        document.getElementById('userIdLine').innerText=user._id?('ID: ...'+String(user._id).slice(-6)):'';
+        var pic=user.profilePic||user.avatar||user.photo||'/assets/default-avatar.png';
+        document.getElementById('userProfilePic').src=pic;
+        window.USER_PIC=pic;
         setStats(user);
-      } else {
-        document.getElementById('userName').innerText = 'Customer';
-        showHint('❌ Profile load nahi hui - Dobara login karo', false);
+      }else{
+        document.getElementById('userName').innerText='Customer';
+        showHint('❌ Profile load nahi hui - Dobara login karo',false);
       }
     }catch(e){
-      document.getElementById('userName').innerText = 'Customer';
-      showHint('❌ Profile load nahi hui - ' + e.message, false);
+      document.getElementById('userName').innerText='Customer';
+      showHint('❌ Profile load nahi hui - '+e.message,false);
     }
   });
-  document.getElementById('profCamBtn').addEventListener('click', function(){ document.getElementById('profPicInput').click(); });
-  document.getElementById('profPicInput').addEventListener('change', async function(){
-    var msg = document.getElementById('profUploadMsg');
-    if(!window.UnifiedProfile || !window.UnifiedProfile.handleFileInput){ if(msg) msg.textContent = '❌ Upload system load nahi hua - Page reload karo'; return; }
-    if(msg) msg.textContent = '⏳ Uploading...';
-    var result = await window.UnifiedProfile.handleFileInput(this, { role: 'customer', previewSelector: '#userProfilePic', msgId: 'profUploadMsg', onSuccess: function(d){ if(msg) msg.textContent = '✅ Photo badal gayi'; if(d && d.url){ window.USER_PIC = d.url; if(window.currentUser) window.currentUser.profilePic = d.url; } } });
-    if(!result || !result.success){ if(msg) msg.textContent = '❌ ' + ((result && result.error) || 'Upload fail'); }
-    this.value = '';
+  document.getElementById('profCamBtn').addEventListener('click',function(){document.getElementById('profPicInput').click();});
+  document.getElementById('profPicInput').addEventListener('change',async function(){
+    var msg=document.getElementById('profUploadMsg');
+    if(!window.UnifiedProfile||!window.UnifiedProfile.handleFileInput){if(msg)msg.textContent='❌ Upload system load nahi hua - Page reload karo';return;}
+    if(msg)msg.textContent='⏳ Uploading...';
+    var result=await window.UnifiedProfile.handleFileInput(this,{role:'customer',previewSelector:'#userProfilePic',msgId:'profUploadMsg',onSuccess:function(d){if(msg)msg.textContent='✅ Photo badal gayi';if(d&&d.url){window.USER_PIC=d.url;if(window.currentUser)window.currentUser.profilePic=d.url;}}});
+    if(!result||!result.success){if(msg)msg.textContent='❌ '+((result&&result.error)||'Upload fail');}
+    this.value='';
   });
-  window.handleLogout = function(){
-    try{ _eraseCookie('SL_TOKEN'); _eraseCookie('SL_UID'); _eraseCookie('SL_ROLE'); }catch(e){}
-    try{ if(window.AuthCore && window.AuthCore.logout) return window.AuthCore.logout(); }catch(e){}
-    window.location.href = '/';
+  window.handleLogout=function(){
+    try{_eraseCookie('SL_TOKEN');_eraseCookie('SL_UID');_eraseCookie('SL_ROLE');}catch(e){}
+    try{if(window.AuthCore&&window.AuthCore.logout)return window.AuthCore.logout();}catch(e){}
+    window.location.href='/';
   };
 })();
 </script>

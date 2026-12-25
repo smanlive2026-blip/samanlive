@@ -1,8 +1,8 @@
-// LOCATION: server/utils/directUpi.js - V1 COMMON SYSTEM - DIRECT UPI HELPER - FULL CODE
-// Hotel, Shop, SehatLive sab me chalega
-// Paisa seedha business owner ke UPI account me jayega
-// Payment gateway nahi hai, isliye ye helper payment confirm nahi karta
-// Final confirmation business owner soundbox/bank alert dekhkar karega
+// LOCATION: server/utils/directUpi.js - V2 COMMON SYSTEM - DIRECT UPI PAYMENT - FULL CODE
+// V2: UPI app link se merchant reference "tr" hataya gaya
+// Kuch UPI apps tr wale link ko merchant payment samajhkar
+// personal/soundbox UPI par "limit reached" error de dete the
+// QR aur UPI app dono ke liye simple payment link banega
 
 function saafUpiId(value) {
   return String(value || '').trim().toLowerCase();
@@ -15,15 +15,16 @@ function sahiUpiId(value) {
 
 function saafReference(value) {
   return String(value || '')
-    .replace(/[^a-zA-Z0-9]/g, '')
+    .replace(/[^a-zA-Z0-9-]/g, '')
     .slice(0, 35);
 }
 
 function saafNote(value) {
   return String(value || '')
+    .replace(/[^a-zA-Z0-9 ]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 50);
+    .slice(0, 40);
 }
 
 function amountFormat(amount) {
@@ -36,12 +37,13 @@ function amountFormat(amount) {
   return number.toFixed(2);
 }
 
-// Har order ke liye alag UPI payment link banega
+// Simple Direct UPI link
+// Isme "tr" nahi bhejna hai, warna kuch UPI apps
+// ise merchant transaction samajhkar rok dete hain
 function upiPaymentLink({
   upiId,
   upiName,
   amount,
-  reference,
   note
 }) {
   const finalUpiId = saafUpiId(upiId);
@@ -52,17 +54,17 @@ function upiPaymentLink({
 
   const params = new URLSearchParams({
     pa: finalUpiId,
-    pn: String(upiName || 'Business').trim().slice(0, 50),
+    pn: String(upiName || 'Business')
+      .replace(/[^a-zA-Z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 50) || 'Business',
     am: amountFormat(amount),
     cu: 'INR'
   });
 
-  const finalReference = saafReference(reference);
-  if (finalReference) {
-    params.set('tr', finalReference);
-  }
-
   const finalNote = saafNote(note);
+
   if (finalNote) {
     params.set('tn', finalNote);
   }
@@ -91,8 +93,12 @@ function directUpiPaymentInfo({
   const finalAmount = Number(amountFormat(amount));
   const finalReference = saafReference(reference);
   const finalNote = saafNote(note);
+
   const finalExpiryMin = Math.min(
-    Math.max(Number(expiryMin || settings.qrExpiryMin) || 10, 3),
+    Math.max(
+      Number(expiryMin || settings.qrExpiryMin) || 10,
+      3
+    ),
     30
   );
 
@@ -100,7 +106,6 @@ function directUpiPaymentInfo({
     upiId: settings.upiId,
     upiName: settings.upiName || businessName,
     amount: finalAmount,
-    reference: finalReference,
     note: finalNote
   });
 
@@ -110,16 +115,23 @@ function directUpiPaymentInfo({
     upiId: saafUpiId(settings.upiId),
     upiName: settings.upiName || businessName || '',
     amount: finalAmount,
+
+    // Reference sirf hamari website par dikhane ke liye hai
+    // UPI link ke andar nahi bheja jayega
     reference: finalReference,
     note: finalNote,
+
     paymentLink,
     qrText: paymentLink,
+
     expiryMin: finalExpiryMin,
     expiresAt: new Date(
       Date.now() + finalExpiryMin * 60000
     ).toISOString(),
+
     soundboxAvailable: !!settings.soundboxAvailable,
     utrRequired: !!settings.utrRequired,
+
     message:
       'Payment seedha business owner ke UPI account me jayega'
   };

@@ -484,6 +484,7 @@ app.use((err, req, res, next) => {
 });
 
 // V27: /api/* pe 404 aaye toh HTML mat bhejo, JSON bhejo - warna frontend HTML ko JSON samajh ke toot jata hai
+app.use('/api/my-bills', require('./routes/common/my-bills.routes'));
 app.use('/api', (req, res) => {
     return res.status(404).json({ success: false, error: 'API route not found: ' + req.method + ' ' + req.originalUrl });
 });
