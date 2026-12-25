@@ -1,0 +1,622 @@
+<!-- LOCATION: public/hotellive/dashboard/banquet.html - V1 HOTEL SYSTEM - BANQUET PARTY BOOKING - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banquet</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+body{background:#111827;color:#f3f4f6}
+.card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
+.chhota{color:#9ca3af}
+input,select,textarea{background:#111827;color:#fff;border-color:#4b5563}
+label{color:#d1d5db}
+.hero{background:linear-gradient(135deg,#030712,#292524);border:1.5px solid #d4af37;border-radius:20px;padding:18px;margin-bottom:12px}
+.hero h2{margin:0;font-size:25px}
+.hero p{margin:6px 0 0;color:#d1d5db;line-height:1.55}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.summary .card{text-align:center;padding:14px 6px}
+.summary b{font-size:24px;display:block}
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.filter-btn{white-space:nowrap;background:#1f2937;color:#f3f4f6;border:1.5px solid #374151;padding:11px 15px}
+.filter-btn.on{background:#d4af37;color:#111827;border-color:#d4af37}
+.booking-card{cursor:pointer;border-left:5px solid #64748b}
+.booking-card.pending{border-left-color:#dc2626;background:#2a1f1f}
+.booking-card.confirm{border-left-color:#16a34a}
+.booking-card.aaya{border-left-color:#f59e0b}
+.booking-card.complete{border-left-color:#22c55e;opacity:.86}
+.booking-card.cancel,.booking-card.no-show{opacity:.62}
+.booking-head{display:flex;justify-content:space-between;gap:11px;align-items:start}
+.booking-title{font-size:18px;font-weight:900}
+.booking-meta{color:#9ca3af;font-size:12px;line-height:1.7;margin-top:4px}
+.money-row{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding-top:11px;border-top:1px dashed #4b5563}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;align-items:flex-end;z-index:90}
+.popup-inner{background:#111827;color:#f3f4f6;width:100%;max-width:760px;margin:auto;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:19px;border-top:2px solid #d4af37}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.action-grid button{padding:14px 8px}
+.bill-box{background:#030712;border:1.5px dashed #d4af37;border-radius:15px;padding:14px;line-height:1.75;margin-top:13px}
+.search-box{margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<header class="hotel-header">
+  <h1>🎉 Banquet</h1>
+  <button class="halka" onclick="bookingFormKholo()">+ Booking</button>
+</header>
+
+<div class="hotel-wrap">
+  <div class="hero">
+    <h2>🎉 Banquet / Party</h2>
+    <p>Shaadi, birthday, party aur function ki booking, advance aur baki paisa ek jagah.</p>
+    <button style="width:100%;padding:15px;margin-top:14px;background:#d4af37;color:#111827"
+      onclick="bookingFormKholo()">
+      ➕ Nayi Party Booking
+    </button>
+  </div>
+
+  <div class="summary">
+    <div class="card"><b class="laal-text" id="sumPending">0</b><span class="chhota">Request</span></div>
+    <div class="card"><b class="hara-text" id="sumConfirm">0</b><span class="chhota">Confirm</span></div>
+    <div class="card"><b class="narangi-text" id="sumAaj">0</b><span class="chhota">Aaj Party</span></div>
+    <div class="card"><b id="sumTotal">₹0</b><span class="chhota">Kul Booking</span></div>
+    <div class="card"><b class="hara-text" id="sumAdvance">₹0</b><span class="chhota">Advance Mila</span></div>
+    <div class="card"><b class="laal-text" id="sumBaki">₹0</b><span class="chhota">Baki Paisa</span></div>
+  </div>
+
+  <div class="card search-box">
+    <label>Party dhoondho</label>
+    <input id="search" placeholder="Naam, mobile, shaadi, birthday..." oninput="listDikhao()">
+  </div>
+
+  <div class="filter-row" id="filterRow"></div>
+  <div id="bookingList"></div>
+</div>
+
+<div class="popup" id="popup" onclick="popupBahir(event)">
+  <div class="popup-inner" id="popupInner"></div>
+</div>
+
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let bookings = [];
+let selectedBooking = null;
+let activeFilter = 'aane-wali';
+
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('home');
+HotelAPI.setMode('hotel');
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+const val = id => document.getElementById(id)?.value.trim() || '';
+const num = id => Math.max(0, Number(val(id)) || 0);
+
+const STATUS = {
+  pending:{icon:'⏳', text:'Request Aayi Hai', cls:'laal'},
+  confirm:{icon:'✅', text:'Booking Confirm', cls:'hara'},
+  aaya:{icon:'🎉', text:'Party Chal Rahi', cls:''},
+  complete:{icon:'✔️', text:'Party Ho Gayi', cls:'hara'},
+  cancel:{icon:'❌', text:'Cancel', cls:'laal'},
+  'no-show':{icon:'🚫', text:'Guest Nahi Aaya', cls:'laal'}
+};
+
+function dateTime(date) {
+  if (!date) return '';
+  return new Date(date).toLocaleString('en-IN', {
+    day:'2-digit', month:'short', year:'numeric',
+    hour:'numeric', minute:'2-digit'
+  });
+}
+
+function inputDate(date) {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+
+function aajHai(date) {
+  return date && inputDate(date) === inputDate(new Date());
+}
+
+async function loadKaro() {
+  if (!HotelAPI.loginCheck()) return;
+  if (!hotelId) return HotelAPI.toast('Hotel select nahi hua', true);
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.get('/booking/' + hotelId);
+    bookings = (response.data || [])
+      .filter(booking => booking.type === 'banquet')
+      .sort((a,b) => {
+        const order = {pending:0, confirm:1, aaya:2, complete:3, cancel:4, 'no-show':5};
+        if (order[a.status] !== order[b.status]) {
+          return order[a.status] - order[b.status];
+        }
+        return new Date(a.startAt || a.bookingDate) -
+          new Date(b.startAt || b.bookingDate);
+      });
+
+    summaryDikhao();
+    filterDikhao();
+    listDikhao();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+    bookingList.innerHTML =
+      '<div class="card">Banquet booking load nahi hui.</div>';
+  }
+  HotelAPI.loading(false);
+}
+
+function summaryDikhao() {
+  const active = bookings.filter(b =>
+    ['pending','confirm','aaya'].includes(b.status)
+  );
+
+  sumPending.textContent =
+    bookings.filter(b => b.status === 'pending').length;
+  sumConfirm.textContent =
+    bookings.filter(b => b.status === 'confirm').length;
+  sumAaj.textContent =
+    active.filter(b => aajHai(b.startAt || b.bookingDate)).length;
+
+  sumTotal.textContent = HotelAPI.paisa(
+    active.reduce((sum,b) => sum + Number(b.totalAmount || 0), 0)
+  );
+  sumAdvance.textContent = HotelAPI.paisa(
+    active.reduce((sum,b) => sum + Number(b.advanceAmount || 0), 0)
+  );
+  sumBaki.textContent = HotelAPI.paisa(
+    active.reduce((sum,b) =>
+      sum + Math.max(0, Number(b.totalAmount || 0) - Number(b.advanceAmount || 0)), 0)
+  );
+}
+
+function filterDikhao() {
+  const filters = [
+    ['aane-wali','🎉 Aane Wali'],
+    ['pending','⏳ Request'],
+    ['confirm','✅ Confirm'],
+    ['aaya','🥳 Party Chal Rahi'],
+    ['complete','✔️ Ho Gayi'],
+    ['sab','Sab Booking']
+  ];
+
+  filterRow.innerHTML = filters.map(item => `
+    <button class="filter-btn ${activeFilter === item[0] ? 'on' : ''}"
+      onclick="filterBadlo('${item[0]}')">
+      ${item[1]}
+    </button>
+  `).join('');
+}
+
+function filterBadlo(filter) {
+  activeFilter = filter;
+  filterDikhao();
+  listDikhao();
+}
+
+function listDikhao() {
+  const khoj = search.value.trim().toLowerCase();
+  const abhi = new Date();
+
+  let list = bookings.filter(booking => {
+    if (activeFilter === 'aane-wali') {
+      return ['pending','confirm','aaya'].includes(booking.status);
+    }
+    if (activeFilter === 'sab') return true;
+    return booking.status === activeFilter;
+  });
+
+  if (khoj) {
+    list = list.filter(booking =>
+      String(booking.customerName || '').toLowerCase().includes(khoj) ||
+      String(booking.customerPhone || '').includes(khoj) ||
+      String(booking.occasion || '').toLowerCase().includes(khoj) ||
+      String(booking.note || '').toLowerCase().includes(khoj)
+    );
+  }
+
+  bookingList.innerHTML = list.length
+    ? list.map(booking => {
+        const status = STATUS[booking.status] || STATUS.confirm;
+        const baki = Math.max(
+          0,
+          Number(booking.totalAmount || 0) -
+          Number(booking.advanceAmount || 0)
+        );
+
+        return `
+          <div class="card booking-card ${booking.status}"
+            onclick="bookingKholo('${booking._id}')">
+            <div class="booking-head">
+              <div>
+                <div class="booking-title">
+                  🎉 ${esc(booking.occasion || 'Party Booking')}
+                </div>
+                <div class="booking-meta">
+                  🧑 ${esc(booking.customerName)} ·
+                  📞 ${esc(booking.customerPhone)}<br>
+                  🕐 ${dateTime(booking.startAt || booking.bookingDate)}
+                  ${booking.endAt ? ' - ' + dateTime(booking.endAt) : ''}<br>
+                  👥 ${booking.totalPeople} Guest
+                  ${booking.perPlateRate
+                    ? ' · ' + HotelAPI.paisa(booking.perPlateRate) + ' / Plate'
+                    : ''}
+                </div>
+              </div>
+              <span class="badge ${status.cls}">
+                ${status.icon} ${status.text}
+              </span>
+            </div>
+
+            <div class="money-row">
+              <div>
+                <div class="chhota">Kul Amount</div>
+                <b style="font-size:18px">${HotelAPI.paisa(booking.totalAmount)}</b>
+              </div>
+              <div style="text-align:center">
+                <div class="chhota">Advance</div>
+                <b class="hara-text">${HotelAPI.paisa(booking.advanceAmount)}</b>
+              </div>
+              <div style="text-align:right">
+                <div class="chhota">Baki</div>
+                <b class="${baki ? 'laal-text' : 'hara-text'}">
+                  ${baki ? HotelAPI.paisa(baki) : '✅ Paid'}
+                </b>
+              </div>
+            </div>
+
+            ${booking.note
+              ? '<div class="chhota" style="margin-top:9px">Note: ' + esc(booking.note) + '</div>'
+              : ''}
+          </div>
+        `;
+      }).join('')
+    : `
+      <div class="card" style="text-align:center;padding:28px">
+        <div style="font-size:46px">🎉</div>
+        <b>Is filter me koi party booking nahi hai</b>
+        <div class="chhota" style="margin:8px 0 15px">
+          Customer request karega to yahan dikhegi.
+        </div>
+        <button class="hara" onclick="bookingFormKholo()">➕ Nayi Booking</button>
+      </div>`;
+}
+
+function bookingFormKholo() {
+  popupInner.innerHTML = `
+    <b style="font-size:22px">🎉 Nayi Party Booking</b>
+
+    <label>Customer Ka Naam *</label>
+    <input id="bName" placeholder="Poora naam">
+
+    <label>Mobile Number *</label>
+    <input id="bPhone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+
+    <label>Party Kis Cheez Ki Hai?</label>
+    <select id="bOccasion">
+      <option value="Shaadi">💍 Shaadi</option>
+      <option value="Birthday">🎂 Birthday</option>
+      <option value="Anniversary">❤️ Anniversary</option>
+      <option value="Engagement">💎 Engagement</option>
+      <option value="Reception">🎉 Reception</option>
+      <option value="Company Party">🏢 Company Party</option>
+      <option value="Family Function">👨‍👩‍👧 Family Function</option>
+      <option value="Other Party">🎊 Other Party</option>
+    </select>
+
+    <div class="grid2">
+      <div>
+        <label>Party Date *</label>
+        <input id="bDate" type="date" min="${inputDate(new Date())}" value="${inputDate(new Date())}">
+      </div>
+      <div>
+        <label>Shuru Hone Ka Time</label>
+        <input id="bTime" type="time" value="19:00">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Kitne Ghante</label>
+        <input id="bHours" type="number" min="1" max="24" value="4">
+      </div>
+      <div>
+        <label>Kitne Guest</label>
+        <input id="bPeople" type="number" min="1" value="100">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Ek Plate Ka Rate ₹</label>
+        <input id="bRate" type="number" min="0" placeholder="500" oninput="amountDikhao()">
+      </div>
+      <div>
+        <label>Advance Mila ₹</label>
+        <input id="bAdvance" type="number" min="0" value="0" oninput="amountDikhao()">
+      </div>
+    </div>
+
+    <div class="bill-box" id="amountBox">
+      Kul Amount: <b>₹0</b><br>
+      Baki: <b>₹0</b>
+    </div>
+
+    <label>Customer Ki Mang / Note</label>
+    <textarea id="bNote" rows="3"
+      placeholder="DJ, decoration, veg/non-veg, stage, extra room..."></textarea>
+
+    <button class="hara" style="width:100%;padding:16px;margin-top:8px" onclick="bookingSave()">
+      ✅ Booking Confirm Karein
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px" onclick="popupBand()">Close</button>
+  `;
+
+  popup.style.display = 'flex';
+  amountDikhao();
+}
+
+function amountDikhao() {
+  const total = num('bRate') * (Number(val('bPeople')) || 0);
+  const baki = Math.max(0, total - num('bAdvance'));
+
+  amountBox.innerHTML =
+    'Kul Amount: <b>' + HotelAPI.paisa(total) + '</b><br>' +
+    'Advance: <b>' + HotelAPI.paisa(num('bAdvance')) + '</b><br>' +
+    'Baki: <b>' + HotelAPI.paisa(baki) + '</b>';
+}
+
+async function bookingSave() {
+  const phone = val('bPhone').replace(/\D/g,'').slice(-10);
+
+  if (!val('bName') || phone.length !== 10 || !val('bDate')) {
+    return HotelAPI.toast('Naam, mobile number aur party date zaroori hai', true);
+  }
+
+  const startAt = new Date(val('bDate') + 'T' + (val('bTime') || '19:00') + ':00');
+  const hours = Math.min(Math.max(Number(val('bHours')) || 4, 1), 24);
+  const endAt = new Date(startAt.getTime() + hours * 60 * 60000);
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post('/booking/create', {
+      hotelId,
+      type: 'banquet',
+      customerName: val('bName'),
+      customerPhone: phone,
+      totalPeople: Number(val('bPeople')) || 1,
+      bookingDate: startAt.toISOString(),
+      bookingTime: val('bTime'),
+      startAt: startAt.toISOString(),
+      endAt: endAt.toISOString(),
+      durationMin: hours * 60,
+      occasion: val('bOccasion'),
+      perPlateRate: num('bRate'),
+      totalAmount: num('bRate') * (Number(val('bPeople')) || 0),
+      advanceAmount: num('bAdvance'),
+      note: val('bNote')
+    });
+
+    // Owner ne khud booking banayi hai, isliye turant confirm
+    await HotelAPI.patch('/booking/' + response.data._id + '/status', {
+      status: 'confirm',
+      advanceAmount: num('bAdvance')
+    });
+
+    HotelAPI.toast('🎉 Party booking confirm ho gayi hai');
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function bookingKholo(bookingId) {
+  selectedBooking = bookings.find(b => String(b._id) === String(bookingId));
+  if (!selectedBooking) return;
+
+  const booking = selectedBooking;
+  const status = STATUS[booking.status] || STATUS.confirm;
+  const baki = Math.max(
+    0,
+    Number(booking.totalAmount || 0) -
+    Number(booking.advanceAmount || 0)
+  );
+
+  popupInner.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+      <div>
+        <b style="font-size:23px">🎉 ${esc(booking.occasion || 'Party Booking')}</b>
+        <div class="chhota" style="line-height:1.7;margin-top:5px">
+          🧑 ${esc(booking.customerName)} ·
+          📞 <a href="tel:${esc(booking.customerPhone)}" style="color:#fbbf24">
+            ${esc(booking.customerPhone)}
+          </a><br>
+          🕐 ${dateTime(booking.startAt || booking.bookingDate)}
+          ${booking.endAt ? '<br>Khatam: ' + dateTime(booking.endAt) : ''}<br>
+          👥 ${booking.totalPeople} Guest
+        </div>
+      </div>
+      <span class="badge ${status.cls}">${status.icon} ${status.text}</span>
+    </div>
+
+    <div class="bill-box">
+      Ek Plate: <b>${HotelAPI.paisa(booking.perPlateRate)}</b><br>
+      Kul Guest: <b>${booking.totalPeople}</b>
+      <hr style="border-color:#374151">
+      Kul Amount: <b style="font-size:19px">${HotelAPI.paisa(booking.totalAmount)}</b><br>
+      Advance / Paid: <b>${HotelAPI.paisa(booking.advanceAmount)}</b><br>
+      ${baki
+        ? '<span class="laal-text"><b>Baki: ' + HotelAPI.paisa(baki) + '</b></span>'
+        : '<span class="hara-text"><b>✅ Payment Done</b></span>'}
+      ${booking.note ? '<br><br>Note: ' + esc(booking.note) : ''}
+    </div>
+
+    ${booking.status === 'pending' ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+        onclick="statusBadlo('confirm')">
+        ✅ Booking Confirm Karein
+      </button>
+      <button class="laal" style="width:100%;padding:14px;margin-top:9px"
+        onclick="statusBadlo('cancel')">
+        ❌ Booking Reject / Cancel
+      </button>
+    ` : ''}
+
+    ${booking.status === 'confirm' ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+        onclick="statusBadlo('aaya')">
+        🎉 Party Shuru Ho Gayi
+      </button>
+    ` : ''}
+
+    ${booking.status === 'aaya' ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+        onclick="statusBadlo('complete')">
+        ✔️ Party Khatam / Complete
+      </button>
+    ` : ''}
+
+    ${['pending','confirm','aaya'].includes(booking.status) ? `
+      <div class="action-grid">
+        <button class="halka" onclick="paymentFormKholo()">💵 Payment Lena Hai</button>
+        <button class="halka" onclick="window.open('https://wa.me/91${esc(booking.customerPhone)}')">
+          💬 WhatsApp
+        </button>
+      </div>
+    ` : ''}
+
+    ${['confirm'].includes(booking.status) ? `
+      <div class="action-grid">
+        <button class="laal" onclick="statusBadlo('cancel')">❌ Cancel</button>
+        <button class="halka" onclick="statusBadlo('no-show')">🚫 Guest Nahi Aaya</button>
+      </div>
+    ` : ''}
+
+    <button class="halka" style="width:100%;padding:13px;margin-top:10px" onclick="popupBand()">Close</button>
+  `;
+
+  popup.style.display = 'flex';
+}
+
+async function statusBadlo(status) {
+  const text = {
+    confirm:'Booking confirm kar dein?',
+    aaya:'Party shuru ho gayi hai?',
+    complete:'Party khatam mark kar dein?',
+    cancel:'Booking cancel kar dein?',
+    'no-show':'Guest nahi aaya mark kar dein?'
+  }[status];
+
+  if (!confirm(text)) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.patch(
+      '/booking/' + selectedBooking._id + '/status',
+      {
+        status,
+        advanceAmount: selectedBooking.advanceAmount || 0
+      }
+    );
+
+    HotelAPI.toast(response.message || 'Booking update ho gayi');
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function paymentFormKholo() {
+  const booking = selectedBooking;
+  const baki = Math.max(
+    0,
+    Number(booking.totalAmount || 0) -
+    Number(booking.advanceAmount || 0)
+  );
+
+  popupInner.innerHTML = `
+    <b style="font-size:22px">💵 Party Payment</b>
+    <div class="bill-box">
+      ${esc(booking.occasion || 'Party')} · ${esc(booking.customerName)}<br>
+      Kul Amount: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
+      Abhi Mila: <b>${HotelAPI.paisa(booking.advanceAmount)}</b><br>
+      Baki: <b>${HotelAPI.paisa(baki)}</b>
+    </div>
+
+    <label>Abhi Kitna Payment Mila ₹</label>
+    <input id="pAmount" type="number" min="1" value="${baki || ''}">
+
+    <button class="hara" style="width:100%;padding:15px;margin-top:8px" onclick="paymentSave()">
+      ✅ Payment Jud Gaya
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+      onclick="bookingKholo('${booking._id}')">Wapas</button>
+  `;
+}
+
+async function paymentSave() {
+  if (!num('pAmount')) {
+    return HotelAPI.toast('Payment amount likhein', true);
+  }
+
+  const nayaAdvance =
+    Number(selectedBooking.advanceAmount || 0) + num('pAmount');
+
+  HotelAPI.loading(true);
+  try {
+    await HotelAPI.patch(
+      '/booking/' + selectedBooking._id + '/status',
+      {
+        status: selectedBooking.status,
+        advanceAmount: nayaAdvance
+      }
+    );
+
+    const baki = Math.max(
+      0,
+      Number(selectedBooking.totalAmount || 0) - nayaAdvance
+    );
+
+    HotelAPI.toast(
+      baki
+        ? 'Payment jud gaya. Abhi ' + HotelAPI.paisa(baki) + ' baki hai'
+        : '✅ Payment Done. Party ka poora paisa mil gaya'
+    );
+
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function popupBand() {
+  popup.style.display = 'none';
+}
+
+function popupBahir(event) {
+  if (event.target === popup) popupBand();
+}
+
+loadKaro();
+setInterval(() => {
+  if (popup.style.display !== 'flex') loadKaro();
+}, 30000);
+</script>
+</body>
+</html>

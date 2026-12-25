@@ -1,64 +1,116 @@
-<!-- LOCATION: public/hotellive/dashboard/index.html - V4 HOTEL SYSTEM - DASHBOARD + PAYMENT CLAIM ALERT - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/index.html - V5 HOTEL SYSTEM - DHABA RESTAURANT HOTEL ALAG DASHBOARD - FULL CODE -->
+<!-- Dhaba: fast bill, charpai/table, parcel, udhaar -->
+<!-- Restaurant: booking, table map, waiter, kitchen -->
+<!-- Hotel: rooms, guest, banquet, restaurant -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mera Hotel - Dashboard</title>
+<title>Dashboard</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
-.payment-alert-card{display:none;border:2.5px solid #dc2626;background:#fef2f2;
-  cursor:pointer;box-shadow:0 12px 30px rgba(220,38,38,.22);
-  animation:pulseBorder 1s infinite}
+body{background:var(--hotel-background,#f8fafc);color:var(--hotel-text,#1e293b)}
+body.mode-dhaba{background:#fdf6ec}
+body.mode-restaurant{background:#f8fafc}
+body.mode-hotel{background:#111827;color:#f3f4f6}
+body.mode-hotel .card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
+body.mode-hotel .chhota{color:#9ca3af}
+body.mode-hotel select{background:#111827;color:#fff;border-color:#4b5563}
+body.mode-hotel .new-order-card{background:#1f2937}
+body.mode-hotel .booking-card{background:#292524;border-color:#d4af37}
+.mode-hero{border-radius:20px;padding:18px;margin-bottom:12px;color:#fff;box-shadow:0 14px 32px rgba(0,0,0,.18)}
+.mode-hero.dhaba{background:linear-gradient(135deg,#92400e,#b45309)}
+.mode-hero.restaurant{background:linear-gradient(135deg,#7c2d12,#ea580c)}
+.mode-hero.hotel{background:linear-gradient(135deg,#030712,#1f2937);border:1.5px solid #d4af37}
+.mode-hero-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.mode-icon{font-size:42px;line-height:1}
+.mode-name{font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.mode-title{font-size:24px;font-weight:900;line-height:1.2;margin-top:3px}
+.mode-tagline{font-size:13px;opacity:.92;margin-top:5px;line-height:1.55}
+.mode-live{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:6px 10px;border-radius:20px;font-size:12px;font-weight:900;white-space:nowrap}
+.mode-quick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}
+.mode-quick button{padding:14px 8px;background:#fff;color:#1e293b}
+.mode-quick button.main{background:#16a34a;color:#fff}
+body.mode-hotel .mode-quick button.main{background:#d4af37;color:#111827}
+.payment-alert-card{display:none;border:2.5px solid #dc2626;background:#fef2f2;cursor:pointer;box-shadow:0 12px 30px rgba(220,38,38,.22);animation:pulseBorder 1s infinite;color:#1e293b}
 .payment-alert-card.show{display:block}
-.payment-claim-row{display:flex;justify-content:space-between;gap:10px;
-  align-items:center;padding:11px 0;border-bottom:1px dashed #fecaca}
+.payment-claim-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px dashed #fecaca}
 .payment-claim-row:last-child{border-bottom:none}
 .new-order-card{border:2px solid #e2e8f0;background:#fff;cursor:pointer}
-.new-order-card.has-order{border-color:#f59e0b;background:#fffbeb;
-  box-shadow:0 10px 28px rgba(245,158,11,.16)}
-@keyframes pulseBorder{
-  0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.28)}
-  50%{box-shadow:0 0 0 8px rgba(220,38,38,0)}
-}
-.order-row{display:flex;justify-content:space-between;gap:10px;align-items:center;
-  padding:10px 0;border-bottom:1px dashed #fde68a}
+.new-order-card.has-order{border-color:#f59e0b;background:#fffbeb;box-shadow:0 10px 28px rgba(245,158,11,.16);color:#1e293b}
+@keyframes pulseBorder{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.28)}50%{box-shadow:0 0 0 8px rgba(220,38,38,0)}}
+.order-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed #fde68a}
 .order-row:last-child{border-bottom:none}
 .booking-card{border:2px solid #fbbf24;background:#fffbeb;cursor:pointer}
-.booking-row{display:flex;justify-content:space-between;gap:10px;align-items:center;
-  padding:10px 0;border-bottom:1px dashed #fcd34d}
+.booking-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed #fcd34d}
 .booking-row:last-child{border-bottom:none}
-.count-badge{background:#dc2626;color:#fff;border-radius:20px;
-  padding:2px 10px;font-size:13px;font-weight:900;white-space:nowrap}
+.count-badge{background:#dc2626;color:#fff;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:900;white-space:nowrap}
 .count-badge.orange{background:#d97706}
 .dashboard-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.dashboard-actions button{padding:14px 7px;position:relative}
-.button-count{background:#dc2626;color:#fff;border-radius:20px;
-  padding:1px 8px;font-size:12px;margin-left:5px}
+.action-btn{padding:15px 10px;text-align:left;background:#fff;color:#1e293b;border:1.5px solid #e2e8f0;position:relative}
+.action-btn b{display:block;font-size:15px}
+.action-btn small{display:block;color:#64748b;font-weight:600;margin-top:3px;line-height:1.4}
+body.mode-hotel .action-btn{background:#1f2937;color:#f3f4f6;border-color:#374151}
+body.mode-hotel .action-btn small{color:#9ca3af}
+.button-count{background:#dc2626;color:#fff;border-radius:20px;padding:1px 8px;font-size:12px;margin-left:5px}
+.hotel-special{display:none}
+.hotel-special.show{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.special-card{cursor:pointer}
+.special-icon{font-size:30px}
+.section-title{font-size:17px;font-weight:900;margin:16px 2px 10px}
 </style>
 </head>
 <body>
 
 <header class="hotel-header">
-  <h1 id="hotelName">🍽️ Mera Hotel</h1>
+  <h1 id="hotelName">🍽️ Dashboard</h1>
   <button id="openBtn" class="halka" onclick="khulaBand()">...</button>
 </header>
 
 <div class="hotel-wrap">
   <div id="hotelSelectCard" class="card" style="display:none">
-    <label>Kaunsa hotel kholna hai?</label>
+    <label>Kaunsa business kholna hai?</label>
     <select id="hotelList" onchange="hotelBadlo(this.value)"></select>
   </div>
 
-  <div class="card payment-alert-card" id="paymentAlertCard"
-    onclick="pageJao('orders.html')">
+  <div class="mode-hero dhaba" id="modeHero">
+    <div class="mode-hero-top">
+      <div style="display:flex;gap:12px;align-items:start">
+        <div class="mode-icon" id="modeIcon">🛖</div>
+        <div>
+          <div class="mode-name" id="modeName">Dhaba</div>
+          <div class="mode-title" id="modeTitle">Dhaba Dashboard</div>
+          <div class="mode-tagline" id="modeTagline">Charpai pe baitho, desi khana khao</div>
+        </div>
+      </div>
+      <span class="mode-live" id="modeLive">Live</span>
+    </div>
+    <div class="mode-quick" id="modeQuick"></div>
+  </div>
+
+  <div class="hotel-special" id="hotelSpecial">
+    <div class="card special-card" onclick="pageJao('rooms.html')">
+      <div class="special-icon">🛏️</div>
+      <b>Rooms</b>
+      <div class="chhota" style="margin-top:4px;line-height:1.55">Khali, bhara aur safai wale room</div>
+      <div class="badi-ginati" id="roomCount" style="font-size:24px;margin-top:8px">Setup Baki</div>
+    </div>
+    <div class="card special-card" onclick="pageJao('banquet.html')">
+      <div class="special-icon">🎉</div>
+      <b>Banquet / Party</b>
+      <div class="chhota" style="margin-top:4px;line-height:1.55">Party aur function booking</div>
+      <div class="badi-ginati narangi-text" id="banquetCount" style="font-size:24px;margin-top:8px">0</div>
+    </div>
+  </div>
+
+  <div class="card payment-alert-card" id="paymentAlertCard" onclick="pageJao('orders.html')">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <b style="font-size:18px;color:#991b1b">🔔 Customer Ne Payment Kar Diya</b>
       <span class="count-badge" id="paymentClaimCount">0</span>
     </div>
     <div class="chhota" style="margin-top:6px;line-height:1.6;color:#7f1d1d">
       Dabbe ki awaaz ya bank/UPI alert check karke payment confirm karein.
-      Confirm karte hi KOT kitchen me jayega.
     </div>
     <div id="paymentClaimList" style="margin-top:4px"></div>
     <button class="hara" style="width:100%;margin-top:12px;padding:15px;font-size:16px">
@@ -66,37 +118,35 @@
     </button>
   </div>
 
-  <div class="card new-order-card" id="newOrderCard"
-    onclick="pageJao('orders.html')">
+  <div class="card new-order-card" id="newOrderCard" onclick="pageJao('orders.html')">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <b style="font-size:17px">🔔 Naye Customer Orders</b>
+      <b style="font-size:17px" id="newOrderTitle">🔔 Naye Customer Orders</b>
       <span class="count-badge orange" id="newOrderCount">0</span>
     </div>
     <div id="newOrderList" style="margin-top:6px">
       <div class="chhota">Orders check ho rahe hain...</div>
     </div>
-    <button id="newOrderBtn"
-      style="width:100%;margin-top:12px;padding:14px;background:#d97706">
+    <button id="newOrderBtn" style="width:100%;margin-top:12px;padding:14px;background:#d97706">
       📦 Orders Dekhein
     </button>
   </div>
 
-  <div class="card booking-card" onclick="pageJao('tables.html')">
+  <div class="card booking-card" id="bookingCard" onclick="pageJao('tables.html')">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <b>📅 Aane Wali Booking</b>
+      <b id="bookingTitle">📅 Aane Wali Booking</b>
       <span class="count-badge orange" id="bookingCount">0</span>
     </div>
     <div id="bookingList" style="margin-top:6px">
       <div class="chhota">Booking check ho rahi hai...</div>
     </div>
-    <button style="width:100%;margin-top:12px;background:#d97706;padding:13px">
+    <button id="bookingOpenBtn" style="width:100%;margin-top:12px;background:#d97706;padding:13px">
       🪑 Saari Booking Aur Table Dekhein
     </button>
   </div>
 
   <div class="grid2">
     <div class="card">
-      <div class="chhota">Aaj Ki Bikri</div>
+      <div class="chhota" id="bikriName">Aaj Ki Bikri</div>
       <div class="badi-ginati hara-text" id="bikri">₹0</div>
       <div class="chhota" id="orderCount">0 orders</div>
     </div>
@@ -117,7 +167,7 @@
   </div>
 
   <div class="card">
-    <b>🪑 Table Status</b>
+    <b id="tableStatusTitle">🪑 Table Status</b>
     <div class="grid3" style="margin-top:12px;text-align:center">
       <div>
         <div class="badi-ginati hara-text" id="tableKhali">0</div>
@@ -132,8 +182,9 @@
         <div class="chhota">Booked</div>
       </div>
     </div>
-    <button style="width:100%;margin-top:14px;padding:13px"
-      onclick="pageJao('tables.html')">Table Map Kholein</button>
+    <button id="tableMapBtn" style="width:100%;margin-top:14px;padding:13px" onclick="pageJao('tables.html')">
+      Table Map Kholein
+    </button>
   </div>
 
   <div class="card" id="lowStockCard" style="display:none">
@@ -141,18 +192,8 @@
     <div id="lowStockList" style="margin-top:8px"></div>
   </div>
 
-  <div class="dashboard-actions">
-    <button class="hara" onclick="pageJao('pos.html')">🧾 Naya Bill</button>
-    <button onclick="pageJao('menu.html')">🍽️ Menu</button>
-    <button class="halka" id="ordersBtn" onclick="pageJao('orders.html')">📦 Orders</button>
-    <button class="halka" onclick="pageJao('kitchen.html')">👨‍🍳 Kitchen KOT</button>
-    <button class="halka" id="bookingBtn" onclick="pageJao('tables.html')">📅 Booking</button>
-    <button class="halka" onclick="pageJao('stock.html')">📦 Stock / Kharcha</button>
-    <button class="halka" onclick="pageJao('staff.html')">👥 Staff</button>
-    <button class="halka" onclick="pageJao('reports.html')">📊 Hisaab</button>
-    <button class="halka" onclick="pageJao('settings.html')">⚙️ Settings</button>
-    <button class="halka" onclick="pageJao('reviews.html')">⭐ Reviews</button>
-  </div>
+  <div class="section-title" id="actionTitle">Kaam Chuno</div>
+  <div class="dashboard-actions" id="dashboardActions"></div>
 </div>
 
 <div id="nav"></div>
@@ -161,9 +202,12 @@
 <script>
 let hotelId = HotelAPI.hotelId();
 let hotel = null;
+let modeConfig = HotelAPI.config();
 let puranaPendingCount = -1;
 let puranaClaimCount = -1;
 let pendingLoading = false;
+let pendingCountNow = 0;
+let bookingCountNow = 0;
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('home');
 
@@ -182,9 +226,107 @@ function hotelBadlo(id) {
   location.href = '?hotelId=' + encodeURIComponent(id);
 }
 
+function modeDikhao() {
+  modeConfig = HotelAPI.setHotel(hotel) || HotelAPI.config(hotel.mode);
+  const mode = modeConfig.mode;
+
+  document.title = modeConfig.ownerTitle;
+  hotelName.textContent = modeConfig.icon + ' ' + hotel.hotelName;
+  modeHero.className = 'mode-hero ' + mode;
+  modeIcon.textContent = modeConfig.icon;
+  modeName.textContent = modeConfig.name;
+  modeTitle.textContent = modeConfig.ownerTitle;
+  modeTagline.textContent = modeConfig.tagline;
+  modeLive.textContent = hotel.isLive ? '● Live' : 'Live Nahi';
+
+  hotelSpecial.classList.toggle('show', mode === 'hotel');
+  bookingCard.style.display =
+    HotelAPI.feature('tableBooking', hotel) ? 'block' : 'none';
+
+  tableStatusTitle.textContent =
+    '🪑 ' + modeConfig.tableName + ' Status';
+  tableMapBtn.textContent =
+    modeConfig.tableName + ' Map Kholein';
+
+  bikriName.textContent =
+    mode === 'hotel' ? 'Aaj Ki Khana Bikri' : 'Aaj Ki Bikri';
+
+  newOrderTitle.textContent =
+    mode === 'hotel'
+      ? '🔔 Naye Food / Room Service Orders'
+      : '🔔 Naye Customer Orders';
+
+  bookingTitle.textContent =
+    mode === 'hotel'
+      ? '📅 Table / Banquet Booking'
+      : '📅 Aane Wali Table Booking';
+
+  bookingOpenBtn.textContent =
+    mode === 'hotel'
+      ? '📅 Saari Booking Dekhein'
+      : '🪑 Saari Booking Aur Table Dekhein';
+
+  actionTitle.textContent =
+    mode === 'dhaba'
+      ? '🛖 Dhaba Ka Kaam'
+      : mode === 'restaurant'
+        ? '🍽️ Restaurant Ka Kaam'
+        : '🏨 Hotel Ka Kaam';
+
+  const quick = {
+    dhaba: [
+      ['🧾 Naya Bill', 'pos.html', true],
+      ['📦 Orders', 'orders.html', false]
+    ],
+    restaurant: [
+      ['📅 Table Booking', 'tables.html', true],
+      ['📦 Orders', 'orders.html', false]
+    ],
+    hotel: [
+      ['🛏️ Rooms / Guest', 'rooms.html', true],
+      ['🎉 Banquet', 'banquet.html', false]
+    ]
+  }[mode];
+
+  modeQuick.innerHTML = quick.map(item => `
+    <button class="${item[2] ? 'main' : ''}" onclick="pageJao('${item[1]}')">
+      ${item[0]}
+    </button>
+  `).join('');
+
+  actionsDikhao();
+  document.getElementById('nav').innerHTML =
+    HotelAPI.bottomNav('home', hotel);
+}
+
+function actionsDikhao() {
+  if (!hotel) return;
+
+  dashboardActions.innerHTML =
+    HotelAPI.dashboardActions(hotel).map(action => {
+      let count = '';
+
+      if (action.key === 'orders' && pendingCountNow) {
+        count = '<span class="button-count">' + pendingCountNow + '</span>';
+      }
+
+      if (action.key === 'booking' && bookingCountNow) {
+        count = '<span class="button-count">' + bookingCountNow + '</span>';
+      }
+
+      return `
+        <button class="action-btn" onclick="pageJao('${action.page}')">
+          <b>${action.icon} ${action.label}${count}</b>
+          <small>${action.desc}</small>
+        </button>
+      `;
+    }).join('');
+}
+
 async function shuru() {
   if (!HotelAPI.loginCheck()) return;
   HotelAPI.loading(true);
+
   try {
     const mere = await HotelAPI.get('/my');
 
@@ -192,9 +334,9 @@ async function shuru() {
       document.querySelector('.hotel-wrap').innerHTML = `
         <div class="khali">
           <span class="icon">🍽️</span>
-          Abhi koi hotel/dhaba nahi banaya hai.<br><br>
+          Abhi koi dhaba, restaurant ya hotel nahi banaya hai.<br><br>
           <button onclick="location.href='/hotellive/create.html'">
-            Pehla Dhaba Banayein
+            Pehla Business Banayein
           </button>
         </div>`;
       return;
@@ -204,25 +346,27 @@ async function shuru() {
       hotelId = mere.data[0]._id;
     }
 
-    HotelAPI.setHotelId(hotelId);
     hotel = mere.data.find(h => String(h._id) === String(hotelId));
+    HotelAPI.setHotelId(hotelId);
 
     if (mere.data.length > 1) {
       hotelSelectCard.style.display = 'block';
-      hotelList.innerHTML = mere.data.map(h => `
-        <option value="${h._id}" ${String(h._id) === String(hotelId) ? 'selected' : ''}>
-          ${esc(h.hotelName)} (${esc(h.mode)})
-        </option>`).join('');
+      hotelList.innerHTML = mere.data.map(h => {
+        const config = HotelAPI.config(h.mode);
+        return `
+          <option value="${h._id}" ${String(h._id) === String(hotelId) ? 'selected' : ''}>
+            ${config.icon} ${esc(h.hotelName)} (${config.name})
+          </option>`;
+      }).join('');
     }
 
-    hotelName.textContent = '🍽️ ' + hotel.hotelName +
-      (hotel.isLive ? '' : ' · Live Nahi');
-
+    modeDikhao();
     openButtonDikhao();
     await Promise.all([dataLao(), pendingOrdersLao()]);
   } catch (e) {
     HotelAPI.toast(e.message, true);
   }
+
   HotelAPI.loading(false);
 }
 
@@ -239,6 +383,7 @@ function ghanti(paymentWali) {
       oscillator.start(ctx.currentTime + delay);
       oscillator.stop(ctx.currentTime + delay + 0.35);
     };
+
     bajao(880, 0);
     if (paymentWali) {
       bajao(1175, 0.42);
@@ -247,15 +392,16 @@ function ghanti(paymentWali) {
   } catch (e) {}
 
   if (navigator.vibrate) {
-    navigator.vibrate(paymentWali
-      ? [300,120,300,120,300]
-      : [250,120,250]);
+    navigator.vibrate(paymentWali ? [300,120,300,120,300] : [250,120,250]);
   }
 }
 
 function orderTitle(order) {
-  if (order.orderType === 'table') return '🪑 Table ' + (order.tableNo || '');
+  if (order.orderType === 'table') {
+    return '🪑 ' + modeConfig.tableShort + ' ' + (order.tableNo || '');
+  }
   if (order.orderType === 'delivery') return '🛵 Delivery';
+  if (order.orderType === 'room') return '🛏️ Room ' + (order.roomNo || '');
   return '📦 Parcel';
 }
 
@@ -263,7 +409,8 @@ function kitniDer(date) {
   const minute = Math.floor((Date.now() - new Date(date)) / 60000);
   if (minute < 1) return 'Abhi';
   if (minute === 1) return '1 min pehle';
-  return minute + ' min pehle';
+  if (minute < 60) return minute + ' min pehle';
+  return Math.floor(minute / 60) + ' ghante pehle';
 }
 
 function orderItemsText(order) {
@@ -282,15 +429,15 @@ async function pendingOrdersLao() {
     const orders = response.data || [];
     const count = response.count || 0;
     const claimCount = response.paymentClaimCount || 0;
+    pendingCountNow = count;
 
     const claimOrders = orders.filter(order =>
-      order.status === 'payment-pending' &&
+      ['payment-pending','bill-bana'].includes(order.status) &&
       order.paymentClaimStatus === 'claimed'
     );
 
     const bakiOrders = orders.filter(order =>
-      !(order.status === 'payment-pending' &&
-        order.paymentClaimStatus === 'claimed')
+      !claimOrders.includes(order)
     );
 
     paymentClaimCount.textContent = claimCount;
@@ -301,13 +448,13 @@ async function pendingOrdersLao() {
           <div class="payment-claim-row">
             <div>
               <b>${orderTitle(order)} · ${esc(order.customer?.name || 'Customer')}</b>
-              <div class="chhota" style="margin-top:3px;line-height:1.55">
+              <div class="chhota" style="margin-top:3px;line-height:1.55;color:#7f1d1d">
                 ${orderItemsText(order)}<br>
                 ${order.paymentClaimedAt
                   ? kitniDer(order.paymentClaimedAt) + ' payment claim kiya'
                   : 'Payment claim kiya'}
-                ${order.paymentUtr
-                  ? '<br>UTR: <b>' + esc(order.paymentUtr) + '</b>' : ''}
+                ${order.billNo ? '<br>Bill No: <b>' + order.billNo + '</b>' : ''}
+                ${order.paymentUtr ? '<br>UTR: <b>' + esc(order.paymentUtr) + '</b>' : ''}
               </div>
             </div>
             <div style="text-align:right">
@@ -316,7 +463,8 @@ async function pendingOrdersLao() {
               </b>
               <div><span class="badge laal">🔔 Confirm Karein</span></div>
             </div>
-          </div>`).join('') +
+          </div>
+        `).join('') +
         (claimOrders.length > 3
           ? '<div class="chhota" style="padding-top:9px">Aur ' +
             (claimOrders.length - 3) +
@@ -333,16 +481,10 @@ async function pendingOrdersLao() {
         ? '🔔 ' + count + ' Order Check Karein'
         : '📦 Orders Dekhein';
 
-    ordersBtn.innerHTML = '📦 Orders' +
-      (count ? '<span class="button-count">' + count + '</span>' : '');
-
     if (puranaClaimCount >= 0 && claimCount > puranaClaimCount) {
       ghanti(true);
       HotelAPI.toast('🔔 Customer ne payment karne ko kaha hai');
-    } else if (
-      puranaPendingCount >= 0 &&
-      count > puranaPendingCount
-    ) {
+    } else if (puranaPendingCount >= 0 && count > puranaPendingCount) {
       ghanti(false);
       HotelAPI.toast('🔔 Naya customer order aaya hai');
     }
@@ -366,11 +508,14 @@ async function pendingOrdersLao() {
                 <span class="badge ${order.status === 'payment-pending' ? '' : 'laal'}">
                   ${order.status === 'payment-pending'
                     ? '💳 Payment Pending'
-                    : '⏳ Approval Pending'}
+                    : order.status === 'bill-bana'
+                      ? '🧾 Bill Payment'
+                      : '⏳ Approval Pending'}
                 </span>
               </div>
             </div>
-          </div>`).join('') +
+          </div>
+        `).join('') +
         (bakiOrders.length > 3
           ? '<div class="chhota" style="padding-top:9px">Aur ' +
             (bakiOrders.length - 3) +
@@ -381,6 +526,8 @@ async function pendingOrdersLao() {
              ? 'Payment claim upar dikh raha hai. Pehle use confirm karein.'
              : 'Abhi koi naya order pending nahi hai. Customer order karega to yahan turant dikhega.'}
          </div>`;
+
+    actionsDikhao();
   } catch (e) {
     newOrderList.innerHTML =
       '<div class="chhota laal-text" style="padding:9px 0">' +
@@ -446,11 +593,11 @@ async function dataLao() {
   const aaneWali = (booking.data || [])
     .filter(b => ['pending','confirm'].includes(b.status));
 
+  bookingCountNow = aaneWali.length;
   bookingCount.textContent = aaneWali.length;
-  bookingBtn.innerHTML = '📅 Booking' +
-    (aaneWali.length
-      ? '<span class="button-count">' + aaneWali.length + '</span>'
-      : '');
+
+  const banquetBookings = aaneWali.filter(b => b.type === 'banquet');
+  banquetCount.textContent = banquetBookings.length;
 
   bookingList.innerHTML = aaneWali.length
     ? aaneWali.slice(0,3).map(booking => `
@@ -458,7 +605,7 @@ async function dataLao() {
           <div>
             <b>${booking.type === 'banquet'
               ? '🎉 Banquet'
-              : '🪑 Table ' + esc(booking.tableNo || '')}
+              : '🪑 ' + modeConfig.tableShort + ' ' + esc(booking.tableNo || '')}
               · ${esc(booking.customerName)}</b>
             <div class="chhota" style="margin-top:3px">
               🕐 ${bookingTime(booking)} · ${booking.totalPeople} people
@@ -468,7 +615,8 @@ async function dataLao() {
           <span class="badge ${booking.status === 'pending' ? 'laal' : 'hara'}">
             ${booking.status === 'pending' ? '⏳ Request' : '✅ Confirm'}
           </span>
-        </div>`).join('') +
+        </div>
+      `).join('') +
       (aaneWali.length > 3
         ? '<div class="chhota" style="padding-top:9px">Aur ' +
           (aaneWali.length - 3) + ' booking andar hain.</div>'
@@ -481,10 +629,13 @@ async function dataLao() {
       <div class="menu-row">
         <span>${esc(item.name)}</span>
         <b class="laal-text">${item.qty} ${esc(item.unit)} bacha</b>
-      </div>`).join('');
+      </div>
+    `).join('');
   } else {
     lowStockCard.style.display = 'none';
   }
+
+  actionsDikhao();
 }
 
 function openButtonDikhao() {
@@ -497,14 +648,15 @@ async function khulaBand() {
     hotel.isOpen = response.isOpen;
     openButtonDikhao();
     HotelAPI.toast(response.isOpen
-      ? 'Hotel open ho gaya'
-      : 'Hotel band kar diya gaya');
+      ? modeConfig.name + ' open ho gaya'
+      : modeConfig.name + ' band kar diya gaya');
   } catch (e) {
     HotelAPI.toast(e.message, true);
   }
 }
 
 shuru();
+
 setInterval(() => {
   if (hotelId) pendingOrdersLao();
 }, 5000);

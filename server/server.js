@@ -388,7 +388,8 @@ app.use('/api/business', require('./routes/business.routes'));
 //app.use('/api/business', require('./routes/business.routes'));
 app.use('/api/myhome', require('./routes/myhome/myhome.routes'));
 
-//  - HOTEL SYSTEM MOUNT - 
+//  - HOTEL SYSTEM MOUNT -
+app.use('/api/hotel/room', require('./routes/hotel/room.routes')); 
 app.use('/api/hotel/photo',   require('./routes/hotel/photo.routes'));
 app.use('/api/hotel',         require('./routes/hotel/hotel.routes'));
 app.use('/api/hotel/menu',    require('./routes/hotel/menu.routes'));

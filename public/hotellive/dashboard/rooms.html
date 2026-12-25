@@ -1,0 +1,1163 @@
+<!-- LOCATION: public/hotellive/dashboard/rooms.html - V1 HOTEL SYSTEM - ROOM MAP + GUEST CHECK-IN CHECK-OUT - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rooms</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+body{background:#111827;color:#f3f4f6}
+.card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
+.chhota{color:#9ca3af}
+input,select,textarea{background:#111827;color:#fff;border-color:#4b5563}
+label{color:#d1d5db}
+.hero{background:linear-gradient(135deg,#030712,#1f2937);border:1.5px solid #d4af37;border-radius:20px;padding:18px;margin-bottom:12px}
+.hero h2{margin:0;font-size:24px}
+.hero p{margin:6px 0 0;color:#d1d5db;line-height:1.55}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.summary .card{text-align:center;padding:14px 6px}
+.summary b{font-size:25px;display:block}
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.filter-btn{white-space:nowrap;background:#1f2937;color:#f3f4f6;border:1.5px solid #374151;padding:11px 15px}
+.filter-btn.on{background:#d4af37;color:#111827;border-color:#d4af37}
+.room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:11px}
+.room-card{border-radius:17px;padding:15px;color:#fff;cursor:pointer;border:2px solid rgba(255,255,255,.18);box-shadow:0 10px 24px rgba(0,0,0,.25);min-height:168px}
+.room-card:active{transform:scale(.98)}
+.room-card.khali{background:linear-gradient(160deg,#15803d,#16a34a)}
+.room-card.bhara{background:linear-gradient(160deg,#991b1b,#dc2626)}
+.room-card.safai{background:linear-gradient(160deg,#0369a1,#0284c7)}
+.room-card.booked{background:linear-gradient(160deg,#b45309,#f59e0b)}
+.room-card.band{background:linear-gradient(160deg,#475569,#64748b)}
+.room-no{font-size:27px;font-weight:900;line-height:1}
+.room-status{font-weight:900;margin-top:7px}
+.room-meta{font-size:12px;line-height:1.6;opacity:.94;margin-top:7px}
+.room-price{font-weight:900;margin-top:9px}
+.section-title{font-size:18px;font-weight:900;margin:18px 2px 10px}
+.booking-row{display:flex;justify-content:space-between;gap:11px;align-items:center;padding:12px 0;border-bottom:1px solid #374151;cursor:pointer}
+.booking-row:last-child{border-bottom:none}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;align-items:flex-end;z-index:90}
+.popup-inner{background:#111827;color:#f3f4f6;width:100%;max-width:760px;margin:auto;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:19px;border-top:2px solid #d4af37}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.action-grid button{padding:14px 8px}
+.bill-box{background:#030712;border:1.5px dashed #d4af37;border-radius:15px;padding:14px;line-height:1.75;margin-top:13px}
+.check-row{display:flex;gap:9px;align-items:center;font-weight:800;margin:12px 0}
+.check-row input{width:auto;margin:0}
+.search-row{display:grid;grid-template-columns:1fr auto;gap:8px}
+.tab-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tab-btn{background:#1f2937;color:#f3f4f6;border:1.5px solid #374151;padding:13px}
+.tab-btn.on{background:#d4af37;color:#111827;border-color:#d4af37}
+</style>
+</head>
+<body>
+
+<header class="hotel-header">
+  <h1>🛏️ Rooms</h1>
+  <button class="halka" onclick="roomAddKholo()">+ Room</button>
+</header>
+
+<div class="hotel-wrap">
+  <div class="hero">
+    <h2 id="hotelTitle">🏨 Hotel Rooms</h2>
+    <p>Khali room, bhara room, safai, guest check-in aur checkout ek jagah.</p>
+    <button style="width:100%;padding:15px;margin-top:14px;background:#d4af37;color:#111827" onclick="roomAddKholo()">
+      ➕ Naya Room Banayein
+    </button>
+  </div>
+
+  <div class="summary">
+    <div class="card"><b class="hara-text" id="sumKhali">0</b><span class="chhota">Khali</span></div>
+    <div class="card"><b class="laal-text" id="sumBhara">0</b><span class="chhota">Bhara</span></div>
+    <div class="card"><b style="color:#38bdf8" id="sumSafai">0</b><span class="chhota">Safai</span></div>
+    <div class="card"><b class="narangi-text" id="sumBooked">0</b><span class="chhota">Booked</span></div>
+    <div class="card"><b id="sumBand">0</b><span class="chhota">Band</span></div>
+    <div class="card"><b id="sumTotal">0</b><span class="chhota">Kul Room</span></div>
+  </div>
+
+  <div class="tab-row">
+    <button class="tab-btn on" id="tabRooms" onclick="tabBadlo('rooms')">🛏️ Room Map</button>
+    <button class="tab-btn" id="tabHistory" onclick="tabBadlo('history')">🧳 Guest History</button>
+  </div>
+
+  <div id="roomsView">
+    <div class="filter-row" id="filterRow"></div>
+    <div class="room-grid" id="roomGrid"></div>
+
+    <div class="section-title">📅 Aane Wali Booking</div>
+    <div class="card" id="upcomingBox">
+      <div class="chhota">Booking load ho rahi hai...</div>
+    </div>
+  </div>
+
+  <div id="historyView" style="display:none">
+    <div class="card">
+      <b style="font-size:17px">🧳 Purana Guest Dhoondho</b>
+      <div style="height:10px"></div>
+      <div class="search-row">
+        <input id="historySearch" placeholder="Naam, mobile, booking no, room no" oninput="historySearchBadla()">
+        <button onclick="historyPage=1;historyLoad(false)">Dhoondho</button>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Date</label>
+          <input id="historyDate" type="date" onchange="historyFilterBadla('date')">
+        </div>
+        <div>
+          <label>Mahina</label>
+          <input id="historyMonth" type="month" onchange="historyFilterBadla('month')">
+        </div>
+      </div>
+      <label>Status</label>
+      <select id="historyStatus" onchange="historyPage=1;historyLoad(false)">
+        <option value="all">Sab Guest</option>
+        <option value="confirm">Booking Confirm</option>
+        <option value="check-in">Room Me Hai</option>
+        <option value="check-out">Checkout Ho Gaya</option>
+        <option value="cancel">Cancel</option>
+        <option value="no-show">Guest Nahi Aaya</option>
+      </select>
+      <div class="chhota" id="historySummary" style="margin-top:10px;line-height:1.6"></div>
+    </div>
+
+    <div class="card" id="historyList">
+      <div class="chhota">Guest history load hogi...</div>
+    </div>
+
+    <button class="halka" id="historyMore" style="width:100%;padding:14px;display:none" onclick="aurHistory()">
+      ⬇️ Aur Guest Dikhao
+    </button>
+  </div>
+</div>
+
+<div class="popup" id="popup" onclick="popupBahir(event)">
+  <div class="popup-inner" id="popupInner"></div>
+</div>
+
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const hotelId = HotelAPI.hotelId();
+let rooms = [];
+let upcoming = [];
+let andarGuest = [];
+let selectedRoom = null;
+let selectedBooking = null;
+let activeFilter = 'sab';
+let activeTab = 'rooms';
+let historyPage = 1;
+let historyTotalPages = 1;
+let historyTimer = null;
+let historyLoaded = false;
+
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('rooms');
+HotelAPI.setMode('hotel');
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+const val = id => document.getElementById(id)?.value.trim() || '';
+const num = id => Math.max(0, Number(val(id)) || 0);
+
+const STATUS = {
+  khali:{icon:'🟢', text:'Khali'},
+  bhara:{icon:'🔴', text:'Guest Hai'},
+  safai:{icon:'🧹', text:'Safai Chal Rahi'},
+  booked:{icon:'🟡', text:'Booked'},
+  band:{icon:'⚪', text:'Band'}
+};
+
+const ROOM_TYPE = {
+  single:'Single',
+  double:'Double',
+  family:'Family',
+  deluxe:'Deluxe',
+  suite:'Suite',
+  dormitory:'Dormitory',
+  other:'Room'
+};
+
+function dateTime(date) {
+  if (!date) return '';
+  return new Date(date).toLocaleString('en-IN', {
+    day:'2-digit', month:'short',
+    hour:'numeric', minute:'2-digit'
+  });
+}
+
+function dateOnly(date) {
+  if (!date) return '';
+  return new Date(date).toLocaleDateString('en-IN', {
+    day:'2-digit', month:'short', year:'numeric'
+  });
+}
+
+function inputDate(date) {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+
+function kalKiDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return inputDate(d);
+}
+
+function tabBadlo(tab) {
+  activeTab = tab;
+  tabRooms.classList.toggle('on', tab === 'rooms');
+  tabHistory.classList.toggle('on', tab === 'history');
+  roomsView.style.display = tab === 'rooms' ? 'block' : 'none';
+  historyView.style.display = tab === 'history' ? 'block' : 'none';
+
+  if (tab === 'history' && !historyLoaded) {
+    historyLoad(false);
+  }
+}
+
+async function loadKaro() {
+  if (!HotelAPI.loginCheck()) return;
+  if (!hotelId) return HotelAPI.toast('Hotel select nahi hua', true);
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.get('/room/' + hotelId);
+    rooms = response.data || [];
+    upcoming = response.upcoming || [];
+    andarGuest = response.andarGuest || [];
+
+    hotelTitle.textContent = '🏨 ' + response.hotel.hotelName;
+    sumKhali.textContent = response.ginati.khali;
+    sumBhara.textContent = response.ginati.bhara;
+    sumSafai.textContent = response.ginati.safai;
+    sumBooked.textContent = response.ginati.booked;
+    sumBand.textContent = response.ginati.band;
+    sumTotal.textContent = response.ginati.total;
+
+    filterDikhao();
+    roomsDikhao();
+    upcomingDikhao();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+    roomGrid.innerHTML =
+      '<div class="card">Room load nahi hue. Server me room route laga hai ya nahi check karein.</div>';
+  }
+  HotelAPI.loading(false);
+}
+
+function filterDikhao() {
+  const filters = [
+    ['sab','Sab Room'],
+    ['khali','🟢 Khali'],
+    ['bhara','🔴 Guest Hai'],
+    ['safai','🧹 Safai'],
+    ['booked','🟡 Booked'],
+    ['band','⚪ Band']
+  ];
+
+  filterRow.innerHTML = filters.map(item => `
+    <button class="filter-btn ${activeFilter === item[0] ? 'on' : ''}"
+      onclick="filterBadlo('${item[0]}')">
+      ${item[1]}
+    </button>
+  `).join('');
+}
+
+function filterBadlo(filter) {
+  activeFilter = filter;
+  filterDikhao();
+  roomsDikhao();
+}
+
+function roomsDikhao() {
+  const list = activeFilter === 'sab'
+    ? rooms
+    : rooms.filter(room => room.status === activeFilter);
+
+  if (!rooms.length) {
+    roomGrid.innerHTML = `
+      <div class="card" style="grid-column:1/-1;text-align:center;padding:28px">
+        <div style="font-size:48px">🛏️</div>
+        <b>Abhi koi room nahi banaya hai</b>
+        <div class="chhota" style="margin:8px 0 15px">Pehla room banao, phir guest check-in hoga.</div>
+        <button class="hara" onclick="roomAddKholo()">➕ Pehla Room Banayein</button>
+      </div>`;
+    return;
+  }
+
+  roomGrid.innerHTML = list.length
+    ? list.map(room => {
+        const status = STATUS[room.status] || STATUS.khali;
+        return `
+          <div class="room-card ${room.status}" onclick="roomKholo('${room._id}')">
+            <div class="room-no">${esc(room.roomNo)}</div>
+            <div class="room-status">${status.icon} ${status.text}</div>
+            <div class="room-meta">
+              ${ROOM_TYPE[room.roomType] || 'Room'} · ${room.capacity} Guest<br>
+              ${esc(room.floor)} · ${room.ac ? '❄️ AC' : 'Non-AC'}
+              ${room.currentGuest?.name
+                ? '<br>🧳 ' + esc(room.currentGuest.name)
+                : ''}
+              ${room.currentGuest?.checkOutAt
+                ? '<br>Checkout: ' + dateTime(room.currentGuest.checkOutAt)
+                : ''}
+            </div>
+            <div class="room-price">${HotelAPI.paisa(room.pricePerNight)} / Raat</div>
+          </div>
+        `;
+      }).join('')
+    : '<div class="card" style="grid-column:1/-1">Is filter me koi room nahi hai.</div>';
+}
+
+function bookingRow(booking) {
+  return `
+    <div class="booking-row" onclick="bookingKholoById('${booking._id}')">
+      <div>
+        <b>🛏️ Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}</b>
+        <div class="chhota" style="margin-top:4px;line-height:1.6">
+          ${booking.bookingNo} · 📞 ${esc(booking.guest.phone)}<br>
+          Check-in: ${dateTime(booking.checkInDate)}<br>
+          Checkout: ${dateTime(booking.checkOutDate)} · ${booking.nights} Raat
+        </div>
+      </div>
+      <div style="text-align:right">
+        <b>${HotelAPI.paisa(booking.totalAmount)}</b>
+        <div class="chhota">
+          ${booking.dueAmount > 0
+            ? 'Baki ' + HotelAPI.paisa(booking.dueAmount)
+            : '✅ Paid'}
+        </div>
+        <span class="badge ${booking.status === 'check-in' ? 'laal' : 'hara'}">
+          ${booking.status === 'check-in' ? 'Guest Andar' : 'Booking'}
+        </span>
+      </div>
+    </div>
+  `;
+}
+
+function upcomingDikhao() {
+  upcomingBox.innerHTML = upcoming.length
+    ? upcoming.map(bookingRow).join('')
+    : '<div class="chhota">Abhi koi aane wali room booking nahi hai.</div>';
+}
+
+function roomAddKholo() {
+  popupInner.innerHTML = `
+    <b style="font-size:22px">➕ Naya Room</b>
+    <div class="grid2">
+      <div>
+        <label>Room Number *</label>
+        <input id="rNo" placeholder="101">
+      </div>
+      <div>
+        <label>Floor</label>
+        <input id="rFloor" placeholder="Ground Floor" value="Ground Floor">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Room Type</label>
+        <select id="rType">
+          <option value="single">Single</option>
+          <option value="double" selected>Double</option>
+          <option value="family">Family</option>
+          <option value="deluxe">Deluxe</option>
+          <option value="suite">Suite</option>
+          <option value="dormitory">Dormitory</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label>Bed Type</label>
+        <select id="rBed">
+          <option value="single-bed">Single Bed</option>
+          <option value="double-bed" selected>Double Bed</option>
+          <option value="twin-bed">Twin Bed</option>
+          <option value="family-bed">Family Bed</option>
+          <option value="bunk-bed">Bunk Bed</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Kitne Guest</label>
+        <input id="rCapacity" type="number" min="1" max="20" value="2">
+      </div>
+      <div>
+        <label>Ek Raat Ka Rate ₹</label>
+        <input id="rPrice" type="number" min="0" placeholder="1500">
+      </div>
+    </div>
+
+    <label>Extra Guest Charge ₹</label>
+    <input id="rExtra" type="number" min="0" value="0">
+
+    <label class="check-row">
+      <input id="rAc" type="checkbox"> ❄️ AC Room hai
+    </label>
+
+    <label>Suvidha</label>
+    <input id="rAmenities" placeholder="TV, Geyser, WiFi, Attached Bathroom">
+
+    <label>Room ke baare me</label>
+    <textarea id="rDesc" rows="2" placeholder="Bada room, balcony wala..."></textarea>
+
+    <button class="hara" style="width:100%;padding:15px" onclick="roomSave()">
+      ✅ Room Banayein
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px" onclick="popupBand()">Close</button>
+  `;
+  popup.style.display = 'flex';
+}
+
+async function roomSave() {
+  if (!val('rNo')) return HotelAPI.toast('Room number likhein', true);
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post('/room/' + hotelId, {
+      roomNo: val('rNo'),
+      floor: val('rFloor'),
+      roomType: val('rType'),
+      bedType: val('rBed'),
+      capacity: Number(val('rCapacity')) || 2,
+      pricePerNight: num('rPrice'),
+      extraPersonCharge: num('rExtra'),
+      ac: document.getElementById('rAc').checked,
+      amenities: val('rAmenities').split(',').map(x => x.trim()).filter(Boolean),
+      description: val('rDesc')
+    });
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function roomKholo(roomId) {
+  selectedRoom = rooms.find(room => String(room._id) === String(roomId));
+  if (!selectedRoom) return;
+
+  const room = selectedRoom;
+  const status = STATUS[room.status] || STATUS.khali;
+  const booking =
+    andarGuest.find(b => String(b._id) === String(room.currentBookingId)) ||
+    upcoming.find(b => String(b._id) === String(room.currentBookingId));
+
+  popupInner.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+      <div>
+        <div style="font-size:34px;font-weight:900">🛏️ Room ${esc(room.roomNo)}</div>
+        <div class="chhota" style="line-height:1.7;margin-top:5px">
+          ${ROOM_TYPE[room.roomType] || 'Room'} · ${room.capacity} Guest ·
+          ${esc(room.floor)} · ${room.ac ? '❄️ AC' : 'Non-AC'}<br>
+          ${room.amenities?.length ? esc(room.amenities.join(', ')) : ''}
+        </div>
+      </div>
+      <span class="badge ${room.status === 'khali' ? 'hara' : room.status === 'bhara' ? 'laal' : ''}">
+        ${status.icon} ${status.text}
+      </span>
+    </div>
+
+    <div class="bill-box">
+      Ek Raat: <b>${HotelAPI.paisa(room.pricePerNight)}</b>
+      ${room.extraPersonCharge ? '<br>Extra Guest: <b>' + HotelAPI.paisa(room.extraPersonCharge) + '</b>' : ''}
+      ${room.currentGuest?.name ? '<br>Guest: <b>' + esc(room.currentGuest.name) + '</b> · 📞 ' + esc(room.currentGuest.phone) : ''}
+      ${room.currentGuest?.checkOutAt ? '<br>Checkout: <b>' + dateTime(room.currentGuest.checkOutAt) + '</b>' : ''}
+      ${room.housekeepingNote ? '<br>🧹 ' + esc(room.housekeepingNote) : ''}
+    </div>
+
+    ${room.status === 'khali' ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px;font-size:16px"
+        onclick="guestFormKholo(true)">
+        🧳 Guest Check-in Karein
+      </button>
+      <button style="width:100%;padding:14px;margin-top:9px;background:#b45309"
+        onclick="guestFormKholo(false)">
+        📅 Aane Wali Booking Karein
+      </button>
+    ` : ''}
+
+    ${room.status === 'booked' && booking ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+        onclick="bookingKholoById('${booking._id}')">
+        🧳 Booking Wale Guest Ko Check-in Karein
+      </button>
+    ` : ''}
+
+    ${room.status === 'bhara' && booking ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+        onclick="bookingKholoById('${booking._id}')">
+        🧾 Guest Bill / Checkout
+      </button>
+    ` : ''}
+
+    ${room.status === 'safai' ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+        onclick="roomStatusBadlo('khali')">
+        ✅ Safai Ho Gayi, Room Khali
+      </button>
+    ` : ''}
+
+    <div class="action-grid">
+      ${room.status !== 'bhara' && room.status !== 'safai'
+        ? '<button class="halka" onclick="roomStatusBadlo(\'safai\')">🧹 Safai Me Bhejo</button>'
+        : ''}
+      ${room.status !== 'bhara' && room.status !== 'band'
+        ? '<button class="halka" onclick="roomStatusBadlo(\'band\')">⚪ Room Band Karo</button>'
+        : ''}
+      ${room.status === 'band'
+        ? '<button class="hara" onclick="roomStatusBadlo(\'khali\')">🟢 Room Chalu Karo</button>'
+        : ''}
+      <button class="halka" onclick="roomEditKholo()">✏️ Room Edit</button>
+    </div>
+
+    <button class="halka" style="width:100%;padding:13px;margin-top:10px" onclick="popupBand()">Close</button>
+  `;
+
+  popup.style.display = 'flex';
+}
+
+function roomEditKholo() {
+  const room = selectedRoom;
+  if (!room) return;
+
+  popupInner.innerHTML = `
+    <b style="font-size:22px">✏️ Room ${esc(room.roomNo)} Edit</b>
+
+    <label>Floor</label>
+    <input id="eFloor" value="${esc(room.floor)}">
+
+    <div class="grid2">
+      <div>
+        <label>Room Type</label>
+        <select id="eType">
+          ${Object.entries(ROOM_TYPE).map(item => `
+            <option value="${item[0]}" ${room.roomType === item[0] ? 'selected' : ''}>${item[1]}</option>
+          `).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Kitne Guest</label>
+        <input id="eCapacity" type="number" min="1" max="20" value="${room.capacity}">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Ek Raat Ka Rate ₹</label>
+        <input id="ePrice" type="number" min="0" value="${room.pricePerNight}">
+      </div>
+      <div>
+        <label>Extra Guest ₹</label>
+        <input id="eExtra" type="number" min="0" value="${room.extraPersonCharge || 0}">
+      </div>
+    </div>
+
+    <label class="check-row">
+      <input id="eAc" type="checkbox" ${room.ac ? 'checked' : ''}> ❄️ AC Room hai
+    </label>
+
+    <label>Suvidha</label>
+    <input id="eAmenities" value="${esc((room.amenities || []).join(', '))}">
+
+    <label>Room ke baare me</label>
+    <textarea id="eDesc" rows="2">${esc(room.description || '')}</textarea>
+
+    <button class="hara" style="width:100%;padding:15px" onclick="roomEditSave()">
+      ✅ Save Karein
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+      onclick="roomKholo('${room._id}')">Wapas</button>
+  `;
+}
+
+async function roomEditSave() {
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.patch(
+      '/room/' + hotelId + '/' + selectedRoom._id,
+      {
+        floor: val('eFloor'),
+        roomType: val('eType'),
+        capacity: Number(val('eCapacity')) || 2,
+        pricePerNight: num('ePrice'),
+        extraPersonCharge: num('eExtra'),
+        ac: document.getElementById('eAc').checked,
+        amenities: val('eAmenities').split(',').map(x => x.trim()).filter(Boolean),
+        description: val('eDesc')
+      }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function roomStatusBadlo(status) {
+  if (!selectedRoom) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/' + hotelId + '/' + selectedRoom._id + '/status',
+      { status }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function guestFormKholo(checkInNow) {
+  const room = selectedRoom;
+  if (!room) return;
+
+  popupInner.innerHTML = `
+    <b style="font-size:22px">
+      ${checkInNow ? '🧳 Guest Check-in' : '📅 Room Booking'}
+      · Room ${esc(room.roomNo)}
+    </b>
+    <div class="chhota" style="margin-top:5px">
+      ${HotelAPI.paisa(room.pricePerNight)} / Raat · ${room.capacity} Guest
+    </div>
+
+    <label>Guest Ka Naam *</label>
+    <input id="gName" placeholder="Poora naam">
+
+    <label>Mobile Number *</label>
+    <input id="gPhone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+
+    <div class="grid2">
+      <div>
+        <label>Kitne Guest</label>
+        <input id="gGuests" type="number" min="1" max="20" value="2">
+      </div>
+      <div>
+        <label>Bachche</label>
+        <input id="gChildren" type="number" min="0" max="10" value="0">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Check-in Date</label>
+        <input id="gCheckIn" type="date" value="${inputDate(new Date())}" ${checkInNow ? 'disabled' : ''}>
+      </div>
+      <div>
+        <label>Checkout Date *</label>
+        <input id="gCheckOut" type="date" min="${kalKiDate()}" value="${kalKiDate()}">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>ID Proof</label>
+        <select id="gIdType">
+          <option value="">Select Karein</option>
+          <option value="aadhaar">Aadhaar</option>
+          <option value="driving-licence">Driving Licence</option>
+          <option value="voter-id">Voter ID</option>
+          <option value="passport">Passport</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label>ID Ke Last 4 Digit</label>
+        <input id="gIdLast4" type="tel" maxlength="4" placeholder="1234">
+      </div>
+    </div>
+
+    <label>Guest Ka Sheher</label>
+    <input id="gCity" placeholder="Example: Indore">
+
+    <div class="grid2">
+      <div>
+        <label>Ek Raat Ka Rate ₹</label>
+        <input id="gPrice" type="number" min="0" value="${room.pricePerNight}">
+      </div>
+      <div>
+        <label>Discount ₹</label>
+        <input id="gDiscount" type="number" min="0" value="0">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Advance Mila ₹</label>
+        <input id="gAdvance" type="number" min="0" value="0">
+      </div>
+      <div>
+        <label>Payment Mode</label>
+        <select id="gPayMode">
+          <option value="">Abhi Nahi</option>
+          <option value="cash">Cash</option>
+          <option value="upi">UPI</option>
+          <option value="card">Card</option>
+          <option value="online">Online</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Note</label>
+    <input id="gNote" placeholder="Extra bed, jaldi check-in...">
+
+    <button class="hara" style="width:100%;padding:16px;margin-top:8px"
+      onclick="guestSave(${checkInNow})">
+      ${checkInNow ? '✅ Check-in Kar Dein' : '✅ Booking Confirm Karein'}
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+      onclick="roomKholo('${room._id}')">Wapas</button>
+  `;
+
+  popup.style.display = 'flex';
+}
+
+async function guestSave(checkInNow) {
+  const phone = val('gPhone').replace(/\D/g,'').slice(-10);
+
+  if (!val('gName') || phone.length !== 10) {
+    return HotelAPI.toast('Guest ka naam aur 10 digit mobile zaroori hai', true);
+  }
+
+  if (!val('gCheckOut')) {
+    return HotelAPI.toast('Checkout date select karein', true);
+  }
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/' + hotelId + '/' + selectedRoom._id + '/book',
+      {
+        checkInNow,
+        checkInDate: checkInNow
+          ? new Date().toISOString()
+          : val('gCheckIn') + 'T12:00:00',
+        checkOutDate: val('gCheckOut') + 'T11:00:00',
+        guest: {
+          name: val('gName'),
+          phone,
+          city: val('gCity'),
+          idProofType: val('gIdType'),
+          idProofLast4: val('gIdLast4')
+        },
+        totalGuests: Number(val('gGuests')) || 1,
+        children: Number(val('gChildren')) || 0,
+        pricePerNight: num('gPrice'),
+        discount: num('gDiscount'),
+        advanceAmount: num('gAdvance'),
+        paidAmount: num('gAdvance'),
+        paymentMode: val('gPayMode'),
+        note: val('gNote'),
+        source: checkInNow ? 'walk-in' : 'phone'
+      }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function bookingKholoById(bookingId) {
+  selectedBooking =
+    andarGuest.find(b => String(b._id) === String(bookingId)) ||
+    upcoming.find(b => String(b._id) === String(bookingId)) ||
+    window.historyBookings?.find(b => String(b._id) === String(bookingId));
+
+  if (!selectedBooking) {
+    return HotelAPI.toast('Booking nahi mili, page refresh karein', true);
+  }
+
+  bookingKholo(selectedBooking);
+}
+
+function bookingKholo(booking) {
+  selectedBooking = booking;
+
+  const statusText = {
+    pending:'⏳ Booking Request',
+    confirm:'✅ Booking Confirm',
+    'check-in':'🧳 Guest Room Me Hai',
+    'check-out':'✔️ Checkout Ho Gaya',
+    cancel:'❌ Cancel',
+    'no-show':'🚫 Guest Nahi Aaya'
+  }[booking.status] || booking.status;
+
+  popupInner.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+      <div>
+        <b style="font-size:22px">🛏️ Room ${esc(booking.roomNo)}</b>
+        <div class="chhota" style="line-height:1.7;margin-top:5px">
+          Booking: ${esc(booking.bookingNo)}<br>
+          🧳 ${esc(booking.guest.name)} · 📞
+          <a href="tel:${esc(booking.guest.phone)}" style="color:#fbbf24">${esc(booking.guest.phone)}</a>
+          ${booking.guest.city ? '<br>📍 ' + esc(booking.guest.city) : ''}
+          ${booking.guest.idProofType
+            ? '<br>ID: ' + esc(booking.guest.idProofType) +
+              (booking.guest.idProofLast4 ? ' ****' + esc(booking.guest.idProofLast4) : '')
+            : ''}
+        </div>
+      </div>
+      <span class="badge ${booking.status === 'check-in' ? 'laal' : 'hara'}">${statusText}</span>
+    </div>
+
+    <div class="bill-box">
+      Check-in: <b>${dateTime(booking.actualCheckInAt || booking.checkInDate)}</b><br>
+      Checkout: <b>${dateTime(booking.actualCheckOutAt || booking.checkOutDate)}</b><br>
+      Kul: <b>${booking.nights} Raat</b> · ${booking.totalGuests} Guest
+      ${booking.children ? ' · ' + booking.children + ' Bachche' : ''}
+      <hr style="border-color:#374151">
+      Room Charge: <b>${HotelAPI.paisa(booking.roomAmount)}</b><br>
+      Khana Charge: <b>${HotelAPI.paisa(booking.foodAmount)}</b><br>
+      Dusra Charge: <b>${HotelAPI.paisa(booking.otherCharge)}</b><br>
+      Discount: <b>-${HotelAPI.paisa(booking.discount)}</b><br>
+      GST: <b>${HotelAPI.paisa(booking.gstAmount)}</b>
+      <hr style="border-color:#374151">
+      Kul Bill: <b style="font-size:19px">${HotelAPI.paisa(booking.totalAmount)}</b><br>
+      Advance: <b>${HotelAPI.paisa(booking.advanceAmount)}</b> ·
+      Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b><br>
+      ${booking.dueAmount > 0
+        ? '<span class="laal-text"><b>Baki: ' + HotelAPI.paisa(booking.dueAmount) + '</b></span>'
+        : '<span class="hara-text"><b>✅ Payment Done</b></span>'}
+      ${booking.billNo ? '<br>Bill No: <b>' + booking.billNo + '</b>' : ''}
+      ${booking.note ? '<br>Note: ' + esc(booking.note) : ''}
+    </div>
+
+    ${['pending','confirm'].includes(booking.status) ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+        onclick="bookingCheckIn()">
+        🧳 Guest Check-in Karein
+      </button>
+      <div class="action-grid">
+        <button class="halka" onclick="paymentFormKholo()">💵 Advance / Payment</button>
+        <button class="laal" onclick="bookingCancel(false)">❌ Booking Cancel</button>
+      </div>
+      <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+        onclick="bookingCancel(true)">
+        🚫 Guest Nahi Aaya
+      </button>
+    ` : ''}
+
+    ${booking.status === 'check-in' ? `
+      <button class="hara" style="width:100%;padding:16px;margin-top:14px;font-size:16px"
+        onclick="checkoutFormKholo()">
+        🧾 Bill Banakar Checkout Karein
+      </button>
+      <button class="halka" style="width:100%;padding:14px;margin-top:9px"
+        onclick="paymentFormKholo()">
+        💵 Payment Lena Hai
+      </button>
+    ` : ''}
+
+    <button class="halka" style="width:100%;padding:13px;margin-top:10px" onclick="popupBand()">Close</button>
+  `;
+
+  popup.style.display = 'flex';
+}
+
+async function bookingCheckIn() {
+  if (!confirm('Guest ko Room ' + selectedBooking.roomNo + ' me check-in kar dein?')) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/check-in',
+      {}
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function paymentFormKholo() {
+  const booking = selectedBooking;
+
+  popupInner.innerHTML = `
+    <b style="font-size:22px">💵 Payment Lena Hai</b>
+    <div class="bill-box">
+      Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}<br>
+      Kul Bill: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
+      Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b><br>
+      Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
+    </div>
+
+    <label>Kitna Payment Mila ₹</label>
+    <input id="pAmount" type="number" min="1" value="${booking.dueAmount || ''}">
+
+    <label>Payment Mode</label>
+    <select id="pMode">
+      <option value="cash">Cash</option>
+      <option value="upi">UPI</option>
+      <option value="card">Card</option>
+      <option value="online">Online</option>
+    </select>
+
+    <label>Reference / UTR</label>
+    <input id="pReference" placeholder="UPI hai to reference likh sakte hain">
+
+    <button class="hara" style="width:100%;padding:15px;margin-top:8px" onclick="paymentSave()">
+      ✅ Payment Jud Gaya
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+      onclick="bookingKholo(selectedBooking)">Wapas</button>
+  `;
+}
+
+async function paymentSave() {
+  if (!num('pAmount')) return HotelAPI.toast('Payment amount likhein', true);
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/payment',
+      {
+        amount: num('pAmount'),
+        paymentMode: val('pMode'),
+        paymentReference: val('pReference'),
+        advance: selectedBooking.status !== 'check-in'
+      }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function checkoutFormKholo() {
+  const booking = selectedBooking;
+
+  popupInner.innerHTML = `
+    <b style="font-size:22px">🧾 Checkout Bill</b>
+    <div class="chhota" style="margin-top:5px">
+      Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}
+    </div>
+
+    <div class="bill-box">
+      Room Charge: <b>${HotelAPI.paisa(booking.roomAmount)}</b><br>
+      Abhi Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b><br>
+      Abhi Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Khana Charge ₹</label>
+        <input id="cFood" type="number" min="0" value="${booking.foodAmount || 0}">
+      </div>
+      <div>
+        <label>Dusra Charge ₹</label>
+        <input id="cOther" type="number" min="0" value="${booking.otherCharge || 0}">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Discount ₹</label>
+        <input id="cDiscount" type="number" min="0" value="${booking.discount || 0}">
+      </div>
+      <div>
+        <label>Abhi Payment Mila ₹</label>
+        <input id="cPaid" type="number" min="0" value="${booking.dueAmount || 0}">
+      </div>
+    </div>
+
+    <label>Payment Mode</label>
+    <select id="cMode">
+      <option value="cash">Cash</option>
+      <option value="upi">UPI</option>
+      <option value="card">Card</option>
+      <option value="online">Online</option>
+    </select>
+
+    <label class="check-row">
+      <input id="cUdhaar" type="checkbox">
+      Payment baki hai, guest ko udhaar par checkout karo
+    </label>
+
+    <button class="hara" style="width:100%;padding:16px;margin-top:8px" onclick="checkoutSave()">
+      ✅ Checkout Kar Dein
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+      onclick="bookingKholo(selectedBooking)">Wapas</button>
+  `;
+}
+
+async function checkoutSave() {
+  if (!confirm('Guest ka checkout kar dein?\nRoom safai me chala jayega.')) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/check-out',
+      {
+        foodAmount: num('cFood'),
+        otherCharge: num('cOther'),
+        discount: num('cDiscount'),
+        paidAmount: num('cPaid'),
+        paymentMode: val('cMode'),
+        udhaar: document.getElementById('cUdhaar').checked
+      }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function bookingCancel(noShow) {
+  const reason = prompt(
+    noShow ? 'Guest kyun nahi aaya?' : 'Booking cancel karne ka reason likhein',
+    noShow ? 'Guest nahi aaya' : ''
+  );
+
+  if (reason === null) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/cancel',
+      { noShow, reason }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function historySearchBadla() {
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(() => {
+    historyPage = 1;
+    historyLoad(false);
+  }, 450);
+}
+
+function historyFilterBadla(type) {
+  if (type === 'date' && historyDate.value) historyMonth.value = '';
+  if (type === 'month' && historyMonth.value) historyDate.value = '';
+  historyPage = 1;
+  historyLoad(false);
+}
+
+async function historyLoad(append) {
+  const params = new URLSearchParams({
+    page: historyPage,
+    limit: 20,
+    status: historyStatus.value || 'all'
+  });
+
+  if (historySearch.value.trim()) {
+    params.set('search', historySearch.value.trim());
+  }
+  if (historyDate.value) params.set('date', historyDate.value);
+  if (historyMonth.value) params.set('month', historyMonth.value);
+
+  if (!append) {
+    historyList.innerHTML = '<div class="chhota">Guest history load ho rahi hai...</div>';
+  }
+
+  try {
+    const response = await HotelAPI.get(
+      '/room/bookings/' + hotelId + '?' + params.toString()
+    );
+
+    historyLoaded = true;
+    historyTotalPages = response.pagination?.totalPages || 1;
+
+    historySummary.innerHTML =
+      'Kul Guest: <b>' + response.summary.totalBookings + '</b> · ' +
+      'Kul Bill: <b>' + HotelAPI.paisa(response.summary.totalAmount) + '</b><br>' +
+      'Paid: <b>' + HotelAPI.paisa(response.summary.paidAmount) + '</b> · ' +
+      'Baki: <b>' + HotelAPI.paisa(response.summary.dueAmount) + '</b>';
+
+    if (append) {
+      window.historyBookings =
+        (window.historyBookings || []).concat(response.data || []);
+
+      historyList.insertAdjacentHTML(
+        'beforeend',
+        (response.data || []).map(bookingRow).join('')
+      );
+    } else {
+      window.historyBookings = response.data || [];
+      historyList.innerHTML = response.data.length
+        ? response.data.map(bookingRow).join('')
+        : '<div class="chhota">Is search me koi guest nahi mila.</div>';
+    }
+
+    historyMore.style.display =
+      historyPage < historyTotalPages ? 'block' : 'none';
+
+    historyMore.textContent =
+      '⬇️ Aur Guest Dikhao (' + historyPage + '/' + historyTotalPages + ')';
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+    historyList.innerHTML = '<div class="chhota laal-text">Guest history load nahi hui.</div>';
+  }
+}
+
+async function aurHistory() {
+  if (historyPage >= historyTotalPages) return;
+  historyPage++;
+  HotelAPI.loading(true);
+  await historyLoad(true);
+  HotelAPI.loading(false);
+}
+
+function popupBand() {
+  popup.style.display = 'none';
+}
+
+function popupBahir(event) {
+  if (event.target === popup) popupBand();
+}
+
+loadKaro();
+setInterval(() => {
+  if (!document.querySelector('.popup[style*="flex"]')) loadKaro();
+}, 30000);
+</script>
+</body>
+</html>

@@ -1,7 +1,8 @@
-// LOCATION: server/models/hotel/FoodOrder.js - V6 HOTEL SYSTEM - AUTO COMPLETE + AUTO MY BILLS - FULL CODE
-// V6: Payment done + Served = Order automatic complete + Table automatic khali
-// V6: Payment baki + Served = Automatic bill-bana, customer ko payment QR milega
-// V6: Owner bill edit kare to customer ke My Bills me wahi bill update hoga
+// LOCATION: server/models/hotel/FoodOrder.js - V7 HOTEL SYSTEM - ROOM SERVICE + AUTO COMPLETE + AUTO MY BILLS - FULL CODE
+// V7: Room service ka khana guest ke checkout bill me automatic judega
+// V7: Room bill me juda khana alag se My Bills me duplicate nahi jayega
+// Payment done + Served = Order automatic complete
+// Payment baki + Served = Automatic bill-bana
 
 const mongoose = require('mongoose');
 
@@ -51,7 +52,7 @@ const foodOrderSchema = new mongoose.Schema({
 
   orderType: {
     type: String,
-    enum: ['table', 'parcel', 'online', 'delivery'],
+    enum: ['table', 'parcel', 'online', 'delivery', 'room'],
     default: 'table',
     index: true
   },
@@ -71,6 +72,35 @@ const foodOrderSchema = new mongoose.Schema({
 
   tableNo: { type: String, default: '' },
 
+  // Room Service
+  roomId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'HotelRoom',
+    default: null,
+    index: true
+  },
+
+  roomNo: {
+    type: String,
+    default: '',
+    trim: true,
+    uppercase: true
+  },
+
+  roomBookingId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'RoomBooking',
+    default: null,
+    index: true
+  },
+
+  // True = khana ka paisa checkout bill me judega
+  // False = guest khana ka paisa alag se dega
+  roomBillMeJudega: {
+    type: Boolean,
+    default: false
+  },
+
   customer: {
     name: { type: String, default: '' },
     phone: { type: String, default: '' },
@@ -81,6 +111,13 @@ const foodOrderSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     default: null
+  },
+
+  customerUniversalId: {
+    type: String,
+    default: '',
+    trim: true,
+    uppercase: true
   },
 
   items: [orderItemSchema],
@@ -207,9 +244,21 @@ function paymentPoora(order) {
     order.paidAmount >= order.totalAmount;
 }
 
+function roomBillWala(order) {
+  return order.orderType === 'room' &&
+    order.roomBillMeJudega &&
+    order.roomBookingId;
+}
+
 function billBannaChahiye(order) {
   if (!order.totalAmount || order.totalAmount <= 0) return false;
   if (['rejected', 'cancel'].includes(order.status)) return false;
+
+  // Room bill me juda khana checkout bill me jayega
+  // Iska alag bill number aur alag My Bills copy nahi banegi
+  if (roomBillWala(order) && !paymentPoora(order)) {
+    return false;
+  }
 
   if (paymentPoora(order)) return true;
   if (['served', 'bill-bana', 'complete'].includes(order.status)) return true;
@@ -227,6 +276,10 @@ foodOrderSchema.pre('save', async function () {
 
   this.gstAmount = Math.round(taxable * this.gstPercent / 100);
   this.totalAmount = taxable + this.gstAmount + this.deliveryCharge;
+
+  if (this.roomNo) {
+    this.roomNo = String(this.roomNo).trim().toUpperCase();
+  }
 
   if (this.paymentUtr) {
     this.paymentUtr = String(this.paymentUtr)
@@ -262,8 +315,20 @@ foodOrderSchema.pre('save', async function () {
     this.servedAt = new Date();
   }
 
+  // Room service: khana room me pahuch gaya
+  // Paisa checkout par milega, isliye order complete
+  // lekin payment udhaar rahega
+  if (
+    this.status === 'served' &&
+    roomBillWala(this) &&
+    !paymentPoora(this)
+  ) {
+    this.paymentMode = 'udhaar';
+    this.paymentStatus = 'udhaar';
+    this.status = 'complete';
+  }
+
   // Khana served + payment done = automatic complete
-  // Manual bill ya manual complete dabane ki zarurat nahi
   if (
     ['served', 'bill-bana'].includes(this.status) &&
     paymentPoora(this)
@@ -272,7 +337,6 @@ foodOrderSchema.pre('save', async function () {
   }
 
   // Khana served + payment baki = automatic bill
-  // Customer ko bill ke saath payment QR milega
   if (
     this.status === 'served' &&
     !paymentPoora(this) &&
@@ -307,8 +371,50 @@ foodOrderSchema.pre('save', async function () {
   }
 });
 
+async function roomBillSync(order) {
+  if (!roomBillWala(order)) return;
+
+  const RoomBooking = mongoose.models.RoomBooking;
+  if (!RoomBooking) return;
+
+  const FoodOrder = mongoose.model('FoodOrder');
+
+  const roomOrders = await FoodOrder.find({
+    roomBookingId: order.roomBookingId,
+    orderType: 'room',
+    roomBillMeJudega: true,
+    status: { $nin: ['rejected', 'cancel'] }
+  }).lean();
+
+  // Guest ne khana ka kuch paisa alag diya hai
+  // to sirf baki paisa checkout bill me judega
+  const foodAmount = roomOrders.reduce((sum, foodOrder) => {
+    return sum + Math.max(
+      0,
+      Number(foodOrder.totalAmount || 0) -
+      Number(foodOrder.paidAmount || 0)
+    );
+  }, 0);
+
+  const booking = await RoomBooking.findById(order.roomBookingId);
+  if (!booking) return;
+
+  // Checkout ho chuke guest ka purana bill nahi badalna
+  if (booking.status === 'check-out') return;
+
+  booking.foodAmount = foodAmount;
+
+  const orderIds = roomOrders.map(foodOrder => foodOrder._id);
+  booking.foodOrderIds = orderIds;
+
+  await booking.save();
+}
+
 foodOrderSchema.post('save', async function (order) {
   try {
+    // Room service ka khana guest bill me jodo
+    await roomBillSync(order);
+
     // Order complete hote hi table automatic khali
     if (order.status === 'complete' && order.tableId) {
       const HotelTable = mongoose.model('HotelTable');
@@ -369,7 +475,9 @@ foodOrderSchema.post('save', async function (order) {
 
       billNo: String(order.billNo),
       orderNo: order.orderNo,
-      tableNo: order.tableNo || '',
+      tableNo: order.orderType === 'room'
+        ? 'Room ' + (order.roomNo || '')
+        : order.tableNo || '',
 
       items: order.items
         .filter(item => item.kotStatus !== 'cancel')
@@ -422,6 +530,12 @@ foodOrderSchema.post('save', async function (order) {
         orderStatus: order.status,
         paymentTiming: order.paymentTiming,
         customerAddress: order.customer?.address || '',
+        roomId: order.roomId ? String(order.roomId) : '',
+        roomNo: order.roomNo || '',
+        roomBookingId: order.roomBookingId
+          ? String(order.roomBookingId)
+          : '',
+        roomBillMeJudega: !!order.roomBillMeJudega,
         billUpdatedAt: order.billUpdatedAt || new Date()
       }
     });
@@ -440,6 +554,11 @@ foodOrderSchema.index({
   hotelId: 1,
   paymentClaimStatus: 1,
   paymentClaimedAt: -1
+});
+foodOrderSchema.index({
+  roomBookingId: 1,
+  status: 1,
+  createdAt: -1
 });
 
 module.exports =
