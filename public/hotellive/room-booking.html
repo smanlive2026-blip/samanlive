@@ -1,4 +1,4 @@
-<!-- LOCATION: public/hotellive/room-booking.html - V1 HOTEL SYSTEM - CUSTOMER ROOM BOOKING - FULL CODE -->
+<!-- LOCATION: public/hotellive/room-booking.html - V2 HOTEL SYSTEM - DATE TIME RENT KE SAATH ROOM BOOKING - FULL CODE -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -7,15 +7,19 @@
 <title>Room Booking</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
+:root{color-scheme:dark}
 body{background:#111827;color:#f3f4f6}
 .card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
 .chhota{color:#9ca3af}
-input,select,textarea{background:#111827;color:#fff;border-color:#4b5563}
-label{color:#d1d5db}
+input,select,textarea{background:#030712;color:#fff;border:1.5px solid #6b7280;min-height:50px;font-size:16px}
+input[type="date"],input[type="time"]{color-scheme:dark}
+label{color:#fbbf24;font-weight:900}
 .hero{background:linear-gradient(135deg,#030712,#292524);border:1.5px solid #d4af37;border-radius:20px;padding:18px;margin-bottom:12px}
 .hero h2{margin:0;font-size:25px}
 .hero p{margin:7px 0 0;color:#d1d5db;line-height:1.6}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.step-card{border:2px solid #d4af37}
+.step-title{font-size:19px;font-weight:900;margin-bottom:4px}
 .room-card{border:1.5px solid #374151;cursor:pointer}
 .room-card.selected{border:2.5px solid #d4af37;background:#292524;box-shadow:0 12px 30px rgba(212,175,55,.18)}
 .room-card.booked{opacity:.58;cursor:not-allowed}
@@ -29,6 +33,7 @@ label{color:#d1d5db}
 .status-card{border:2px solid #d4af37;background:#292524}
 .bill-box{background:#030712;border:1.5px dashed #d4af37;border-radius:15px;padding:14px;line-height:1.75;margin-top:12px}
 .section-title{font-size:18px;font-weight:900;margin:18px 2px 10px}
+.date-summary{background:#450a0a;border:2px solid #dc2626;border-radius:15px;padding:14px;line-height:1.7;margin:12px 0}
 </style>
 </head>
 <body>
@@ -42,28 +47,42 @@ label{color:#d1d5db}
 <div class="hotel-wrap">
   <div class="hero">
     <h2 id="hotelName">🏨 Hotel</h2>
-    <p>Date aur guest select karo. Jo room khali hoga wahi book hoga. Booking request hotel ko jayegi, hotel confirm karega tab booking pakki hogi.</p>
+    <p>Pehle check-in aur checkout ki date-time select karo. Phir room ka rent dekhkar booking request bhejo. Hotel wala yehi details dekhkar confirm karega.</p>
   </div>
 
   <div id="meriBookingBox"></div>
 
-  <div class="card">
-    <b style="font-size:18px">📅 Kab Rukna Hai?</b>
+  <div class="card step-card">
+    <div class="step-title">1️⃣ Kab Aana Hai, Kab Jaana Hai?</div>
+    <div class="chhota" style="line-height:1.6;margin-bottom:8px">
+      Date aur time select karo, phir khali room aur rent dikhega.
+    </div>
 
     <div class="grid2">
       <div>
-        <label>Check-in Date</label>
+        <label>📅 Check-in Date</label>
         <input id="checkIn" type="date" onchange="dateBadli()">
       </div>
       <div>
-        <label>Checkout Date</label>
-        <input id="checkOut" type="date" onchange="roomsLoad()">
+        <label>🕐 Check-in Time</label>
+        <input id="checkInTime" type="time" value="12:00" onchange="summaryDikhao()">
       </div>
     </div>
 
     <div class="grid2">
       <div>
-        <label>Kitne Guest</label>
+        <label>📅 Checkout Date</label>
+        <input id="checkOut" type="date" onchange="dateBadli()">
+      </div>
+      <div>
+        <label>🕐 Checkout Time</label>
+        <input id="checkOutTime" type="time" value="11:00" onchange="summaryDikhao()">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>🧳 Kitne Guest</label>
         <select id="guests" onchange="roomsLoad()">
           <option value="1">1 Guest</option>
           <option value="2" selected>2 Guest</option>
@@ -76,8 +95,8 @@ label{color:#d1d5db}
         </select>
       </div>
       <div>
-        <label>Bachche</label>
-        <select id="children">
+        <label>👶 Bachche</label>
+        <select id="children" onchange="summaryDikhao()">
           <option value="0">0</option>
           <option value="1">1</option>
           <option value="2">2</option>
@@ -87,19 +106,44 @@ label{color:#d1d5db}
       </div>
     </div>
 
-    <button style="width:100%;padding:14px;margin-top:8px;background:#d4af37;color:#111827" onclick="roomsLoad()">
-      🔍 Khali Room Dekho
+    <div class="date-summary" id="dateSummary"></div>
+
+    <button style="width:100%;padding:15px;background:#d4af37;color:#111827;font-size:16px" onclick="roomsLoad()">
+      🔍 Is Date Par Khali Room Aur Rent Dekho
     </button>
   </div>
 
-  <div class="section-title" id="roomTitle">🛏️ Room Select Karo</div>
+  <div class="section-title" id="roomTitle">2️⃣ Room Aur Rent Select Karo</div>
   <div id="roomList">
     <div class="card"><div class="chhota">Room load ho rahe hain...</div></div>
   </div>
 
-  <div class="card" id="bookingForm" style="display:none">
-    <b style="font-size:19px">🧳 Apni Jaankari</b>
-    <div class="chhota" id="selectedRoomText" style="margin-top:5px;line-height:1.6"></div>
+  <div class="card step-card" id="bookingForm" style="display:none">
+    <div class="step-title">3️⃣ Request Bhejne Se Pehle Details Check Karo</div>
+
+    <div class="date-summary" id="finalSummary"></div>
+
+    <div class="grid2">
+      <div>
+        <label>📅 Check-in Date</label>
+        <input id="finalCheckIn" type="date" onchange="finalDateBadli()">
+      </div>
+      <div>
+        <label>🕐 Check-in Time</label>
+        <input id="finalCheckInTime" type="time" onchange="finalTimeBadla()">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>📅 Checkout Date</label>
+        <input id="finalCheckOut" type="date" onchange="finalDateBadli()">
+      </div>
+      <div>
+        <label>🕐 Checkout Time</label>
+        <input id="finalCheckOutTime" type="time" onchange="finalTimeBadla()">
+      </div>
+    </div>
 
     <label>Apna Naam *</label>
     <input id="guestName" placeholder="Poora naam">
@@ -120,7 +164,7 @@ label{color:#d1d5db}
         📩 Booking Request Bhejo
       </button>
       <div class="chhota" style="text-align:center;margin-top:8px;line-height:1.6">
-        Abhi paisa nahi lagega. Hotel confirm karega tab booking pakki hogi.
+        Hotel wala upar wali date, time, guest aur rent dekhkar confirm karega.
       </div>
     </div>
   </div>
@@ -166,9 +210,17 @@ function inputDate(date) {
 }
 
 function dateText(date) {
-  return new Date(date).toLocaleDateString('en-IN', {
+  return new Date(date + 'T12:00:00').toLocaleDateString('en-IN', {
     day:'numeric', month:'short', year:'numeric'
   });
+}
+
+function timeText(time) {
+  if (!time) return '';
+  return new Date('2000-01-01T' + time + ':00')
+    .toLocaleTimeString('en-IN', {
+      hour:'numeric', minute:'2-digit'
+    });
 }
 
 function dateTime(date) {
@@ -200,23 +252,79 @@ function dateSetup() {
   guestPhone.value =
     localStorage.getItem('meraPhone') ||
     localStorage.getItem('lastHotelOrderPhone') || '';
+
+  summaryDikhao();
+}
+
+function summaryHtml() {
+  return `
+    <b>📅 Check-in:</b> ${dateText(checkIn.value)}
+    · 🕐 ${timeText(checkInTime.value)}<br>
+    <b>📅 Checkout:</b> ${dateText(checkOut.value)}
+    · 🕐 ${timeText(checkOutTime.value)}<br>
+    <b>🧳 Guest:</b> ${guests.value}
+    ${Number(children.value) ? ' · Bachche: ' + children.value : ''}
+    · <b>${nights} Raat</b>
+  `;
+}
+
+function summaryDikhao() {
+  const start = new Date(checkIn.value + 'T12:00:00');
+  const end = new Date(checkOut.value + 'T12:00:00');
+
+  nights = Math.max(
+    1,
+    Math.round((end - start) / 86400000) || 1
+  );
+
+  dateSummary.innerHTML = summaryHtml();
+
+  if (selectedRoom) {
+    finalSummary.innerHTML =
+      '<b style="font-size:17px">🛏️ Room ' +
+      esc(selectedRoom.roomNo) + '</b><br>' +
+      summaryHtml();
+
+    billBox.innerHTML =
+      'Ek Raat Ka Rent: <b>' +
+        HotelAPI.paisa(selectedRoom.pricePerNight) + '</b><br>' +
+      'Kul Raat: <b>' + nights + '</b>' +
+      '<hr style="border-color:#374151">' +
+      'Kul Rent: <b style="font-size:21px">' +
+        HotelAPI.paisa(selectedRoom.pricePerNight * nights) +
+      '</b><br>' +
+      '<span class="chhota">GST ya dusra charge hotel confirm karte samay bata sakta hai.</span>';
+  }
 }
 
 function dateBadli() {
   const checkInDate = new Date(checkIn.value + 'T12:00:00');
-  const checkOutDate = new Date(checkOut.value + 'T11:00:00');
+  let checkOutDate = new Date(checkOut.value + 'T12:00:00');
 
   if (!checkOut.value || checkOutDate <= checkInDate) {
-    const kal = new Date(checkInDate);
-    kal.setDate(kal.getDate() + 1);
-    checkOut.value = inputDate(kal);
+    checkOutDate = new Date(checkInDate);
+    checkOutDate.setDate(checkOutDate.getDate() + 1);
+    checkOut.value = inputDate(checkOutDate);
   }
 
   checkOut.min = inputDate(
     new Date(checkInDate.getTime() + 86400000)
   );
 
+  summaryDikhao();
   roomsLoad();
+}
+
+function finalDateBadli() {
+  checkIn.value = finalCheckIn.value;
+  checkOut.value = finalCheckOut.value;
+  dateBadli();
+}
+
+function finalTimeBadla() {
+  checkInTime.value = finalCheckInTime.value;
+  checkOutTime.value = finalCheckOutTime.value;
+  summaryDikhao();
 }
 
 async function roomsLoad() {
@@ -234,8 +342,10 @@ async function roomsLoad() {
 
   selectedRoom = null;
   bookingForm.style.display = 'none';
+  summaryDikhao();
+
   roomList.innerHTML =
-    '<div class="card"><div class="chhota">Khali room dhoondh rahe hain...</div></div>';
+    '<div class="card"><div class="chhota">Khali room aur rent load ho raha hai...</div></div>';
 
   try {
     const query = new URLSearchParams({
@@ -250,15 +360,16 @@ async function roomsLoad() {
 
     hotel = response.hotel;
     rooms = response.data || [];
-    nights = response.nights || 1;
+    nights = response.nights || nights;
 
     hotelName.textContent = '🏨 ' + hotel.hotelName;
     document.title = hotel.hotelName + ' Room Booking';
 
     roomTitle.textContent =
-      '🛏️ ' + response.availableCount + ' Room Khali Hai · ' +
+      '2️⃣ ' + response.availableCount + ' Room Khali Hai · ' +
       nights + ' Raat';
 
+    summaryDikhao();
     roomsDikhao();
   } catch (e) {
     HotelAPI.toast(e.message, true);
@@ -307,7 +418,7 @@ function roomsDikhao() {
 
         <div class="room-price">
           <b>${HotelAPI.paisa(room.pricePerNight)}</b>
-          <div class="chhota">ek raat</div>
+          <div class="chhota">ek raat ka rent</div>
           <div style="margin-top:7px">
             ${room.available
               ? '<span class="badge hara">🟢 Khali Hai</span>'
@@ -324,12 +435,15 @@ function roomsDikhao() {
         </div>
       ` : ''}
 
-      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed #4b5563">
-        <div class="chhota">
-          ${dateText(checkIn.value)} → ${dateText(checkOut.value)}<br>
-          ${nights} raat ka kul
-        </div>
-        <b style="font-size:19px">${HotelAPI.paisa(room.totalAmount)}</b>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #4b5563;line-height:1.7">
+        <b>📅 Check-in:</b> ${dateText(checkIn.value)}
+        · ${timeText(checkInTime.value)}<br>
+        <b>📅 Checkout:</b> ${dateText(checkOut.value)}
+        · ${timeText(checkOutTime.value)}<br>
+        <b>${nights} Raat Ka Kul Rent:</b>
+        <b style="font-size:20px;color:#fbbf24">
+          ${HotelAPI.paisa(room.pricePerNight * nights)}
+        </b>
       </div>
 
       ${room.available ? `
@@ -355,25 +469,21 @@ function roomSelect(roomId) {
 
   if (!selectedRoom || !selectedRoom.available) return;
 
+  finalCheckIn.value = checkIn.value;
+  finalCheckOut.value = checkOut.value;
+  finalCheckInTime.value = checkInTime.value;
+  finalCheckOutTime.value = checkOutTime.value;
+  finalCheckIn.min = checkIn.min;
+  finalCheckOut.min = checkOut.min;
+
   roomsDikhao();
   bookingForm.style.display = 'block';
-
-  selectedRoomText.innerHTML =
-    '<b style="color:#fbbf24">Room ' + esc(selectedRoom.roomNo) + '</b> · ' +
-    (ROOM_TYPE[selectedRoom.roomType] || 'Room') + '<br>' +
-    dateText(checkIn.value) + ' → ' + dateText(checkOut.value) +
-    ' · ' + nights + ' Raat · ' + guests.value + ' Guest';
-
-  billBox.innerHTML =
-    'Ek Raat: <b>' + HotelAPI.paisa(selectedRoom.pricePerNight) + '</b><br>' +
-    'Kul Raat: <b>' + nights + '</b>' +
-    '<hr style="border-color:#374151">' +
-    'Kul Amount: <b style="font-size:20px">' +
-      HotelAPI.paisa(selectedRoom.totalAmount) + '</b><br>' +
-    '<span class="chhota">GST ya dusra charge hotel confirm karte samay bata sakta hai.</span>';
+  summaryDikhao();
 
   bookBtn.textContent =
-    '📩 Room ' + selectedRoom.roomNo + ' Booking Request Bhejo';
+    '📩 Room ' + selectedRoom.roomNo +
+    ' · ' + HotelAPI.paisa(selectedRoom.pricePerNight * nights) +
+    ' Booking Request Bhejo';
 
   setTimeout(() => {
     bookingForm.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -391,13 +501,17 @@ async function bookingBhejo() {
     return HotelAPI.toast('Naam aur 10 digit mobile number zaroori hai', true);
   }
 
+  if (!checkIn.value || !checkOut.value) {
+    return HotelAPI.toast('Check-in aur checkout date select karo', true);
+  }
+
   HotelAPI.loading(true);
   try {
     const response = await HotelAPI.post('/room/public/book', {
       hotelId,
       roomId: selectedRoom._id,
-      checkInDate: checkIn.value,
-      checkOutDate: checkOut.value,
+      checkInDate: checkIn.value + 'T' + (checkInTime.value || '12:00') + ':00',
+      checkOutDate: checkOut.value + 'T' + (checkOutTime.value || '11:00') + ':00',
       totalGuests: Number(guests.value) || 1,
       children: Number(children.value) || 0,
       guest: {
@@ -479,7 +593,8 @@ function meriBookingDikhao(booking, message) {
           <div class="chhota" style="margin-top:5px;line-height:1.7">
             ${esc(booking.hotelName || hotel?.hotelName || 'Hotel')}<br>
             Room ${esc(booking.roomNo)} · Booking ${esc(booking.bookingNo)}<br>
-            ${dateTime(booking.checkInDate)} → ${dateTime(booking.checkOutDate)}<br>
+            <b>Check-in:</b> ${dateTime(booking.checkInDate)}<br>
+            <b>Checkout:</b> ${dateTime(booking.checkOutDate)}<br>
             ${booking.nights} Raat · ${booking.totalGuests} Guest
           </div>
         </div>
@@ -487,6 +602,7 @@ function meriBookingDikhao(booking, message) {
       </div>
 
       <div class="bill-box">
+        Ek Raat Ka Rent: <b>${HotelAPI.paisa(booking.pricePerNight)}</b><br>
         Kul Amount: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
         Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b> ·
         Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
