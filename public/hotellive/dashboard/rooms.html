@@ -1,5 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/rooms.html - V2 HOTEL SYSTEM - ROOM MAP + ROOM SERVICE KHANA ORDER - FULL CODE -->
-<!-- V2: Bhare room se khana order, kitchen KOT, checkout bill me automatic paisa -->
+<!-- LOCATION: public/hotellive/dashboard/rooms.html - V3 HOTEL SYSTEM - CUSTOMER ROOM REQUEST CONFIRM REJECT - FULL CODE -->
+<!-- V3: Customer room booking request, owner confirm/reject, room service -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -19,6 +19,8 @@ label{color:#d1d5db}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
 .summary .card{text-align:center;padding:14px 6px}
 .summary b{font-size:25px;display:block}
+.pending-alert{display:none;border:2.5px solid #dc2626;background:#450a0a;color:#fff;border-radius:17px;padding:15px;margin-bottom:12px;box-shadow:0 12px 30px rgba(220,38,38,.25);cursor:pointer}
+.pending-alert.show{display:block}
 .filter-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
 .filter-btn{white-space:nowrap;background:#1f2937;color:#f3f4f6;border:1.5px solid #374151;padding:11px 15px}
 .filter-btn.on{background:#d4af37;color:#111827;border-color:#d4af37}
@@ -37,6 +39,7 @@ label{color:#d1d5db}
 .section-title{font-size:18px;font-weight:900;margin:18px 2px 10px}
 .booking-row{display:flex;justify-content:space-between;gap:11px;align-items:center;padding:12px 0;border-bottom:1px solid #374151;cursor:pointer}
 .booking-row:last-child{border-bottom:none}
+.booking-row.pending-row{background:#450a0a;margin:0 -12px;padding:12px;border-radius:12px;border:1.5px solid #dc2626}
 .popup{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;align-items:flex-end;z-index:90}
 .popup-inner{background:#111827;color:#f3f4f6;width:100%;max-width:760px;margin:auto;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:19px;border-top:2px solid #d4af37}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -72,9 +75,24 @@ label{color:#d1d5db}
 <div class="hotel-wrap">
   <div class="hero">
     <h2 id="hotelTitle">🏨 Hotel Rooms</h2>
-    <p>Khali room, bhara room, safai, guest check-in, room service aur checkout ek jagah.</p>
+    <p>Khali room, bhara room, safai, customer booking request, guest check-in, room service aur checkout ek jagah.</p>
     <button style="width:100%;padding:15px;margin-top:14px;background:#d4af37;color:#111827" onclick="roomAddKholo()">
       ➕ Naya Room Banayein
+    </button>
+  </div>
+
+  <div class="pending-alert" id="pendingAlert" onclick="pendingParJao()">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+      <div>
+        <b style="font-size:18px">🔔 Customer Room Booking Request</b>
+        <div style="font-size:13px;opacity:.92;margin-top:4px" id="pendingAlertText">
+          Customer ne room manga hai
+        </div>
+      </div>
+      <span class="badge laal" id="pendingAlertCount">0</span>
+    </div>
+    <button class="hara" style="width:100%;padding:14px;margin-top:12px">
+      ✅ Request Check Karke Confirm Karein
     </button>
   </div>
 
@@ -96,7 +114,7 @@ label{color:#d1d5db}
     <div class="filter-row" id="filterRow"></div>
     <div class="room-grid" id="roomGrid"></div>
 
-    <div class="section-title">📅 Aane Wali Booking</div>
+    <div class="section-title" id="upcomingTitle">📅 Aane Wali Booking</div>
     <div class="card" id="upcomingBox">
       <div class="chhota">Booking load ho rahi hai...</div>
     </div>
@@ -123,6 +141,7 @@ label{color:#d1d5db}
       <label>Status</label>
       <select id="historyStatus" onchange="historyPage=1;historyLoad(false)">
         <option value="all">Sab Guest</option>
+        <option value="pending">Booking Request</option>
         <option value="confirm">Booking Confirm</option>
         <option value="check-in">Room Me Hai</option>
         <option value="check-out">Checkout Ho Gaya</option>
@@ -164,6 +183,7 @@ let historyTimer = null;
 let historyLoaded = false;
 let menuItems = [];
 let foodCart = {};
+let puranaPendingCount = -1;
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('rooms');
 HotelAPI.setMode('hotel');
@@ -197,7 +217,7 @@ const ROOM_TYPE = {
 function dateTime(date) {
   if (!date) return '';
   return new Date(date).toLocaleString('en-IN', {
-    day:'2-digit', month:'short',
+    day:'2-digit', month:'short', year:'numeric',
     hour:'numeric', minute:'2-digit'
   });
 }
@@ -215,6 +235,22 @@ function kalKiDate() {
   return inputDate(d);
 }
 
+function ghanti() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.15;
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.4);
+  } catch (e) {}
+
+  if (navigator.vibrate) navigator.vibrate([250,120,250]);
+}
+
 function tabBadlo(tab) {
   activeTab = tab;
   tabRooms.classList.toggle('on', tab === 'rooms');
@@ -222,16 +258,22 @@ function tabBadlo(tab) {
   roomsView.style.display = tab === 'rooms' ? 'block' : 'none';
   historyView.style.display = tab === 'history' ? 'block' : 'none';
 
-  if (tab === 'history' && !historyLoaded) {
-    historyLoad(false);
-  }
+  if (tab === 'history' && !historyLoaded) historyLoad(false);
 }
 
-async function loadKaro() {
+function pendingParJao() {
+  tabBadlo('rooms');
+  setTimeout(() => {
+    upcomingTitle.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 80);
+}
+
+async function loadKaro(showLoading = true) {
   if (!HotelAPI.loginCheck()) return;
   if (!hotelId) return HotelAPI.toast('Hotel select nahi hua', true);
 
-  HotelAPI.loading(true);
+  if (showLoading) HotelAPI.loading(true);
+
   try {
     const response = await HotelAPI.get('/room/' + hotelId);
     rooms = response.data || [];
@@ -246,15 +288,31 @@ async function loadKaro() {
     sumBand.textContent = response.ginati.band;
     sumTotal.textContent = response.ginati.total;
 
+    const pending = upcoming.filter(b => b.status === 'pending');
+
+    pendingAlert.classList.toggle('show', pending.length > 0);
+    pendingAlertCount.textContent = pending.length;
+    pendingAlertText.textContent = pending.length
+      ? pending[0].guest.name + ' ne Room ' + pending[0].roomNo +
+        ' manga hai · ' + dateTime(pending[0].checkInDate)
+      : 'Customer ne room manga hai';
+
+    if (puranaPendingCount >= 0 && pending.length > puranaPendingCount) {
+      ghanti();
+      HotelAPI.toast('🔔 Nayi room booking request aayi hai');
+    }
+    puranaPendingCount = pending.length;
+
     filterDikhao();
     roomsDikhao();
     upcomingDikhao();
   } catch (e) {
-    HotelAPI.toast(e.message, true);
+    if (showLoading) HotelAPI.toast(e.message, true);
     roomGrid.innerHTML =
       '<div class="card">Room load nahi hue. Server me room route laga hai ya nahi check karein.</div>';
   }
-  HotelAPI.loading(false);
+
+  if (showLoading) HotelAPI.loading(false);
 }
 
 function filterDikhao() {
@@ -300,6 +358,11 @@ function roomsDikhao() {
   roomGrid.innerHTML = list.length
     ? list.map(room => {
         const status = STATUS[room.status] || STATUS.khali;
+        const pending = upcoming.find(b =>
+          String(b.roomId) === String(room._id) &&
+          b.status === 'pending'
+        );
+
         return `
           <div class="room-card ${room.status}" onclick="roomKholo('${room._id}')">
             <div class="room-no">${esc(room.roomNo)}</div>
@@ -307,12 +370,9 @@ function roomsDikhao() {
             <div class="room-meta">
               ${ROOM_TYPE[room.roomType] || 'Room'} · ${room.capacity} Guest<br>
               ${esc(room.floor)} · ${room.ac ? '❄️ AC' : 'Non-AC'}
-              ${room.currentGuest?.name
-                ? '<br>🧳 ' + esc(room.currentGuest.name)
-                : ''}
-              ${room.currentGuest?.checkOutAt
-                ? '<br>Checkout: ' + dateTime(room.currentGuest.checkOutAt)
-                : ''}
+              ${room.currentGuest?.name ? '<br>🧳 ' + esc(room.currentGuest.name) : ''}
+              ${room.currentGuest?.checkOutAt ? '<br>Checkout: ' + dateTime(room.currentGuest.checkOutAt) : ''}
+              ${pending ? '<br>🔔 Booking request aayi hai' : ''}
             </div>
             <div class="room-price">${HotelAPI.paisa(room.pricePerNight)} / Raat</div>
           </div>
@@ -321,18 +381,37 @@ function roomsDikhao() {
     : '<div class="card" style="grid-column:1/-1">Is filter me koi room nahi hai.</div>';
 }
 
+function bookingBadge(booking) {
+  if (booking.status === 'pending') {
+    return '<span class="badge laal">🔔 Request Aayi Hai</span>';
+  }
+  if (booking.status === 'confirm') {
+    return '<span class="badge hara">✅ Booking Confirm</span>';
+  }
+  if (booking.status === 'check-in') {
+    return '<span class="badge laal">🧳 Guest Andar</span>';
+  }
+  if (booking.status === 'check-out') {
+    return '<span class="badge hara">✔️ Checkout</span>';
+  }
+  if (booking.status === 'cancel') {
+    return '<span class="badge laal">❌ Cancel</span>';
+  }
+  return '<span class="badge">' + esc(booking.status) + '</span>';
+}
+
 function bookingRow(booking) {
   return `
-    <div class="booking-row" onclick="bookingKholoById('${booking._id}')">
+    <div class="booking-row ${booking.status === 'pending' ? 'pending-row' : ''}"
+      onclick="bookingKholoById('${booking._id}')">
       <div>
         <b>🛏️ Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}</b>
         <div class="chhota" style="margin-top:4px;line-height:1.6">
-          ${booking.bookingNo} · 📞 ${esc(booking.guest.phone)}<br>
+          ${booking.bookingNo} · 📞 ${esc(booking.guest.phone)}
+          ${booking.source === 'customer' ? ' · 📱 Online Request' : ''}<br>
           Check-in: ${dateTime(booking.checkInDate)}<br>
           Checkout: ${dateTime(booking.checkOutDate)} · ${booking.nights} Raat
-          ${booking.foodAmount
-            ? '<br>🍽️ Khana: ' + HotelAPI.paisa(booking.foodAmount)
-            : ''}
+          ${booking.foodAmount ? '<br>🍽️ Khana: ' + HotelAPI.paisa(booking.foodAmount) : ''}
         </div>
       </div>
       <div style="text-align:right">
@@ -342,17 +421,29 @@ function bookingRow(booking) {
             ? 'Baki ' + HotelAPI.paisa(booking.dueAmount)
             : '✅ Paid'}
         </div>
-        <span class="badge ${booking.status === 'check-in' ? 'laal' : 'hara'}">
-          ${booking.status === 'check-in' ? 'Guest Andar' : 'Booking'}
-        </span>
+        ${bookingBadge(booking)}
       </div>
     </div>
   `;
 }
 
 function upcomingDikhao() {
-  upcomingBox.innerHTML = upcoming.length
-    ? upcoming.map(bookingRow).join('')
+  const sorted = [...upcoming].sort((a,b) => {
+    const order = {pending:0, confirm:1};
+    if (order[a.status] !== order[b.status]) {
+      return order[a.status] - order[b.status];
+    }
+    return new Date(a.checkInDate) - new Date(b.checkInDate);
+  });
+
+  const pendingCount = sorted.filter(b => b.status === 'pending').length;
+
+  upcomingTitle.textContent = pendingCount
+    ? '🔔 Booking Request Aur Aane Wali Booking'
+    : '📅 Aane Wali Booking';
+
+  upcomingBox.innerHTML = sorted.length
+    ? sorted.map(bookingRow).join('')
     : '<div class="chhota">Abhi koi aane wali room booking nahi hai.</div>';
 }
 
@@ -465,6 +556,11 @@ function roomKholo(roomId) {
     andarGuest.find(b => String(b._id) === String(room.currentBookingId)) ||
     upcoming.find(b => String(b._id) === String(room.currentBookingId));
 
+  const pending = upcoming.find(b =>
+    String(b.roomId) === String(room._id) &&
+    b.status === 'pending'
+  );
+
   popupInner.innerHTML = `
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
       <div>
@@ -488,6 +584,16 @@ function roomKholo(roomId) {
       ${booking?.foodAmount ? '<br>🍽️ Khana Bill: <b>' + HotelAPI.paisa(booking.foodAmount) + '</b>' : ''}
       ${room.housekeepingNote ? '<br>🧹 ' + esc(room.housekeepingNote) : ''}
     </div>
+
+    ${pending ? `
+      <button class="laal" style="width:100%;padding:16px;margin-top:14px;font-size:16px"
+        onclick="bookingKholoById('${pending._id}')">
+        🔔 Customer Booking Request Dekhein
+      </button>
+      <div class="chhota" style="text-align:center;margin-top:7px">
+        ${esc(pending.guest.name)} · ${dateTime(pending.checkInDate)}
+      </div>
+    ` : ''}
 
     ${room.status === 'khali' ? `
       <button class="hara" style="width:100%;padding:16px;margin-top:14px;font-size:16px"
@@ -550,7 +656,6 @@ function roomEditKholo() {
 
   popupInner.innerHTML = `
     <b style="font-size:22px">✏️ Room ${esc(room.roomNo)} Edit</b>
-
     <label>Floor</label>
     <input id="eFloor" value="${esc(room.floor)}">
 
@@ -813,7 +918,7 @@ function bookingKholo(booking) {
   selectedBooking = booking;
 
   const statusText = {
-    pending:'⏳ Booking Request',
+    pending:'🔔 Booking Request',
     confirm:'✅ Booking Confirm',
     'check-in':'🧳 Guest Room Me Hai',
     'check-out':'✔️ Checkout Ho Gaya',
@@ -826,7 +931,8 @@ function bookingKholo(booking) {
       <div>
         <b style="font-size:22px">🛏️ Room ${esc(booking.roomNo)}</b>
         <div class="chhota" style="line-height:1.7;margin-top:5px">
-          Booking: ${esc(booking.bookingNo)}<br>
+          Booking: ${esc(booking.bookingNo)}
+          ${booking.source === 'customer' ? ' · 📱 Online Request' : ''}<br>
           🧳 ${esc(booking.guest.name)} · 📞
           <a href="tel:${esc(booking.guest.phone)}" style="color:#fbbf24">${esc(booking.guest.phone)}</a>
           ${booking.guest.city ? '<br>📍 ' + esc(booking.guest.city) : ''}
@@ -836,7 +942,7 @@ function bookingKholo(booking) {
             : ''}
         </div>
       </div>
-      <span class="badge ${booking.status === 'check-in' ? 'laal' : 'hara'}">${statusText}</span>
+      <span class="badge ${booking.status === 'pending' || booking.status === 'check-in' ? 'laal' : 'hara'}">${statusText}</span>
     </div>
 
     <div class="bill-box">
@@ -861,6 +967,33 @@ function bookingKholo(booking) {
       ${booking.note ? '<br>Note: ' + esc(booking.note) : ''}
     </div>
 
+    ${booking.status === 'pending' ? `
+      <div class="bill-box" style="border-color:#dc2626;background:#450a0a">
+        <b>🔔 Customer ne room manga hai</b>
+        <div class="chhota" style="color:#fecaca;margin-top:4px;line-height:1.6">
+          Confirm karne par customer ko booking pakki dikhegi.
+          Reject karne par room dusre customer ke liye khul jayega.
+        </div>
+      </div>
+
+      <button class="hara" style="width:100%;padding:17px;margin-top:14px;font-size:17px"
+        onclick="bookingConfirm()">
+        ✅ Booking Confirm Karein
+      </button>
+
+      <div class="action-grid">
+        <button class="halka" onclick="paymentFormKholo()">💵 Advance Lena Hai</button>
+        <button class="halka" onclick="window.open('https://wa.me/91${esc(booking.guest.phone)}')">
+          💬 WhatsApp
+        </button>
+      </div>
+
+      <button class="laal" style="width:100%;padding:14px;margin-top:9px"
+        onclick="bookingReject()">
+        ❌ Booking Reject Karein
+      </button>
+    ` : ''}
+
     ${booking.status === 'check-in' ? `
       <button style="width:100%;padding:16px;margin-top:14px;background:#ea580c;font-size:16px"
         onclick="foodOrderKholo()">
@@ -871,7 +1004,7 @@ function bookingKholo(booking) {
       </div>
     ` : ''}
 
-    ${['pending','confirm'].includes(booking.status) ? `
+    ${booking.status === 'confirm' ? `
       <button class="hara" style="width:100%;padding:16px;margin-top:14px"
         onclick="bookingCheckIn()">
         🧳 Guest Check-in Karein
@@ -902,9 +1035,56 @@ function bookingKholo(booking) {
 
   popup.style.display = 'flex';
 
-  if (booking.status === 'check-in') {
-    foodHistoryLoad();
+  if (booking.status === 'check-in') foodHistoryLoad();
+}
+
+async function bookingConfirm() {
+  if (!confirm(
+    'Room ' + selectedBooking.roomNo + ' ki booking confirm kar dein?\n\n' +
+    selectedBooking.guest.name + ' · ' +
+    dateTime(selectedBooking.checkInDate)
+  )) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/confirm',
+      {}
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
   }
+  HotelAPI.loading(false);
+}
+
+async function bookingReject() {
+  const reason = prompt(
+    'Booking reject karne ka reason likhein',
+    'Is date par room available nahi hai'
+  );
+
+  if (reason === null) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/cancel',
+      { reason }
+    );
+
+    HotelAPI.toast('Booking reject kar di gayi hai');
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
 }
 
 async function foodHistoryLoad() {
@@ -1091,6 +1271,9 @@ function cartDikhao() {
 
   const items = Object.values(foodCart);
   const total = cartTotal();
+  const note = val('foodNote');
+  const roomBillChecked =
+    document.getElementById('roomBillMeJudega')?.checked !== false;
 
   bar.innerHTML = `
     ${items.length ? `
@@ -1103,10 +1286,10 @@ function cartDikhao() {
     ` : ''}
 
     <label>Kitchen ke liye note</label>
-    <input id="foodNote" placeholder="Kam mirchi, bina pyaaz...">
+    <input id="foodNote" placeholder="Kam mirchi, bina pyaaz..." value="${esc(note)}">
 
     <label class="check-row">
-      <input id="roomBillMeJudega" type="checkbox" checked>
+      <input id="roomBillMeJudega" type="checkbox" ${roomBillChecked ? 'checked' : ''}>
       Paisa checkout bill me jodo
     </label>
 
@@ -1441,8 +1624,8 @@ function popupBahir(event) {
 
 loadKaro();
 setInterval(() => {
-  if (popup.style.display !== 'flex') loadKaro();
-}, 30000);
+  if (popup.style.display !== 'flex') loadKaro(false);
+}, 15000);
 </script>
 </body>
 </html>

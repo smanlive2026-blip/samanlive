@@ -1,4 +1,5 @@
-<!-- LOCATION: public/hotellive/detail.html - V9 HOTEL SYSTEM - PHASI PATTI FIX - FULL CODE -->
+<!-- LOCATION: public/hotellive/detail.html - V10 HOTEL SYSTEM - ROOM BOOKING BUTTON - FULL CODE -->
+<!-- V10: Hotel mode me Room Book Karo button + meri room booking status -->
 <!-- V9: Served + Payment Done = Complete, patti par hamesha X, 12 second me khud saaf -->
 <!DOCTYPE html>
 <html lang="hi">
@@ -31,6 +32,10 @@ body{padding-bottom:104px}
 .t-box.band{background:linear-gradient(180deg,#a8b6c6,#94a3b8)}
 .t-box.gol{border-radius:50% 50% 16px 16px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:700;margin-top:4px}
+.room-main-btn{width:100%;padding:19px;margin:2px 0 12px;border-radius:16px;background:linear-gradient(135deg,#713f12,#d4af37);color:#111827;font-size:19px;font-weight:900;box-shadow:0 12px 28px rgba(212,175,55,.28);display:none}
+.room-main-btn small{display:block;font-size:12px;font-weight:700;opacity:.85;margin-top:3px}
+.my-room-card{display:none;border:2px solid #d4af37;background:#292524;color:#f3f4f6;cursor:pointer}
+.my-room-card.show{display:block}
 .menu-main-btn{width:100%;padding:18px;margin:2px 0 12px;border-radius:16px;background:linear-gradient(135deg,#14532d,#16a34a);font-size:18px;box-shadow:0 10px 24px rgba(22,101,52,.28)}
 .menu-main-btn small{display:block;font-size:12px;font-weight:600;opacity:.88;margin-top:3px}
 .action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
@@ -90,6 +95,7 @@ body.hotel .chhota{color:#9ca3af}
 body.hotel .owner-row{background:#111827;border:1px solid #d4af37}
 body.hotel .area-box{background:#111827;border-color:#d4af37}
 body.hotel .action-grid button{background:#1f2937;color:#f3f4f6;border-color:#374151}
+body.hotel .my-room-card{background:#292524;color:#f3f4f6;border:2px solid #d4af37}
 </style>
 </head>
 <body>
@@ -107,6 +113,21 @@ body.hotel .action-grid button{background:#1f2937;color:#f3f4f6;border-color:#37
     <div class="legend">
       <span>🟢 Available</span><span>🔴 Occupied</span>
       <span>🟠 Bill</span><span>🟡 Booked</span><span>⚪ Closed</span>
+    </div>
+  </div>
+
+  <button class="room-main-btn" id="roomBtn" onclick="roomBookingKholo()">
+    🛏️ Room Book Karo
+    <small>Date select karke khali room dekho</small>
+  </button>
+
+  <div class="card my-room-card" id="myRoomCard" onclick="roomBookingKholo()">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+      <div>
+        <b id="myRoomTitle">🛏️ Meri Room Booking</b>
+        <div class="chhota" id="myRoomDetail" style="margin-top:5px;line-height:1.6"></div>
+      </div>
+      <span class="badge" id="myRoomBadge">Status</span>
     </div>
   </div>
 
@@ -217,6 +238,13 @@ async function shuru() {
 
     banquetBtn.style.display = hotel.features?.banquet ? 'block' : 'none';
 
+    roomBtn.style.display =
+      hotel.mode === 'hotel' && hotel.features?.rooms
+        ? 'block'
+        : 'none';
+
+    meriRoomBookingLoad();
+
     await tableMapLoad();
     reviewLoad();
     liveOrderLoad();
@@ -224,6 +252,71 @@ async function shuru() {
     HotelAPI.toast(e.message, true);
   }
   HotelAPI.loading(false);
+}
+
+function roomBookingKholo() {
+  location.href =
+    '/hotellive/room-booking.html?hotelId=' +
+    encodeURIComponent(hotelId);
+}
+
+async function meriRoomBookingLoad() {
+  let meri = null;
+
+  try {
+    meri = JSON.parse(
+      localStorage.getItem('meriRoomBooking') || 'null'
+    );
+  } catch (e) {}
+
+  if (
+    !meri?.id ||
+    !meri?.phone ||
+    meri.hotelId !== hotelId ||
+    hotel.mode !== 'hotel'
+  ) {
+    myRoomCard.classList.remove('show');
+    return;
+  }
+
+  try {
+    const response = await HotelAPI.get(
+      '/room/public/status/' + meri.id +
+      '?phone=' + encodeURIComponent(meri.phone)
+    );
+
+    const booking = response.data;
+
+    const status = {
+      pending: ['⏳ Hotel Confirm Karega', 'laal'],
+      confirm: ['✅ Booking Confirm', 'hara'],
+      'check-in': ['🧳 Check-in Ho Gaya', 'hara'],
+      'check-out': ['✔️ Checkout Ho Gaya', 'hara'],
+      cancel: ['❌ Booking Cancel', 'laal'],
+      'no-show': ['🚫 Guest Nahi Pahuncha', 'laal']
+    }[booking.status] || [booking.status, ''];
+
+    myRoomTitle.textContent =
+      '🛏️ Room ' + booking.roomNo + ' Booking';
+
+    myRoomDetail.innerHTML =
+      new Date(booking.checkInDate).toLocaleDateString('en-IN', {
+        day:'numeric', month:'short'
+      }) +
+      ' → ' +
+      new Date(booking.checkOutDate).toLocaleDateString('en-IN', {
+        day:'numeric', month:'short'
+      }) +
+      ' · ' + booking.nights + ' Raat<br>' +
+      'Kul ' + HotelAPI.paisa(booking.totalAmount) +
+      ' · Baki ' + HotelAPI.paisa(booking.dueAmount);
+
+    myRoomBadge.textContent = status[0];
+    myRoomBadge.className = 'badge ' + status[1];
+    myRoomCard.classList.add('show');
+  } catch (e) {
+    myRoomCard.classList.remove('show');
+  }
 }
 
 function paymentDone(order) {
@@ -272,7 +365,8 @@ function liveInfo(order) {
       icon:'✅', cls:'ready', step:4,
       title:'Khana ready hai',
       sub: paid ? 'Payment Done · ' + billText(order) :
-        order.orderType === 'table' ? 'Table par serve kiya jayega' : 'Order ready hai'
+        order.orderType === 'table' ? 'Table par serve kiya jayega' :
+        order.orderType === 'room' ? 'Room me pahuchaya jayega' : 'Order ready hai'
     },
     'served': paid ? {
       icon:'✅', cls:'complete', step:5,
@@ -294,10 +388,15 @@ function liveInfo(order) {
     },
     'complete': {
       icon: paid ? '✅' : '🎉', cls:'complete', step:5,
-      title: paid ? 'Payment Done, order complete' : 'Order complete ho gaya',
-      sub: order.billNo
-        ? 'Bill ' + order.billNo + ' Profile ke My Bills me bhej diya'
-        : 'Dhanyavaad, dobara zaroor aaiye'
+      title: paid ? 'Payment Done, order complete' :
+        order.orderType === 'room' && order.roomBillMeJudega
+          ? 'Khana room me pahuch gaya'
+          : 'Order complete ho gaya',
+      sub: order.orderType === 'room' && order.roomBillMeJudega && !paid
+        ? 'Paisa checkout bill me jud gaya hai'
+        : order.billNo
+          ? 'Bill ' + order.billNo + ' Profile ke My Bills me bhej diya'
+          : 'Dhanyavaad, dobara zaroor aaiye'
     },
     'rejected': {
       icon:'❌', cls:'rejected', step:0,
@@ -403,9 +502,11 @@ function liveStripDikhao() {
   if (!liveOrder) return;
 
   const info = liveInfo(liveOrder);
-  const jagah = liveOrder.orderType === 'table'
-    ? 'Table ' + (liveOrder.tableNo || '')
-    : liveOrder.orderType === 'delivery' ? 'Delivery' : 'Parcel';
+  const jagah = liveOrder.orderType === 'room'
+    ? 'Room ' + (liveOrder.roomNo || '')
+    : liveOrder.orderType === 'table'
+      ? 'Table ' + (liveOrder.tableNo || '')
+      : liveOrder.orderType === 'delivery' ? 'Delivery' : 'Parcel';
 
   const paymentBaki =
     ['payment-pending','bill-bana'].includes(liveOrder.status) &&
@@ -556,11 +657,11 @@ function liveOrderKholo() {
       ${order.billNo ? '<div class="order-line"><span>Bill No.</span><b>' + esc(order.billNo) + '</b></div>' : ''}
       <div class="order-line">
         <span>Type</span>
-        <b>${order.orderType === 'table' ? 'Dine-In · Table ' + esc(order.tableNo || '') : order.orderType === 'delivery' ? 'Delivery' : 'Parcel'}</b>
+        <b>${order.orderType === 'room' ? 'Room Service · Room ' + esc(order.roomNo || '') : order.orderType === 'table' ? 'Dine-In · Table ' + esc(order.tableNo || '') : order.orderType === 'delivery' ? 'Delivery' : 'Parcel'}</b>
       </div>
       <div class="order-line">
         <span>Payment</span>
-        <b>${paid ? '✅ Payment Done' : order.paidAmount > 0 ? '◐ Partial Payment' : '⏳ Payment Baki'}</b>
+        <b>${paid ? '✅ Payment Done' : order.orderType === 'room' && order.roomBillMeJudega ? '🧾 Checkout Bill Me Judega' : order.paidAmount > 0 ? '◐ Partial Payment' : '⏳ Payment Baki'}</b>
       </div>
       <div class="order-line"><span>Paid Amount</span><b>${HotelAPI.paisa(order.paidAmount)}</b></div>
       <div class="order-line" style="border:none"><span>Total</span><b>${HotelAPI.paisa(order.totalAmount)}</b></div>
@@ -992,6 +1093,7 @@ shuru();
 
 setInterval(liveOrderLoad, 4000);
 setInterval(tableMapLoad, 20000);
+setInterval(meriRoomBookingLoad, 15000);
 </script>
 </body>
 </html>

@@ -1,0 +1,558 @@
+<!-- LOCATION: public/hotellive/room-booking.html - V1 HOTEL SYSTEM - CUSTOMER ROOM BOOKING - FULL CODE -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room Booking</title>
+<link rel="stylesheet" href="/hotellive/assets/hotel.css">
+<style>
+body{background:#111827;color:#f3f4f6}
+.card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
+.chhota{color:#9ca3af}
+input,select,textarea{background:#111827;color:#fff;border-color:#4b5563}
+label{color:#d1d5db}
+.hero{background:linear-gradient(135deg,#030712,#292524);border:1.5px solid #d4af37;border-radius:20px;padding:18px;margin-bottom:12px}
+.hero h2{margin:0;font-size:25px}
+.hero p{margin:7px 0 0;color:#d1d5db;line-height:1.6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.room-card{border:1.5px solid #374151;cursor:pointer}
+.room-card.selected{border:2.5px solid #d4af37;background:#292524;box-shadow:0 12px 30px rgba(212,175,55,.18)}
+.room-card.booked{opacity:.58;cursor:not-allowed}
+.room-head{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.room-no{font-size:27px;font-weight:900}
+.room-meta{color:#9ca3af;font-size:13px;line-height:1.7;margin-top:5px}
+.room-price{text-align:right}
+.room-price b{font-size:21px;color:#fbbf24}
+.amenity{display:inline-block;background:#111827;border:1px solid #4b5563;border-radius:20px;padding:4px 9px;font-size:12px;margin:7px 5px 0 0}
+.selected-bar{position:sticky;bottom:0;background:#030712;border-top:2px solid #d4af37;padding:13px 0 4px;margin-top:14px;z-index:20}
+.status-card{border:2px solid #d4af37;background:#292524}
+.bill-box{background:#030712;border:1.5px dashed #d4af37;border-radius:15px;padding:14px;line-height:1.75;margin-top:12px}
+.section-title{font-size:18px;font-weight:900;margin:18px 2px 10px}
+</style>
+</head>
+<body>
+
+<header class="hotel-header">
+  <button class="halka" onclick="wapasJao()">← Wapas</button>
+  <h1>🛏️ Room Booking</h1>
+  <span></span>
+</header>
+
+<div class="hotel-wrap">
+  <div class="hero">
+    <h2 id="hotelName">🏨 Hotel</h2>
+    <p>Date aur guest select karo. Jo room khali hoga wahi book hoga. Booking request hotel ko jayegi, hotel confirm karega tab booking pakki hogi.</p>
+  </div>
+
+  <div id="meriBookingBox"></div>
+
+  <div class="card">
+    <b style="font-size:18px">📅 Kab Rukna Hai?</b>
+
+    <div class="grid2">
+      <div>
+        <label>Check-in Date</label>
+        <input id="checkIn" type="date" onchange="dateBadli()">
+      </div>
+      <div>
+        <label>Checkout Date</label>
+        <input id="checkOut" type="date" onchange="roomsLoad()">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Kitne Guest</label>
+        <select id="guests" onchange="roomsLoad()">
+          <option value="1">1 Guest</option>
+          <option value="2" selected>2 Guest</option>
+          <option value="3">3 Guest</option>
+          <option value="4">4 Guest</option>
+          <option value="5">5 Guest</option>
+          <option value="6">6 Guest</option>
+          <option value="8">8 Guest</option>
+          <option value="10">10 Guest</option>
+        </select>
+      </div>
+      <div>
+        <label>Bachche</label>
+        <select id="children">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+    </div>
+
+    <button style="width:100%;padding:14px;margin-top:8px;background:#d4af37;color:#111827" onclick="roomsLoad()">
+      🔍 Khali Room Dekho
+    </button>
+  </div>
+
+  <div class="section-title" id="roomTitle">🛏️ Room Select Karo</div>
+  <div id="roomList">
+    <div class="card"><div class="chhota">Room load ho rahe hain...</div></div>
+  </div>
+
+  <div class="card" id="bookingForm" style="display:none">
+    <b style="font-size:19px">🧳 Apni Jaankari</b>
+    <div class="chhota" id="selectedRoomText" style="margin-top:5px;line-height:1.6"></div>
+
+    <label>Apna Naam *</label>
+    <input id="guestName" placeholder="Poora naam">
+
+    <label>Mobile Number *</label>
+    <input id="guestPhone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+
+    <label>Apna Sheher</label>
+    <input id="guestCity" placeholder="Example: Indore">
+
+    <label>Hotel ko kuch batana hai?</label>
+    <textarea id="guestNote" rows="3" placeholder="Jaldi check-in, extra bed, upar wala room..."></textarea>
+
+    <div class="bill-box" id="billBox"></div>
+
+    <div class="selected-bar">
+      <button class="hara" id="bookBtn" style="width:100%;padding:17px;font-size:17px" onclick="bookingBhejo()">
+        📩 Booking Request Bhejo
+      </button>
+      <div class="chhota" style="text-align:center;margin-top:8px;line-height:1.6">
+        Abhi paisa nahi lagega. Hotel confirm karega tab booking pakki hogi.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="nav"></div>
+
+<script src="/hotellive/assets/hotel-core.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const hotelId = params.get('hotelId') || HotelAPI.hotelId();
+
+let rooms = [];
+let selectedRoom = null;
+let nights = 1;
+let hotel = null;
+
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+HotelAPI.setMode('hotel');
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+const val = id => document.getElementById(id)?.value.trim() || '';
+
+const ROOM_TYPE = {
+  single:'Single Room',
+  double:'Double Room',
+  family:'Family Room',
+  deluxe:'Deluxe Room',
+  suite:'Suite',
+  dormitory:'Dormitory',
+  other:'Room'
+};
+
+function inputDate(date) {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+
+function dateText(date) {
+  return new Date(date).toLocaleDateString('en-IN', {
+    day:'numeric', month:'short', year:'numeric'
+  });
+}
+
+function dateTime(date) {
+  return new Date(date).toLocaleString('en-IN', {
+    day:'2-digit', month:'short', year:'numeric',
+    hour:'numeric', minute:'2-digit'
+  });
+}
+
+function wapasJao() {
+  location.href = '/hotellive/detail.html?hotelId=' +
+    encodeURIComponent(hotelId);
+}
+
+function dateSetup() {
+  const aaj = new Date();
+  const kal = new Date();
+  kal.setDate(kal.getDate() + 1);
+
+  checkIn.min = inputDate(aaj);
+  checkIn.value = inputDate(aaj);
+  checkOut.min = inputDate(kal);
+  checkOut.value = inputDate(kal);
+
+  guestName.value =
+    localStorage.getItem('meraNaam') ||
+    localStorage.getItem('meraName') || '';
+
+  guestPhone.value =
+    localStorage.getItem('meraPhone') ||
+    localStorage.getItem('lastHotelOrderPhone') || '';
+}
+
+function dateBadli() {
+  const checkInDate = new Date(checkIn.value + 'T12:00:00');
+  const checkOutDate = new Date(checkOut.value + 'T11:00:00');
+
+  if (!checkOut.value || checkOutDate <= checkInDate) {
+    const kal = new Date(checkInDate);
+    kal.setDate(kal.getDate() + 1);
+    checkOut.value = inputDate(kal);
+  }
+
+  checkOut.min = inputDate(
+    new Date(checkInDate.getTime() + 86400000)
+  );
+
+  roomsLoad();
+}
+
+async function roomsLoad() {
+  if (!hotelId) {
+    return HotelAPI.toast('Hotel select nahi hua', true);
+  }
+
+  if (!checkIn.value || !checkOut.value) {
+    return HotelAPI.toast('Check-in aur checkout date select karo', true);
+  }
+
+  if (new Date(checkOut.value) <= new Date(checkIn.value)) {
+    return HotelAPI.toast('Checkout date check-in ke baad ki honi chahiye', true);
+  }
+
+  selectedRoom = null;
+  bookingForm.style.display = 'none';
+  roomList.innerHTML =
+    '<div class="card"><div class="chhota">Khali room dhoondh rahe hain...</div></div>';
+
+  try {
+    const query = new URLSearchParams({
+      checkIn: checkIn.value,
+      checkOut: checkOut.value,
+      guests: guests.value
+    });
+
+    const response = await HotelAPI.get(
+      '/room/public/' + hotelId + '?' + query.toString()
+    );
+
+    hotel = response.hotel;
+    rooms = response.data || [];
+    nights = response.nights || 1;
+
+    hotelName.textContent = '🏨 ' + hotel.hotelName;
+    document.title = hotel.hotelName + ' Room Booking';
+
+    roomTitle.textContent =
+      '🛏️ ' + response.availableCount + ' Room Khali Hai · ' +
+      nights + ' Raat';
+
+    roomsDikhao();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+    roomList.innerHTML = `
+      <div class="card" style="text-align:center;padding:26px">
+        <div style="font-size:44px">🛏️</div>
+        <b>Room load nahi hue</b>
+        <div class="chhota" style="margin-top:8px">${esc(e.message)}</div>
+      </div>`;
+  }
+}
+
+function roomsDikhao() {
+  if (!rooms.length) {
+    roomList.innerHTML = `
+      <div class="card" style="text-align:center;padding:26px">
+        <div style="font-size:44px">😔</div>
+        <b>Itne guest ke liye koi room nahi hai</b>
+        <div class="chhota" style="margin-top:8px">
+          Guest kam karke ya hotel ko phone karke poochho.
+        </div>
+        ${hotel?.phone ? `
+          <a href="tel:${esc(hotel.phone)}">
+            <button class="hara" style="width:100%;padding:14px;margin-top:14px">
+              📞 Hotel Ko Phone Karo
+            </button>
+          </a>` : ''}
+      </div>`;
+    return;
+  }
+
+  roomList.innerHTML = rooms.map(room => `
+    <div class="card room-card ${room.available ? '' : 'booked'} ${selectedRoom?._id === room._id ? 'selected' : ''}"
+      onclick="${room.available ? `roomSelect('${room._id}')` : `HotelAPI.toast('Ye room is date par booked hai', true)`}">
+
+      <div class="room-head">
+        <div>
+          <div class="room-no">🛏️ Room ${esc(room.roomNo)}</div>
+          <div class="room-meta">
+            <b style="color:#f3f4f6">${ROOM_TYPE[room.roomType] || 'Room'}</b>
+            · ${room.capacity} Guest<br>
+            ${esc(room.floor)} · ${room.ac ? '❄️ AC' : 'Non-AC'}
+            ${room.description ? '<br>' + esc(room.description) : ''}
+          </div>
+        </div>
+
+        <div class="room-price">
+          <b>${HotelAPI.paisa(room.pricePerNight)}</b>
+          <div class="chhota">ek raat</div>
+          <div style="margin-top:7px">
+            ${room.available
+              ? '<span class="badge hara">🟢 Khali Hai</span>'
+              : '<span class="badge laal">🔴 Booked Hai</span>'}
+          </div>
+        </div>
+      </div>
+
+      ${room.amenities?.length ? `
+        <div>
+          ${room.amenities.map(item =>
+            '<span class="amenity">' + esc(item) + '</span>'
+          ).join('')}
+        </div>
+      ` : ''}
+
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed #4b5563">
+        <div class="chhota">
+          ${dateText(checkIn.value)} → ${dateText(checkOut.value)}<br>
+          ${nights} raat ka kul
+        </div>
+        <b style="font-size:19px">${HotelAPI.paisa(room.totalAmount)}</b>
+      </div>
+
+      ${room.available ? `
+        <button class="${selectedRoom?._id === room._id ? 'hara' : 'halka'}"
+          style="width:100%;padding:14px;margin-top:12px">
+          ${selectedRoom?._id === room._id
+            ? '✅ Ye Room Select Ho Gaya'
+            : 'Ye Room Book Karna Hai'}
+        </button>
+      ` : `
+        <button class="halka" style="width:100%;padding:14px;margin-top:12px" disabled>
+          Is Date Par Booked Hai
+        </button>
+      `}
+    </div>
+  `).join('');
+}
+
+function roomSelect(roomId) {
+  selectedRoom = rooms.find(room =>
+    String(room._id) === String(roomId)
+  );
+
+  if (!selectedRoom || !selectedRoom.available) return;
+
+  roomsDikhao();
+  bookingForm.style.display = 'block';
+
+  selectedRoomText.innerHTML =
+    '<b style="color:#fbbf24">Room ' + esc(selectedRoom.roomNo) + '</b> · ' +
+    (ROOM_TYPE[selectedRoom.roomType] || 'Room') + '<br>' +
+    dateText(checkIn.value) + ' → ' + dateText(checkOut.value) +
+    ' · ' + nights + ' Raat · ' + guests.value + ' Guest';
+
+  billBox.innerHTML =
+    'Ek Raat: <b>' + HotelAPI.paisa(selectedRoom.pricePerNight) + '</b><br>' +
+    'Kul Raat: <b>' + nights + '</b>' +
+    '<hr style="border-color:#374151">' +
+    'Kul Amount: <b style="font-size:20px">' +
+      HotelAPI.paisa(selectedRoom.totalAmount) + '</b><br>' +
+    '<span class="chhota">GST ya dusra charge hotel confirm karte samay bata sakta hai.</span>';
+
+  bookBtn.textContent =
+    '📩 Room ' + selectedRoom.roomNo + ' Booking Request Bhejo';
+
+  setTimeout(() => {
+    bookingForm.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 80);
+}
+
+async function bookingBhejo() {
+  if (!selectedRoom) {
+    return HotelAPI.toast('Pehle room select karo', true);
+  }
+
+  const phone = val('guestPhone').replace(/\D/g,'').slice(-10);
+
+  if (!val('guestName') || phone.length !== 10) {
+    return HotelAPI.toast('Naam aur 10 digit mobile number zaroori hai', true);
+  }
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post('/room/public/book', {
+      hotelId,
+      roomId: selectedRoom._id,
+      checkInDate: checkIn.value,
+      checkOutDate: checkOut.value,
+      totalGuests: Number(guests.value) || 1,
+      children: Number(children.value) || 0,
+      guest: {
+        name: val('guestName'),
+        phone,
+        city: val('guestCity')
+      },
+      note: val('guestNote')
+    });
+
+    localStorage.setItem('meraNaam', val('guestName'));
+    localStorage.setItem('meraPhone', phone);
+    localStorage.setItem('meriRoomBooking', JSON.stringify({
+      id: response.data._id,
+      phone,
+      hotelId
+    }));
+
+    HotelAPI.toast(response.message);
+    bookingForm.style.display = 'none';
+    selectedRoom = null;
+
+    await meriBookingLoad();
+    await roomsLoad();
+
+    window.scrollTo({ top:0, behavior:'smooth' });
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+    await roomsLoad();
+  }
+  HotelAPI.loading(false);
+}
+
+function meriBookingData() {
+  try {
+    return JSON.parse(localStorage.getItem('meriRoomBooking') || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+
+async function meriBookingLoad() {
+  const meri = meriBookingData();
+
+  if (!meri?.id || !meri?.phone || meri.hotelId !== hotelId) {
+    meriBookingBox.innerHTML = '';
+    return;
+  }
+
+  try {
+    const response = await HotelAPI.get(
+      '/room/public/status/' + meri.id +
+      '?phone=' + encodeURIComponent(meri.phone)
+    );
+
+    meriBookingDikhao(response.data, response.message);
+  } catch (e) {
+    meriBookingBox.innerHTML = '';
+  }
+}
+
+function meriBookingDikhao(booking, message) {
+  const status = {
+    pending:{icon:'⏳', text:'Hotel Confirm Karega', cls:'laal'},
+    confirm:{icon:'✅', text:'Booking Confirm', cls:'hara'},
+    'check-in':{icon:'🧳', text:'Check-in Ho Gaya', cls:'hara'},
+    'check-out':{icon:'✔️', text:'Checkout Ho Gaya', cls:'hara'},
+    cancel:{icon:'❌', text:'Booking Cancel', cls:'laal'},
+    'no-show':{icon:'🚫', text:'Guest Nahi Pahuncha', cls:'laal'}
+  }[booking.status] || {
+    icon:'🛏️', text:booking.status, cls:''
+  };
+
+  meriBookingBox.innerHTML = `
+    <div class="card status-card">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+        <div>
+          <b style="font-size:20px">🛏️ Meri Room Booking</b>
+          <div class="chhota" style="margin-top:5px;line-height:1.7">
+            ${esc(booking.hotelName || hotel?.hotelName || 'Hotel')}<br>
+            Room ${esc(booking.roomNo)} · Booking ${esc(booking.bookingNo)}<br>
+            ${dateTime(booking.checkInDate)} → ${dateTime(booking.checkOutDate)}<br>
+            ${booking.nights} Raat · ${booking.totalGuests} Guest
+          </div>
+        </div>
+        <span class="badge ${status.cls}">${status.icon} ${status.text}</span>
+      </div>
+
+      <div class="bill-box">
+        Kul Amount: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
+        Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b> ·
+        Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
+        ${message ? '<br><b>' + esc(message) + '</b>' : ''}
+        ${booking.cancelReason ? '<br>Reason: ' + esc(booking.cancelReason) : ''}
+      </div>
+
+      <div class="grid2" style="margin-top:12px">
+        <button class="halka" style="padding:13px" onclick="meriBookingLoad()">
+          🔄 Status Dekho
+        </button>
+        ${hotel?.phone ? `
+          <a href="tel:${esc(hotel.phone)}">
+            <button class="hara" style="width:100%;padding:13px">
+              📞 Hotel Ko Phone
+            </button>
+          </a>
+        ` : '<span></span>'}
+      </div>
+
+      ${['pending','confirm'].includes(booking.status) ? `
+        <button class="laal" style="width:100%;padding:13px;margin-top:9px"
+          onclick="meriBookingCancel()">
+          ❌ Booking Cancel Karo
+        </button>
+      ` : ''}
+
+      ${['check-out','cancel','no-show'].includes(booking.status) ? `
+        <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+          onclick="localStorage.removeItem('meriRoomBooking');meriBookingBox.innerHTML=''">
+          Ye Booking Hatao
+        </button>
+      ` : ''}
+    </div>
+  `;
+}
+
+async function meriBookingCancel() {
+  const meri = meriBookingData();
+  if (!meri) return;
+
+  if (!confirm('Room booking cancel kar dein?')) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.patch(
+      '/room/public/' + meri.id + '/cancel',
+      {
+        customerPhone: meri.phone,
+        reason: 'Customer ne cancel kiya'
+      }
+    );
+
+    HotelAPI.toast(response.message);
+    await meriBookingLoad();
+    await roomsLoad();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+dateSetup();
+meriBookingLoad();
+roomsLoad();
+setInterval(meriBookingLoad, 15000);
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-<!-- LOCATION: public/hotellive/dashboard/reports.html - V1 HOTEL SYSTEM - HISAB REPORT - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/reports.html - V2 HOTEL SYSTEM - KHANA ROOM BANQUET HISAB - FULL CODE -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -7,75 +7,206 @@
 <title>Hisab</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
-.tab-row{display:flex;gap:7px;margin-bottom:12px}
-.tab-btn{flex:1;background:#e2e8f0;color:#334155}
+body.mode-hotel{background:#111827;color:#f3f4f6}
+body.mode-hotel .card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
+body.mode-hotel .chhota{color:#9ca3af}
+body.mode-hotel input{background:#111827;color:#fff;border-color:#4b5563}
+.tab-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px}
+.tab-btn{background:#e2e8f0;color:#334155;padding:13px 4px}
 .tab-btn.chuna{background:#ea580c;color:#fff}
-.bar-row{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:12px}
-.bar-bg{flex:1;background:#f1f5f9;border-radius:6px;height:20px;overflow:hidden}
-.bar-fill{background:#f97316;height:100%;border-radius:6px}
+body.mode-hotel .tab-btn{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
+body.mode-hotel .tab-btn.chuna{background:#d4af37;color:#111827}
+.bar-row{display:flex;align-items:center;gap:9px;margin-bottom:11px;font-size:12px}
+.bar-bg{flex:1;background:#f1f5f9;border-radius:6px;height:20px;overflow:hidden;display:flex}
+body.mode-hotel .bar-bg{background:#374151}
+.bar-khana{background:#f97316;height:100%}
+.bar-room{background:#7e22ce;height:100%}
+.bar-banquet{background:#d4af37;height:100%}
+.money-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed #cbd5e1}
+body.mode-hotel .money-row{border-bottom-color:#4b5563}
+.money-row:last-child{border-bottom:none}
+.break-card{display:none}
+.break-card.show{display:block}
+.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;font-weight:800;margin:9px 0 13px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px}
+.date-box{display:none;margin-bottom:12px}
+.date-box.show{display:block}
 </style>
 </head>
 <body>
-<header class="hotel-header"><h1>📊 Hisab</h1></header>
+
+<header class="hotel-header">
+  <h1 id="pageTitle">📊 Hisab</h1>
+</header>
+
 <div class="hotel-wrap">
   <div class="tab-row">
     <button class="tab-btn chuna" id="tabAaj" onclick="tabBadlo('aaj')">Aaj</button>
-    <button class="tab-btn" id="tabMahina" onclick="tabBadlo('mahina')">Is mahine</button>
+    <button class="tab-btn" id="tabMahina" onclick="tabBadlo('mahina')">Is Mahine</button>
+    <button class="tab-btn" id="tabDate" onclick="tabBadlo('date')">Date Chuno</button>
+  </div>
+
+  <div class="card date-box" id="dateBox">
+    <label>Kaunsi date ka hisaab dekhna hai?</label>
+    <input id="reportDate" type="date" onchange="loadKaro()">
   </div>
 
   <div class="card" style="text-align:center">
-    <div class="chhota">Munafa (bikri - kharcha)</div>
+    <div class="chhota">Munafa (Kul Bikri - Kharcha)</div>
     <div class="badi-ginati" id="munafa" style="font-size:34px">₹0</div>
     <div class="chhota" id="haathMe">Haath me aaya ₹0</div>
+    <div class="chhota" id="periodText" style="margin-top:4px"></div>
+  </div>
+
+  <div class="card break-card" id="breakCard">
+    <b>🏨 Paisa Kahan Se Aaya</b>
+    <div style="margin-top:6px">
+      <div class="money-row">
+        <span>🍽️ Khana<br><span class="chhota" id="khanaDetail">0 order</span></span>
+        <b id="khanaBikri">₹0</b>
+      </div>
+      <div class="money-row">
+        <span>🛏️ Room<br><span class="chhota" id="roomDetail">0 guest checkout</span></span>
+        <b id="roomBikri">₹0</b>
+      </div>
+      <div class="money-row">
+        <span>🎉 Banquet / Party<br><span class="chhota" id="banquetDetail">0 party</span></span>
+        <b id="banquetBikri">₹0</b>
+      </div>
+      <div class="money-row">
+        <span><b>Kul Bikri</b></span>
+        <b class="hara-text" id="kulBikri">₹0</b>
+      </div>
+    </div>
+    <div class="chhota" style="margin-top:8px;line-height:1.6">
+      Room bill wala khana khana bikri me hai. Room bikri me wo dobara nahi gina gaya.
+    </div>
   </div>
 
   <div class="grid2">
-    <div class="card"><div class="chhota">Bikri</div>
+    <div class="card">
+      <div class="chhota">Kul Bikri</div>
       <div class="badi-ginati hara-text" id="bikri">₹0</div>
-      <div class="chhota" id="orderGinati">0 order</div></div>
-    <div class="card"><div class="chhota">Kharcha</div>
-      <div class="badi-ginati laal-text" id="kharcha">₹0</div></div>
-    <div class="card"><div class="chhota">💵 Cash aaya</div>
-      <div class="badi-ginati" id="cash">₹0</div></div>
-    <div class="card"><div class="chhota">📱 UPI / Card</div>
-      <div class="badi-ginati" id="upi">₹0</div></div>
-    <div class="card"><div class="chhota">📒 Grahak udhaar baki</div>
-      <div class="badi-ginati laal-text" id="gUdhaar">₹0</div></div>
-    <div class="card"><div class="chhota">🏪 Supplier ko dena</div>
-      <div class="badi-ginati" id="sUdhaar">₹0</div></div>
+      <div class="chhota" id="orderGinati">0 order</div>
+    </div>
+    <div class="card">
+      <div class="chhota">Kharcha</div>
+      <div class="badi-ginati laal-text" id="kharcha">₹0</div>
+    </div>
+    <div class="card">
+      <div class="chhota">💵 Cash Aaya</div>
+      <div class="badi-ginati" id="cash">₹0</div>
+      <div class="chhota" id="cashDetail"></div>
+    </div>
+    <div class="card">
+      <div class="chhota">📱 UPI / Card</div>
+      <div class="badi-ginati" id="upi">₹0</div>
+      <div class="chhota" id="upiDetail"></div>
+    </div>
+    <div class="card">
+      <div class="chhota">📒 Grahak Udhaar Baki</div>
+      <div class="badi-ginati laal-text" id="gUdhaar">₹0</div>
+      <div class="chhota" id="udhaarDetail"></div>
+    </div>
+    <div class="card">
+      <div class="chhota">🏪 Supplier Ko Dena</div>
+      <div class="badi-ginati" id="sUdhaar">₹0</div>
+    </div>
   </div>
 
-  <div class="card"><b>🏆 Sabse jyada kya bika</b>
-    <div id="topItems" style="margin-top:11px"></div></div>
+  <div class="card break-card" id="roomNowCard">
+    <b>🛏️ Abhi Room Ki Halat</b>
+    <div class="grid3" style="margin-top:13px;text-align:center">
+      <div>
+        <div class="badi-ginati hara-text" id="roomKhali">0</div>
+        <div class="chhota">Khali</div>
+      </div>
+      <div>
+        <div class="badi-ginati laal-text" id="roomBhara">0</div>
+        <div class="chhota">Guest Hai</div>
+      </div>
+      <div>
+        <div class="badi-ginati" id="roomSafai" style="color:#38bdf8">0</div>
+        <div class="chhota">Safai</div>
+      </div>
+    </div>
+    <div class="chhota" id="roomNowDetail" style="margin-top:11px;line-height:1.7"></div>
+  </div>
 
-  <div class="card"><b>📍 Order kahan se aaya</b>
-    <div id="orderType" style="margin-top:8px"></div></div>
+  <div class="card">
+    <b>🏆 Sabse Jyada Kya Bika</b>
+    <div id="topItems" style="margin-top:11px"></div>
+  </div>
 
-  <div class="card"><b>📅 Pichle 7 din ki bikri</b>
-    <div id="graph" style="margin-top:12px"></div></div>
+  <div class="card">
+    <b>📍 Paisa Kahan Se Aaya</b>
+    <div id="orderType" style="margin-top:8px"></div>
+  </div>
 
-  <div class="card"><div class="chhota">GST jama karna hai</div>
-    <div class="badi-ginati" id="gst">₹0</div></div>
+  <div class="card">
+    <b>📅 Pichle 7 Din Ki Bikri</b>
+    <div class="legend" id="graphLegend" style="display:none">
+      <span><span class="dot" style="background:#f97316"></span>Khana</span>
+      <span><span class="dot" style="background:#7e22ce"></span>Room</span>
+      <span><span class="dot" style="background:#d4af37"></span>Banquet</span>
+    </div>
+    <div id="graph" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <div class="chhota">GST Jama Karna Hai</div>
+    <div class="badi-ginati" id="gst">₹0</div>
+    <div class="chhota" id="gstDetail"></div>
+  </div>
 </div>
+
 <div id="nav"></div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
 <script>
 const hotelId = HotelAPI.hotelId();
 let tab = 'aaj';
-document.getElementById('nav').innerHTML = HotelAPI.bottomNav('report');
 
-function tabBadlo(t){
-  tab = t;
-  tabAaj.className = 'tab-btn' + (t==='aaj' ? ' chuna' : '');
-  tabMahina.className = 'tab-btn' + (t==='mahina' ? ' chuna' : '');
+document.getElementById('nav').innerHTML = HotelAPI.bottomNav('report');
+reportDate.value = HotelAPI.aaj();
+
+const esc = value => String(value ?? '')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;')
+  .replaceAll("'","&#039;");
+
+function tabBadlo(nextTab) {
+  tab = nextTab;
+  tabAaj.classList.toggle('chuna', tab === 'aaj');
+  tabMahina.classList.toggle('chuna', tab === 'mahina');
+  tabDate.classList.toggle('chuna', tab === 'date');
+  dateBox.classList.toggle('show', tab === 'date');
   loadKaro();
 }
 
-async function loadKaro(){
+function queryBanao() {
+  if (tab === 'mahina') return '?month=' + HotelAPI.mahina();
+  if (tab === 'date') return '?date=' + (reportDate.value || HotelAPI.aaj());
+  return '';
+}
+
+function periodNaam() {
+  if (tab === 'mahina') return 'Is mahine ka hisaab';
+  if (tab === 'date') {
+    return new Date((reportDate.value || HotelAPI.aaj()) + 'T00:00:00')
+      .toLocaleDateString('en-IN', {
+        day:'numeric', month:'long', year:'numeric'
+      }) + ' ka hisaab';
+  }
+  return 'Aaj ka hisaab';
+}
+
+async function loadKaro() {
   if (!HotelAPI.loginCheck()) return;
   HotelAPI.loading(true);
-  const q = tab === 'mahina' ? '?month=' + HotelAPI.mahina() : '';
+
+  const q = queryBanao();
+
   try {
     const [r, top, type, graphR] = await Promise.all([
       HotelAPI.get('/report/' + hotelId + q),
@@ -83,12 +214,31 @@ async function loadKaro(){
       HotelAPI.get('/report/' + hotelId + '/order-type' + q),
       HotelAPI.get('/report/' + hotelId + '/last7days')
     ]);
+
+    const hotelMode = r.mode === 'hotel';
+    HotelAPI.setMode(r.mode || HotelAPI.mode());
+    document.getElementById('nav').innerHTML =
+      HotelAPI.bottomNav('report', { mode: r.mode });
+
+    pageTitle.textContent =
+      r.mode === 'hotel' ? '📊 Hotel Hisab' :
+      r.mode === 'restaurant' ? '📊 Restaurant Hisab' :
+      '📊 Dhaba Hisab';
+
+    breakCard.classList.toggle('show', hotelMode);
+    roomNowCard.classList.toggle('show', hotelMode);
+    graphLegend.style.display = hotelMode ? 'flex' : 'none';
+
     munafa.textContent = HotelAPI.paisa(r.munafa);
-    munafa.className = 'badi-ginati ' + (r.munafa >= 0 ? 'hara-text' : 'laal-text');
+    munafa.className =
+      'badi-ginati ' + (r.munafa >= 0 ? 'hara-text' : 'laal-text');
     munafa.style.fontSize = '34px';
-    haathMe.textContent = 'Haath me aaya ' + HotelAPI.paisa(r.haathMeAaya);
+
+    haathMe.textContent =
+      'Haath me aaya ' + HotelAPI.paisa(r.haathMeAaya);
+    periodText.textContent = periodNaam();
+
     bikri.textContent = HotelAPI.paisa(r.bikri);
-    orderGinati.textContent = r.totalOrder + ' order';
     kharcha.textContent = HotelAPI.paisa(r.totalKharcha);
     cash.textContent = HotelAPI.paisa(r.cashAaya);
     upi.textContent = HotelAPI.paisa(r.upiAaya);
@@ -96,31 +246,142 @@ async function loadKaro(){
     sUdhaar.textContent = HotelAPI.paisa(r.supplierUdhaar);
     gst.textContent = HotelAPI.paisa(r.gst);
 
-    topItems.innerHTML = top.data.length ? top.data.slice(0,10).map((i,n) => `
-      <div class="menu-row"><span>${n+1}. <b>${i.name}</b>
-        <span class="chhota">${i.qty} plate</span></span>
-        <b>${HotelAPI.paisa(i.paisa)}</b></div>`).join('')
+    if (hotelMode) {
+      orderGinati.textContent =
+        (r.khana?.order || 0) + ' khana order · ' +
+        (r.room?.checkoutGuest || 0) + ' guest · ' +
+        (r.banquet?.party || 0) + ' party';
+
+      khanaBikri.textContent = HotelAPI.paisa(r.khana?.bikri || 0);
+      roomBikri.textContent = HotelAPI.paisa(r.room?.bikri || 0);
+      banquetBikri.textContent = HotelAPI.paisa(r.banquet?.bikri || 0);
+      kulBikri.textContent = HotelAPI.paisa(r.bikri);
+
+      khanaDetail.textContent = (r.khana?.order || 0) + ' order';
+      roomDetail.textContent =
+        (r.room?.checkoutGuest || 0) + ' guest checkout';
+      banquetDetail.textContent = (r.banquet?.party || 0) + ' party';
+
+      cashDetail.textContent =
+        'Khana ' + HotelAPI.paisa(r.khana?.cash || 0) +
+        ' · Room ' + HotelAPI.paisa(r.room?.cash || 0);
+
+      upiDetail.textContent =
+        'Khana ' + HotelAPI.paisa(r.khana?.upi || 0) +
+        ' · Room ' + HotelAPI.paisa(r.room?.upi || 0) +
+        (r.banquet?.advanceMila
+          ? ' · Party advance ' + HotelAPI.paisa(r.banquet.advanceMila)
+          : '');
+
+      udhaarDetail.textContent =
+        'Khana ' + HotelAPI.paisa(r.khana?.udhaar || 0) +
+        ' · Room ' + HotelAPI.paisa(r.room?.udhaar || 0) +
+        ' · Party ' + HotelAPI.paisa(r.banquet?.udhaar || 0);
+
+      gstDetail.textContent =
+        'Khana GST ' + HotelAPI.paisa(r.khana?.gst || 0) +
+        ' · Room GST ' + HotelAPI.paisa(r.room?.gst || 0);
+
+      const ginati = r.room?.ginati || {};
+      roomKhali.textContent = ginati.khali || 0;
+      roomBhara.textContent = ginati.bhara || 0;
+      roomSafai.textContent = ginati.safai || 0;
+
+      roomNowDetail.innerHTML =
+        'Kul Room: <b>' + (ginati.total || 0) + '</b> · ' +
+        'Booked: <b>' + (ginati.booked || 0) + '</b> · ' +
+        'Band: <b>' + (ginati.band || 0) + '</b><br>' +
+        'Room ka abhi baki paisa: <b>' +
+          HotelAPI.paisa(r.room?.abhiBaki || 0) + '</b><br>' +
+        'Aane wali party: <b>' +
+          (r.banquet?.aaneWali || 0) + '</b> · ' +
+        'Party ka baki: <b>' +
+          HotelAPI.paisa(r.banquet?.abhiBaki || 0) + '</b>';
+    } else {
+      orderGinati.textContent = r.totalOrder + ' order';
+      cashDetail.textContent = '';
+      upiDetail.textContent = '';
+      udhaarDetail.textContent = '';
+      gstDetail.textContent = '';
+    }
+
+    topItems.innerHTML = top.data.length
+      ? top.data.slice(0,10).map((item, index) => `
+          <div class="menu-row">
+            <span>${index + 1}. <b>${esc(item.name)}</b>
+              <span class="chhota">${item.qty} plate</span>
+            </span>
+            <b>${HotelAPI.paisa(item.paisa)}</b>
+          </div>
+        `).join('')
       : '<div class="chhota">Abhi kuch nahi bika</div>';
 
-    const naam = { table:'🪑 Table pe', parcel:'📦 Parcel',
-                   online:'📱 Online', delivery:'🛵 Delivery' };
-    orderType.innerHTML = type.data.length ? type.data.map(t => `
-      <div class="menu-row"><span>${naam[t.type]||t.type}
-        <span class="chhota">${t.order} order</span></span>
-        <b>${HotelAPI.paisa(t.bikri)}</b></div>`).join('')
-      : '<div class="chhota">Abhi koi order nahi</div>';
+    const naam = {
+      table:'🪑 Table',
+      room:'🛏️ Room Service',
+      parcel:'📦 Parcel',
+      online:'📱 Online',
+      delivery:'🛵 Delivery',
+      'room-booking':'🏨 Room Booking',
+      banquet:'🎉 Banquet / Party'
+    };
 
-    const sabseJyada = Math.max(...graphR.data.map(d => d.bikri), 1);
-    graph.innerHTML = graphR.data.map(d => `
-      <div class="bar-row">
-        <span style="width:52px">${d.date.slice(8)}/${d.date.slice(5,7)}</span>
-        <div class="bar-bg"><div class="bar-fill"
-          style="width:${Math.round(d.bikri/sabseJyada*100)}%"></div></div>
-        <b style="width:74px;text-align:right">${HotelAPI.paisa(d.bikri)}</b>
-      </div>`).join('');
-  } catch(e){ HotelAPI.toast(e.message, true); }
+    const typeList = (type.data || [])
+      .filter(item => item.bikri > 0 || item.order > 0);
+
+    orderType.innerHTML = typeList.length
+      ? typeList.map(item => `
+          <div class="menu-row">
+            <span>${item.naam || naam[item.type] || esc(item.type)}
+              <span class="chhota">${item.order} ${item.type === 'banquet' ? 'party' : item.type === 'room-booking' ? 'guest' : 'order'}</span>
+            </span>
+            <b>${HotelAPI.paisa(item.bikri)}</b>
+          </div>
+        `).join('')
+      : '<div class="chhota">Abhi koi bikri nahi hui</div>';
+
+    const sabseJyada = Math.max(
+      ...graphR.data.map(day => day.bikri),
+      1
+    );
+
+    graph.innerHTML = graphR.data.map(day => {
+      const khanaWidth = Math.round(
+        (day.khanaBikri ?? day.bikri) / sabseJyada * 100
+      );
+      const roomWidth = Math.round(
+        (day.roomBikri || 0) / sabseJyada * 100
+      );
+      const banquetWidth = Math.round(
+        (day.banquetBikri || 0) / sabseJyada * 100
+      );
+
+      return `
+        <div class="bar-row">
+          <span style="width:52px">${day.date.slice(8)}/${day.date.slice(5,7)}</span>
+          <div class="bar-bg">
+            <div class="bar-khana" style="width:${khanaWidth}%"></div>
+            <div class="bar-room" style="width:${roomWidth}%"></div>
+            <div class="bar-banquet" style="width:${banquetWidth}%"></div>
+          </div>
+          <b style="width:82px;text-align:right">${HotelAPI.paisa(day.bikri)}</b>
+        </div>
+        ${hotelMode && day.bikri ? `
+          <div class="chhota" style="margin:-5px 0 10px 61px">
+            Khana ${HotelAPI.paisa(day.khanaBikri || 0)} ·
+            Room ${HotelAPI.paisa(day.roomBikri || 0)} ·
+            Party ${HotelAPI.paisa(day.banquetBikri || 0)}
+          </div>
+        ` : ''}
+      `;
+    }).join('');
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+
   HotelAPI.loading(false);
 }
+
 loadKaro();
 </script>
 </body>

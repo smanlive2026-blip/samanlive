@@ -1,7 +1,4 @@
-<!-- LOCATION: public/hotellive/dashboard/index.html - V5 HOTEL SYSTEM - DHABA RESTAURANT HOTEL ALAG DASHBOARD - FULL CODE -->
-<!-- Dhaba: fast bill, charpai/table, parcel, udhaar -->
-<!-- Restaurant: booking, table map, waiter, kitchen -->
-<!-- Hotel: rooms, guest, banquet, restaurant -->
+<!-- LOCATION: public/hotellive/dashboard/index.html - V6 HOTEL SYSTEM - ASLI ROOM GINTI + KHANA ROOM BANQUET BIKRI - FULL CODE -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -59,6 +56,11 @@ body.mode-hotel .action-btn small{color:#9ca3af}
 .special-card{cursor:pointer}
 .special-icon{font-size:30px}
 .section-title{font-size:17px;font-weight:900;margin:16px 2px 10px}
+.money-break{display:none}
+.money-break.show{display:block}
+.money-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed #cbd5e1}
+body.mode-hotel .money-row{border-bottom-color:#4b5563}
+.money-row:last-child{border-bottom:none}
 </style>
 </head>
 <body>
@@ -93,13 +95,13 @@ body.mode-hotel .action-btn small{color:#9ca3af}
     <div class="card special-card" onclick="pageJao('rooms.html')">
       <div class="special-icon">🛏️</div>
       <b>Rooms</b>
-      <div class="chhota" style="margin-top:4px;line-height:1.55">Khali, bhara aur safai wale room</div>
-      <div class="badi-ginati" id="roomCount" style="font-size:24px;margin-top:8px">Setup Baki</div>
+      <div class="chhota" id="roomDetail" style="margin-top:4px;line-height:1.55">Room ginti load ho rahi hai</div>
+      <div class="badi-ginati" id="roomCount" style="font-size:24px;margin-top:8px">...</div>
     </div>
     <div class="card special-card" onclick="pageJao('banquet.html')">
       <div class="special-icon">🎉</div>
       <b>Banquet / Party</b>
-      <div class="chhota" style="margin-top:4px;line-height:1.55">Party aur function booking</div>
+      <div class="chhota" id="banquetDetail" style="margin-top:4px;line-height:1.55">Aane wali party booking</div>
       <div class="badi-ginati narangi-text" id="banquetCount" style="font-size:24px;margin-top:8px">0</div>
     </div>
   </div>
@@ -158,11 +160,37 @@ body.mode-hotel .action-btn small{color:#9ca3af}
     <div class="card">
       <div class="chhota">Customer Udhaar</div>
       <div class="badi-ginati laal-text" id="udhaar">₹0</div>
+      <div class="chhota" id="udhaarDetail"></div>
     </div>
     <div class="card">
       <div class="chhota">Payment Mila</div>
       <div class="badi-ginati narangi-text" id="paymentMila">₹0</div>
       <div class="chhota" id="cashUpi">Cash ₹0 · UPI ₹0</div>
+    </div>
+  </div>
+
+  <div class="card money-break" id="moneyBreak">
+    <b>🏨 Aaj Ka Paisa Kahan Se Aaya</b>
+    <div style="margin-top:6px">
+      <div class="money-row">
+        <span>🍽️ Khana</span>
+        <b id="khanaBikri">₹0</b>
+      </div>
+      <div class="money-row">
+        <span>🛏️ Room</span>
+        <b id="roomBikri">₹0</b>
+      </div>
+      <div class="money-row">
+        <span>🎉 Banquet / Party</span>
+        <b id="banquetBikri">₹0</b>
+      </div>
+      <div class="money-row">
+        <span><b>Kul Bikri</b></span>
+        <b class="hara-text" id="kulBikri">₹0</b>
+      </div>
+    </div>
+    <div class="chhota" style="margin-top:8px;line-height:1.6">
+      Room bill wala khana khana bikri me hai, room bikri me dobara nahi gina gaya.
     </div>
   </div>
 
@@ -240,6 +268,7 @@ function modeDikhao() {
   modeLive.textContent = hotel.isLive ? '● Live' : 'Live Nahi';
 
   hotelSpecial.classList.toggle('show', mode === 'hotel');
+  moneyBreak.classList.toggle('show', mode === 'hotel');
   bookingCard.style.display =
     HotelAPI.feature('tableBooking', hotel) ? 'block' : 'none';
 
@@ -248,8 +277,7 @@ function modeDikhao() {
   tableMapBtn.textContent =
     modeConfig.tableName + ' Map Kholein';
 
-  bikriName.textContent =
-    mode === 'hotel' ? 'Aaj Ki Khana Bikri' : 'Aaj Ki Bikri';
+  bikriName.textContent = 'Aaj Ki Kul Bikri';
 
   newOrderTitle.textContent =
     mode === 'hotel'
@@ -397,11 +425,13 @@ function ghanti(paymentWali) {
 }
 
 function orderTitle(order) {
+  if (order.orderType === 'room') {
+    return '🛏️ Room ' + (order.roomNo || '');
+  }
   if (order.orderType === 'table') {
     return '🪑 ' + modeConfig.tableShort + ' ' + (order.tableNo || '');
   }
   if (order.orderType === 'delivery') return '🛵 Delivery';
-  if (order.orderType === 'room') return '🛏️ Room ' + (order.roomNo || '');
   return '📦 Parcel';
 }
 
@@ -574,7 +604,49 @@ async function dataLao() {
   ]);
 
   bikri.textContent = HotelAPI.paisa(report.bikri);
-  orderCount.textContent = report.totalOrder + ' orders';
+
+  if (hotel.mode === 'hotel') {
+    orderCount.textContent =
+      (report.khana?.order || 0) + ' khana order · ' +
+      (report.room?.checkoutGuest || 0) + ' guest checkout · ' +
+      (report.banquet?.party || 0) + ' party';
+
+    khanaBikri.textContent = HotelAPI.paisa(report.khana?.bikri || 0);
+    roomBikri.textContent = HotelAPI.paisa(report.room?.bikri || 0);
+    banquetBikri.textContent = HotelAPI.paisa(report.banquet?.bikri || 0);
+    kulBikri.textContent = HotelAPI.paisa(report.bikri);
+
+    const ginati = report.room?.ginati || {};
+
+    if (!ginati.total) {
+      roomCount.textContent = 'Room Banao';
+      roomDetail.textContent = 'Abhi koi room nahi banaya hai';
+    } else {
+      roomCount.textContent =
+        ginati.khali + ' Khali · ' + ginati.bhara + ' Bhara';
+
+      roomDetail.textContent =
+        'Kul ' + ginati.total + ' room · ' +
+        ginati.safai + ' safai · ' +
+        ginati.booked + ' booked' +
+        (ginati.band ? ' · ' + ginati.band + ' band' : '');
+    }
+
+    banquetCount.textContent = report.banquet?.aaneWali || 0;
+    banquetDetail.textContent =
+      report.banquet?.abhiBaki
+        ? 'Party ka baki paisa ' + HotelAPI.paisa(report.banquet.abhiBaki)
+        : 'Aane wali party booking';
+
+    udhaarDetail.textContent =
+      'Khana ' + HotelAPI.paisa(report.khana?.udhaar || 0) +
+      ' · Room ' + HotelAPI.paisa(report.room?.udhaar || 0) +
+      ' · Party ' + HotelAPI.paisa(report.banquet?.udhaar || 0);
+  } else {
+    orderCount.textContent = report.totalOrder + ' orders';
+    udhaarDetail.textContent = '';
+  }
+
   munafa.textContent = HotelAPI.paisa(report.munafa);
   munafa.className = 'badi-ginati ' +
     (report.munafa >= 0 ? 'hara-text' : 'laal-text');
@@ -583,7 +655,10 @@ async function dataLao() {
   paymentMila.textContent = HotelAPI.paisa(report.haathMeAaya);
   cashUpi.textContent =
     'Cash ' + HotelAPI.paisa(report.cashAaya) +
-    ' · UPI ' + HotelAPI.paisa(report.upiAaya);
+    ' · UPI ' + HotelAPI.paisa(report.upiAaya) +
+    (hotel.mode === 'hotel' && report.banquet?.advanceMila
+      ? ' · Party Advance ' + HotelAPI.paisa(report.banquet.advanceMila)
+      : '');
 
   tableKhali.textContent = table.ginati.khali || 0;
   tableBhara.textContent =
@@ -595,9 +670,6 @@ async function dataLao() {
 
   bookingCountNow = aaneWali.length;
   bookingCount.textContent = aaneWali.length;
-
-  const banquetBookings = aaneWali.filter(b => b.type === 'banquet');
-  banquetCount.textContent = banquetBookings.length;
 
   bookingList.innerHTML = aaneWali.length
     ? aaneWali.slice(0,3).map(booking => `
