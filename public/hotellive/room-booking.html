@@ -1,4 +1,4 @@
-<!-- LOCATION: public/hotellive/room-booking.html - V3 HOTEL SYSTEM - ADVANCE UPI PAYMENT + EARLY CHECKOUT - FULL CODE -->
+<!-- LOCATION: public/hotellive/room-booking.html - V4 HOTEL SYSTEM - CUSTOMER NAV + SIRF SELECT KIYA ROOM + ADVANCE UPI + EARLY CHECKOUT - FULL CODE -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -191,7 +191,21 @@ let hotel = null;
 let meriBooking = null;
 let lastMeriKey = '';
 
-document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
+// Customer wala menu hai, owner dashboard wala nahi
+document.getElementById('nav').innerHTML = `
+  <nav class="hotel-bottom-nav">
+    <a href="/hotellive/detail.html?hotelId=${encodeURIComponent(hotelId)}">
+      <span>🏨</span>Hotel
+    </a>
+    <a href="/hotellive/room-booking.html?hotelId=${encodeURIComponent(hotelId)}" class="active">
+      <span>🛏️</span>Room
+    </a>
+    <a href="/hotellive/my-bookings.html">
+      <span>🧳</span>Meri Booking
+    </a>
+  </nav>
+`;
+
 HotelAPI.setMode('hotel');
 
 const esc = value => String(value ?? '')
@@ -381,10 +395,6 @@ async function roomsLoad() {
     hotelName.textContent = '🏨 ' + hotel.hotelName;
     document.title = hotel.hotelName + ' Room Booking';
 
-    roomTitle.textContent =
-      '2️⃣ ' + response.availableCount + ' Room Khali Hai · ' +
-      nights + ' Raat';
-
     summaryDikhao();
     roomsDikhao();
   } catch (e) {
@@ -400,6 +410,7 @@ async function roomsLoad() {
 
 function roomsDikhao() {
   if (!rooms.length) {
+    roomTitle.textContent = '2️⃣ Room Aur Rent Select Karo';
     roomList.innerHTML = `
       <div class="card" style="text-align:center;padding:26px">
         <div style="font-size:44px">😔</div>
@@ -417,7 +428,17 @@ function roomsDikhao() {
     return;
   }
 
-  roomList.innerHTML = rooms.map(room => `
+  // Room select ho gaya to sirf wahi room dikhega, baki chhup jayenge
+  const dikhneWaleRoom = selectedRoom
+    ? rooms.filter(room => String(room._id) === String(selectedRoom._id))
+    : rooms;
+
+  roomTitle.textContent = selectedRoom
+    ? '✅ Tumne Room ' + selectedRoom.roomNo + ' Select Kiya Hai'
+    : '2️⃣ ' + rooms.filter(room => room.available).length +
+      ' Room Khali Hai · ' + nights + ' Raat';
+
+  roomList.innerHTML = dikhneWaleRoom.map(room => `
     <div class="card room-card ${room.available ? '' : 'booked'} ${selectedRoom?._id === room._id ? 'selected' : ''}"
       onclick="${room.available ? `roomSelect('${room._id}')` : `HotelAPI.toast('Ye room is date par booked hai', true)`}">
 
@@ -469,6 +490,13 @@ function roomsDikhao() {
             ? '✅ Ye Room Select Ho Gaya'
             : 'Ye Room Book Karna Hai'}
         </button>
+
+        ${selectedRoom?._id === room._id ? `
+          <button class="halka" style="width:100%;padding:14px;margin-top:9px"
+            onclick="event.stopPropagation();dusraRoomDekho()">
+            🔄 Dusra Room Dekho
+          </button>
+        ` : ''}
       ` : `
         <button class="halka" style="width:100%;padding:14px;margin-top:12px" disabled>
           Is Date Par Booked Hai
@@ -503,6 +531,16 @@ function roomSelect(roomId) {
 
   setTimeout(() => {
     bookingForm.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 80);
+}
+
+function dusraRoomDekho() {
+  selectedRoom = null;
+  bookingForm.style.display = 'none';
+  roomsDikhao();
+
+  setTimeout(() => {
+    roomTitle.scrollIntoView({ behavior:'smooth', block:'start' });
   }, 80);
 }
 
@@ -907,21 +945,13 @@ async function meriBookingCancel() {
 
   HotelAPI.loading(true);
   try {
-    const response = await HotelAPI.post(
+    const response = await HotelAPI.patch(
       '/room/public/' + meri.id + '/cancel',
       {
         customerPhone: meri.phone,
         reason: 'Customer ne cancel kiya'
       }
-    ).catch(async () => {
-      return HotelAPI.patch(
-        '/room/public/' + meri.id + '/cancel',
-        {
-          customerPhone: meri.phone,
-          reason: 'Customer ne cancel kiya'
-        }
-      );
-    });
+    );
 
     lastMeriKey = '';
     HotelAPI.toast(response.message);
