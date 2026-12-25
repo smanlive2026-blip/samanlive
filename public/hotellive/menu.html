@@ -1,6 +1,7 @@
-<!-- LOCATION: public/hotellive/menu.html - V3 HOTEL SYSTEM - MENU + DIRECT UPI PAYMENT - FULL CODE -->
+<!-- LOCATION: public/hotellive/menu.html - V4 HOTEL SYSTEM - AUTO BILL + PAYMENT DONE - FULL CODE -->
 <!-- URL: /hotellive/menu.html?hotelId=... -->
 <!-- Dine-In: /hotellive/menu.html?hotelId=...&tableId=...&tableNo=T1 -->
+<!-- V4: Bill banne par QR, Payment Done par Bill Profile My Bills me gaya dikhega -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -11,96 +12,68 @@
 <style>
 :root{--paper:#fffaf0;--ink:#2b2118;--gold:#b45309;--line:#e7d8bd}
 body{background:#e8ddc9;color:var(--ink);padding-bottom:96px}
-.topbar{position:sticky;top:0;z-index:60;background:#1c1917;color:#fff;
-  padding:12px 16px;display:flex;align-items:center;gap:12px}
+.topbar{position:sticky;top:0;z-index:60;background:#1c1917;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}
 .topbar button{background:transparent;padding:4px 8px;font-size:20px}
 .topbar b{font-size:16px}.topbar small{display:block;color:#d6d3d1;font-size:11px}
-.paper{max-width:820px;margin:16px auto;background:var(--paper);
-  border:1px solid var(--line);box-shadow:0 14px 40px rgba(60,40,10,.22);
-  padding:28px 22px 34px;position:relative}
-.paper:before{content:'';position:absolute;inset:9px;border:1.5px solid var(--line);
-  pointer-events:none}
+.paper{max-width:820px;margin:16px auto;background:var(--paper);border:1px solid var(--line);box-shadow:0 14px 40px rgba(60,40,10,.22);padding:28px 22px 34px;position:relative}
+.paper:before{content:'';position:absolute;inset:9px;border:1.5px solid var(--line);pointer-events:none}
 .cover{text-align:center;padding:8px 12px 20px;position:relative}
 .cover .orn{color:var(--gold);letter-spacing:6px;font-size:13px}
-.cover h1{font-family:Georgia,'Times New Roman',serif;font-size:36px;
-  line-height:1.15;margin:8px 0 4px;font-weight:600}
+.cover h1{font-family:Georgia,'Times New Roman',serif;font-size:36px;line-height:1.15;margin:8px 0 4px;font-weight:600}
 .cover .tag{font-family:Georgia,serif;font-style:italic;color:#78716c}
 .cover .meta{margin-top:12px;font-size:12px;font-weight:700;color:#57534e}
-.table-chip{display:inline-block;margin-top:12px;background:#14532d;color:#fff;
-  padding:7px 14px;border-radius:30px;font-size:13px;font-weight:800}
+.table-chip{display:inline-block;margin-top:12px;background:#14532d;color:#fff;padding:7px 14px;border-radius:30px;font-size:13px;font-weight:800}
 .order-status-btn{margin-top:12px;background:#b45309;padding:11px 18px;border-radius:30px}
-.tools{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;gap:9px;
-  margin:4px 4px 14px}
+.tools{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;gap:9px;margin:4px 4px 14px}
 .tools input{margin:0;background:#fff;border-color:var(--line)}
 .veg-toggle{background:#fff;color:#166534;border:1.5px solid #bbf7d0}
 .veg-toggle.on{background:#166534;color:#fff}
-.cats{position:sticky;top:58px;z-index:40;display:flex;gap:8px;overflow-x:auto;
-  padding:10px 4px;background:var(--paper);scrollbar-width:none}
+.cats{position:sticky;top:58px;z-index:40;display:flex;gap:8px;overflow-x:auto;padding:10px 4px;background:var(--paper);scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
-.cat-btn{flex:0 0 auto;background:#fff;color:#44403c;border:1.5px solid var(--line);
-  border-radius:30px;padding:9px 16px;font-size:13px}
+.cat-btn{flex:0 0 auto;background:#fff;color:#44403c;border:1.5px solid var(--line);border-radius:30px;padding:9px 16px;font-size:13px}
 .cat-btn.on{background:#1c1917;color:#fbbf24;border-color:#1c1917}
 .section{position:relative;padding:20px 4px 4px}
 .section-head{text-align:center;margin-bottom:8px}
-.section-head h2{font-family:Georgia,serif;font-size:25px;font-weight:600;
-  letter-spacing:1px;text-transform:uppercase}
+.section-head h2{font-family:Georgia,serif;font-size:25px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
 .section-head span{color:var(--gold);font-size:12px;letter-spacing:4px}
-.dish{display:grid;grid-template-columns:1fr 86px;gap:14px;padding:15px 2px;
-  border-bottom:1px dashed var(--line);cursor:pointer}
+.dish{display:grid;grid-template-columns:1fr 86px;gap:14px;padding:15px 2px;border-bottom:1px dashed var(--line);cursor:pointer}
 .dish:last-child{border-bottom:none}
 .dish-main{min-width:0}
 .dish-title{display:flex;align-items:baseline;gap:7px}
 .dish-title h3{font-family:Georgia,serif;font-size:18px;font-weight:600}
 .dots{flex:1;border-bottom:2px dotted #c9b48a;min-width:18px}
-.price{font-family:Georgia,serif;font-size:17px;font-weight:700;color:var(--gold);
-  white-space:nowrap}
+.price{font-family:Georgia,serif;font-size:17px;font-weight:700;color:var(--gold);white-space:nowrap}
 .desc{color:#78716c;font-size:13px;line-height:1.5;margin:5px 0 8px}
 .badges{display:flex;gap:6px;flex-wrap:wrap}
-.mini-badge{font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;
-  background:#fef3c7;color:#92400e}
+.mini-badge{font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;background:#fef3c7;color:#92400e}
 .mini-badge.green{background:#dcfce7;color:#166534}
 .dish-side{text-align:center}
-.dish-img{width:86px;height:74px;border-radius:12px;background:#fde68a;
-  display:grid;place-items:center;font-size:34px;overflow:hidden}
+.dish-img{width:86px;height:74px;border-radius:12px;background:#fde68a;display:grid;place-items:center;font-size:34px;overflow:hidden}
 .dish-img img{width:100%;height:100%;object-fit:cover}
-.add-btn{margin-top:-14px;position:relative;background:#fff;color:#15803d;
-  border:1.5px solid #bbf7d0;padding:7px 20px;border-radius:9px;
-  box-shadow:0 3px 10px rgba(0,0,0,.12);font-size:13px}
-.stepper{margin-top:-14px;position:relative;display:inline-flex;align-items:center;
-  background:#15803d;color:#fff;border-radius:9px;overflow:hidden;
-  box-shadow:0 3px 10px rgba(0,0,0,.16)}
+.add-btn{margin-top:-14px;position:relative;background:#fff;color:#15803d;border:1.5px solid #bbf7d0;padding:7px 20px;border-radius:9px;box-shadow:0 3px 10px rgba(0,0,0,.12);font-size:13px}
+.stepper{margin-top:-14px;position:relative;display:inline-flex;align-items:center;background:#15803d;color:#fff;border-radius:9px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.16)}
 .stepper button{background:transparent;padding:7px 12px;font-size:16px}
 .stepper b{min-width:20px}
-.cart-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;
-  max-width:760px;margin:auto;background:#14532d;color:#fff;border-radius:16px;
-  padding:15px 18px;display:none;justify-content:space-between;align-items:center;
-  box-shadow:0 12px 30px rgba(0,0,0,.3);cursor:pointer;font-weight:800}
+.cart-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;max-width:760px;margin:auto;background:#14532d;color:#fff;border-radius:16px;padding:15px 18px;display:none;justify-content:space-between;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.3);cursor:pointer;font-weight:800}
 .cart-bar small{display:block;font-weight:600;opacity:.85}
-.sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:80;
-  display:none;align-items:flex-end}
-.sheet{background:#fff;width:100%;max-width:760px;margin:auto;max-height:92vh;
-  overflow:auto;border-radius:22px 22px 0 0;padding:18px}
+.sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:80;display:none;align-items:flex-end}
+.sheet{background:#fff;width:100%;max-width:760px;margin:auto;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px}
 .sheet-img{width:100%;height:230px;object-fit:cover;border-radius:16px;background:#fef3c7}
 .size-grid,.payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.size-card,.payment-card{border:1.5px solid #e5e7eb;border-radius:13px;
-  padding:13px;cursor:pointer;background:#fff;color:#1e293b;text-align:left}
+.size-card,.payment-card{border:1.5px solid #e5e7eb;border-radius:13px;padding:13px;cursor:pointer;background:#fff;color:#1e293b;text-align:left}
 .size-card.on,.payment-card.on{border-color:#15803d;background:#f0fdf4}
 .payment-card b{display:block;font-size:15px}
 .payment-card small{display:block;color:#64748b;margin-top:4px;line-height:1.45}
 .qty-row{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
-.qty-big{display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;
-  border-radius:12px;padding:4px}
-.qty-big button{background:#fff;color:#14532d;width:38px;height:38px;padding:0;
-  font-size:20px;border-radius:9px}
+.qty-big{display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;border-radius:12px;padding:4px}
+.qty-big button{background:#fff;color:#14532d;width:38px;height:38px;padding:0;font-size:20px;border-radius:9px}
 .qty-big b{min-width:34px;text-align:center;font-size:17px}
 .type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
 .type-btn{background:#f8fafc;color:#334155;border:1.5px solid #e2e8f0;padding:12px 5px}
 .type-btn.on{background:#14532d;color:#fff;border-color:#14532d}
-.cart-line{display:flex;justify-content:space-between;gap:10px;padding:11px 0;
-  border-bottom:1px solid #f1f5f9}
+.cart-line{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f1f5f9}
 .total-line{display:flex;justify-content:space-between;padding:7px 0;color:#475569}
-.total-line.grand{font-size:18px;font-weight:900;color:#111827;
-  border-top:1.5px dashed #cbd5e1;margin-top:8px;padding-top:12px}
+.total-line.grand{font-size:18px;font-weight:900;color:#111827;border-top:1.5px dashed #cbd5e1;margin-top:8px;padding-top:12px}
 .success{text-align:center;padding:10px 4px 18px}
 .success .icon{font-size:58px;display:block}
 .status-box{border-radius:16px;padding:16px;margin:14px 0;text-align:left}
@@ -108,10 +81,13 @@ body{background:#e8ddc9;color:var(--ink);padding-bottom:96px}
 .status-box.payment{background:#eff6ff;border:1.5px solid #3b82f6}
 .status-box.kitchen{background:#f0fdf4;border:1.5px solid #22c55e}
 .status-box.rejected{background:#fef2f2;border:1.5px solid #ef4444}
+.bill-box{border-radius:16px;padding:15px;margin:14px 0;text-align:left;line-height:1.65}
+.bill-box.paid{background:#f0fdf4;border:2px solid #22c55e;color:#14532d}
+.bill-box.due{background:#fffbeb;border:2px solid #f59e0b;color:#78350f}
+.bill-box b{font-size:17px}
 .timeline{text-align:left;margin:16px 0}
 .timeline-row{display:flex;gap:11px;align-items:flex-start;padding:7px 0;color:#94a3b8}
-.timeline-row .dot{width:28px;height:28px;border-radius:50%;background:#e2e8f0;
-  display:grid;place-items:center;flex:0 0 auto;font-size:14px}
+.timeline-row .dot{width:28px;height:28px;border-radius:50%;background:#e2e8f0;display:grid;place-items:center;flex:0 0 auto;font-size:14px}
 .timeline-row.done{color:#14532d;font-weight:700}
 .timeline-row.done .dot{background:#dcfce7}
 .timeline-row.current{color:#92400e;font-weight:900}
@@ -187,6 +163,8 @@ let paymentTiming = 'pay-later';
 let lastOrder = null;
 let statusTimer = null;
 let lastRenderedStatusKey = '';
+let finalOrderId = '';
+let finalClearTimer = null;
 
 const esc = value => String(value ?? '')
   .replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -200,17 +178,15 @@ function itemPrice(item, size) {
 }
 function cartKey(itemId, size) { return itemId + '_' + size; }
 function cartItems() { return Object.values(cart).filter(i => i.qty > 0); }
-function cartSubtotal() {
-  return cartItems().reduce((sum, i) => sum + i.price * i.qty, 0);
-}
-function cartCount() {
-  return cartItems().reduce((sum, i) => sum + i.qty, 0);
+function cartSubtotal() { return cartItems().reduce((sum, i) => sum + i.price * i.qty, 0); }
+function cartCount() { return cartItems().reduce((sum, i) => sum + i.qty, 0); }
+function paymentDone(order) {
+  return order.totalAmount > 0 && order.paidAmount >= order.totalAmount;
 }
 
 async function shuru() {
   if (!hotelId) {
-    menuBox.innerHTML =
-      '<div class="khali"><span class="icon">🍽️</span>Hotel select nahi hua</div>';
+    menuBox.innerHTML = '<div class="khali"><span class="icon">🍽️</span>Hotel select nahi hua</div>';
     return;
   }
 
@@ -230,8 +206,7 @@ async function shuru() {
     document.title = hotel.hotelName + ' - Menu';
     hotelName.textContent = hotel.hotelName;
     topHotelName.textContent = hotel.hotelName;
-    hotelTag.textContent =
-      hotel.description || 'Fresh taste, served with care';
+    hotelTag.textContent = hotel.description || 'Fresh taste, served with care';
 
     hotelMeta.textContent =
       (hotel.isOpen ? '● Open Now' : '● Closed') +
@@ -239,17 +214,20 @@ async function shuru() {
       (hotel.rating ? '  ·  ★ ' + hotel.rating : '');
 
     if (tableId) {
-      tableChip.innerHTML =
-        '<span class="table-chip">🪑 Table ' + esc(tableNo || '') +
-        ' · Dine-In Order</span>';
-      topSub.textContent =
-        'Table ' + (tableNo || '') + ' par order karein';
+      tableChip.innerHTML = '<span class="table-chip">🪑 Table ' + esc(tableNo || '') + ' · Dine-In Order</span>';
+      topSub.textContent = 'Table ' + (tableNo || '') + ' par order karein';
     }
 
     savedOrderButtonDikhao();
     categoriesRender();
     menuRender();
     cartBarRender();
+
+    // Purana order chal raha hai to background me status check hota rahega
+    if (localStorage.getItem('lastHotelOrderId')) {
+      orderStatusRefresh(false);
+      statusPollingStart();
+    }
   } catch (e) {
     HotelAPI.toast(e.message, true);
   }
@@ -260,10 +238,21 @@ function savedOrderButtonDikhao() {
   const orderId = localStorage.getItem('lastHotelOrderId');
   const orderHotelId = localStorage.getItem('lastHotelOrderHotelId');
 
+  let text = '🧾 Mera Order Status Dekhein';
+
+  if (lastOrder && String(lastOrder._id) === String(orderId)) {
+    if (lastOrder.status === 'complete' && paymentDone(lastOrder)) {
+      text = '✅ Payment Done · Bill ' + (lastOrder.billNo || '') + ' Dekhein';
+    } else if (lastOrder.status === 'bill-bana') {
+      text = '🧾 Bill ' + (lastOrder.billNo || '') + ' · Payment Karein';
+    } else if (lastOrder.billNo) {
+      text = '🧾 Bill ' + lastOrder.billNo + ' · Order Status';
+    }
+  }
+
   savedOrderBox.innerHTML =
     orderId && orderHotelId === hotelId
-      ? '<button class="order-status-btn" onclick="savedOrderStatusKholo()">' +
-        '🧾 Mera Order Status Dekhein</button>'
+      ? '<button class="order-status-btn" onclick="savedOrderStatusKholo()">' + esc(text) + '</button>'
       : '';
 }
 
@@ -296,8 +285,7 @@ function dishControl(item) {
   const halfQty = cart[cartKey(item._id, 'half')]?.qty || 0;
 
   if (!fullQty && !halfQty) {
-    return '<button class="add-btn" onclick="event.stopPropagation();quickAdd(\'' +
-      item._id + '\')">ADD +</button>';
+    return '<button class="add-btn" onclick="event.stopPropagation();quickAdd(\'' + item._id + '\')">ADD +</button>';
   }
 
   if (halfQty && !fullQty) {
@@ -327,8 +315,7 @@ function menuRender() {
   );
 
   if (!filtered.length) {
-    menuBox.innerHTML =
-      '<div class="khali"><span class="icon">🍽️</span>Is category me koi dish nahi mili</div>';
+    menuBox.innerHTML = '<div class="khali"><span class="icon">🍽️</span>Is category me koi dish nahi mili</div>';
     return;
   }
 
@@ -358,11 +345,8 @@ function menuRender() {
             <p class="desc">${esc(item.description || 'Freshly prepared')}</p>
 
             <div class="badges">
-              ${item.isBestseller
-                ? '<span class="mini-badge">★ Bestseller</span>' : ''}
-              ${item.halfPrice
-                ? '<span class="mini-badge green">Half ' +
-                  HotelAPI.paisa(item.halfPrice) + '</span>' : ''}
+              ${item.isBestseller ? '<span class="mini-badge">★ Bestseller</span>' : ''}
+              ${item.halfPrice ? '<span class="mini-badge green">Half ' + HotelAPI.paisa(item.halfPrice) + '</span>' : ''}
               <span class="mini-badge green">⏱ ${item.prepTime || 15} min</span>
             </div>
           </div>
@@ -370,8 +354,7 @@ function menuRender() {
           <div class="dish-side">
             <div class="dish-img">
               ${item.image
-                ? '<img src="' + esc(item.image) + '" alt="' + esc(item.name) +
-                  '" onerror="this.parentElement.textContent=\'🍽️\'">'
+                ? '<img src="' + esc(item.image) + '" alt="' + esc(item.name) + '" onerror="this.parentElement.textContent=\'🍽️\'">'
                 : '🍽️'}
             </div>
             ${dishControl(item)}
@@ -385,12 +368,7 @@ function menuRender() {
 function quickAdd(itemId) {
   const item = menu.find(i => i._id === itemId);
   if (!item) return;
-
-  if (item.halfPrice > 0) {
-    dishKholo(itemId);
-    return;
-  }
-
+  if (item.halfPrice > 0) return dishKholo(itemId);
   qtyChange(itemId, 'full', 1);
 }
 
@@ -439,7 +417,6 @@ function cartBarRender() {
 function dishKholo(itemId) {
   selectedItem = menu.find(i => i._id === itemId);
   if (!selectedItem) return;
-
   selectedSize = 'full';
   selectedQty = 1;
   dishSheetRender();
@@ -452,8 +429,7 @@ function dishSheetRender() {
 
   sheet.innerHTML = `
     ${item.image
-      ? '<img class="sheet-img" src="' + esc(item.image) +
-        '" alt="' + esc(item.name) + '">'
+      ? '<img class="sheet-img" src="' + esc(item.image) + '" alt="' + esc(item.name) + '">'
       : '<div class="sheet-img" style="display:grid;place-items:center;font-size:64px">🍽️</div>'}
 
     <div style="display:flex;justify-content:space-between;gap:12px;margin-top:16px">
@@ -475,15 +451,11 @@ function dishSheetRender() {
     ${item.halfPrice > 0 ? `
       <label>Portion select karein</label>
       <div class="size-grid">
-        <button class="size-card ${selectedSize === 'half' ? 'on' : ''}"
-          onclick="sizeSelect('half')">
-          <b>Half</b><br>
-          <span class="chhota">${HotelAPI.paisa(item.halfPrice)}</span>
+        <button class="size-card ${selectedSize === 'half' ? 'on' : ''}" onclick="sizeSelect('half')">
+          <b>Half</b><br><span class="chhota">${HotelAPI.paisa(item.halfPrice)}</span>
         </button>
-        <button class="size-card ${selectedSize === 'full' ? 'on' : ''}"
-          onclick="sizeSelect('full')">
-          <b>Full</b><br>
-          <span class="chhota">${HotelAPI.paisa(item.price)}</span>
+        <button class="size-card ${selectedSize === 'full' ? 'on' : ''}" onclick="sizeSelect('full')">
+          <b>Full</b><br><span class="chhota">${HotelAPI.paisa(item.price)}</span>
         </button>
       </div>
     ` : ''}
@@ -503,9 +475,7 @@ function dishSheetRender() {
     <button class="hara" style="width:100%;padding:16px" onclick="dishCartMeAdd()">
       Add to Order · ${HotelAPI.paisa(total)}
     </button>
-    <button class="halka" style="width:100%;margin-top:9px" onclick="sheetBand()">
-      Close
-    </button>
+    <button class="halka" style="width:100%;margin-top:9px" onclick="sheetBand()">Close</button>
   `;
 }
 
@@ -557,15 +527,8 @@ function checkoutKholo() {
 function orderTotals() {
   const subtotal = cartSubtotal();
   const gst = Math.round(subtotal * (hotel?.gstPercent || 0) / 100);
-  const delivery =
-    orderType === 'delivery' ? (hotel?.deliveryCharge || 0) : 0;
-
-  return {
-    subtotal,
-    gst,
-    delivery,
-    total: subtotal + gst + delivery
-  };
+  const delivery = orderType === 'delivery' ? (hotel?.deliveryCharge || 0) : 0;
+  return { subtotal, gst, delivery, total: subtotal + gst + delivery };
 }
 
 function checkoutFormValues() {
@@ -591,7 +554,7 @@ function paymentOptionHtml() {
           ${upiChalu
             ? 'Uske baad yahi screen par UPI QR aa jayega. Paisa seedha hotel ke account me jayega.'
             : 'Uske baad counter par payment karna hoga.'}
-          Owner confirm karega tab order kitchen me jayega.
+          Owner confirm karega tab Payment Done dikhega, bill Profile ke My Bills me jayega aur order kitchen me jayega.
         </div>
       </div>
     `;
@@ -604,7 +567,7 @@ function paymentOptionHtml() {
         <b>🍽️ Payment baad me kar sakte hain</b>
         <div class="chhota" style="margin-top:5px;line-height:1.6">
           Owner order accept karte hi order kitchen me jayega.
-          Payment khana khane ke baad cash ya UPI se karein.
+          Khana serve hote hi automatic bill banega aur yahi payment QR aa jayega.
         </div>
       </div>
     `;
@@ -622,7 +585,7 @@ function paymentOptionHtml() {
       <button class="payment-card ${paymentTiming === 'pay-later' ? 'on' : ''}"
         onclick="paymentTimingSelect('pay-later')">
         <b>🍽️ Baad Me Payment</b>
-        <small>Owner accept karte hi kitchen me jayega</small>
+        <small>Khana serve hote hi automatic bill aur payment QR aa jayega</small>
       </button>
     </div>
   `;
@@ -640,25 +603,18 @@ function checkoutRender(savedValues) {
     <div class="type-grid">
       <button class="type-btn ${orderType === 'dine-in' ? 'on' : ''}"
         ${tableId ? '' : 'disabled style="opacity:.4"'}
-        onclick="orderTypeSelect('dine-in')">
-        🪑<br>Dine-In
-      </button>
+        onclick="orderTypeSelect('dine-in')">🪑<br>Dine-In</button>
 
       <button class="type-btn ${orderType === 'parcel' ? 'on' : ''}"
-        onclick="orderTypeSelect('parcel')">
-        📦<br>Parcel
-      </button>
+        onclick="orderTypeSelect('parcel')">📦<br>Parcel</button>
 
       <button class="type-btn ${orderType === 'delivery' ? 'on' : ''}"
         ${hotel.features?.delivery ? '' : 'disabled style="opacity:.4"'}
-        onclick="orderTypeSelect('delivery')">
-        🛵<br>Delivery
-      </button>
+        onclick="orderTypeSelect('delivery')">🛵<br>Delivery</button>
     </div>
 
     ${orderType === 'dine-in'
-      ? '<div class="badge hara" style="margin-bottom:12px">Table ' +
-        esc(tableNo || '') + ' par serve hoga</div>'
+      ? '<div class="badge hara" style="margin-bottom:12px">Table ' + esc(tableNo || '') + ' par serve hoga</div>'
       : ''}
 
     <div>
@@ -686,20 +642,10 @@ function checkoutRender(savedValues) {
     </div>
 
     <div style="margin:12px 0">
-      <div class="total-line">
-        <span>Subtotal</span><span>${HotelAPI.paisa(totals.subtotal)}</span>
-      </div>
-      <div class="total-line">
-        <span>GST ${hotel.gstPercent || 0}%</span>
-        <span>${HotelAPI.paisa(totals.gst)}</span>
-      </div>
-      ${totals.delivery
-        ? '<div class="total-line"><span>Delivery charge</span><span>' +
-          HotelAPI.paisa(totals.delivery) + '</span></div>'
-        : ''}
-      <div class="total-line grand">
-        <span>Total</span><span>${HotelAPI.paisa(totals.total)}</span>
-      </div>
+      <div class="total-line"><span>Subtotal</span><span>${HotelAPI.paisa(totals.subtotal)}</span></div>
+      <div class="total-line"><span>GST ${hotel.gstPercent || 0}%</span><span>${HotelAPI.paisa(totals.gst)}</span></div>
+      ${totals.delivery ? '<div class="total-line"><span>Delivery charge</span><span>' + HotelAPI.paisa(totals.delivery) + '</span></div>' : ''}
+      <div class="total-line grand"><span>Total</span><span>${HotelAPI.paisa(totals.total)}</span></div>
     </div>
 
     ${paymentOptionHtml()}
@@ -708,21 +654,20 @@ function checkoutRender(savedValues) {
     <input id="customerName" value="${esc(form.name)}" placeholder="Full name">
 
     <label>Mobile number *</label>
-    <input id="customerPhone" type="tel" maxlength="10"
-      value="${esc(form.phone)}" placeholder="10 digit mobile number">
+    <input id="customerPhone" type="tel" maxlength="10" value="${esc(form.phone)}" placeholder="10 digit mobile number">
+    <div class="chhota" style="margin:-6px 0 10px;line-height:1.6">
+      Bill isi mobile number wale Profile ke My Bills me jayega.
+    </div>
 
     ${orderType === 'delivery' ? `
       <label>Delivery address *</label>
-      <textarea id="customerAddress" rows="3"
-        placeholder="House no, street, area, landmark">${esc(form.address)}</textarea>
+      <textarea id="customerAddress" rows="3" placeholder="House no, street, area, landmark">${esc(form.address)}</textarea>
     ` : ''}
 
     <label>Order note</label>
-    <input id="orderNote" value="${esc(form.note)}"
-      placeholder="Koi special instruction hai to likhein">
+    <input id="orderNote" value="${esc(form.note)}" placeholder="Koi special instruction hai to likhein">
 
-    <button class="hara" style="width:100%;padding:16px;margin-top:6px"
-      onclick="orderPlace()">
+    <button class="hara" style="width:100%;padding:16px;margin-top:6px" onclick="orderPlace()">
       📩 Order Hotel Ko Bhejein · ${HotelAPI.paisa(totals.total)}
     </button>
 
@@ -754,12 +699,7 @@ function paymentTimingSelect(value) {
 function checkoutQty(itemId, size, change) {
   const form = checkoutFormValues();
   qtyChange(itemId, size, change);
-
-  if (!cartItems().length) {
-    sheetBand();
-    return;
-  }
-
+  if (!cartItems().length) return sheetBand();
   checkoutRender(form);
 }
 
@@ -769,18 +709,9 @@ async function orderPlace() {
   const address = val('customerAddress');
 
   if (!name) return HotelAPI.toast('Apna naam likhein', true);
-
-  if (phone.length !== 10) {
-    return HotelAPI.toast('10 digit mobile number likhein', true);
-  }
-
-  if (orderType === 'delivery' && !address) {
-    return HotelAPI.toast('Delivery address likhein', true);
-  }
-
-  if (!hotel.isOpen) {
-    return HotelAPI.toast('Hotel abhi band hai', true);
-  }
+  if (phone.length !== 10) return HotelAPI.toast('10 digit mobile number likhein', true);
+  if (orderType === 'delivery' && !address) return HotelAPI.toast('Delivery address likhein', true);
+  if (!hotel.isOpen) return HotelAPI.toast('Hotel abhi band hai', true);
 
   localStorage.setItem('customerName', name);
   localStorage.setItem('meraPhone', phone);
@@ -817,6 +748,7 @@ async function orderPlace() {
 
     lastOrder = response.data;
     lastRenderedStatusKey = '';
+    finalOrderId = '';
 
     localStorage.setItem('lastHotelOrderId', lastOrder._id);
     localStorage.setItem('lastHotelOrderHotelId', hotelId);
@@ -827,6 +759,7 @@ async function orderPlace() {
     cartBarRender();
     savedOrderButtonDikhao();
     orderStatusRender(response.message);
+    finalOrderTimer(lastOrder);
     statusPollingStart();
   } catch (e) {
     HotelAPI.toast(e.message, true);
@@ -835,6 +768,12 @@ async function orderPlace() {
 }
 
 function statusInfo(order) {
+  const paid = paymentDone(order);
+  const baki = Math.max(0, order.totalAmount - order.paidAmount);
+  const claimed =
+    ['payment-pending','bill-bana'].includes(order.status) &&
+    order.paymentClaimStatus === 'claimed';
+
   const map = {
     'pending-approval': {
       icon:'⏳',
@@ -844,50 +783,60 @@ function statusInfo(order) {
       step:1
     },
     'payment-pending': {
-      icon:'💳',
-      title: order.paymentClaimStatus === 'claimed'
-        ? 'Payment confirm hone ka wait karein'
-        : 'Order accept ho gaya hai',
-      text: order.paymentClaimStatus === 'claimed'
+      icon: claimed ? '🔔' : '💳',
+      title: claimed ? 'Payment confirm hone ka wait karein' : 'Order accept ho gaya hai',
+      text: claimed
         ? 'Hotel owner soundbox/bank alert dekhkar payment confirm karega.'
-        : 'Neeche diye UPI QR se payment karein. Owner confirm karega tab order kitchen me jayega.',
-      box:'payment',
+        : 'Neeche diye UPI QR se payment karein. Owner confirm karega tab Payment Done dikhega aur order kitchen me jayega.',
+      box: claimed ? 'rejected' : 'payment',
       step:2
     },
     'kot-gaya': {
       icon:'👨‍🍳',
-      title:'Khana kitchen me ban raha hai',
-      text:'Aapka order kitchen me bhej diya gaya hai.',
+      title: paid ? 'Payment Done, khana ban raha hai' : 'Khana kitchen me ban raha hai',
+      text: paid
+        ? 'Bill ' + (order.billNo || '') + ' aapke Profile ke My Bills me bhej diya gaya hai.'
+        : 'Aapka order kitchen me bhej diya gaya hai.',
       box:'kitchen',
       step:3
     },
     'ready': {
       icon:'✅',
       title:'Khana ready hai',
-      text: order.orderType === 'table'
-        ? 'Khana ready hai, table par serve kiya jayega.'
-        : 'Aapka order ready hai.',
+      text: paid
+        ? 'Payment Done hai. Bill Profile ke My Bills me bhej diya gaya hai.'
+        : order.orderType === 'table'
+          ? 'Khana ready hai, table par serve kiya jayega.'
+          : 'Aapka order ready hai.',
       box:'kitchen',
       step:4
     },
     'served': {
       icon:'🍽️',
       title:'Khana serve ho gaya hai',
-      text:'Enjoy your meal. Bill ke liye neeche button dabayein.',
+      text: paid
+        ? 'Payment Done hai. Bill Profile ke My Bills me bhej diya gaya hai.'
+        : 'Automatic bill ban raha hai.',
       box:'kitchen',
       step:5
     },
     'bill-bana': {
-      icon:'🧾',
-      title:'Bill ban gaya hai',
-      text:'Counter par payment karke bill complete karein.',
-      box:'payment',
+      icon: claimed ? '🔔' : '🧾',
+      title: claimed
+        ? 'Bill ka payment confirm ho raha hai'
+        : 'Bill ' + (order.billNo || '') + ' ban gaya hai',
+      text: claimed
+        ? 'Owner approve karte hi Payment Done dikhega aur order complete ho jayega.'
+        : 'Baki ' + HotelAPI.paisa(baki) + ' payment karein. Bill aapke Profile ke My Bills me bhej diya gaya hai.',
+      box: claimed ? 'rejected' : 'payment',
       step:5
     },
     'complete': {
-      icon:'🎉',
-      title:'Order complete ho gaya',
-      text:'Dhanyavaad. Dobara zaroor aaiye.',
+      icon: paid ? '✅' : '🎉',
+      title: paid ? 'Payment Done, order complete' : 'Order complete ho gaya',
+      text: order.billNo
+        ? 'Bill ' + order.billNo + ' aapke Profile ke My Bills me bhej diya gaya hai. Dhanyavaad!'
+        : 'Dhanyavaad. Dobara zaroor aaiye.',
       box:'kitchen',
       step:6
     },
@@ -954,10 +903,40 @@ function statusKey(order) {
     order._id,
     order.status,
     order.paymentClaimStatus || 'none',
+    order.paymentStatus || '',
+    order.billNo || 0,
     order.payment?.enabled ? 'upi-on' : 'upi-off',
     order.totalAmount,
-    order.paidAmount
+    order.paidAmount,
+    order.billUpdatedAt || order.updatedAt || ''
   ].join('|');
+}
+
+function billBoxHtml(order) {
+  if (!order.billNo) return '';
+
+  const paid = paymentDone(order);
+  const baki = Math.max(0, order.totalAmount - order.paidAmount);
+
+  return `
+    <div class="bill-box ${paid ? 'paid' : 'due'}">
+      <b>${paid ? '✅ Payment Done' : '🧾 Payment Baki Hai'}</b>
+      <div style="margin-top:5px">
+        Bill No: <b>${esc(order.billNo)}</b><br>
+        Total: <b>${HotelAPI.paisa(order.totalAmount)}</b> ·
+        Paid: <b>${HotelAPI.paisa(order.paidAmount)}</b>
+        ${baki ? ' · Baki: <b>' + HotelAPI.paisa(baki) + '</b>' : ''}
+        ${order.paymentMode ? '<br>Payment Mode: <b>' + esc(order.paymentMode.toUpperCase()) + '</b>' : ''}
+      </div>
+      <div style="margin-top:7px;font-weight:900">
+        📩 Bill aapke Profile ke My Bills me bhej diya gaya hai
+      </div>
+      <button class="hara" style="width:100%;padding:13px;margin-top:11px"
+        onclick="location.href='/profile/bills.html'">
+        🧾 Profile Me Mera Bill Dekhein
+      </button>
+    </div>
+  `;
 }
 
 function orderStatusRender(message) {
@@ -967,33 +946,34 @@ function orderStatusRender(message) {
   const info = statusInfo(order);
   const baki = Math.max(0, order.totalAmount - order.paidAmount);
   const payment = order.payment;
+  const paid = paymentDone(order);
+
   const paymentClaimed =
-    order.status === 'payment-pending' &&
+    ['payment-pending','bill-bana'].includes(order.status) &&
     order.paymentClaimStatus === 'claimed';
 
   const paymentDikhana =
-    order.status === 'payment-pending' &&
-    !paymentClaimed;
+    ['payment-pending','bill-bana'].includes(order.status) &&
+    !paymentClaimed &&
+    baki > 0;
 
   lastRenderedStatusKey = statusKey(order);
 
   sheet.innerHTML = `
     <div class="success">
       <span class="icon">${info.icon}</span>
-      <b style="font-size:23px">${info.title}</b>
+      <b style="font-size:23px">${esc(info.title)}</b>
 
       <div class="status-box ${info.box}">
         <div style="line-height:1.65">${esc(message || info.text)}</div>
 
         ${order.paymentClaimStatus === 'rejected' &&
-          order.status === 'payment-pending' ? `
+          ['payment-pending','bill-bana'].includes(order.status) ? `
           <div style="margin-top:9px;color:#991b1b;font-weight:800;line-height:1.6">
-            ⚠️ ${esc(order.paymentRejectReason ||
-              'Hotel ko abhi payment nahi mila hai')}
+            ⚠️ ${esc(order.paymentRejectReason || 'Hotel ko abhi payment nahi mila hai')}
             <br>
             <span style="font-weight:600">
-              Payment ho gaya hai to sahi UTR daalkar dobara batayein,
-              ya hotel ko call karein.
+              Payment ho gaya hai to sahi UTR daalkar dobara batayein, ya hotel ko call karein.
             </span>
           </div>
         ` : ''}
@@ -1001,18 +981,18 @@ function orderStatusRender(message) {
         ${paymentClaimed ? `
           <div style="margin-top:10px;line-height:1.65">
             <b>Payment Amount: ${HotelAPI.paisa(order.paymentClaimAmount || baki)}</b>
-            ${order.paymentUtr
-              ? '<br><span class="chhota">UTR: ' +
-                esc(order.paymentUtr) + '</span>'
-              : ''}
+            ${order.paymentUtr ? '<br><span class="chhota">UTR: ' + esc(order.paymentUtr) + '</span>' : ''}
             <br>
             <span class="chhota">
-              Owner ke confirm karte hi ye screen apne aap
-              “Kitchen me ban raha hai” ho jayegi.
+              ${order.status === 'bill-bana'
+                ? 'Owner approve karte hi Payment Done dikhega aur order complete ho jayega.'
+                : 'Owner ke confirm karte hi Payment Done dikhega aur khana kitchen me jayega.'}
             </span>
           </div>
         ` : ''}
       </div>
+
+      ${billBoxHtml(order)}
 
       ${paymentDikhana ? `
         <div id="directUpiBox" style="text-align:left;margin:14px 0">
@@ -1030,80 +1010,53 @@ function orderStatusRender(message) {
       ${timelineHtml(order, info.step)}
 
       <div style="background:#f8fafc;border-radius:14px;padding:15px;text-align:left">
-        <div class="total-line">
-          <span>Order No.</span><b>${esc(order.orderNo)}</b>
-        </div>
+        <div class="total-line"><span>Order No.</span><b>${esc(order.orderNo)}</b></div>
+        ${order.billNo ? '<div class="total-line"><span>Bill No.</span><b>' + esc(order.billNo) + '</b></div>' : ''}
         <div class="total-line">
           <span>Order type</span>
-          <b>${order.orderType === 'table'
-            ? 'Dine-In'
-            : order.orderType === 'delivery'
-              ? 'Delivery'
-              : 'Parcel'}</b>
+          <b>${order.orderType === 'table' ? 'Dine-In' : order.orderType === 'delivery' ? 'Delivery' : 'Parcel'}</b>
         </div>
-        ${order.tableNo
-          ? '<div class="total-line"><span>Table</span><b>' +
-            esc(order.tableNo) + '</b></div>'
-          : ''}
+        ${order.tableNo ? '<div class="total-line"><span>Table</span><b>' + esc(order.tableNo) + '</b></div>' : ''}
         <div class="total-line">
           <span>Payment</span>
-          <b>${order.paymentStatus === 'paid'
-            ? '✅ Paid'
-            : order.paymentTiming === 'pay-first'
-              ? 'Pehle UPI payment'
-              : 'Baad me payment'}</b>
+          <b>${paid ? '✅ Payment Done' : order.paidAmount > 0 ? '◐ Partial Payment' : '⏳ Payment Baki'}</b>
         </div>
-        ${order.paidAmount
-          ? '<div class="total-line"><span>Paid amount</span><b>' +
-            HotelAPI.paisa(order.paidAmount) + '</b></div>'
-          : ''}
-        <div class="total-line grand">
-          <span>Total</span>
-          <span>${HotelAPI.paisa(order.totalAmount)}</span>
-        </div>
-        ${baki && order.paidAmount
-          ? '<div class="total-line"><span>Baki</span><b>' +
-            HotelAPI.paisa(baki) + '</b></div>'
-          : ''}
+        <div class="total-line"><span>Paid amount</span><b>${HotelAPI.paisa(order.paidAmount)}</b></div>
+        <div class="total-line grand"><span>Total</span><span>${HotelAPI.paisa(order.totalAmount)}</span></div>
+        ${baki ? '<div class="total-line"><span>Baki</span><b>' + HotelAPI.paisa(baki) + '</b></div>' : ''}
       </div>
 
       <div style="text-align:left;margin-top:14px">
         <b>Order Items</b>
-        ${order.items
-          .filter(item => item.kotStatus !== 'cancel')
-          .map(item => `
-            <div class="cart-line">
-              <span>${item.qty} × ${esc(item.name)}
-                ${item.size === 'half' ? '(Half)' : ''}</span>
-              <b>${HotelAPI.paisa(item.price * item.qty)}</b>
-            </div>
-          `).join('')}
+        ${order.items.filter(item => item.kotStatus !== 'cancel').map(item => `
+          <div class="cart-line">
+            <span>${item.qty} × ${esc(item.name)} ${item.size === 'half' ? '(Half)' : ''}</span>
+            <b>${HotelAPI.paisa(item.price * item.qty)}</b>
+          </div>
+        `).join('')}
       </div>
 
-      ${['kot-gaya','ready','served'].includes(order.status) &&
+      ${['kot-gaya','ready','served','bill-bana'].includes(order.status) &&
         order.orderType === 'table' ? `
-        <button class="hara" style="width:100%;padding:15px;margin-top:16px"
-          onclick="sheetBand()">
+        <button class="hara" style="width:100%;padding:15px;margin-top:16px" onclick="sheetBand()">
           🍽️ Aur Items Order Karein
         </button>
-        <button style="width:100%;padding:15px;margin-top:9px;background:#b45309"
-          onclick="billRequest()">
-          🧾 Bill Mangwayein
-        </button>
+        ${order.status !== 'bill-bana' ? `
+          <button style="width:100%;padding:15px;margin-top:9px;background:#b45309" onclick="billRequest()">
+            🧾 Bill Mangwayein
+          </button>
+        ` : ''}
       ` : ''}
 
       ${['rejected','cancel','complete'].includes(order.status) ? `
-        <button class="hara" style="width:100%;padding:15px;margin-top:16px"
-          onclick="nayaOrderShuru()">
+        <button class="hara" style="width:100%;padding:15px;margin-top:16px" onclick="nayaOrderShuru()">
           🍽️ Naya Order Karein
         </button>
       ` : `
-        <button class="halka" style="width:100%;padding:14px;margin-top:12px"
-          onclick="orderStatusRefresh(true)">
+        <button class="halka" style="width:100%;padding:14px;margin-top:12px" onclick="orderStatusRefresh(true)">
           🔄 Status Refresh Karein
         </button>
-        <button class="halka" style="width:100%;padding:14px;margin-top:9px"
-          onclick="sheetBand()">
+        <button class="halka" style="width:100%;padding:14px;margin-top:9px" onclick="sheetBand()">
           Menu Par Wapas Jayein
         </button>
       `}
@@ -1132,17 +1085,15 @@ async function paymentClaimBhejo(paymentClaim) {
 
   HotelAPI.loading(true);
   try {
-    const response = await HotelAPI.post(
-      '/order/' + lastOrder._id + '/payment-claim',
-      {
-        customerPhone: phone,
-        utr: paymentClaim.utr || ''
-      }
-    );
+    const response = await HotelAPI.post('/order/' + lastOrder._id + '/payment-claim', {
+      customerPhone: phone,
+      utr: paymentClaim.utr || ''
+    });
 
     lastOrder = response.data;
     lastRenderedStatusKey = '';
     HotelAPI.toast(response.message);
+    savedOrderButtonDikhao();
     orderStatusRender(response.message);
     statusPollingStart();
   } catch (e) {
@@ -1151,10 +1102,33 @@ async function paymentClaimBhejo(paymentClaim) {
   HotelAPI.loading(false);
 }
 
-async function orderStatusRefresh(showToast) {
-  const orderId =
-    lastOrder?._id || localStorage.getItem('lastHotelOrderId');
+function finalOrderTimer(order) {
+  const finalStatus = ['complete','rejected','cancel'].includes(order.status);
 
+  if (!finalStatus) {
+    finalOrderId = '';
+    if (finalClearTimer) clearTimeout(finalClearTimer);
+    finalClearTimer = null;
+    return;
+  }
+
+  if (finalOrderId === String(order._id)) return;
+  finalOrderId = String(order._id);
+
+  if (finalClearTimer) clearTimeout(finalClearTimer);
+
+  // Complete message 12 second rahega, phir saved order button khud hat jayega
+  finalClearTimer = setTimeout(() => {
+    localStorage.removeItem('lastHotelOrderId');
+    localStorage.removeItem('lastHotelOrderHotelId');
+    localStorage.removeItem('lastHotelOrderPhone');
+    savedOrderButtonDikhao();
+    statusPollingBand();
+  }, 12000);
+}
+
+async function orderStatusRefresh(showToast) {
+  const orderId = lastOrder?._id || localStorage.getItem('lastHotelOrderId');
   const phone =
     localStorage.getItem('lastHotelOrderPhone') ||
     localStorage.getItem('meraPhone') ||
@@ -1164,19 +1138,18 @@ async function orderStatusRefresh(showToast) {
 
   try {
     const response = await HotelAPI.get(
-      '/order/status/' + orderId +
-      '?phone=' + encodeURIComponent(phone)
+      '/order/status/' + orderId + '?phone=' + encodeURIComponent(phone)
     );
 
     const puranaStatus = lastOrder?.status;
     const puranaClaim = lastOrder?.paymentClaimStatus;
     lastOrder = response.data;
 
+    savedOrderButtonDikhao();
+    finalOrderTimer(lastOrder);
+
     if (sheetWrap.style.display === 'flex') {
       const nayaKey = statusKey(lastOrder);
-
-      // QR screen baar-baar refresh nahi hogi,
-      // warna customer ka likha UTR gayab ho jayega
       if (nayaKey !== lastRenderedStatusKey) {
         orderStatusRender(response.message);
       }
@@ -1192,10 +1165,6 @@ async function orderStatusRefresh(showToast) {
       HotelAPI.toast(statusInfo(lastOrder).title);
       if (navigator.vibrate) navigator.vibrate(180);
     }
-
-    if (['complete','rejected','cancel'].includes(lastOrder.status)) {
-      statusPollingBand();
-    }
   } catch (e) {
     if (showToast) HotelAPI.toast(e.message, true);
   }
@@ -1203,9 +1172,7 @@ async function orderStatusRefresh(showToast) {
 
 function statusPollingStart() {
   statusPollingBand();
-  statusTimer = setInterval(() => {
-    orderStatusRefresh(false);
-  }, 4000);
+  statusTimer = setInterval(() => orderStatusRefresh(false), 4000);
 }
 
 function statusPollingBand() {
@@ -1233,11 +1200,14 @@ async function savedOrderStatusKholo() {
 }
 
 function nayaOrderShuru() {
+  if (finalClearTimer) clearTimeout(finalClearTimer);
+  statusPollingBand();
   localStorage.removeItem('lastHotelOrderId');
   localStorage.removeItem('lastHotelOrderHotelId');
   localStorage.removeItem('lastHotelOrderPhone');
   lastOrder = null;
   lastRenderedStatusKey = '';
+  finalOrderId = '';
   savedOrderButtonDikhao();
   sheetBand();
 }
@@ -1247,19 +1217,18 @@ async function billRequest() {
 
   HotelAPI.loading(true);
   try {
-    const response = await HotelAPI.post(
-      '/order/' + lastOrder._id + '/request-bill',
-      {
-        customerPhone:
-          localStorage.getItem('lastHotelOrderPhone') ||
-          localStorage.getItem('meraPhone')
-      }
-    );
+    const response = await HotelAPI.post('/order/' + lastOrder._id + '/request-bill', {
+      customerPhone:
+        localStorage.getItem('lastHotelOrderPhone') ||
+        localStorage.getItem('meraPhone')
+    });
 
     lastOrder = response.data;
     lastRenderedStatusKey = '';
     HotelAPI.toast(response.message);
+    savedOrderButtonDikhao();
     orderStatusRender(response.message);
+    finalOrderTimer(lastOrder);
     statusPollingStart();
   } catch (e) {
     HotelAPI.toast(e.message, true);

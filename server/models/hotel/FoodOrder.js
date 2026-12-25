@@ -1,9 +1,7 @@
-// LOCATION: server/models/hotel/FoodOrder.js - V5 HOTEL SYSTEM - AUTOMATIC MY BILLS - FULL CODE
-// V5: Payment confirm / Served / Bill / Final payment par automatic bill banega
-// Bill customer ke profile wale My Bills me save hoga
-// FLOW: Customer Order -> Owner Accept -> Direct UPI QR -> Customer Payment Claim
-//       -> Owner Confirm -> Automatic Bill + Kitchen KOT
-//       -> Ready -> Served -> Automatic Bill -> Payment -> Complete
+// LOCATION: server/models/hotel/FoodOrder.js - V6 HOTEL SYSTEM - AUTO COMPLETE + AUTO MY BILLS - FULL CODE
+// V6: Payment done + Served = Order automatic complete + Table automatic khali
+// V6: Payment baki + Served = Automatic bill-bana, customer ko payment QR milega
+// V6: Owner bill edit kare to customer ke My Bills me wahi bill update hoga
 
 const mongoose = require('mongoose');
 
@@ -49,6 +47,7 @@ const foodOrderSchema = new mongoose.Schema({
 
   billNo: { type: Number, default: 0 },
   billGeneratedAt: { type: Date, default: null },
+  billUpdatedAt: { type: Date, default: null },
 
   orderType: {
     type: String,
@@ -203,26 +202,22 @@ const foodOrderSchema = new mongoose.Schema({
   note: { type: String, default: '' }
 }, { timestamps: true });
 
+function paymentPoora(order) {
+  return order.totalAmount > 0 &&
+    order.paidAmount >= order.totalAmount;
+}
+
 function billBannaChahiye(order) {
   if (!order.totalAmount || order.totalAmount <= 0) return false;
   if (['rejected', 'cancel'].includes(order.status)) return false;
 
-  // Payment poora mil gaya
-  if (order.paidAmount >= order.totalAmount) return true;
-
-  // Khana serve ho gaya, ab automatic bill
-  if (order.status === 'served') return true;
-
-  // Bill manga gaya ya order complete ho gaya
-  if (['bill-bana', 'complete'].includes(order.status)) return true;
-
-  // Udhaar par bill turant banna chahiye
+  if (paymentPoora(order)) return true;
+  if (['served', 'bill-bana', 'complete'].includes(order.status)) return true;
   if (order.paymentStatus === 'udhaar') return true;
 
   return false;
 }
 
-// Bill calculation aur automatic bill number
 foodOrderSchema.pre('save', async function () {
   this.subTotal = this.items
     .filter(item => item.kotStatus !== 'cancel')
@@ -239,9 +234,7 @@ foodOrderSchema.pre('save', async function () {
       .trim()
       .toUpperCase();
 
-    if (!this.paymentUtr) {
-      this.paymentUtr = undefined;
-    }
+    if (!this.paymentUtr) this.paymentUtr = undefined;
   }
 
   if (
@@ -252,11 +245,7 @@ foodOrderSchema.pre('save', async function () {
     this.paymentStatus = 'partial';
   }
 
-  if (
-    this.totalAmount > 0 &&
-    this.paidAmount >= this.totalAmount &&
-    this.paymentStatus !== 'cancel'
-  ) {
+  if (paymentPoora(this) && this.paymentStatus !== 'cancel') {
     this.paymentStatus = 'paid';
     if (!this.paymentAt) this.paymentAt = new Date();
   }
@@ -273,11 +262,29 @@ foodOrderSchema.pre('save', async function () {
     this.servedAt = new Date();
   }
 
+  // Khana served + payment done = automatic complete
+  // Manual bill ya manual complete dabane ki zarurat nahi
+  if (
+    ['served', 'bill-bana'].includes(this.status) &&
+    paymentPoora(this)
+  ) {
+    this.status = 'complete';
+  }
+
+  // Khana served + payment baki = automatic bill
+  // Customer ko bill ke saath payment QR milega
+  if (
+    this.status === 'served' &&
+    !paymentPoora(this) &&
+    this.paymentStatus !== 'udhaar'
+  ) {
+    this.status = 'bill-bana';
+  }
+
   if (this.status === 'complete' && !this.completedAt) {
     this.completedAt = new Date();
   }
 
-  // Automatic bill number
   if (billBannaChahiye(this) && !this.billNo) {
     const aaj = new Date();
     aaj.setHours(0, 0, 0, 0);
@@ -294,22 +301,38 @@ foodOrderSchema.pre('save', async function () {
     this.billGeneratedAt = new Date();
   }
 
-  if (this.billNo && !this.billGeneratedAt) {
-    this.billGeneratedAt = new Date();
+  if (this.billNo) {
+    if (!this.billGeneratedAt) this.billGeneratedAt = new Date();
+    this.billUpdatedAt = new Date();
   }
 });
 
-// Order save hote hi bill ki copy customer ke My Bills me
 foodOrderSchema.post('save', async function (order) {
   try {
+    // Order complete hote hi table automatic khali
+    if (order.status === 'complete' && order.tableId) {
+      const HotelTable = mongoose.model('HotelTable');
+
+      await HotelTable.findOneAndUpdate(
+        {
+          _id: order.tableId,
+          currentOrderId: order._id
+        },
+        {
+          status: 'khali',
+          currentOrderId: null,
+          waiterId: null,
+          bookedFor: { name: '', phone: '', time: null }
+        }
+      );
+    }
+
     if (!order.billNo) return;
-    if (['rejected', 'cancel'].includes(order.status)) return;
 
     const phone = String(order.customer?.phone || '')
       .replace(/\D/g, '')
       .slice(-10);
 
-    // Customer ka mobile nahi hai to bill account se jud nahi payega
     if (phone.length !== 10) return;
 
     const Hotel = mongoose.model('Hotel');
@@ -324,7 +347,8 @@ foodOrderSchema.post('save', async function (order) {
       hotel.address?.pincode
     ].filter(Boolean).join(', ');
 
-    const paid = order.paidAmount >= order.totalAmount;
+    const paid = paymentPoora(order);
+    const cancel = ['rejected', 'cancel'].includes(order.status);
 
     await saveCustomerBill({
       userId: order.customerId || null,
@@ -366,8 +390,9 @@ foodOrderSchema.post('save', async function (order) {
       paidAmount: order.paidAmount,
 
       paymentMode: order.paymentMode || '',
-      paymentStatus:
-        order.paymentStatus === 'udhaar'
+      paymentStatus: cancel
+        ? 'cancel'
+        : order.paymentStatus === 'udhaar'
           ? 'udhaar'
           : paid
             ? 'paid'
@@ -379,14 +404,13 @@ foodOrderSchema.post('save', async function (order) {
         order.paymentReference || order.paymentUtr || '',
       paymentAt: order.paymentAt || null,
 
-      billStatus:
-        order.paymentStatus === 'udhaar'
-          ? 'generated'
-          : paid
-            ? 'paid'
-            : order.paidAmount > 0
-              ? 'partial'
-              : 'generated',
+      billStatus: cancel
+        ? 'cancel'
+        : paid
+          ? 'paid'
+          : order.paidAmount > 0
+            ? 'partial'
+            : 'generated',
 
       issuedAt: order.billGeneratedAt || new Date(),
       completedAt: order.completedAt || null,
@@ -397,12 +421,12 @@ foodOrderSchema.post('save', async function (order) {
         orderType: order.orderType,
         orderStatus: order.status,
         paymentTiming: order.paymentTiming,
-        customerAddress: order.customer?.address || ''
+        customerAddress: order.customer?.address || '',
+        billUpdatedAt: order.billUpdatedAt || new Date()
       }
     });
   } catch (error) {
-    // My Bills me save fail ho to order/payment nahi rukna chahiye
-    console.error('Hotel bill My Bills me save nahi hua:', error.message);
+    console.error('Hotel bill update error:', error.message);
   }
 });
 
