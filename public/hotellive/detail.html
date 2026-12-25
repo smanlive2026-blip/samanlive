@@ -1,6 +1,5 @@
-<!-- LOCATION: public/hotellive/detail.html - V8 HOTEL SYSTEM - AUTO BILL + PAYMENT DONE PATTI - FULL CODE -->
-<!-- V8: Bill banne par customer ko QR, Payment Done par Bill Profile me gaya dikhega -->
-<!-- V8: Order complete hone ke 12 second baad neeche wali patti khud hat jayegi -->
+<!-- LOCATION: public/hotellive/detail.html - V9 HOTEL SYSTEM - PHASI PATTI FIX - FULL CODE -->
+<!-- V9: Served + Payment Done = Complete, patti par hamesha X, 12 second me khud saaf -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -68,7 +67,7 @@ body{padding-bottom:104px}
 .live-progress span.done{background:#fff}
 .live-total{text-align:right;font-weight:900;white-space:nowrap}
 .live-total small{display:block;font-size:10px;font-weight:700;opacity:.9}
-.live-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:18px;font-weight:900;flex:0 0 auto}
+.live-close{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:20px;font-weight:900;flex:0 0 auto}
 .live-dot{width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block;margin-right:5px;animation:liveBlink 1s infinite}
 @keyframes liveBlink{0%,100%{opacity:1}50%{opacity:.25}}
 .timeline-row{display:flex;gap:11px;align-items:flex-start;padding:7px 0;color:#94a3b8}
@@ -231,6 +230,11 @@ function paymentDone(order) {
   return order.totalAmount > 0 && order.paidAmount >= order.totalAmount;
 }
 
+function finalOrderHai(order) {
+  return ['complete','rejected','cancel'].includes(order.status) ||
+    (order.status === 'served' && paymentDone(order));
+}
+
 function billText(order) {
   if (!order.billNo) return '';
   return 'Bill ' + order.billNo + ' Profile ke My Bills me bhej diya';
@@ -270,10 +274,14 @@ function liveInfo(order) {
       sub: paid ? 'Payment Done · ' + billText(order) :
         order.orderType === 'table' ? 'Table par serve kiya jayega' : 'Order ready hai'
     },
-    'served': {
+    'served': paid ? {
+      icon:'✅', cls:'complete', step:5,
+      title:'Payment Done, order complete',
+      sub: billText(order) || 'Dhanyavaad, dobara zaroor aaiye'
+    } : {
       icon:'🍽️', cls:'ready', step:5,
       title:'Khana serve ho gaya',
-      sub: paid ? 'Payment Done · ' + billText(order) : 'Bill automatic ban raha hai'
+      sub:'Bill automatic ban raha hai'
     },
     'bill-bana': claimed ? {
       icon:'🔔', cls:'claimed', step:5,
@@ -324,10 +332,19 @@ function liveKey(order) {
   ].join('|');
 }
 
-function finalPattiTimer(order) {
-  const finalStatus = ['complete','rejected','cancel'].includes(order.status);
+function pattiSaafKaro() {
+  if (finalStripTimer) clearTimeout(finalStripTimer);
+  finalStripTimer = null;
+  localStorage.removeItem('lastHotelOrderId');
+  localStorage.removeItem('lastHotelOrderHotelId');
+  localStorage.removeItem('lastHotelOrderPhone');
+  liveStrip.style.display = 'none';
+  puranaLiveStatus = '';
+  puranaClaimStatus = '';
+}
 
-  if (!finalStatus) {
+function finalPattiTimer(order) {
+  if (!finalOrderHai(order)) {
     finalOrderId = '';
     if (finalStripTimer) clearTimeout(finalStripTimer);
     finalStripTimer = null;
@@ -338,16 +355,7 @@ function finalPattiTimer(order) {
   finalOrderId = String(order._id);
 
   if (finalStripTimer) clearTimeout(finalStripTimer);
-
-  // Complete message 12 second dikhega, phir patti khud hat jayegi
-  finalStripTimer = setTimeout(() => {
-    localStorage.removeItem('lastHotelOrderId');
-    localStorage.removeItem('lastHotelOrderHotelId');
-    localStorage.removeItem('lastHotelOrderPhone');
-    liveStrip.style.display = 'none';
-    puranaLiveStatus = '';
-    puranaClaimStatus = '';
-  }, 12000);
+  finalStripTimer = setTimeout(pattiSaafKaro, 12000);
 }
 
 async function liveOrderLoad() {
@@ -405,11 +413,9 @@ function liveStripDikhao() {
 
   const actionText = paymentBaki
     ? 'Pay Karein ›'
-    : liveOrder.status === 'complete'
+    : finalOrderHai(liveOrder)
       ? 'Bill Dekhein ›'
       : 'Detail ›';
-
-  const finalStatus = ['complete','rejected','cancel'].includes(liveOrder.status);
 
   liveStrip.className = 'live-strip ' + info.cls;
   liveStrip.style.display = 'flex';
@@ -427,17 +433,14 @@ function liveStripDikhao() {
       ${HotelAPI.paisa(liveOrder.totalAmount)}
       <small>${actionText}</small>
     </div>
-    ${finalStatus ? '<div class="live-close" onclick="pattiBand(event)">×</div>' : ''}
+    <div class="live-close" onclick="pattiBand(event)">×</div>
   `;
 }
 
 function pattiBand(event) {
   event.stopPropagation();
-  if (finalStripTimer) clearTimeout(finalStripTimer);
-  localStorage.removeItem('lastHotelOrderId');
-  localStorage.removeItem('lastHotelOrderHotelId');
-  localStorage.removeItem('lastHotelOrderPhone');
-  liveStrip.style.display = 'none';
+  pattiSaafKaro();
+  HotelAPI.toast('Order patti saaf ho gayi');
 }
 
 function billBoxHtml(order) {
@@ -475,6 +478,7 @@ function liveOrderKholo() {
   const baki = Math.max(0, order.totalAmount - order.paidAmount);
   const payment = order.payment;
   const paid = paymentDone(order);
+  const finalOrder = finalOrderHai(order);
 
   const paymentClaimed =
     ['payment-pending','bill-bana'].includes(order.status) &&
@@ -487,10 +491,12 @@ function liveOrderKholo() {
 
   const steps = [
     'Order bheja gaya',
-    order.paymentTiming === 'pay-first' ? 'Owner approval aur UPI payment' : 'Owner approval',
+    order.paymentTiming === 'pay-first'
+      ? 'Owner approval aur UPI payment'
+      : 'Owner approval',
     'Kitchen me khana ban raha hai',
     'Khana ready',
-    order.status === 'complete' ? 'Payment aur bill complete' : 'Served / Bill / Payment'
+    finalOrder ? 'Payment aur bill complete' : 'Served / Bill / Payment'
   ];
 
   lastRenderedLiveKey = liveKey(order);
@@ -583,7 +589,7 @@ function liveOrderKholo() {
       </button>
     ` : ''}
 
-    ${['kot-gaya','ready','served','bill-bana'].includes(order.status) && order.orderType === 'table' ? `
+    ${!finalOrder && ['kot-gaya','ready','served','bill-bana'].includes(order.status) && order.orderType === 'table' ? `
       <button class="hara" style="width:100%;padding:15px;margin-top:16px" onclick="tableOrderKholoSaved()">
         🍽️ Aur Items Order Karein
       </button>
@@ -594,9 +600,12 @@ function liveOrderKholo() {
       ` : ''}
     ` : ''}
 
-    ${['complete','rejected','cancel'].includes(order.status) ? `
+    ${finalOrder ? `
       <button class="hara" style="width:100%;padding:15px;margin-top:16px" onclick="liveOrderSaaf()">
         🍽️ Naya Order Karein
+      </button>
+      <button class="halka" style="width:100%;padding:14px;margin-top:9px" onclick="pattiSaafKaro();popupBand()">
+        🧹 Ye Patti Saaf Karo
       </button>
     ` : `
       <button class="halka" style="width:100%;padding:14px;margin-top:12px" onclick="liveOrderLoad()">
@@ -675,16 +684,10 @@ async function billRequest() {
 }
 
 function liveOrderSaaf() {
-  if (finalStripTimer) clearTimeout(finalStripTimer);
-  localStorage.removeItem('lastHotelOrderId');
-  localStorage.removeItem('lastHotelOrderHotelId');
-  localStorage.removeItem('lastHotelOrderPhone');
+  pattiSaafKaro();
   liveOrder = null;
-  puranaLiveStatus = '';
-  puranaClaimStatus = '';
   lastRenderedLiveKey = '';
   finalOrderId = '';
-  liveStrip.style.display = 'none';
   popupBand();
   menuKholo();
 }
