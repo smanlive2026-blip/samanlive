@@ -1,5 +1,4 @@
-<!-- LOCATION: public/hotellive/dashboard/rooms.html - V3 HOTEL SYSTEM - CUSTOMER ROOM REQUEST CONFIRM REJECT - FULL CODE -->
-<!-- V3: Customer room booking request, owner confirm/reject, room service -->
+<!-- LOCATION: public/hotellive/dashboard/rooms.html - V4 HOTEL SYSTEM - ADVANCE PAYMENT + EARLY CHECKOUT - FULL CODE -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -46,6 +45,8 @@ label{color:#d1d5db}
 .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
 .action-grid button{padding:14px 8px}
 .bill-box{background:#030712;border:1.5px dashed #d4af37;border-radius:15px;padding:14px;line-height:1.75;margin-top:13px}
+.alert-box{background:#450a0a;border:2px solid #dc2626;border-radius:15px;padding:14px;line-height:1.7;margin-top:13px}
+.success-box{background:#052e16;border:2px solid #22c55e;border-radius:15px;padding:14px;line-height:1.7;margin-top:13px}
 .check-row{display:flex;gap:9px;align-items:center;font-weight:800;margin:12px 0}
 .check-row input{width:auto;margin:0}
 .search-row{display:grid;grid-template-columns:1fr auto;gap:8px}
@@ -75,7 +76,7 @@ label{color:#d1d5db}
 <div class="hotel-wrap">
   <div class="hero">
     <h2 id="hotelTitle">🏨 Hotel Rooms</h2>
-    <p>Khali room, bhara room, safai, customer booking request, guest check-in, room service aur checkout ek jagah.</p>
+    <p>Room, guest, advance payment, room service, early checkout aur final checkout ek jagah.</p>
     <button style="width:100%;padding:15px;margin-top:14px;background:#d4af37;color:#111827" onclick="roomAddKholo()">
       ➕ Naya Room Banayein
     </button>
@@ -84,7 +85,7 @@ label{color:#d1d5db}
   <div class="pending-alert" id="pendingAlert" onclick="pendingParJao()">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
       <div>
-        <b style="font-size:18px">🔔 Customer Room Booking Request</b>
+        <b style="font-size:18px" id="pendingAlertTitle">🔔 Customer Room Booking Request</b>
         <div style="font-size:13px;opacity:.92;margin-top:4px" id="pendingAlertText">
           Customer ne room manga hai
         </div>
@@ -92,7 +93,7 @@ label{color:#d1d5db}
       <span class="badge laal" id="pendingAlertCount">0</span>
     </div>
     <button class="hara" style="width:100%;padding:14px;margin-top:12px">
-      ✅ Request Check Karke Confirm Karein
+      ✅ Check Karke Action Lein
     </button>
   </div>
 
@@ -183,7 +184,7 @@ let historyTimer = null;
 let historyLoaded = false;
 let menuItems = [];
 let foodCart = {};
-let puranaPendingCount = -1;
+let puranaAlertCount = -1;
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('rooms');
 HotelAPI.setMode('hotel');
@@ -235,6 +236,14 @@ function kalKiDate() {
   return inputDate(d);
 }
 
+function advanceBaki(booking) {
+  return Math.max(
+    0,
+    Number(booking.advanceDemandAmount || 0) -
+    Number(booking.advanceAmount || 0)
+  );
+}
+
 function ghanti() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -263,6 +272,21 @@ function tabBadlo(tab) {
 
 function pendingParJao() {
   tabBadlo('rooms');
+
+  const claim = [...upcoming, ...andarGuest]
+    .find(b => b.paymentClaimStatus === 'claimed');
+  const early = andarGuest
+    .find(b => b.earlyCheckoutStatus === 'requested');
+  const pending = upcoming
+    .find(b => b.status === 'pending');
+
+  const booking = claim || early || pending;
+
+  if (booking) {
+    setTimeout(() => bookingKholoById(booking._id), 80);
+    return;
+  }
+
   setTimeout(() => {
     upcomingTitle.scrollIntoView({ behavior:'smooth', block:'start' });
   }, 80);
@@ -289,19 +313,45 @@ async function loadKaro(showLoading = true) {
     sumTotal.textContent = response.ginati.total;
 
     const pending = upcoming.filter(b => b.status === 'pending');
+    const claims = [...upcoming, ...andarGuest]
+      .filter(b => b.paymentClaimStatus === 'claimed');
+    const early = andarGuest
+      .filter(b => b.earlyCheckoutStatus === 'requested');
 
-    pendingAlert.classList.toggle('show', pending.length > 0);
-    pendingAlertCount.textContent = pending.length;
-    pendingAlertText.textContent = pending.length
-      ? pending[0].guest.name + ' ne Room ' + pending[0].roomNo +
-        ' manga hai · ' + dateTime(pending[0].checkInDate)
-      : 'Customer ne room manga hai';
+    const alertCount = pending.length + claims.length + early.length;
 
-    if (puranaPendingCount >= 0 && pending.length > puranaPendingCount) {
-      ghanti();
-      HotelAPI.toast('🔔 Nayi room booking request aayi hai');
+    pendingAlert.classList.toggle('show', alertCount > 0);
+    pendingAlertCount.textContent = alertCount;
+
+    if (claims.length) {
+      pendingAlertTitle.textContent = '🔔 Customer Ne Advance Payment Kiya';
+      pendingAlertText.textContent =
+        claims[0].guest.name + ' · Room ' + claims[0].roomNo +
+        ' · ' + HotelAPI.paisa(claims[0].paymentClaimAmount) +
+        ' confirm karna hai';
+    } else if (early.length) {
+      pendingAlertTitle.textContent = '🧳 Early Checkout Request';
+      pendingAlertText.textContent =
+        early[0].guest.name + ' · Room ' + early[0].roomNo +
+        ' · ' + dateTime(early[0].earlyCheckoutAt);
+    } else if (pending.length) {
+      pendingAlertTitle.textContent = '🔔 Customer Room Booking Request';
+      pendingAlertText.textContent =
+        pending[0].guest.name + ' ne Room ' + pending[0].roomNo +
+        ' manga hai · ' + dateTime(pending[0].checkInDate);
     }
-    puranaPendingCount = pending.length;
+
+    if (puranaAlertCount >= 0 && alertCount > puranaAlertCount) {
+      ghanti();
+      HotelAPI.toast(
+        claims.length
+          ? '🔔 Customer ne advance payment claim kiya hai'
+          : early.length
+            ? '🧳 Early checkout request aayi hai'
+            : '🔔 Nayi room booking request aayi hai'
+      );
+    }
+    puranaAlertCount = alertCount;
 
     filterDikhao();
     roomsDikhao();
@@ -358,9 +408,13 @@ function roomsDikhao() {
   roomGrid.innerHTML = list.length
     ? list.map(room => {
         const status = STATUS[room.status] || STATUS.khali;
-        const pending = upcoming.find(b =>
+        const booking = [...upcoming, ...andarGuest].find(b =>
           String(b.roomId) === String(room._id) &&
-          b.status === 'pending'
+          (
+            b.status === 'pending' ||
+            b.paymentClaimStatus === 'claimed' ||
+            b.earlyCheckoutStatus === 'requested'
+          )
         );
 
         return `
@@ -372,7 +426,13 @@ function roomsDikhao() {
               ${esc(room.floor)} · ${room.ac ? '❄️ AC' : 'Non-AC'}
               ${room.currentGuest?.name ? '<br>🧳 ' + esc(room.currentGuest.name) : ''}
               ${room.currentGuest?.checkOutAt ? '<br>Checkout: ' + dateTime(room.currentGuest.checkOutAt) : ''}
-              ${pending ? '<br>🔔 Booking request aayi hai' : ''}
+              ${booking?.paymentClaimStatus === 'claimed'
+                ? '<br>🔔 Advance payment confirm karna hai'
+                : booking?.earlyCheckoutStatus === 'requested'
+                  ? '<br>🧳 Early checkout request aayi hai'
+                  : booking
+                    ? '<br>🔔 Booking request aayi hai'
+                    : ''}
             </div>
             <div class="room-price">${HotelAPI.paisa(room.pricePerNight)} / Raat</div>
           </div>
@@ -382,6 +442,15 @@ function roomsDikhao() {
 }
 
 function bookingBadge(booking) {
+  if (booking.paymentClaimStatus === 'claimed') {
+    return '<span class="badge laal">🔔 Payment Confirm Karo</span>';
+  }
+  if (booking.earlyCheckoutStatus === 'requested') {
+    return '<span class="badge laal">🧳 Early Checkout</span>';
+  }
+  if (advanceBaki(booking) > 0) {
+    return '<span class="badge">💳 Advance Baki</span>';
+  }
   if (booking.status === 'pending') {
     return '<span class="badge laal">🔔 Request Aayi Hai</span>';
   }
@@ -401,8 +470,13 @@ function bookingBadge(booking) {
 }
 
 function bookingRow(booking) {
+  const alertRow =
+    booking.status === 'pending' ||
+    booking.paymentClaimStatus === 'claimed' ||
+    booking.earlyCheckoutStatus === 'requested';
+
   return `
-    <div class="booking-row ${booking.status === 'pending' ? 'pending-row' : ''}"
+    <div class="booking-row ${alertRow ? 'pending-row' : ''}"
       onclick="bookingKholoById('${booking._id}')">
       <div>
         <b>🛏️ Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}</b>
@@ -412,6 +486,22 @@ function bookingRow(booking) {
           Check-in: ${dateTime(booking.checkInDate)}<br>
           Checkout: ${dateTime(booking.checkOutDate)} · ${booking.nights} Raat
           ${booking.foodAmount ? '<br>🍽️ Khana: ' + HotelAPI.paisa(booking.foodAmount) : ''}
+          ${advanceBaki(booking)
+            ? '<br>💳 Advance manga: ' +
+              HotelAPI.paisa(booking.advanceDemandAmount) +
+              ' · Baki: ' + HotelAPI.paisa(advanceBaki(booking))
+            : ''}
+          ${booking.paymentClaimStatus === 'claimed'
+            ? '<br>🔔 Customer ne ' +
+              HotelAPI.paisa(booking.paymentClaimAmount) +
+              ' payment karne ko kaha hai'
+            : ''}
+          ${booking.earlyCheckoutStatus === 'requested'
+            ? '<br>🧳 Early checkout: ' +
+              dateTime(booking.earlyCheckoutAt) +
+              ' · Bill baki: ' +
+              HotelAPI.paisa(booking.earlyCheckoutDueAmount)
+            : ''}
         </div>
       </div>
       <div style="text-align:right">
@@ -429,18 +519,24 @@ function bookingRow(booking) {
 
 function upcomingDikhao() {
   const sorted = [...upcoming].sort((a,b) => {
-    const order = {pending:0, confirm:1};
-    if (order[a.status] !== order[b.status]) {
-      return order[a.status] - order[b.status];
-    }
+    const order = booking =>
+      booking.paymentClaimStatus === 'claimed' ? 0 :
+      booking.status === 'pending' ? 1 : 2;
+
+    if (order(a) !== order(b)) return order(a) - order(b);
     return new Date(a.checkInDate) - new Date(b.checkInDate);
   });
 
   const pendingCount = sorted.filter(b => b.status === 'pending').length;
+  const claimCount = sorted.filter(
+    b => b.paymentClaimStatus === 'claimed'
+  ).length;
 
-  upcomingTitle.textContent = pendingCount
-    ? '🔔 Booking Request Aur Aane Wali Booking'
-    : '📅 Aane Wali Booking';
+  upcomingTitle.textContent = claimCount
+    ? '🔔 Advance Payment Confirm Karo'
+    : pendingCount
+      ? '🔔 Booking Request Aur Aane Wali Booking'
+      : '📅 Aane Wali Booking';
 
   upcomingBox.innerHTML = sorted.length
     ? sorted.map(bookingRow).join('')
@@ -556,9 +652,13 @@ function roomKholo(roomId) {
     andarGuest.find(b => String(b._id) === String(room.currentBookingId)) ||
     upcoming.find(b => String(b._id) === String(room.currentBookingId));
 
-  const pending = upcoming.find(b =>
+  const alertBooking = [...upcoming, ...andarGuest].find(b =>
     String(b.roomId) === String(room._id) &&
-    b.status === 'pending'
+    (
+      b.status === 'pending' ||
+      b.paymentClaimStatus === 'claimed' ||
+      b.earlyCheckoutStatus === 'requested'
+    )
   );
 
   popupInner.innerHTML = `
@@ -585,13 +685,17 @@ function roomKholo(roomId) {
       ${room.housekeepingNote ? '<br>🧹 ' + esc(room.housekeepingNote) : ''}
     </div>
 
-    ${pending ? `
+    ${alertBooking ? `
       <button class="laal" style="width:100%;padding:16px;margin-top:14px;font-size:16px"
-        onclick="bookingKholoById('${pending._id}')">
-        🔔 Customer Booking Request Dekhein
+        onclick="bookingKholoById('${alertBooking._id}')">
+        ${alertBooking.paymentClaimStatus === 'claimed'
+          ? '🔔 Advance Payment Confirm Karo'
+          : alertBooking.earlyCheckoutStatus === 'requested'
+            ? '🧳 Early Checkout Request Dekho'
+            : '🔔 Customer Booking Request Dekho'}
       </button>
       <div class="chhota" style="text-align:center;margin-top:7px">
-        ${esc(pending.guest.name)} · ${dateTime(pending.checkInDate)}
+        ${esc(alertBooking.guest.name)} · ${dateTime(alertBooking.checkInDate)}
       </div>
     ` : ''}
 
@@ -823,7 +927,7 @@ function guestFormKholo(checkInNow) {
 
     <div class="grid2">
       <div>
-        <label>Advance Mila ₹</label>
+        <label>Counter Par Advance Mila ₹</label>
         <input id="gAdvance" type="number" min="0" value="0">
       </div>
       <div>
@@ -916,6 +1020,7 @@ function bookingKholoById(bookingId) {
 
 function bookingKholo(booking) {
   selectedBooking = booking;
+  const bakiAdvance = advanceBaki(booking);
 
   const statusText = {
     pending:'🔔 Booking Request',
@@ -948,6 +1053,10 @@ function bookingKholo(booking) {
     <div class="bill-box">
       Check-in: <b>${dateTime(booking.actualCheckInAt || booking.checkInDate)}</b><br>
       Checkout: <b>${dateTime(booking.actualCheckOutAt || booking.checkOutDate)}</b><br>
+      ${booking.originalCheckOutDate &&
+        String(booking.originalCheckOutDate) !== String(booking.checkOutDate)
+        ? 'Pehle Checkout Tha: <b>' + dateTime(booking.originalCheckOutDate) + '</b><br>'
+        : ''}
       Kul: <b>${booking.nights} Raat</b> · ${booking.totalGuests} Guest
       ${booking.children ? ' · ' + booking.children + ' Bachche' : ''}
       <hr style="border-color:#374151">
@@ -958,31 +1067,98 @@ function bookingKholo(booking) {
       GST: <b>${HotelAPI.paisa(booking.gstAmount)}</b>
       <hr style="border-color:#374151">
       Kul Bill: <b style="font-size:19px">${HotelAPI.paisa(booking.totalAmount)}</b><br>
-      Advance: <b>${HotelAPI.paisa(booking.advanceAmount)}</b> ·
-      Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b><br>
+      Advance Manga: <b>${HotelAPI.paisa(booking.advanceDemandAmount || 0)}</b><br>
+      Advance Mila: <b>${HotelAPI.paisa(booking.advanceAmount || 0)}</b> ·
+      Kul Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b><br>
+      ${bakiAdvance
+        ? '<span class="laal-text"><b>Advance Baki: ' + HotelAPI.paisa(bakiAdvance) + '</b></span><br>'
+        : ''}
       ${booking.dueAmount > 0
-        ? '<span class="laal-text"><b>Baki: ' + HotelAPI.paisa(booking.dueAmount) + '</b></span>'
+        ? '<span class="laal-text"><b>Kul Baki: ' + HotelAPI.paisa(booking.dueAmount) + '</b></span>'
         : '<span class="hara-text"><b>✅ Payment Done</b></span>'}
       ${booking.billNo ? '<br>Bill No: <b>' + booking.billNo + '</b>' : ''}
       ${booking.note ? '<br>Note: ' + esc(booking.note) : ''}
     </div>
 
-    ${booking.status === 'pending' ? `
-      <div class="bill-box" style="border-color:#dc2626;background:#450a0a">
-        <b>🔔 Customer ne room manga hai</b>
-        <div class="chhota" style="color:#fecaca;margin-top:4px;line-height:1.6">
-          Confirm karne par customer ko booking pakki dikhegi.
-          Reject karne par room dusre customer ke liye khul jayega.
+    ${booking.paymentClaimStatus === 'claimed' ? `
+      <div class="alert-box">
+        <b style="font-size:18px">🔔 Customer Ne Advance Payment Kiya</b>
+        <div style="margin-top:6px">
+          Amount: <b style="font-size:20px">${HotelAPI.paisa(booking.paymentClaimAmount)}</b><br>
+          Samay: ${dateTime(booking.paymentClaimedAt)}
+          ${booking.paymentUtr ? '<br>UTR: <b>' + esc(booking.paymentUtr) + '</b>' : ''}
+        </div>
+        <div class="chhota" style="color:#fecaca;margin-top:7px;line-height:1.6">
+          Soundbox ya bank/UPI alert me paisa aaya hai to hi Payment Mil Gaya dabayein.
         </div>
       </div>
 
       <button class="hara" style="width:100%;padding:17px;margin-top:14px;font-size:17px"
+        onclick="advancePaymentConfirm()">
+        ✅ Payment Mil Gaya, Booking Confirm Karo
+      </button>
+      <button class="laal" style="width:100%;padding:14px;margin-top:9px"
+        onclick="advancePaymentReject()">
+        ❌ Payment Nahi Aaya
+      </button>
+    ` : ''}
+
+    ${booking.earlyCheckoutStatus === 'requested' ? `
+      <div class="alert-box">
+        <b style="font-size:18px">🧳 Customer Early Checkout Chahta Hai</b>
+        <div style="margin-top:6px;line-height:1.7">
+          Checkout Samay: <b>${dateTime(booking.earlyCheckoutAt)}</b><br>
+          Naya Bill: <b>${HotelAPI.paisa(booking.earlyCheckoutBillAmount)}</b><br>
+          Bill Baki: <b>${HotelAPI.paisa(booking.earlyCheckoutDueAmount)}</b>
+          ${booking.earlyCheckoutReason
+            ? '<br>Reason: ' + esc(booking.earlyCheckoutReason)
+            : ''}
+        </div>
+      </div>
+
+      <button class="hara" style="width:100%;padding:17px;margin-top:14px;font-size:16px"
+        onclick="earlyCheckoutApprove()">
+        ✅ Early Checkout Approve Karo
+      </button>
+      <button class="laal" style="width:100%;padding:14px;margin-top:9px"
+        onclick="earlyCheckoutReject()">
+        ❌ Early Checkout Reject Karo
+      </button>
+    ` : ''}
+
+    ${booking.earlyCheckoutStatus === 'approved' ? `
+      <div class="success-box">
+        <b>✅ Early Checkout Approve Ho Gaya Hai</b>
+        <div class="chhota" style="color:#bbf7d0;margin-top:5px;line-height:1.6">
+          Checkout: ${dateTime(booking.earlyCheckoutAt)}<br>
+          Bill Baki: ${HotelAPI.paisa(booking.dueAmount)}
+        </div>
+      </div>
+    ` : ''}
+
+    ${booking.status === 'pending' &&
+      booking.paymentClaimStatus !== 'claimed' ? `
+      <div class="bill-box" style="border-color:#dc2626;background:#450a0a">
+        <b>🔔 Customer ne room manga hai</b>
+        <div class="chhota" style="color:#fecaca;margin-top:4px;line-height:1.6">
+          ${bakiAdvance
+            ? 'Customer ko advance pay karne ka UPI option ja chuka hai. Payment aane ka wait karein.'
+            : 'Advance mangoge to customer ko UPI se pay karne ka option milega. Payment confirm hote hi booking confirm ho jayegi.'}
+        </div>
+      </div>
+
+      <button class="hara" style="width:100%;padding:17px;margin-top:14px;font-size:17px"
+        onclick="advanceDemandFormKholo()">
+        💳 ${bakiAdvance ? 'Advance Amount Badlo' : 'Customer Se Advance Mango'}
+      </button>
+
+      <button style="width:100%;padding:15px;margin-top:9px;background:#b45309"
         onclick="bookingConfirm()">
-        ✅ Booking Confirm Karein
+        ✅ Bina Advance Booking Confirm Karo
       </button>
 
       <div class="action-grid">
-        <button class="halka" onclick="paymentFormKholo()">💵 Advance Lena Hai</button>
+        <button class="halka" onclick="paymentFormKholo()">💵 Counter Par Paisa Mila</button>
         <button class="halka" onclick="window.open('https://wa.me/91${esc(booking.guest.phone)}')">
           💬 WhatsApp
         </button>
@@ -1004,30 +1180,32 @@ function bookingKholo(booking) {
       </div>
     ` : ''}
 
-    ${booking.status === 'confirm' ? `
+    ${booking.status === 'confirm' &&
+      booking.paymentClaimStatus !== 'claimed' ? `
       <button class="hara" style="width:100%;padding:16px;margin-top:14px"
         onclick="bookingCheckIn()">
         🧳 Guest Check-in Karein
       </button>
       <div class="action-grid">
-        <button class="halka" onclick="paymentFormKholo()">💵 Advance / Payment</button>
-        <button class="laal" onclick="bookingCancel(false)">❌ Booking Cancel</button>
+        <button class="halka" onclick="advanceDemandFormKholo()">💳 Advance Mango</button>
+        <button class="halka" onclick="paymentFormKholo()">💵 Counter Payment</button>
       </div>
-      <button class="halka" style="width:100%;padding:13px;margin-top:9px"
-        onclick="bookingCancel(true)">
-        🚫 Guest Nahi Aaya
-      </button>
+      <div class="action-grid">
+        <button class="laal" onclick="bookingCancel(false)">❌ Booking Cancel</button>
+        <button class="halka" onclick="bookingCancel(true)">🚫 Guest Nahi Aaya</button>
+      </div>
     ` : ''}
 
-    ${booking.status === 'check-in' ? `
+    ${booking.status === 'check-in' &&
+      booking.earlyCheckoutStatus !== 'requested' ? `
       <button class="hara" style="width:100%;padding:16px;margin-top:14px;font-size:16px"
         onclick="checkoutFormKholo()">
         🧾 Bill Banakar Checkout Karein
       </button>
-      <button class="halka" style="width:100%;padding:14px;margin-top:9px"
-        onclick="paymentFormKholo()">
-        💵 Payment Lena Hai
-      </button>
+      <div class="action-grid">
+        <button class="halka" onclick="advanceDemandFormKholo()">💳 Online Payment Mango</button>
+        <button class="halka" onclick="paymentFormKholo()">💵 Counter Payment</button>
+      </div>
     ` : ''}
 
     <button class="halka" style="width:100%;padding:13px;margin-top:10px" onclick="popupBand()">Close</button>
@@ -1038,9 +1216,193 @@ function bookingKholo(booking) {
   if (booking.status === 'check-in') foodHistoryLoad();
 }
 
+function advanceDemandFormKholo() {
+  const booking = selectedBooking;
+  const baki = advanceBaki(booking);
+  const suggested = baki ||
+    Math.min(
+      booking.totalAmount,
+      Math.max(100, Math.round(booking.totalAmount * 0.3 / 100) * 100)
+    );
+
+  popupInner.innerHTML = `
+    <b style="font-size:22px">💳 Customer Se Advance Mango</b>
+    <div class="bill-box">
+      Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}<br>
+      Kul Bill: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
+      Advance Pehle Mila: <b>${HotelAPI.paisa(booking.advanceAmount || 0)}</b><br>
+      Kul Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
+    </div>
+
+    <label>Customer Ko Kitna Advance Pay Karna Hai ₹</label>
+    <input id="advanceDemandAmount" type="number" min="1"
+      max="${booking.dueAmount}" value="${suggested}">
+
+    <label>Customer Ko Note</label>
+    <input id="advanceDemandNote"
+      placeholder="Booking confirm karne ke liye advance"
+      value="Booking confirm karne ke liye advance">
+
+    <div class="chhota" style="line-height:1.65;margin:8px 0">
+      Amount bhejte hi customer ko UPI QR aur UPI App se pay karne ka button milega.
+      Customer payment karke batayega, phir aapko Payment Mil Gaya dabana hoga.
+    </div>
+
+    <button class="hara" style="width:100%;padding:16px;font-size:16px"
+      onclick="advanceDemandSave()">
+      📩 Customer Ko Advance Pay Karne Bhejo
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+      onclick="bookingKholo(selectedBooking)">Wapas</button>
+  `;
+}
+
+async function advanceDemandSave() {
+  const amount = num('advanceDemandAmount');
+
+  if (!amount) {
+    return HotelAPI.toast('Advance amount likhein', true);
+  }
+
+  if (amount > selectedBooking.dueAmount) {
+    return HotelAPI.toast(
+      'Advance kul baki paisa se jyada nahi ho sakta',
+      true
+    );
+  }
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/advance-demand',
+      {
+        amount,
+        note: val('advanceDemandNote')
+      }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function advancePaymentConfirm() {
+  if (!confirm(
+    'Soundbox ya bank/UPI alert me ₹' +
+    Number(selectedBooking.paymentClaimAmount).toLocaleString('en-IN') +
+    ' aa gaya hai?\n\nPayment Mil Gaya dabate hi booking confirm ho jayegi.'
+  )) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/payment-confirm',
+      { paymentMode:'upi' }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function advancePaymentReject() {
+  const reason = prompt(
+    'Payment kyun confirm nahi ho raha?',
+    'Hotel ko abhi advance payment nahi mila hai. Sahi UTR daalkar dobara batayein'
+  );
+
+  if (reason === null) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id + '/payment-reject',
+      { reason }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function earlyCheckoutApprove() {
+  if (!confirm(
+    'Room ' + selectedBooking.roomNo +
+    ' ka early checkout approve kar dein?\n\n' +
+    'Checkout: ' + dateTime(selectedBooking.earlyCheckoutAt) +
+    '\nBill Baki: ' +
+    HotelAPI.paisa(selectedBooking.earlyCheckoutDueAmount)
+  )) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id +
+      '/early-checkout/approve',
+      {}
+    );
+
+    HotelAPI.toast(response.message);
+    historyLoaded = false;
+    await loadKaro();
+
+    const updated = andarGuest.find(booking =>
+      String(booking._id) === String(selectedBooking._id)
+    );
+
+    if (updated) bookingKholo(updated);
+    else popupBand();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+async function earlyCheckoutReject() {
+  const reason = prompt(
+    'Early checkout kyun approve nahi ho raha?',
+    'Abhi checkout nahi ho payega, hotel se baat karein'
+  );
+
+  if (reason === null) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/booking/' + selectedBooking._id +
+      '/early-checkout/reject',
+      { reason }
+    );
+
+    HotelAPI.toast(response.message);
+    popupBand();
+    historyLoaded = false;
+    await loadKaro();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
 async function bookingConfirm() {
   if (!confirm(
-    'Room ' + selectedBooking.roomNo + ' ki booking confirm kar dein?\n\n' +
+    'Bina advance liye Room ' + selectedBooking.roomNo +
+    ' ki booking confirm kar dein?\n\n' +
     selectedBooking.guest.name + ' · ' +
     dateTime(selectedBooking.checkInDate)
   )) return;
@@ -1049,7 +1411,7 @@ async function bookingConfirm() {
   try {
     const response = await HotelAPI.post(
       '/room/booking/' + selectedBooking._id + '/confirm',
-      {}
+      { binaAdvanceConfirm:true }
     );
 
     HotelAPI.toast(response.message);
@@ -1072,7 +1434,7 @@ async function bookingReject() {
 
   HotelAPI.loading(true);
   try {
-    const response = await HotelAPI.post(
+    await HotelAPI.post(
       '/room/booking/' + selectedBooking._id + '/cancel',
       { reason }
     );
@@ -1367,7 +1729,7 @@ function paymentFormKholo() {
   const booking = selectedBooking;
 
   popupInner.innerHTML = `
-    <b style="font-size:22px">💵 Payment Lena Hai</b>
+    <b style="font-size:22px">💵 Counter Par Payment Mila</b>
     <div class="bill-box">
       Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}<br>
       Kul Bill: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
@@ -1429,6 +1791,9 @@ function checkoutFormKholo() {
     <b style="font-size:22px">🧾 Checkout Bill</b>
     <div class="chhota" style="margin-top:5px">
       Room ${esc(booking.roomNo)} · ${esc(booking.guest.name)}
+      ${booking.earlyCheckoutStatus === 'approved'
+        ? '<br>✅ Early checkout approve hai'
+        : ''}
     </div>
 
     <div class="bill-box">
@@ -1625,7 +1990,7 @@ function popupBahir(event) {
 loadKaro();
 setInterval(() => {
   if (popup.style.display !== 'flex') loadKaro(false);
-}, 15000);
+}, 10000);
 </script>
 </body>
 </html>

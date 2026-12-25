@@ -1,7 +1,7 @@
-// LOCATION: server/routes/hotel/room.routes.js - V2 HOTEL SYSTEM - CUSTOMER ROOM BOOKING + OWNER CHECK-IN - FULL CODE
+// LOCATION: server/routes/hotel/room.routes.js - V3 HOTEL SYSTEM - ADVANCE UPI PAYMENT + EARLY CHECKOUT - FULL CODE
 // MOUNT: app.use('/api/hotel/room', require('./routes/hotel/room.routes'))
-// Customer room dekhega, date select karega, booking request bhejega
-// Owner Rooms page se confirm karke check-in karega
+// Owner advance mangega -> Customer UPI pay karega -> Owner confirm karega -> Booking confirm
+// Customer check-in ke baad beech me kabhi bhi early checkout request bhej sakega
 
 const express = require('express');
 const router = express.Router();
@@ -10,16 +10,11 @@ const Hotel = require('../../models/hotel/Hotel');
 const HotelRoom = require('../../models/hotel/HotelRoom');
 const RoomBooking = require('../../models/hotel/RoomBooking');
 const { authenticateToken } = require('../../middleware/authenticateToken');
+const { directUpiPaymentInfo } = require('../../utils/directUpi');
 
 async function apnaHotel(hotelId, userId) {
-  const hotel = await Hotel.findOne({
-    _id: hotelId,
-    ownerId: userId
-  });
-
-  if (!hotel) return null;
-  if (hotel.mode !== 'hotel') return null;
-
+  const hotel = await Hotel.findOne({ _id: hotelId, ownerId: userId });
+  if (!hotel || hotel.mode !== 'hotel') return null;
   return hotel;
 }
 
@@ -42,11 +37,8 @@ async function bookingNoBanao(hotelId) {
     String(aaj.getFullYear()).slice(-2) +
     String(aaj.getMonth() + 1).padStart(2, '0') +
     String(aaj.getDate()).padStart(2, '0');
-
   const count = await RoomBooking.countDocuments({ hotelId });
-
-  return 'RB' + dateText + '-' +
-    String(count + 1).padStart(4, '0');
+  return 'RB' + dateText + '-' + String(count + 1).padStart(4, '0');
 }
 
 async function roomTakraav(roomId, checkIn, checkOut, ignoreBookingId) {
@@ -56,17 +48,12 @@ async function roomTakraav(roomId, checkIn, checkOut, ignoreBookingId) {
     checkInDate: { $lt: checkOut },
     checkOutDate: { $gt: checkIn }
   };
-
-  if (ignoreBookingId) {
-    filter._id = { $ne: ignoreBookingId };
-  }
-
+  if (ignoreBookingId) filter._id = { $ne: ignoreBookingId };
   return RoomBooking.findOne(filter);
 }
 
 function guestTaiyaar(body) {
   const guest = body.guest || {};
-
   return {
     name: String(guest.name || body.guestName || '').trim(),
     phone: phoneSaaf(guest.phone || body.guestPhone),
@@ -74,9 +61,7 @@ function guestTaiyaar(body) {
     address: String(guest.address || '').trim(),
     city: String(guest.city || '').trim(),
     idProofType: guest.idProofType || '',
-    idProofLast4: String(guest.idProofLast4 || '')
-      .replace(/\D/g, '')
-      .slice(-4)
+    idProofLast4: String(guest.idProofLast4 || '').replace(/\D/g, '').slice(-4)
   };
 }
 
@@ -89,6 +74,66 @@ async function roomGuestSnapshot(room, booking) {
     checkOutAt: booking.checkOutDate
   };
   await room.save();
+}
+
+function advanceBaki(booking) {
+  return Math.max(
+    0,
+    Number(booking.advanceDemandAmount || 0) -
+    Number(booking.advanceAmount || 0)
+  );
+}
+
+function bookingPaymentInfo(hotel, booking) {
+  if (!hotel || !booking) return null;
+
+  const amount = advanceBaki(booking);
+
+  if (
+    !amount ||
+    !['advance-pending', 'advance-claimed'].includes(booking.paymentStatus) ||
+    !['pending', 'confirm', 'check-in'].includes(booking.status)
+  ) {
+    return null;
+  }
+
+  try {
+    const payment = directUpiPaymentInfo({
+      paymentSettings: hotel.paymentSettings,
+      businessName: hotel.hotelName,
+      amount,
+      reference: booking.bookingNo,
+      note: 'Room ' + booking.roomNo + ' Advance ' + booking.bookingNo,
+      expiryMin: hotel.paymentSettings?.qrExpiryMin || 10
+    });
+
+    if (booking.paymentQrExpiresAt) {
+      payment.expiresAt = booking.paymentQrExpiresAt;
+    }
+
+    payment.claimStatus = booking.paymentClaimStatus || 'none';
+    payment.claimedAt = booking.paymentClaimedAt || null;
+    payment.utr = booking.paymentUtr || '';
+    payment.advancePayment = true;
+    return payment;
+  } catch (e) {
+    return { enabled: false, amount, message: e.message };
+  }
+}
+
+function customerBookingData(hotel, booking) {
+  const data = booking.toObject ? booking.toObject() : { ...booking };
+  data.hotel = hotel ? {
+    _id: hotel._id,
+    hotelName: hotel.hotelName,
+    phone: hotel.phone,
+    mode: hotel.mode,
+    address: hotel.address
+  } : null;
+  data.hotelName = hotel?.hotelName || 'Hotel';
+  data.advanceBaki = advanceBaki(booking);
+  data.payment = bookingPaymentInfo(hotel, booking);
+  return data;
 }
 
 function publicRoomData(room, available, nights) {
@@ -111,12 +156,49 @@ function publicRoomData(room, available, nights) {
   };
 }
 
+function earlyBillHisab(booking, checkoutAt) {
+  const checkIn = new Date(booking.checkInDate);
+  const checkOut = new Date(checkoutAt);
+  const nights = Math.max(
+    1,
+    Math.ceil((checkOut - checkIn) / 86400000)
+  );
+
+  const roomAmount =
+    Number(booking.pricePerNight || 0) * nights +
+    Number(booking.extraPersonCharge || 0);
+
+  const taxable = Math.max(
+    0,
+    roomAmount +
+    Number(booking.foodAmount || 0) +
+    Number(booking.otherCharge || 0) -
+    Number(booking.discount || 0)
+  );
+
+  const gstAmount = Math.round(
+    taxable * Number(booking.gstPercent || 0) / 100
+  );
+
+  const totalAmount = taxable + gstAmount;
+
+  return {
+    nights,
+    roomAmount,
+    gstAmount,
+    totalAmount,
+    dueAmount: Math.max(
+      0,
+      totalAmount - Number(booking.paidAmount || 0)
+    )
+  };
+}
+
 // ============================================================
 // CUSTOMER API
 // ============================================================
 
-// 1. CUSTOMER: Date ke hisaab se available room
-// GET /api/hotel/room/public/:hotelId?checkIn=2026-12-26&checkOut=2026-12-28&guests=2
+// 1. CUSTOMER: Date ke hisaab se available room aur rent
 router.get('/public/:hotelId', async (req, res) => {
   try {
     const hotel = await Hotel.findById(req.params.hotelId);
@@ -137,10 +219,7 @@ router.get('/public/:hotelId', async (req, res) => {
 
     const checkInText = String(req.query.checkIn || '').trim();
     const checkOutText = String(req.query.checkOut || '').trim();
-    const guests = Math.min(
-      Math.max(Number(req.query.guests) || 1, 1),
-      20
-    );
+    const guests = Math.min(Math.max(Number(req.query.guests) || 1, 1), 20);
 
     let checkIn = null;
     let checkOut = null;
@@ -150,11 +229,7 @@ router.get('/public/:hotelId', async (req, res) => {
       checkIn = new Date(checkInText + 'T12:00:00');
       checkOut = new Date(checkOutText + 'T11:00:00');
 
-      if (
-        isNaN(checkIn) ||
-        isNaN(checkOut) ||
-        checkOut <= checkIn
-      ) {
+      if (isNaN(checkIn) || isNaN(checkOut) || checkOut <= checkIn) {
         return res.status(400).json({
           success: false,
           error: 'Check-in aur checkout date sahi select karein'
@@ -171,10 +246,7 @@ router.get('/public/:hotelId', async (req, res) => {
         });
       }
 
-      nights = Math.max(
-        1,
-        Math.ceil((checkOut - checkIn) / 86400000)
-      );
+      nights = Math.max(1, Math.ceil((checkOut - checkIn) / 86400000));
     }
 
     const rooms = await HotelRoom.find({
@@ -190,12 +262,7 @@ router.get('/public/:hotelId', async (req, res) => {
       let available = true;
 
       if (checkIn && checkOut) {
-        const takraav = await roomTakraav(
-          room._id,
-          checkIn,
-          checkOut
-        );
-        available = !takraav;
+        available = !(await roomTakraav(room._id, checkIn, checkOut));
       }
 
       data.push(publicRoomData(room, available, nights));
@@ -218,10 +285,7 @@ router.get('/public/:hotelId', async (req, res) => {
       data
     });
   } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message
-    });
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
@@ -295,11 +359,7 @@ router.post('/public/book', async (req, res) => {
         : String(checkOutDate || '') + 'T11:00:00'
     );
 
-    if (
-      isNaN(checkIn) ||
-      isNaN(checkOut) ||
-      checkOut <= checkIn
-    ) {
+    if (isNaN(checkIn) || isNaN(checkOut) || checkOut <= checkIn) {
       return res.status(400).json({
         success: false,
         error: 'Check-in aur checkout date sahi select karein'
@@ -316,10 +376,7 @@ router.post('/public/book', async (req, res) => {
       });
     }
 
-    const guests = Math.min(
-      Math.max(Number(totalGuests) || 1, 1),
-      20
-    );
+    const guests = Math.min(Math.max(Number(totalGuests) || 1, 1), 20);
 
     if (guests > room.capacity) {
       return res.status(400).json({
@@ -329,13 +386,7 @@ router.post('/public/book', async (req, res) => {
       });
     }
 
-    const takraav = await roomTakraav(
-      room._id,
-      checkIn,
-      checkOut
-    );
-
-    if (takraav) {
+    if (await roomTakraav(room._id, checkIn, checkOut)) {
       return res.status(400).json({
         success: false,
         error: 'Ye room is date par pehle se booked hai. Dusra room ya dusri date select karein'
@@ -347,28 +398,23 @@ router.post('/public/book', async (req, res) => {
       roomId: room._id,
       roomNo: room.roomNo,
       bookingNo: await bookingNoBanao(hotelId),
-
       customerUserId: req.body.customerUserId || null,
-      customerUniversalId:
-        String(req.body.customerUniversalId || '')
-          .trim()
-          .toUpperCase(),
-
+      customerUniversalId: String(req.body.customerUniversalId || '')
+        .trim().toUpperCase(),
       guest,
       totalGuests: guests,
-      children: Math.min(
-        Math.max(Number(children) || 0, 0),
-        10
-      ),
-
+      children: Math.min(Math.max(Number(children) || 0, 0), 10),
       checkInDate: checkIn,
       checkOutDate: checkOut,
+      originalCheckOutDate: checkOut,
       pricePerNight: room.pricePerNight,
       extraPersonCharge: 0,
       gstPercent: Number(hotel.gstPercent || 0),
+      advanceDemandAmount: 0,
       advanceAmount: 0,
       paidAmount: 0,
       paymentStatus: 'pending',
+      paymentClaimStatus: 'none',
       status: 'pending',
       source: 'customer',
       note: String(note || '').trim()
@@ -394,14 +440,11 @@ router.post('/public/book', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      data: booking,
+      data: customerBookingData(hotel, booking),
       message: 'Room booking request hotel ko bhej di gayi hai. Hotel confirm karega tab booking pakki hogi'
     });
   } catch (err) {
-    res.status(400).json({
-      success: false,
-      error: err.message
-    });
+    res.status(400).json({ success: false, error: err.message });
   }
 });
 
@@ -419,26 +462,23 @@ router.get('/public/my/:phone', async (req, res) => {
 
     const bookings = await RoomBooking.find({
       'guest.phone': phone
-    }).sort({ checkInDate: -1 }).limit(50).lean();
+    }).sort({ checkInDate: -1 }).limit(50);
 
     const hotelIds = [
       ...new Set(bookings.map(booking => String(booking.hotelId)))
     ];
 
-    const hotels = await Hotel.find({
-      _id: { $in: hotelIds }
-    }).select('hotelName phone mode address').lean();
-
+    const hotels = await Hotel.find({ _id: { $in: hotelIds } });
     const hotelMap = new Map(
       hotels.map(hotel => [String(hotel._id), hotel])
     );
 
-    const data = bookings.map(booking => ({
-      ...booking,
-      hotel: hotelMap.get(String(booking.hotelId)) || null,
-      hotelName:
-        hotelMap.get(String(booking.hotelId))?.hotelName || 'Hotel'
-    }));
+    const data = bookings.map(booking =>
+      customerBookingData(
+        hotelMap.get(String(booking.hotelId)),
+        booking
+      )
+    );
 
     const aaneWali = data.filter(booking =>
       ['pending', 'confirm', 'check-in'].includes(booking.status) &&
@@ -451,23 +491,78 @@ router.get('/public/my/:phone', async (req, res) => {
       pendingCount: aaneWali.filter(
         booking => booking.status === 'pending'
       ).length,
+      advancePendingCount: aaneWali.filter(
+        booking => booking.advanceBaki > 0 &&
+          booking.paymentClaimStatus !== 'claimed'
+      ).length,
       aaneWali,
       data
     });
   } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message
-    });
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 4. CUSTOMER: Booking status
+// 4. CUSTOMER: Booking status + advance payment QR
 router.get('/public/status/:bookingId', async (req, res) => {
   try {
-    const booking = await RoomBooking.findById(
-      req.params.bookingId
-    ).lean();
+    const booking = await RoomBooking.findById(req.params.bookingId);
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        error: 'Booking nahi mili'
+      });
+    }
+
+    if (phoneSaaf(req.query.phone) !== phoneSaaf(booking.guest?.phone)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Mobile number match nahi hua'
+      });
+    }
+
+    const hotel = await Hotel.findById(booking.hotelId);
+    const bakiAdvance = advanceBaki(booking);
+
+    let message = {
+      pending: 'Booking request hotel ko gayi hai. Confirm hone ka wait karein',
+      confirm: '✅ Room booking confirm ho gayi hai',
+      'check-in': '🧳 Aapka check-in ho gaya hai',
+      'check-out': '✔️ Checkout ho gaya hai',
+      cancel: '❌ Booking cancel ho gayi hai',
+      'no-show': 'Guest hotel nahi pahuncha'
+    }[booking.status] || 'Booking mil gayi hai';
+
+    if (
+      bakiAdvance > 0 &&
+      booking.paymentClaimStatus === 'claimed'
+    ) {
+      message = '🔔 Advance payment hotel confirm kar raha hai';
+    } else if (bakiAdvance > 0) {
+      message = '💳 Hotel ne ₹' +
+        bakiAdvance.toLocaleString('en-IN') +
+        ' advance manga hai. UPI se payment karein';
+    } else if (booking.earlyCheckoutStatus === 'requested') {
+      message = '🧳 Early checkout request hotel ko gayi hai';
+    } else if (booking.earlyCheckoutStatus === 'approved') {
+      message = '✅ Early checkout approve ho gaya hai. Bill check karke payment karein';
+    }
+
+    res.json({
+      success: true,
+      data: customerBookingData(hotel, booking),
+      message
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 5. CUSTOMER: Advance payment kar diya
+router.post('/public/:bookingId/payment-claim', async (req, res) => {
+  try {
+    const booking = await RoomBooking.findById(req.params.bookingId);
 
     if (!booking) {
       return res.status(404).json({
@@ -477,7 +572,7 @@ router.get('/public/status/:bookingId', async (req, res) => {
     }
 
     if (
-      phoneSaaf(req.query.phone) !==
+      phoneSaaf(req.body.customerPhone) !==
       phoneSaaf(booking.guest?.phone)
     ) {
       return res.status(403).json({
@@ -486,42 +581,166 @@ router.get('/public/status/:bookingId', async (req, res) => {
       });
     }
 
-    const hotel = await Hotel.findById(booking.hotelId)
-      .select('hotelName phone mode address')
-      .lean();
+    const amount = advanceBaki(booking);
 
-    const message = {
-      pending: 'Booking request hotel ko gayi hai. Confirm hone ka wait karein',
-      confirm: '✅ Room booking confirm ho gayi hai',
-      'check-in': '🧳 Aapka check-in ho gaya hai',
-      'check-out': '✔️ Checkout ho gaya hai',
-      cancel: '❌ Booking cancel ho gayi hai',
-      'no-show': 'Guest hotel nahi pahuncha'
-    }[booking.status] || 'Booking mil gayi hai';
+    if (!amount) {
+      return res.status(400).json({
+        success: false,
+        error: 'Abhi koi advance payment baki nahi hai'
+      });
+    }
+
+    if (booking.paymentClaimStatus === 'claimed') {
+      return res.status(400).json({
+        success: false,
+        error: 'Payment pehle se hotel ko bata diya hai. Confirm hone ka wait karein'
+      });
+    }
+
+    booking.paymentClaimStatus = 'claimed';
+    booking.paymentClaimAmount = amount;
+    booking.paymentClaimedAt = new Date();
+    booking.paymentUtr = String(req.body.utr || '').trim();
+    booking.paymentRejectReason = '';
+    booking.paymentStatus = 'advance-claimed';
+
+    await booking.save();
+
+    const hotel = await Hotel.findById(booking.hotelId);
+
+    socketBhejo(req, 'hotel-room-payment-claim', {
+      hotelId: booking.hotelId,
+      roomId: booking.roomId,
+      roomNo: booking.roomNo,
+      bookingId: booking._id,
+      bookingNo: booking.bookingNo,
+      guestName: booking.guest.name,
+      amount
+    });
+
+    socketBhejo(req, 'hotel-room-changed', {
+      hotelId: booking.hotelId,
+      roomId: booking.roomId,
+      bookingId: booking._id,
+      status: 'advance-claimed'
+    });
 
     res.json({
       success: true,
-      data: {
-        ...booking,
-        hotel,
-        hotelName: hotel?.hotelName || 'Hotel'
-      },
-      message
+      data: customerBookingData(hotel, booking),
+      message: '🔔 Hotel ko bata diya hai ki advance payment ho gaya hai. Owner confirm karega'
     });
   } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message
-    });
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 5. CUSTOMER: Apni booking cancel
+// 6. CUSTOMER: Beech me kabhi bhi early checkout request
+router.post('/public/:bookingId/early-checkout', async (req, res) => {
+  try {
+    const booking = await RoomBooking.findById(req.params.bookingId);
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        error: 'Booking nahi mili'
+      });
+    }
+
+    if (
+      phoneSaaf(req.body.customerPhone) !==
+      phoneSaaf(booking.guest?.phone)
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'Mobile number match nahi hua'
+      });
+    }
+
+    if (booking.status !== 'check-in') {
+      return res.status(400).json({
+        success: false,
+        error: 'Early checkout sirf room me rukne ke baad hoga'
+      });
+    }
+
+    if (booking.earlyCheckoutStatus === 'requested') {
+      return res.status(400).json({
+        success: false,
+        error: 'Early checkout request pehle se hotel ko gayi hai'
+      });
+    }
+
+    const checkoutAt = req.body.checkoutAt
+      ? new Date(req.body.checkoutAt)
+      : new Date();
+
+    if (isNaN(checkoutAt)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Checkout date-time sahi select karein'
+      });
+    }
+
+    if (checkoutAt < new Date(Date.now() - 5 * 60000)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Purana samay select nahi hoga. Abhi ya aane wala samay select karein'
+      });
+    }
+
+    if (!booking.originalCheckOutDate) {
+      booking.originalCheckOutDate = booking.checkOutDate;
+    }
+
+    const hisab = earlyBillHisab(booking, checkoutAt);
+
+    booking.earlyCheckoutStatus = 'requested';
+    booking.earlyCheckoutRequestedAt = new Date();
+    booking.earlyCheckoutAt = checkoutAt;
+    booking.earlyCheckoutReason =
+      String(req.body.reason || 'Customer beech me checkout karna chahta hai').trim();
+    booking.earlyCheckoutOwnerNote = '';
+    booking.earlyCheckoutBillAmount = hisab.totalAmount;
+    booking.earlyCheckoutDueAmount = hisab.dueAmount;
+
+    await booking.save();
+
+    const hotel = await Hotel.findById(booking.hotelId);
+
+    socketBhejo(req, 'hotel-room-early-checkout', {
+      hotelId: booking.hotelId,
+      roomId: booking.roomId,
+      roomNo: booking.roomNo,
+      bookingId: booking._id,
+      bookingNo: booking.bookingNo,
+      guestName: booking.guest.name,
+      checkoutAt,
+      dueAmount: hisab.dueAmount
+    });
+
+    socketBhejo(req, 'hotel-room-changed', {
+      hotelId: booking.hotelId,
+      roomId: booking.roomId,
+      bookingId: booking._id,
+      status: 'early-checkout-requested'
+    });
+
+    res.json({
+      success: true,
+      data: customerBookingData(hotel, booking),
+      earlyBill: hisab,
+      message: '🧳 Early checkout request hotel ko bhej di gayi hai. Hotel bill confirm karega'
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 7. CUSTOMER: Apni booking cancel
 router.patch('/public/:bookingId/cancel', async (req, res) => {
   try {
-    const booking = await RoomBooking.findById(
-      req.params.bookingId
-    );
+    const booking = await RoomBooking.findById(req.params.bookingId);
 
     if (!booking) {
       return res.status(404).json({
@@ -543,7 +762,7 @@ router.patch('/public/:bookingId/cancel', async (req, res) => {
     if (!['pending', 'confirm'].includes(booking.status)) {
       return res.status(400).json({
         success: false,
-        error: 'Check-in ke baad booking yahan se cancel nahi hogi'
+        error: 'Check-in ke baad booking yahan se cancel nahi hogi. Early checkout request bhejein'
       });
     }
 
@@ -552,6 +771,8 @@ router.patch('/public/:bookingId/cancel', async (req, res) => {
       String(req.body.reason || 'Customer ne cancel kiya').trim();
     booking.paymentStatus =
       booking.paidAmount > 0 ? 'refund-pending' : 'cancel';
+    booking.paymentClaimStatus = 'none';
+    booking.paymentClaimAmount = 0;
 
     await booking.save();
 
@@ -572,16 +793,15 @@ router.patch('/public/:bookingId/cancel', async (req, res) => {
       status: 'cancel'
     });
 
+    const hotel = await Hotel.findById(booking.hotelId);
+
     res.json({
       success: true,
-      data: booking,
+      data: customerBookingData(hotel, booking),
       message: 'Room booking cancel ho gayi hai'
     });
   } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message
-    });
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
@@ -589,7 +809,7 @@ router.patch('/public/:bookingId/cancel', async (req, res) => {
 // OWNER API
 // ============================================================
 
-// 6. OWNER: Saare room + summary + booking
+// 8. OWNER: Saare room + summary + booking
 router.get('/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
@@ -629,6 +849,8 @@ router.get('/:hotelId', authenticateToken, async (req, res) => {
       status: 'check-in'
     }).sort({ checkOutDate: 1 });
 
+    const sabBooking = [...upcoming, ...andarGuest];
+
     res.json({
       success: true,
       hotel: {
@@ -640,6 +862,12 @@ router.get('/:hotelId', authenticateToken, async (req, res) => {
       pendingCount: upcoming.filter(
         booking => booking.status === 'pending'
       ).length,
+      paymentClaimCount: sabBooking.filter(
+        booking => booking.paymentClaimStatus === 'claimed'
+      ).length,
+      earlyCheckoutCount: andarGuest.filter(
+        booking => booking.earlyCheckoutStatus === 'requested'
+      ).length,
       data: rooms,
       upcoming,
       andarGuest
@@ -649,7 +877,7 @@ router.get('/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 7. OWNER: Naya room
+// 9. OWNER: Naya room
 router.post('/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
@@ -661,9 +889,7 @@ router.post('/:hotelId', authenticateToken, async (req, res) => {
       });
     }
 
-    const roomNo = String(req.body.roomNo || '')
-      .trim()
-      .toUpperCase();
+    const roomNo = String(req.body.roomNo || '').trim().toUpperCase();
 
     if (!roomNo) {
       return res.status(400).json({
@@ -672,12 +898,10 @@ router.post('/:hotelId', authenticateToken, async (req, res) => {
       });
     }
 
-    const purana = await HotelRoom.findOne({
+    if (await HotelRoom.findOne({
       hotelId: req.params.hotelId,
       roomNo
-    });
-
-    if (purana) {
+    })) {
       return res.status(400).json({
         success: false,
         error: 'Room ' + roomNo + ' pehle se bana hai'
@@ -718,12 +942,15 @@ router.post('/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 8. OWNER: Room edit
+// 10. OWNER: Room edit
 router.patch('/:hotelId/:roomId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
     }
 
     const room = await HotelRoom.findOne({
@@ -732,7 +959,10 @@ router.patch('/:hotelId/:roomId', authenticateToken, async (req, res) => {
     });
 
     if (!room) {
-      return res.status(404).json({ success: false, error: 'Room nahi mila' });
+      return res.status(404).json({
+        success: false,
+        error: 'Room nahi mila'
+      });
     }
 
     ['floor', 'roomType', 'bedType', 'description'].forEach(field => {
@@ -740,7 +970,10 @@ router.patch('/:hotelId/:roomId', authenticateToken, async (req, res) => {
     });
 
     if (req.body.capacity !== undefined) {
-      room.capacity = Math.min(Math.max(Number(req.body.capacity) || 1, 1), 20);
+      room.capacity = Math.min(
+        Math.max(Number(req.body.capacity) || 1, 1),
+        20
+      );
     }
 
     if (req.body.pricePerNight !== undefined) {
@@ -748,7 +981,8 @@ router.patch('/:hotelId/:roomId', authenticateToken, async (req, res) => {
     }
 
     if (req.body.extraPersonCharge !== undefined) {
-      room.extraPersonCharge = Math.max(0, Number(req.body.extraPersonCharge) || 0);
+      room.extraPersonCharge =
+        Math.max(0, Number(req.body.extraPersonCharge) || 0);
     }
 
     if (req.body.ac !== undefined) room.ac = !!req.body.ac;
@@ -775,12 +1009,15 @@ router.patch('/:hotelId/:roomId', authenticateToken, async (req, res) => {
   }
 });
 
-// 9. OWNER: Room status
+// 11. OWNER: Room status
 router.post('/:hotelId/:roomId/status', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
     }
 
     const room = await HotelRoom.findOne({
@@ -789,7 +1026,10 @@ router.post('/:hotelId/:roomId/status', authenticateToken, async (req, res) => {
     });
 
     if (!room) {
-      return res.status(404).json({ success: false, error: 'Room nahi mila' });
+      return res.status(404).json({
+        success: false,
+        error: 'Room nahi mila'
+      });
     }
 
     const status = String(req.body.status || '').trim();
@@ -837,12 +1077,15 @@ router.post('/:hotelId/:roomId/status', authenticateToken, async (req, res) => {
   }
 });
 
-// 10. OWNER: Room delete
+// 12. OWNER: Room delete
 router.delete('/:hotelId/:roomId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
     }
 
     const room = await HotelRoom.findOne({
@@ -851,7 +1094,10 @@ router.delete('/:hotelId/:roomId', authenticateToken, async (req, res) => {
     });
 
     if (!room) {
-      return res.status(404).json({ success: false, error: 'Room nahi mila' });
+      return res.status(404).json({
+        success: false,
+        error: 'Room nahi mila'
+      });
     }
 
     if (room.status === 'bhara') {
@@ -874,12 +1120,15 @@ router.delete('/:hotelId/:roomId', authenticateToken, async (req, res) => {
   }
 });
 
-// 11. OWNER: Guest booking / direct check-in
+// 13. OWNER: Guest booking / direct check-in
 router.post('/:hotelId/:roomId/book', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
     }
 
     const room = await HotelRoom.findOne({
@@ -889,11 +1138,17 @@ router.post('/:hotelId/:roomId/book', authenticateToken, async (req, res) => {
     });
 
     if (!room) {
-      return res.status(404).json({ success: false, error: 'Room nahi mila' });
+      return res.status(404).json({
+        success: false,
+        error: 'Room nahi mila'
+      });
     }
 
     if (room.status === 'band') {
-      return res.status(400).json({ success: false, error: 'Ye room band hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Ye room band hai'
+      });
     }
 
     const guest = guestTaiyaar(req.body);
@@ -906,7 +1161,9 @@ router.post('/:hotelId/:roomId/book', authenticateToken, async (req, res) => {
     }
 
     const checkInNow = req.body.checkInNow === true;
-    const checkInDate = checkInNow ? new Date() : new Date(req.body.checkInDate);
+    const checkInDate = checkInNow
+      ? new Date()
+      : new Date(req.body.checkInDate);
     const checkOutDate = new Date(req.body.checkOutDate);
 
     if (
@@ -934,17 +1191,24 @@ router.post('/:hotelId/:roomId/book', authenticateToken, async (req, res) => {
       });
     }
 
-    const takraav = await roomTakraav(room._id, checkInDate, checkOutDate);
+    const takraav = await roomTakraav(
+      room._id,
+      checkInDate,
+      checkOutDate
+    );
 
     if (takraav) {
       return res.status(400).json({
         success: false,
-        error: 'Is samay room pehle se booked hai. Booking No: ' + takraav.bookingNo
+        error: 'Is samay room pehle se booked hai. Booking No: ' +
+          takraav.bookingNo
       });
     }
 
-    const advanceAmount = Math.max(0, Number(req.body.advanceAmount) || 0);
-    const paidAmount = Math.max(advanceAmount, Number(req.body.paidAmount) || 0);
+    const advanceAmount =
+      Math.max(0, Number(req.body.advanceAmount) || 0);
+    const paidAmount =
+      Math.max(advanceAmount, Number(req.body.paidAmount) || 0);
 
     const booking = new RoomBooking({
       hotelId: req.params.hotelId,
@@ -952,26 +1216,37 @@ router.post('/:hotelId/:roomId/book', authenticateToken, async (req, res) => {
       roomNo: room.roomNo,
       bookingNo: await bookingNoBanao(req.params.hotelId),
       customerUserId: req.body.customerUserId || null,
-      customerUniversalId: String(req.body.customerUniversalId || '').trim().toUpperCase(),
+      customerUniversalId:
+        String(req.body.customerUniversalId || '').trim().toUpperCase(),
       guest,
-      totalGuests: Math.min(Math.max(Number(req.body.totalGuests) || 1, 1), 20),
-      children: Math.min(Math.max(Number(req.body.children) || 0, 0), 10),
+      totalGuests: Math.min(
+        Math.max(Number(req.body.totalGuests) || 1, 1),
+        20
+      ),
+      children: Math.min(
+        Math.max(Number(req.body.children) || 0, 0),
+        10
+      ),
       checkInDate,
       checkOutDate,
+      originalCheckOutDate: checkOutDate,
       actualCheckInAt: checkInNow ? new Date() : null,
       pricePerNight: req.body.pricePerNight !== undefined
         ? Math.max(0, Number(req.body.pricePerNight) || 0)
         : room.pricePerNight,
-      extraPersonCharge: Math.max(0, Number(req.body.extraPersonCharge) || 0),
+      extraPersonCharge:
+        Math.max(0, Number(req.body.extraPersonCharge) || 0),
       otherCharge: Math.max(0, Number(req.body.otherCharge) || 0),
       discount: Math.max(0, Number(req.body.discount) || 0),
       gstPercent: req.body.gstPercent !== undefined
         ? Math.max(0, Number(req.body.gstPercent) || 0)
         : Number(hotel.gstPercent || 0),
+      advanceDemandAmount: advanceAmount,
       advanceAmount,
       paidAmount,
       paymentMode: req.body.paymentMode || '',
       paymentReference: String(req.body.paymentReference || '').trim(),
+      paymentClaimStatus: advanceAmount ? 'confirmed' : 'none',
       status: checkInNow ? 'check-in' : 'confirm',
       source: req.body.source || (checkInNow ? 'walk-in' : 'phone'),
       note: String(req.body.note || '').trim(),
@@ -1012,32 +1287,310 @@ router.post('/:hotelId/:roomId/book', authenticateToken, async (req, res) => {
       data: booking,
       room,
       message: checkInNow
-        ? 'Guest ka check-in ho gaya hai. Room ' + room.roomNo + ' bhara mark ho gaya'
-        : 'Room booking confirm ho gayi hai. Booking No: ' + booking.bookingNo
+        ? 'Guest ka check-in ho gaya hai. Room ' +
+          room.roomNo + ' bhara mark ho gaya'
+        : 'Room booking confirm ho gayi hai. Booking No: ' +
+          booking.bookingNo
     });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
 });
 
-// 12. OWNER: Customer booking confirm / reject
+// 14. OWNER: Customer se advance mango
+router.post(
+  '/booking/:bookingId/advance-demand',
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const booking = await RoomBooking.findById(req.params.bookingId);
+
+      if (!booking) {
+        return res.status(404).json({
+          success: false,
+          error: 'Booking nahi mili'
+        });
+      }
+
+      const hotel = await apnaHotel(booking.hotelId, req.userId);
+      if (!hotel) {
+        return res.status(403).json({
+          success: false,
+          error: 'Ye booking aapki nahi hai'
+        });
+      }
+
+      if (!['pending', 'confirm', 'check-in'].includes(booking.status)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Is booking me advance nahi manga ja sakta'
+        });
+      }
+
+      const amount = Math.max(0, Number(req.body.amount) || 0);
+
+      if (!amount) {
+        return res.status(400).json({
+          success: false,
+          error: 'Advance amount likhein'
+        });
+      }
+
+      const demand =
+        Number(booking.advanceAmount || 0) + amount;
+
+      if (demand > booking.totalAmount) {
+        return res.status(400).json({
+          success: false,
+          error: 'Advance kul bill ₹' +
+            booking.totalAmount.toLocaleString('en-IN') +
+            ' se jyada nahi ho sakta'
+        });
+      }
+
+      booking.advanceDemandAmount = demand;
+      booking.advanceDemandAt = new Date();
+      booking.advanceDemandNote =
+        String(req.body.note || 'Booking confirm karne ke liye advance').trim();
+      booking.paymentClaimStatus = 'none';
+      booking.paymentClaimAmount = 0;
+      booking.paymentClaimedAt = null;
+      booking.paymentUtr = '';
+      booking.paymentRejectReason = '';
+      booking.paymentStatus = 'advance-pending';
+
+      const minute = hotel.paymentSettings?.qrExpiryMin || 10;
+      booking.paymentQrExpiresAt =
+        new Date(Date.now() + minute * 60000);
+
+      await booking.save();
+
+      socketBhejo(req, 'hotel-room-advance-demand', {
+        hotelId: booking.hotelId,
+        roomId: booking.roomId,
+        roomNo: booking.roomNo,
+        bookingId: booking._id,
+        bookingNo: booking.bookingNo,
+        amount
+      });
+
+      socketBhejo(req, 'hotel-room-changed', {
+        hotelId: booking.hotelId,
+        roomId: booking.roomId,
+        bookingId: booking._id,
+        status: 'advance-pending'
+      });
+
+      res.json({
+        success: true,
+        data: booking,
+        message: 'Customer ko ₹' +
+          amount.toLocaleString('en-IN') +
+          ' advance pay karne ka UPI option bhej diya hai'
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
+// 15. OWNER: Customer advance payment confirm / reject
+router.post(
+  '/booking/:bookingId/payment-confirm',
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const booking = await RoomBooking.findById(req.params.bookingId);
+
+      if (!booking) {
+        return res.status(404).json({
+          success: false,
+          error: 'Booking nahi mili'
+        });
+      }
+
+      const hotel = await apnaHotel(booking.hotelId, req.userId);
+      if (!hotel) {
+        return res.status(403).json({
+          success: false,
+          error: 'Ye booking aapki nahi hai'
+        });
+      }
+
+      if (booking.paymentClaimStatus !== 'claimed') {
+        return res.status(400).json({
+          success: false,
+          error: 'Customer ne abhi payment claim nahi kiya hai'
+        });
+      }
+
+      const amount = Math.min(
+        Number(booking.paymentClaimAmount || 0),
+        advanceBaki(booking)
+      );
+
+      if (!amount) {
+        return res.status(400).json({
+          success: false,
+          error: 'Advance amount sahi nahi hai'
+        });
+      }
+
+      booking.advanceAmount += amount;
+      booking.paidAmount += amount;
+      booking.paymentMode = req.body.paymentMode || 'upi';
+      booking.paymentReference =
+        booking.paymentUtr || booking.paymentReference;
+      booking.paymentClaimStatus = 'confirmed';
+      booking.paymentClaimAmount = 0;
+      booking.paymentRejectReason = '';
+      booking.paymentStatus =
+        booking.paidAmount >= booking.totalAmount
+          ? 'paid'
+          : 'partial';
+
+      let bookingConfirmHui = false;
+
+      if (booking.status === 'pending') {
+        booking.status = 'confirm';
+        bookingConfirmHui = true;
+      }
+
+      await booking.save();
+
+      const room = await HotelRoom.findById(booking.roomId);
+      const aaj = new Date();
+      aaj.setHours(0, 0, 0, 0);
+      const kal = new Date(aaj);
+      kal.setDate(kal.getDate() + 1);
+
+      if (
+        room &&
+        room.status === 'khali' &&
+        booking.status === 'confirm' &&
+        booking.checkInDate >= aaj &&
+        booking.checkInDate < kal
+      ) {
+        room.status = 'booked';
+        await roomGuestSnapshot(room, booking);
+      }
+
+      socketBhejo(req, 'hotel-room-changed', {
+        hotelId: booking.hotelId,
+        roomId: booking.roomId,
+        bookingId: booking._id,
+        status: booking.status
+      });
+
+      res.json({
+        success: true,
+        data: booking,
+        message: bookingConfirmHui
+          ? '✅ Advance payment mil gaya, room booking confirm ho gayi hai'
+          : '✅ Advance payment mil gaya hai'
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
+router.post(
+  '/booking/:bookingId/payment-reject',
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const booking = await RoomBooking.findById(req.params.bookingId);
+
+      if (!booking) {
+        return res.status(404).json({
+          success: false,
+          error: 'Booking nahi mili'
+        });
+      }
+
+      const hotel = await apnaHotel(booking.hotelId, req.userId);
+      if (!hotel) {
+        return res.status(403).json({
+          success: false,
+          error: 'Ye booking aapki nahi hai'
+        });
+      }
+
+      if (booking.paymentClaimStatus !== 'claimed') {
+        return res.status(400).json({
+          success: false,
+          error: 'Customer ne abhi payment claim nahi kiya hai'
+        });
+      }
+
+      booking.paymentClaimStatus = 'rejected';
+      booking.paymentClaimAmount = 0;
+      booking.paymentClaimedAt = null;
+      booking.paymentRejectReason = String(
+        req.body.reason ||
+        'Hotel ko abhi advance payment nahi mila hai. Sahi UTR daalkar dobara batayein'
+      ).trim();
+      booking.paymentStatus = 'advance-pending';
+
+      const minute = hotel.paymentSettings?.qrExpiryMin || 10;
+      booking.paymentQrExpiresAt =
+        new Date(Date.now() + minute * 60000);
+
+      await booking.save();
+
+      socketBhejo(req, 'hotel-room-changed', {
+        hotelId: booking.hotelId,
+        roomId: booking.roomId,
+        bookingId: booking._id,
+        status: 'advance-pending'
+      });
+
+      res.json({
+        success: true,
+        data: booking,
+        message: 'Customer ko bata diya hai ki payment abhi nahi mila'
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
+// 16. OWNER: Customer booking bina advance confirm
 router.post('/booking/:bookingId/confirm', authenticateToken, async (req, res) => {
   try {
     const booking = await RoomBooking.findById(req.params.bookingId);
 
     if (!booking) {
-      return res.status(404).json({ success: false, error: 'Booking nahi mili' });
+      return res.status(404).json({
+        success: false,
+        error: 'Booking nahi mili'
+      });
     }
 
     const hotel = await apnaHotel(booking.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye booking aapki nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye booking aapki nahi hai'
+      });
     }
 
     if (booking.status !== 'pending') {
       return res.status(400).json({
         success: false,
         error: 'Ye booking confirm karne ke liye pending nahi hai'
+      });
+    }
+
+    if (
+      advanceBaki(booking) > 0 &&
+      req.body.binaAdvanceConfirm !== true
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Customer ka advance baki hai. Pehle payment confirm karein ya Bina Advance Confirm select karein'
       });
     }
 
@@ -1057,14 +1610,12 @@ router.post('/booking/:bookingId/confirm', authenticateToken, async (req, res) =
 
     booking.status = 'confirm';
 
-    if (req.body.advanceAmount !== undefined) {
-      const advance = Math.max(0, Number(req.body.advanceAmount) || 0);
-      booking.advanceAmount += advance;
-      booking.paidAmount += advance;
-    }
-
-    if (req.body.paymentMode) {
-      booking.paymentMode = req.body.paymentMode;
+    if (req.body.binaAdvanceConfirm === true) {
+      booking.advanceDemandAmount = booking.advanceAmount;
+      booking.paymentClaimStatus = 'none';
+      booking.paymentClaimAmount = 0;
+      booking.paymentStatus =
+        booking.paidAmount > 0 ? 'partial' : 'pending';
     }
 
     await booking.save();
@@ -1102,18 +1653,24 @@ router.post('/booking/:bookingId/confirm', authenticateToken, async (req, res) =
   }
 });
 
-// 13. OWNER: Booking wale guest ka check-in
+// 17. OWNER: Booking wale guest ka check-in
 router.post('/booking/:bookingId/check-in', authenticateToken, async (req, res) => {
   try {
     const booking = await RoomBooking.findById(req.params.bookingId);
 
     if (!booking) {
-      return res.status(404).json({ success: false, error: 'Booking nahi mili' });
+      return res.status(404).json({
+        success: false,
+        error: 'Booking nahi mili'
+      });
     }
 
     const hotel = await apnaHotel(booking.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye booking aapki nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye booking aapki nahi hai'
+      });
     }
 
     if (!['pending', 'confirm'].includes(booking.status)) {
@@ -1126,15 +1683,24 @@ router.post('/booking/:bookingId/check-in', authenticateToken, async (req, res) 
     const room = await HotelRoom.findById(booking.roomId);
 
     if (!room || room.status === 'band') {
-      return res.status(400).json({ success: false, error: 'Room available nahi hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Room available nahi hai'
+      });
     }
 
     if (room.status === 'bhara') {
-      return res.status(400).json({ success: false, error: 'Room me pehle se guest hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Room me pehle se guest hai'
+      });
     }
 
     if (room.status === 'safai') {
-      return res.status(400).json({ success: false, error: 'Room ki safai chal rahi hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Room ki safai chal rahi hai'
+      });
     }
 
     booking.status = 'check-in';
@@ -1172,18 +1738,24 @@ router.post('/booking/:bookingId/check-in', authenticateToken, async (req, res) 
   }
 });
 
-// 14. OWNER: Guest payment
+// 18. OWNER: Counter par guest payment
 router.post('/booking/:bookingId/payment', authenticateToken, async (req, res) => {
   try {
     const booking = await RoomBooking.findById(req.params.bookingId);
 
     if (!booking) {
-      return res.status(404).json({ success: false, error: 'Booking nahi mili' });
+      return res.status(404).json({
+        success: false,
+        error: 'Booking nahi mili'
+      });
     }
 
     const hotel = await apnaHotel(booking.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye booking aapki nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye booking aapki nahi hai'
+      });
     }
 
     if (['cancel', 'no-show'].includes(booking.status)) {
@@ -1206,22 +1778,40 @@ router.post('/booking/:bookingId/payment', authenticateToken, async (req, res) =
 
     if (req.body.advance === true) {
       booking.advanceAmount += amount;
+      booking.advanceDemandAmount = Math.max(
+        booking.advanceDemandAmount,
+        booking.advanceAmount
+      );
+      booking.paymentClaimStatus = 'confirmed';
+      booking.paymentClaimAmount = 0;
     }
 
-    booking.paymentMode = req.body.paymentMode || booking.paymentMode || 'cash';
+    booking.paymentMode =
+      req.body.paymentMode || booking.paymentMode || 'cash';
 
     if (req.body.paymentReference) {
-      booking.paymentReference = String(req.body.paymentReference).trim();
+      booking.paymentReference =
+        String(req.body.paymentReference).trim();
     }
 
     if (
-      booking.paymentStatus === 'udhaar' &&
-      booking.paidAmount < booking.totalAmount
+      ['udhaar', 'advance-pending', 'advance-claimed']
+        .includes(booking.paymentStatus)
     ) {
-      booking.paymentStatus = 'partial';
+      booking.paymentStatus =
+        booking.paidAmount >= booking.totalAmount
+          ? 'paid'
+          : 'partial';
     }
 
     await booking.save();
+
+    socketBhejo(req, 'hotel-room-changed', {
+      hotelId: booking.hotelId,
+      roomId: booking.roomId,
+      bookingId: booking._id,
+      status: booking.status
+    });
 
     res.json({
       success: true,
@@ -1236,18 +1826,167 @@ router.post('/booking/:bookingId/payment', authenticateToken, async (req, res) =
   }
 });
 
-// 15. OWNER: Checkout
+// 19. OWNER: Early checkout approve / reject
+router.post(
+  '/booking/:bookingId/early-checkout/approve',
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const booking = await RoomBooking.findById(req.params.bookingId);
+
+      if (!booking) {
+        return res.status(404).json({
+          success: false,
+          error: 'Booking nahi mili'
+        });
+      }
+
+      const hotel = await apnaHotel(booking.hotelId, req.userId);
+      if (!hotel) {
+        return res.status(403).json({
+          success: false,
+          error: 'Ye booking aapki nahi hai'
+        });
+      }
+
+      if (
+        booking.status !== 'check-in' ||
+        booking.earlyCheckoutStatus !== 'requested'
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: 'Early checkout request pending nahi hai'
+        });
+      }
+
+      let checkoutAt = req.body.checkoutAt
+        ? new Date(req.body.checkoutAt)
+        : new Date(booking.earlyCheckoutAt || Date.now());
+
+      if (isNaN(checkoutAt)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Checkout date-time sahi select karein'
+        });
+      }
+
+      if (checkoutAt <= new Date(booking.checkInDate)) {
+        checkoutAt = new Date(
+          new Date(booking.checkInDate).getTime() + 60 * 60000
+        );
+      }
+
+      if (!booking.originalCheckOutDate) {
+        booking.originalCheckOutDate = booking.checkOutDate;
+      }
+
+      booking.checkOutDate = checkoutAt;
+      booking.earlyCheckoutAt = checkoutAt;
+      booking.earlyCheckoutStatus = 'approved';
+      booking.earlyCheckoutOwnerNote =
+        String(req.body.note || 'Early checkout approve ho gaya hai').trim();
+
+      await booking.save();
+
+      booking.earlyCheckoutBillAmount = booking.totalAmount;
+      booking.earlyCheckoutDueAmount = booking.dueAmount;
+      await booking.save();
+
+      socketBhejo(req, 'hotel-room-changed', {
+        hotelId: booking.hotelId,
+        roomId: booking.roomId,
+        bookingId: booking._id,
+        status: 'early-checkout-approved'
+      });
+
+      res.json({
+        success: true,
+        data: booking,
+        message: booking.dueAmount > 0
+          ? 'Early checkout approve ho gaya hai. Guest ka ₹' +
+            booking.dueAmount.toLocaleString('en-IN') +
+            ' baki hai'
+          : 'Early checkout approve ho gaya hai. Payment Done hai'
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
+router.post(
+  '/booking/:bookingId/early-checkout/reject',
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const booking = await RoomBooking.findById(req.params.bookingId);
+
+      if (!booking) {
+        return res.status(404).json({
+          success: false,
+          error: 'Booking nahi mili'
+        });
+      }
+
+      const hotel = await apnaHotel(booking.hotelId, req.userId);
+      if (!hotel) {
+        return res.status(403).json({
+          success: false,
+          error: 'Ye booking aapki nahi hai'
+        });
+      }
+
+      if (booking.earlyCheckoutStatus !== 'requested') {
+        return res.status(400).json({
+          success: false,
+          error: 'Early checkout request pending nahi hai'
+        });
+      }
+
+      booking.earlyCheckoutStatus = 'rejected';
+      booking.earlyCheckoutOwnerNote = String(
+        req.body.reason ||
+        'Abhi checkout nahi ho payega, hotel se baat karein'
+      ).trim();
+
+      await booking.save();
+
+      socketBhejo(req, 'hotel-room-changed', {
+        hotelId: booking.hotelId,
+        roomId: booking.roomId,
+        bookingId: booking._id,
+        status: 'early-checkout-rejected'
+      });
+
+      res.json({
+        success: true,
+        data: booking,
+        message: 'Customer ko bata diya hai ki early checkout abhi approve nahi hua'
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
+// 20. OWNER: Final checkout
 router.post('/booking/:bookingId/check-out', authenticateToken, async (req, res) => {
   try {
     const booking = await RoomBooking.findById(req.params.bookingId);
 
     if (!booking) {
-      return res.status(404).json({ success: false, error: 'Booking nahi mili' });
+      return res.status(404).json({
+        success: false,
+        error: 'Booking nahi mili'
+      });
     }
 
     const hotel = await apnaHotel(booking.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye booking aapki nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye booking aapki nahi hai'
+      });
     }
 
     if (booking.status !== 'check-in') {
@@ -1258,22 +1997,27 @@ router.post('/booking/:bookingId/check-out', authenticateToken, async (req, res)
     }
 
     if (req.body.foodAmount !== undefined) {
-      booking.foodAmount = Math.max(0, Number(req.body.foodAmount) || 0);
+      booking.foodAmount =
+        Math.max(0, Number(req.body.foodAmount) || 0);
     }
 
     if (req.body.otherCharge !== undefined) {
-      booking.otherCharge = Math.max(0, Number(req.body.otherCharge) || 0);
+      booking.otherCharge =
+        Math.max(0, Number(req.body.otherCharge) || 0);
     }
 
     if (req.body.discount !== undefined) {
-      booking.discount = Math.max(0, Number(req.body.discount) || 0);
+      booking.discount =
+        Math.max(0, Number(req.body.discount) || 0);
     }
 
-    const abhiPayment = Math.max(0, Number(req.body.paidAmount) || 0);
+    const abhiPayment =
+      Math.max(0, Number(req.body.paidAmount) || 0);
 
     if (abhiPayment) {
       booking.paidAmount += abhiPayment;
-      booking.paymentMode = req.body.paymentMode || booking.paymentMode || 'cash';
+      booking.paymentMode =
+        req.body.paymentMode || booking.paymentMode || 'cash';
     }
 
     await booking.save();
@@ -1298,6 +2042,15 @@ router.post('/booking/:bookingId/check-out', authenticateToken, async (req, res)
     booking.status = 'check-out';
     booking.actualCheckOutAt = new Date();
     booking.checkOutByUserId = req.userId;
+
+    if (
+      ['requested', 'approved'].includes(booking.earlyCheckoutStatus)
+    ) {
+      booking.earlyCheckoutStatus = 'completed';
+      if (!booking.earlyCheckoutAt) {
+        booking.earlyCheckoutAt = booking.actualCheckOutAt;
+      }
+    }
 
     if (!booking.billNo) {
       const aaj = new Date();
@@ -1345,18 +2098,24 @@ router.post('/booking/:bookingId/check-out', authenticateToken, async (req, res)
   }
 });
 
-// 16. OWNER: Booking cancel / reject / no-show
+// 21. OWNER: Booking cancel / reject / no-show
 router.post('/booking/:bookingId/cancel', authenticateToken, async (req, res) => {
   try {
     const booking = await RoomBooking.findById(req.params.bookingId);
 
     if (!booking) {
-      return res.status(404).json({ success: false, error: 'Booking nahi mili' });
+      return res.status(404).json({
+        success: false,
+        error: 'Booking nahi mili'
+      });
     }
 
     const hotel = await apnaHotel(booking.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye booking aapki nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye booking aapki nahi hai'
+      });
     }
 
     if (!['pending', 'confirm'].includes(booking.status)) {
@@ -1370,6 +2129,8 @@ router.post('/booking/:bookingId/cancel', authenticateToken, async (req, res) =>
     booking.cancelReason = String(req.body.reason || '').trim();
     booking.paymentStatus =
       booking.paidAmount > 0 ? 'refund-pending' : 'cancel';
+    booking.paymentClaimStatus = 'none';
+    booking.paymentClaimAmount = 0;
 
     await booking.save();
 
@@ -1402,16 +2163,22 @@ router.post('/booking/:bookingId/cancel', authenticateToken, async (req, res) =>
   }
 });
 
-// 17. OWNER: Guest history
+// 22. OWNER: Guest history
 router.get('/bookings/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
     if (!hotel) {
-      return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
     }
 
     const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+    const limit = Math.min(
+      50,
+      Math.max(1, Number(req.query.limit) || 20)
+    );
     const filter = { hotelId: req.params.hotelId };
     const status = String(req.query.status || 'all').trim();
 

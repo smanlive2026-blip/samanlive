@@ -1,5 +1,7 @@
-// LOCATION: server/models/hotel/RoomBooking.js - V1 HOTEL SYSTEM - GUEST CHECK-IN CHECK-OUT - FULL CODE
-// Guest booking, advance, room charge, khana charge aur final bill
+// LOCATION: server/models/hotel/RoomBooking.js - V2 HOTEL SYSTEM - ADVANCE PAYMENT + EARLY CHECKOUT - FULL CODE
+// Guest booking, advance demand, customer UPI payment claim, room charge, khana charge aur final bill
+// V2: Owner advance mangega, customer UPI pay karega, owner confirm karega
+// V2: Customer beech me kabhi bhi early checkout request bhej sakega
 // Customer ki asli pehchan customerUserId hogi, mobile sirf contact hoga
 
 const mongoose = require('mongoose');
@@ -131,6 +133,14 @@ const roomBookingSchema = new mongoose.Schema({
     index: true
   },
 
+  // Customer ne pehle kab tak booking ki thi
+  // Early checkout par asli checkOutDate badal sakti hai,
+  // lekin purani date yahan safe rahegi
+  originalCheckOutDate: {
+    type: Date,
+    default: null
+  },
+
   actualCheckInAt: {
     type: Date,
     default: null
@@ -201,6 +211,28 @@ const roomBookingSchema = new mongoose.Schema({
     min: 0
   },
 
+  // Owner ne customer se kitna advance manga hai
+  // Ye paid nahi hai, sirf demand hai
+  advanceDemandAmount: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
+  advanceDemandAt: {
+    type: Date,
+    default: null
+  },
+
+  advanceDemandNote: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 300
+  },
+
+  // Customer ka advance payment owner ne confirm kar diya,
+  // tabhi ye amount yahan aayega
   advanceAmount: {
     type: Number,
     default: 0,
@@ -229,6 +261,8 @@ const roomBookingSchema = new mongoose.Schema({
     type: String,
     enum: [
       'pending',
+      'advance-pending',
+      'advance-claimed',
       'partial',
       'paid',
       'udhaar',
@@ -244,6 +278,90 @@ const roomBookingSchema = new mongoose.Schema({
     type: String,
     default: '',
     trim: true
+  },
+
+  // Customer UPI payment karke bolega: Maine payment kar diya
+  paymentClaimStatus: {
+    type: String,
+    enum: ['none', 'claimed', 'confirmed', 'rejected'],
+    default: 'none',
+    index: true
+  },
+
+  paymentClaimAmount: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
+  paymentClaimedAt: {
+    type: Date,
+    default: null
+  },
+
+  paymentUtr: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 50
+  },
+
+  paymentRejectReason: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 300
+  },
+
+  paymentQrExpiresAt: {
+    type: Date,
+    default: null
+  },
+
+  // Customer beech me kabhi bhi checkout mang sakta hai
+  earlyCheckoutStatus: {
+    type: String,
+    enum: ['none', 'requested', 'approved', 'rejected', 'completed'],
+    default: 'none',
+    index: true
+  },
+
+  earlyCheckoutRequestedAt: {
+    type: Date,
+    default: null
+  },
+
+  // Customer kab room chhodna chahta hai
+  earlyCheckoutAt: {
+    type: Date,
+    default: null
+  },
+
+  earlyCheckoutReason: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 300
+  },
+
+  earlyCheckoutOwnerNote: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 300
+  },
+
+  // Request ke samay bill kitna ban raha tha
+  earlyCheckoutBillAmount: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
+  earlyCheckoutDueAmount: {
+    type: Number,
+    default: 0,
+    min: 0
   },
 
   status: {
@@ -344,6 +462,18 @@ roomBookingSchema.index({
   createdAt: -1
 });
 
+roomBookingSchema.index({
+  hotelId: 1,
+  paymentClaimStatus: 1,
+  createdAt: -1
+});
+
+roomBookingSchema.index({
+  hotelId: 1,
+  earlyCheckoutStatus: 1,
+  createdAt: -1
+});
+
 roomBookingSchema.pre('save', function () {
   this.roomNo = String(this.roomNo || '')
     .trim()
@@ -361,6 +491,10 @@ roomBookingSchema.pre('save', function () {
     this.guest.idProofLast4 = String(this.guest.idProofLast4)
       .replace(/\D/g, '')
       .slice(-4);
+  }
+
+  if (!this.originalCheckOutDate && this.checkOutDate) {
+    this.originalCheckOutDate = this.checkOutDate;
   }
 
   const checkIn = new Date(this.checkInDate);
@@ -395,7 +529,13 @@ roomBookingSchema.pre('save', function () {
 
   this.totalAmount = taxable + this.gstAmount;
 
-  // Advance bhi paid amount ka hissa hai
+  // Advance demand kul bill se jyada nahi hogi
+  this.advanceDemandAmount = Math.min(
+    Math.max(0, Number(this.advanceDemandAmount || 0)),
+    this.totalAmount
+  );
+
+  // Confirm hua advance bhi paid amount ka hissa hai
   if (this.paidAmount < this.advanceAmount) {
     this.paidAmount = this.advanceAmount;
   }
@@ -405,8 +545,14 @@ roomBookingSchema.pre('save', function () {
     this.totalAmount - this.paidAmount
   );
 
-  if (!['cancel', 'refund-pending', 'refunded', 'udhaar']
-    .includes(this.paymentStatus)) {
+  if (![
+    'cancel',
+    'refund-pending',
+    'refunded',
+    'udhaar',
+    'advance-pending',
+    'advance-claimed'
+  ].includes(this.paymentStatus)) {
     if (this.totalAmount > 0 && this.dueAmount <= 0) {
       this.paymentStatus = 'paid';
     } else if (this.paidAmount > 0) {

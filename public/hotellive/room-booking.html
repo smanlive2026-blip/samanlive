@@ -1,4 +1,4 @@
-<!-- LOCATION: public/hotellive/room-booking.html - V2 HOTEL SYSTEM - DATE TIME RENT KE SAATH ROOM BOOKING - FULL CODE -->
+<!-- LOCATION: public/hotellive/room-booking.html - V3 HOTEL SYSTEM - ADVANCE UPI PAYMENT + EARLY CHECKOUT - FULL CODE -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -12,7 +12,7 @@ body{background:#111827;color:#f3f4f6}
 .card{background:#1f2937;color:#f3f4f6;border:1px solid #374151}
 .chhota{color:#9ca3af}
 input,select,textarea{background:#030712;color:#fff;border:1.5px solid #6b7280;min-height:50px;font-size:16px}
-input[type="date"],input[type="time"]{color-scheme:dark}
+input[type="date"],input[type="time"],input[type="datetime-local"]{color-scheme:dark}
 label{color:#fbbf24;font-weight:900}
 .hero{background:linear-gradient(135deg,#030712,#292524);border:1.5px solid #d4af37;border-radius:20px;padding:18px;margin-bottom:12px}
 .hero h2{margin:0;font-size:25px}
@@ -34,6 +34,11 @@ label{color:#fbbf24;font-weight:900}
 .bill-box{background:#030712;border:1.5px dashed #d4af37;border-radius:15px;padding:14px;line-height:1.75;margin-top:12px}
 .section-title{font-size:18px;font-weight:900;margin:18px 2px 10px}
 .date-summary{background:#450a0a;border:2px solid #dc2626;border-radius:15px;padding:14px;line-height:1.7;margin:12px 0}
+.payment-box{background:#fff;color:#1e293b;border-radius:17px;padding:15px;margin-top:14px}
+.alert-box{background:#450a0a;border:2px solid #dc2626;border-radius:15px;padding:14px;line-height:1.7;margin-top:13px}
+.success-box{background:#052e16;border:2px solid #22c55e;border-radius:15px;padding:14px;line-height:1.7;margin-top:13px}
+.early-box{display:none;background:#030712;border:2px solid #f97316;border-radius:15px;padding:14px;margin-top:13px}
+.early-box.show{display:block}
 </style>
 </head>
 <body>
@@ -165,6 +170,7 @@ label{color:#fbbf24;font-weight:900}
       </button>
       <div class="chhota" style="text-align:center;margin-top:8px;line-height:1.6">
         Hotel wala upar wali date, time, guest aur rent dekhkar confirm karega.
+        Advance manga to yahi UPI se pay karne ka option aayega.
       </div>
     </div>
   </div>
@@ -173,6 +179,7 @@ label{color:#fbbf24;font-weight:900}
 <div id="nav"></div>
 
 <script src="/hotellive/assets/hotel-core.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
 <script>
 const params = new URLSearchParams(location.search);
 const hotelId = params.get('hotelId') || HotelAPI.hotelId();
@@ -181,6 +188,8 @@ let rooms = [];
 let selectedRoom = null;
 let nights = 1;
 let hotel = null;
+let meriBooking = null;
+let lastMeriKey = '';
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
 HotelAPI.setMode('hotel');
@@ -207,6 +216,13 @@ function inputDate(date) {
   return d.getFullYear() + '-' +
     String(d.getMonth() + 1).padStart(2,'0') + '-' +
     String(d.getDate()).padStart(2,'0');
+}
+
+function inputDateTime(date) {
+  const d = new Date(date);
+  return inputDate(d) + 'T' +
+    String(d.getHours()).padStart(2,'0') + ':' +
+    String(d.getMinutes()).padStart(2,'0');
 }
 
 function dateText(date) {
@@ -530,6 +546,7 @@ async function bookingBhejo() {
       hotelId
     }));
 
+    lastMeriKey = '';
     HotelAPI.toast(response.message);
     bookingForm.style.display = 'none';
     selectedRoom = null;
@@ -558,6 +575,7 @@ async function meriBookingLoad() {
 
   if (!meri?.id || !meri?.phone || meri.hotelId !== hotelId) {
     meriBookingBox.innerHTML = '';
+    meriBooking = null;
     return;
   }
 
@@ -567,7 +585,28 @@ async function meriBookingLoad() {
       '?phone=' + encodeURIComponent(meri.phone)
     );
 
-    meriBookingDikhao(response.data, response.message);
+    const booking = response.data;
+    const key = [
+      booking._id,
+      booking.status,
+      booking.paymentStatus,
+      booking.paymentClaimStatus,
+      booking.advanceDemandAmount,
+      booking.advanceAmount,
+      booking.paidAmount,
+      booking.dueAmount,
+      booking.earlyCheckoutStatus,
+      booking.earlyCheckoutAt || '',
+      booking.payment?.enabled ? 'upi-on' : 'upi-off',
+      booking.updatedAt || ''
+    ].join('|');
+
+    meriBooking = booking;
+
+    if (key === lastMeriKey) return;
+    lastMeriKey = key;
+
+    meriBookingDikhao(booking, response.message);
   } catch (e) {
     meriBookingBox.innerHTML = '';
   }
@@ -585,6 +624,18 @@ function meriBookingDikhao(booking, message) {
     icon:'🛏️', text:booking.status, cls:''
   };
 
+  const advanceBaki = Math.max(
+    0,
+    Number(booking.advanceBaki ??
+      (Number(booking.advanceDemandAmount || 0) -
+       Number(booking.advanceAmount || 0)))
+  );
+
+  const paymentDikhana =
+    advanceBaki > 0 &&
+    booking.paymentClaimStatus !== 'claimed' &&
+    ['pending','confirm','check-in'].includes(booking.status);
+
   meriBookingBox.innerHTML = `
     <div class="card status-card">
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
@@ -595,6 +646,10 @@ function meriBookingDikhao(booking, message) {
             Room ${esc(booking.roomNo)} · Booking ${esc(booking.bookingNo)}<br>
             <b>Check-in:</b> ${dateTime(booking.checkInDate)}<br>
             <b>Checkout:</b> ${dateTime(booking.checkOutDate)}<br>
+            ${booking.originalCheckOutDate &&
+              String(booking.originalCheckOutDate) !== String(booking.checkOutDate)
+              ? 'Pehle Checkout Tha: ' + dateTime(booking.originalCheckOutDate) + '<br>'
+              : ''}
             ${booking.nights} Raat · ${booking.totalGuests} Guest
           </div>
         </div>
@@ -604,18 +659,133 @@ function meriBookingDikhao(booking, message) {
       <div class="bill-box">
         Ek Raat Ka Rent: <b>${HotelAPI.paisa(booking.pricePerNight)}</b><br>
         Kul Amount: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
-        Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b> ·
-        Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
+        Advance Manga: <b>${HotelAPI.paisa(booking.advanceDemandAmount || 0)}</b><br>
+        Advance Mila: <b>${HotelAPI.paisa(booking.advanceAmount || 0)}</b><br>
+        Kul Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b> ·
+        Kul Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
+        ${advanceBaki
+          ? '<br><span class="laal-text"><b>Advance Pay Karna Hai: ' +
+            HotelAPI.paisa(advanceBaki) + '</b></span>'
+          : ''}
         ${message ? '<br><b>' + esc(message) + '</b>' : ''}
         ${booking.cancelReason ? '<br>Reason: ' + esc(booking.cancelReason) : ''}
       </div>
 
+      ${booking.paymentClaimStatus === 'claimed' ? `
+        <div class="alert-box">
+          <b>🔔 Advance Payment Hotel Confirm Kar Raha Hai</b>
+          <div class="chhota" style="color:#fecaca;margin-top:5px;line-height:1.65">
+            Amount: ${HotelAPI.paisa(booking.paymentClaimAmount)}
+            ${booking.paymentUtr ? '<br>UTR: ' + esc(booking.paymentUtr) : ''}
+            <br>Owner soundbox/bank alert dekhkar confirm karega.
+            Confirm hote hi booking pakki ho jayegi.
+          </div>
+        </div>
+      ` : ''}
+
+      ${booking.paymentClaimStatus === 'rejected' &&
+        advanceBaki > 0 ? `
+        <div class="alert-box">
+          <b>⚠️ Hotel Ko Payment Nahi Mila</b>
+          <div class="chhota" style="color:#fecaca;margin-top:5px;line-height:1.65">
+            ${esc(booking.paymentRejectReason ||
+              'Payment ho gaya hai to sahi UTR daalkar dobara batayein')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${paymentDikhana ? `
+        <div class="payment-box">
+          <div style="text-align:center;margin-bottom:8px">
+            <b style="font-size:19px;color:#991b1b">
+              💳 Advance ${HotelAPI.paisa(advanceBaki)} Pay Karo
+            </b>
+            <div style="font-size:13px;color:#64748b;line-height:1.6;margin-top:4px">
+              ${esc(booking.advanceDemandNote ||
+                'Booking confirm karne ke liye advance')}
+            </div>
+          </div>
+          ${DirectUPI.paymentHtml(booking.payment)}
+        </div>
+      ` : ''}
+
+      ${booking.earlyCheckoutStatus === 'requested' ? `
+        <div class="alert-box">
+          <b>🧳 Early Checkout Request Hotel Ko Gayi Hai</b>
+          <div class="chhota" style="color:#fecaca;margin-top:5px;line-height:1.65">
+            Checkout Samay: ${dateTime(booking.earlyCheckoutAt)}<br>
+            Andaz Bill: ${HotelAPI.paisa(booking.earlyCheckoutBillAmount)} ·
+            Baki: ${HotelAPI.paisa(booking.earlyCheckoutDueAmount)}<br>
+            Hotel approve karega tab final bill banega.
+          </div>
+        </div>
+      ` : ''}
+
+      ${booking.earlyCheckoutStatus === 'approved' ? `
+        <div class="success-box">
+          <b>✅ Early Checkout Approve Ho Gaya Hai</b>
+          <div class="chhota" style="color:#bbf7d0;margin-top:5px;line-height:1.65">
+            Checkout: ${dateTime(booking.earlyCheckoutAt)}<br>
+            Kul Bill: ${HotelAPI.paisa(booking.totalAmount)} ·
+            Baki: ${HotelAPI.paisa(booking.dueAmount)}<br>
+            ${booking.dueAmount > 0
+              ? 'Baki paisa counter par dein, ya hotel online payment mangega to yahi UPI option aayega.'
+              : 'Payment Done hai. Hotel checkout complete karega.'}
+          </div>
+        </div>
+      ` : ''}
+
+      ${booking.earlyCheckoutStatus === 'rejected' ? `
+        <div class="alert-box">
+          <b>⚠️ Early Checkout Approve Nahi Hua</b>
+          <div class="chhota" style="color:#fecaca;margin-top:5px;line-height:1.65">
+            ${esc(booking.earlyCheckoutOwnerNote ||
+              'Hotel se baat karke dobara request bhejein')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${booking.status === 'check-in' &&
+        booking.earlyCheckoutStatus !== 'requested' ? `
+        <button style="width:100%;padding:16px;margin-top:14px;background:#ea580c;font-size:16px"
+          onclick="earlyCheckoutFormKholo()">
+          🧳 Beech Me Checkout Karna Hai
+        </button>
+
+        <div class="early-box" id="earlyCheckoutBox">
+          <b style="font-size:18px">🧳 Kab Checkout Karna Hai?</b>
+          <div class="chhota" style="line-height:1.65;margin:6px 0 10px">
+            Abhi ya baad ka samay select karo. Hotel bill check karke approve karega.
+            Khana bill bhi final bill me judega.
+          </div>
+
+          <label>Checkout Date-Time</label>
+          <input id="earlyCheckoutAt" type="datetime-local"
+            min="${inputDateTime(new Date())}"
+            value="${inputDateTime(new Date())}">
+
+          <label>Reason</label>
+          <input id="earlyCheckoutReason"
+            placeholder="Kaam ho gaya, train hai, ghar jana hai..."
+            value="Beech me checkout karna hai">
+
+          <button class="hara" style="width:100%;padding:15px;margin-top:8px"
+            onclick="earlyCheckoutBhejo()">
+            📩 Early Checkout Request Bhejo
+          </button>
+          <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+            onclick="document.getElementById('earlyCheckoutBox').classList.remove('show')">
+            Band Karo
+          </button>
+        </div>
+      ` : ''}
+
       <div class="grid2" style="margin-top:12px">
-        <button class="halka" style="padding:13px" onclick="meriBookingLoad()">
+        <button class="halka" style="padding:13px" onclick="lastMeriKey='';meriBookingLoad()">
           🔄 Status Dekho
         </button>
-        ${hotel?.phone ? `
-          <a href="tel:${esc(hotel.phone)}">
+        ${(booking.hotel?.phone || hotel?.phone) ? `
+          <a href="tel:${esc(booking.hotel?.phone || hotel.phone)}">
             <button class="hara" style="width:100%;padding:13px">
               📞 Hotel Ko Phone
             </button>
@@ -632,12 +802,101 @@ function meriBookingDikhao(booking, message) {
 
       ${['check-out','cancel','no-show'].includes(booking.status) ? `
         <button class="halka" style="width:100%;padding:13px;margin-top:9px"
-          onclick="localStorage.removeItem('meriRoomBooking');meriBookingBox.innerHTML=''">
+          onclick="localStorage.removeItem('meriRoomBooking');meriBookingBox.innerHTML='';lastMeriKey=''">
           Ye Booking Hatao
         </button>
       ` : ''}
     </div>
   `;
+
+  if (paymentDikhana && booking.payment?.enabled) {
+    DirectUPI.paymentStart(booking.payment, {
+      onPaidClaim: advancePaymentClaimBhejo,
+      onExpire: function () {
+        HotelAPI.toast('QR ka samay khatam ho gaya, naya QR aa raha hai');
+        lastMeriKey = '';
+        meriBookingLoad();
+      }
+    });
+  }
+}
+
+async function advancePaymentClaimBhejo(paymentClaim) {
+  const meri = meriBookingData();
+  if (!meri) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/public/' + meri.id + '/payment-claim',
+      {
+        customerPhone: meri.phone,
+        utr: paymentClaim.utr || ''
+      }
+    );
+
+    lastMeriKey = '';
+    HotelAPI.toast(response.message);
+    await meriBookingLoad();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
+}
+
+function earlyCheckoutFormKholo() {
+  const box = document.getElementById('earlyCheckoutBox');
+  if (!box) return;
+
+  box.classList.add('show');
+
+  const input = document.getElementById('earlyCheckoutAt');
+  if (input) {
+    input.min = inputDateTime(new Date());
+    input.value = inputDateTime(new Date());
+  }
+
+  setTimeout(() => {
+    box.scrollIntoView({ behavior:'smooth', block:'center' });
+  }, 80);
+}
+
+async function earlyCheckoutBhejo() {
+  const meri = meriBookingData();
+  if (!meri) return;
+
+  const checkoutAt = val('earlyCheckoutAt');
+
+  if (!checkoutAt) {
+    return HotelAPI.toast('Checkout date-time select karo', true);
+  }
+
+  if (!confirm(
+    'Early checkout request hotel ko bhej dein?\n\n' +
+    'Checkout Samay: ' + dateTime(checkoutAt) +
+    '\nHotel bill check karke approve karega.'
+  )) return;
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post(
+      '/room/public/' + meri.id + '/early-checkout',
+      {
+        customerPhone: meri.phone,
+        checkoutAt: new Date(checkoutAt).toISOString(),
+        reason: val('earlyCheckoutReason')
+      }
+    );
+
+    lastMeriKey = '';
+    HotelAPI.toast(response.message);
+    await meriBookingLoad();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
 }
 
 async function meriBookingCancel() {
@@ -648,14 +907,23 @@ async function meriBookingCancel() {
 
   HotelAPI.loading(true);
   try {
-    const response = await HotelAPI.patch(
+    const response = await HotelAPI.post(
       '/room/public/' + meri.id + '/cancel',
       {
         customerPhone: meri.phone,
         reason: 'Customer ne cancel kiya'
       }
-    );
+    ).catch(async () => {
+      return HotelAPI.patch(
+        '/room/public/' + meri.id + '/cancel',
+        {
+          customerPhone: meri.phone,
+          reason: 'Customer ne cancel kiya'
+        }
+      );
+    });
 
+    lastMeriKey = '';
     HotelAPI.toast(response.message);
     await meriBookingLoad();
     await roomsLoad();
@@ -668,7 +936,7 @@ async function meriBookingCancel() {
 dateSetup();
 meriBookingLoad();
 roomsLoad();
-setInterval(meriBookingLoad, 15000);
+setInterval(meriBookingLoad, 10000);
 </script>
 </body>
 </html>
