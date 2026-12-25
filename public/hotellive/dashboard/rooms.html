@@ -1,4 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/rooms.html - V1 HOTEL SYSTEM - ROOM MAP + GUEST CHECK-IN CHECK-OUT - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/rooms.html - V2 HOTEL SYSTEM - ROOM MAP + ROOM SERVICE KHANA ORDER - FULL CODE -->
+<!-- V2: Bhare room se khana order, kitchen KOT, checkout bill me automatic paisa -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -48,6 +49,17 @@ label{color:#d1d5db}
 .tab-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .tab-btn{background:#1f2937;color:#f3f4f6;border:1.5px solid #374151;padding:13px}
 .tab-btn.on{background:#d4af37;color:#111827;border-color:#d4af37}
+.menu-search{position:sticky;top:0;background:#111827;padding:8px 0;z-index:2}
+.menu-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #374151}
+.qty-box{display:flex;align-items:center;gap:8px}
+.qty-box button{width:38px;height:38px;padding:0;border-radius:50%;font-size:19px}
+.qty-num{min-width:24px;text-align:center;font-weight:900;font-size:17px}
+.size-row{display:flex;gap:7px;margin-top:7px}
+.size-btn{padding:7px 11px;background:#1f2937;color:#f3f4f6;border:1.5px solid #4b5563;font-size:12px}
+.size-btn.on{background:#d4af37;color:#111827;border-color:#d4af37}
+.cart-bar{position:sticky;bottom:0;background:#030712;border-top:2px solid #d4af37;padding:13px 0 4px;margin-top:14px}
+.food-row{padding:11px 0;border-bottom:1px dashed #374151}
+.food-row:last-child{border-bottom:none}
 </style>
 </head>
 <body>
@@ -60,7 +72,7 @@ label{color:#d1d5db}
 <div class="hotel-wrap">
   <div class="hero">
     <h2 id="hotelTitle">🏨 Hotel Rooms</h2>
-    <p>Khali room, bhara room, safai, guest check-in aur checkout ek jagah.</p>
+    <p>Khali room, bhara room, safai, guest check-in, room service aur checkout ek jagah.</p>
     <button style="width:100%;padding:15px;margin-top:14px;background:#d4af37;color:#111827" onclick="roomAddKholo()">
       ➕ Naya Room Banayein
     </button>
@@ -150,6 +162,8 @@ let historyPage = 1;
 let historyTotalPages = 1;
 let historyTimer = null;
 let historyLoaded = false;
+let menuItems = [];
+let foodCart = {};
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('rooms');
 HotelAPI.setMode('hotel');
@@ -185,13 +199,6 @@ function dateTime(date) {
   return new Date(date).toLocaleString('en-IN', {
     day:'2-digit', month:'short',
     hour:'numeric', minute:'2-digit'
-  });
-}
-
-function dateOnly(date) {
-  if (!date) return '';
-  return new Date(date).toLocaleDateString('en-IN', {
-    day:'2-digit', month:'short', year:'numeric'
   });
 }
 
@@ -323,6 +330,9 @@ function bookingRow(booking) {
           ${booking.bookingNo} · 📞 ${esc(booking.guest.phone)}<br>
           Check-in: ${dateTime(booking.checkInDate)}<br>
           Checkout: ${dateTime(booking.checkOutDate)} · ${booking.nights} Raat
+          ${booking.foodAmount
+            ? '<br>🍽️ Khana: ' + HotelAPI.paisa(booking.foodAmount)
+            : ''}
         </div>
       </div>
       <div style="text-align:right">
@@ -475,6 +485,7 @@ function roomKholo(roomId) {
       ${room.extraPersonCharge ? '<br>Extra Guest: <b>' + HotelAPI.paisa(room.extraPersonCharge) + '</b>' : ''}
       ${room.currentGuest?.name ? '<br>Guest: <b>' + esc(room.currentGuest.name) + '</b> · 📞 ' + esc(room.currentGuest.phone) : ''}
       ${room.currentGuest?.checkOutAt ? '<br>Checkout: <b>' + dateTime(room.currentGuest.checkOutAt) + '</b>' : ''}
+      ${booking?.foodAmount ? '<br>🍽️ Khana Bill: <b>' + HotelAPI.paisa(booking.foodAmount) + '</b>' : ''}
       ${room.housekeepingNote ? '<br>🧹 ' + esc(room.housekeepingNote) : ''}
     </div>
 
@@ -497,7 +508,11 @@ function roomKholo(roomId) {
     ` : ''}
 
     ${room.status === 'bhara' && booking ? `
-      <button class="hara" style="width:100%;padding:16px;margin-top:14px"
+      <button style="width:100%;padding:16px;margin-top:14px;background:#ea580c;font-size:16px"
+        onclick="bookingKholoById('${booking._id}');setTimeout(foodOrderKholo,50)">
+        🍽️ Khana Order Karo
+      </button>
+      <button class="hara" style="width:100%;padding:16px;margin-top:9px"
         onclick="bookingKholoById('${booking._id}')">
         🧾 Guest Bill / Checkout
       </button>
@@ -831,7 +846,7 @@ function bookingKholo(booking) {
       ${booking.children ? ' · ' + booking.children + ' Bachche' : ''}
       <hr style="border-color:#374151">
       Room Charge: <b>${HotelAPI.paisa(booking.roomAmount)}</b><br>
-      Khana Charge: <b>${HotelAPI.paisa(booking.foodAmount)}</b><br>
+      🍽️ Khana Charge: <b>${HotelAPI.paisa(booking.foodAmount)}</b><br>
       Dusra Charge: <b>${HotelAPI.paisa(booking.otherCharge)}</b><br>
       Discount: <b>-${HotelAPI.paisa(booking.discount)}</b><br>
       GST: <b>${HotelAPI.paisa(booking.gstAmount)}</b>
@@ -845,6 +860,16 @@ function bookingKholo(booking) {
       ${booking.billNo ? '<br>Bill No: <b>' + booking.billNo + '</b>' : ''}
       ${booking.note ? '<br>Note: ' + esc(booking.note) : ''}
     </div>
+
+    ${booking.status === 'check-in' ? `
+      <button style="width:100%;padding:16px;margin-top:14px;background:#ea580c;font-size:16px"
+        onclick="foodOrderKholo()">
+        🍽️ Khana Order Karo
+      </button>
+      <div id="foodHistoryBox" style="margin-top:12px">
+        <div class="chhota">Guest ka khana load ho raha hai...</div>
+      </div>
+    ` : ''}
 
     ${['pending','confirm'].includes(booking.status) ? `
       <button class="hara" style="width:100%;padding:16px;margin-top:14px"
@@ -876,6 +901,264 @@ function bookingKholo(booking) {
   `;
 
   popup.style.display = 'flex';
+
+  if (booking.status === 'check-in') {
+    foodHistoryLoad();
+  }
+}
+
+async function foodHistoryLoad() {
+  const box = document.getElementById('foodHistoryBox');
+  if (!box || !selectedBooking) return;
+
+  try {
+    const response = await HotelAPI.get(
+      '/order/room-service/' + selectedBooking._id
+    );
+
+    if (!response.data.length) {
+      box.innerHTML =
+        '<div class="chhota">Guest ne abhi khana order nahi kiya hai.</div>';
+      return;
+    }
+
+    box.innerHTML = `
+      <b>🍽️ Guest Ka Khana · ${HotelAPI.paisa(response.kulKhana)}</b>
+      <div class="chhota" style="margin:4px 0 6px">
+        Checkout bill me juda: ${HotelAPI.paisa(response.checkoutMeJuda)}
+      </div>
+      ${response.data.map(order => `
+        <div class="food-row">
+          <div style="display:flex;justify-content:space-between;gap:10px">
+            <b>${dateTime(order.createdAt)}</b>
+            <b>${HotelAPI.paisa(order.totalAmount)}</b>
+          </div>
+          <div class="chhota" style="line-height:1.6;margin-top:3px">
+            ${order.items
+              .filter(item => item.kotStatus !== 'cancel')
+              .map(item =>
+                item.qty + ' × ' + esc(item.name) +
+                (item.size === 'half' ? ' (Half)' : '')
+              ).join(', ')}
+            <br>
+            ${order.status === 'kot-gaya' ? '👨‍🍳 Kitchen me ban raha hai' :
+              order.status === 'ready' ? '✅ Ready hai' :
+              order.status === 'complete' ? '✔️ Room me pahuch gaya' :
+              order.status}
+            ${order.roomBillMeJudega
+              ? ' · Checkout bill me judega'
+              : ' · Paisa alag lena hai'}
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } catch (e) {
+    box.innerHTML =
+      '<div class="chhota laal-text">Khana history load nahi hui.</div>';
+  }
+}
+
+async function foodOrderKholo() {
+  if (!selectedBooking) return;
+
+  foodCart = {};
+
+  popupInner.innerHTML = `
+    <b style="font-size:22px">🍽️ Room ${esc(selectedBooking.roomNo)} Khana Order</b>
+    <div class="chhota" style="margin-top:5px;line-height:1.6">
+      Guest: ${esc(selectedBooking.guest.name)}<br>
+      Khana kitchen me jayega. Paisa checkout bill me judega.
+    </div>
+    <div class="menu-search">
+      <input id="menuSearch" placeholder="🔍 Khana dhoondho..." oninput="menuDikhao()">
+    </div>
+    <div id="menuList">
+      <div class="chhota" style="padding:16px 0">Menu load ho raha hai...</div>
+    </div>
+    <div class="cart-bar" id="cartBar"></div>
+  `;
+
+  popup.style.display = 'flex';
+  cartDikhao();
+
+  try {
+    const response = await HotelAPI.get('/menu/' + hotelId + '/all');
+    menuItems = (response.data || response.menu || [])
+      .filter(item => item.isAvailable !== false);
+    menuDikhao();
+  } catch (e) {
+    document.getElementById('menuList').innerHTML =
+      '<div class="laal-text">Menu load nahi hua: ' + esc(e.message) + '</div>';
+  }
+}
+
+function cartKey(itemId, size) {
+  return itemId + '_' + size;
+}
+
+function cartQty(itemId, size) {
+  return foodCart[cartKey(itemId, size)]?.qty || 0;
+}
+
+function menuDikhao() {
+  const box = document.getElementById('menuList');
+  if (!box) return;
+
+  const khoj = val('menuSearch').toLowerCase();
+  const list = menuItems.filter(item =>
+    !khoj ||
+    String(item.name || '').toLowerCase().includes(khoj) ||
+    String(item.category || '').toLowerCase().includes(khoj)
+  );
+
+  box.innerHTML = list.length
+    ? list.map(item => {
+        const fullQty = cartQty(item._id, 'full');
+        const halfQty = cartQty(item._id, 'half');
+
+        return `
+          <div class="menu-item">
+            <div style="flex:1;min-width:0">
+              <b>${esc(item.name)}</b>
+              <div class="chhota" style="margin-top:3px">
+                ${esc(item.category || '')}
+                ${item.category ? ' · ' : ''}
+                ${HotelAPI.paisa(item.price)}
+                ${item.halfPrice ? ' · Half ' + HotelAPI.paisa(item.halfPrice) : ''}
+              </div>
+
+              ${item.halfPrice ? `
+                <div class="size-row">
+                  <button class="size-btn ${halfQty ? 'on' : ''}"
+                    onclick="cartBadlo('${item._id}','half',1)">
+                    Half ${halfQty ? '× ' + halfQty : '+'}
+                  </button>
+                  ${halfQty ? `
+                    <button class="size-btn" onclick="cartBadlo('${item._id}','half',-1)">− Half</button>
+                  ` : ''}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="qty-box">
+              <button class="halka" onclick="cartBadlo('${item._id}','full',-1)">−</button>
+              <span class="qty-num">${fullQty}</span>
+              <button class="hara" onclick="cartBadlo('${item._id}','full',1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : '<div class="chhota" style="padding:16px 0">Menu me ye khana nahi mila.</div>';
+
+  cartDikhao();
+}
+
+function cartBadlo(itemId, size, change) {
+  const item = menuItems.find(menuItem =>
+    String(menuItem._id) === String(itemId)
+  );
+  if (!item) return;
+
+  const key = cartKey(itemId, size);
+  const puranaQty = foodCart[key]?.qty || 0;
+  const nayaQty = Math.max(0, Math.min(50, puranaQty + change));
+
+  if (!nayaQty) {
+    delete foodCart[key];
+  } else {
+    foodCart[key] = {
+      menuItemId: item._id,
+      name: item.name,
+      size,
+      qty: nayaQty,
+      price: size === 'half' ? item.halfPrice : item.price
+    };
+  }
+
+  menuDikhao();
+}
+
+function cartTotal() {
+  return Object.values(foodCart).reduce(
+    (sum, item) => sum + item.price * item.qty,
+    0
+  );
+}
+
+function cartDikhao() {
+  const bar = document.getElementById('cartBar');
+  if (!bar) return;
+
+  const items = Object.values(foodCart);
+  const total = cartTotal();
+
+  bar.innerHTML = `
+    ${items.length ? `
+      <div class="chhota" style="line-height:1.65;margin-bottom:9px">
+        ${items.map(item =>
+          item.qty + ' × ' + esc(item.name) +
+          (item.size === 'half' ? ' (Half)' : '')
+        ).join('<br>')}
+      </div>
+    ` : ''}
+
+    <label>Kitchen ke liye note</label>
+    <input id="foodNote" placeholder="Kam mirchi, bina pyaaz...">
+
+    <label class="check-row">
+      <input id="roomBillMeJudega" type="checkbox" checked>
+      Paisa checkout bill me jodo
+    </label>
+
+    <button class="hara" style="width:100%;padding:16px;font-size:16px"
+      ${items.length ? '' : 'disabled'}
+      onclick="foodOrderSave()">
+      👨‍🍳 Kitchen Bhejo ${total ? '· ' + HotelAPI.paisa(total) : ''}
+    </button>
+    <button class="halka" style="width:100%;padding:13px;margin-top:9px"
+      onclick="bookingKholo(selectedBooking)">
+      Wapas
+    </button>
+  `;
+}
+
+async function foodOrderSave() {
+  const items = Object.values(foodCart).map(item => ({
+    menuItemId: item.menuItemId,
+    qty: item.qty,
+    size: item.size
+  }));
+
+  if (!items.length) {
+    return HotelAPI.toast('Pehle khana select karein', true);
+  }
+
+  HotelAPI.loading(true);
+  try {
+    const response = await HotelAPI.post('/order/room-service', {
+      hotelId,
+      roomBookingId: selectedBooking._id,
+      items,
+      note: val('foodNote'),
+      roomBillMeJudega:
+        document.getElementById('roomBillMeJudega').checked
+    });
+
+    HotelAPI.toast(response.message);
+    foodCart = {};
+    historyLoaded = false;
+    await loadKaro();
+
+    const updated = andarGuest.find(booking =>
+      String(booking._id) === String(selectedBooking._id)
+    );
+
+    if (updated) bookingKholo(updated);
+    else popupBand();
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+  }
+  HotelAPI.loading(false);
 }
 
 async function bookingCheckIn() {
@@ -967,6 +1250,8 @@ function checkoutFormKholo() {
 
     <div class="bill-box">
       Room Charge: <b>${HotelAPI.paisa(booking.roomAmount)}</b><br>
+      🍽️ Khana Charge: <b>${HotelAPI.paisa(booking.foodAmount)}</b><br>
+      Kul Bill: <b>${HotelAPI.paisa(booking.totalAmount)}</b><br>
       Abhi Paid: <b>${HotelAPI.paisa(booking.paidAmount)}</b><br>
       Abhi Baki: <b>${HotelAPI.paisa(booking.dueAmount)}</b>
     </div>
@@ -1156,7 +1441,7 @@ function popupBahir(event) {
 
 loadKaro();
 setInterval(() => {
-  if (!document.querySelector('.popup[style*="flex"]')) loadKaro();
+  if (popup.style.display !== 'flex') loadKaro();
 }, 30000);
 </script>
 </body>

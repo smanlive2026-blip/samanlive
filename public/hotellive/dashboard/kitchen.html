@@ -1,5 +1,6 @@
-<!-- LOCATION: public/hotellive/dashboard/kitchen.html - V3 HOTEL SYSTEM - STAGE WISE KITCHEN FLOW - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/kitchen.html - V4 HOTEL SYSTEM - ROOM SERVICE KOT - FULL CODE -->
 <!-- Flow: New KOT -> Preparing -> Ready -> Served -->
+<!-- V4: Room service order Room number ke saath alag rang me dikhega -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -8,37 +9,34 @@
 <title>Kitchen KOT</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
-.flow-bar{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;
-  align-items:center;gap:5px;margin-bottom:13px}
-.flow-step{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;
-  padding:11px 4px;text-align:center;cursor:pointer;color:#334155}
+.flow-bar{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:center;gap:5px;margin-bottom:13px}
+.flow-step{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:11px 4px;text-align:center;cursor:pointer;color:#334155}
 .flow-step b{display:block;font-size:22px;line-height:1.1}
 .flow-step span{font-size:10px;font-weight:900}
 .flow-step.active{border-color:#ea580c;background:#fff7ed;color:#9a3412}
 .flow-arrow{color:#94a3b8;font-weight:900}
-.stage-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;
-  position:sticky;top:0;z-index:30;background:#f8fafc;padding:8px 0}
+.stage-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;position:sticky;top:0;z-index:30;background:#f8fafc;padding:8px 0}
 .stage-tab{background:#e2e8f0;color:#334155;padding:11px 3px;font-size:12px}
 .stage-tab.active{background:#ea580c;color:#fff}
 .stage-section{scroll-margin-top:64px;margin-top:18px}
 .stage-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
-.stage-head .stage-icon{width:42px;height:42px;border-radius:50%;display:grid;
-  place-items:center;font-size:22px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.stage-head .stage-icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .stage-head h2{font-size:18px}
 .stage-head p{font-size:12px;color:#64748b;margin-top:2px}
-.stage-head .count{margin-left:auto;background:#1e293b;color:#fff;border-radius:20px;
-  padding:3px 11px;font-weight:900;font-size:13px}
+.stage-head .count{margin-left:auto;background:#1e293b;color:#fff;border-radius:20px;padding:3px 11px;font-weight:900;font-size:13px}
 .stage-line{height:3px;border-radius:10px;margin:-4px 0 13px}
-.new-line{background:#f59e0b}.preparing-line{background:#ea580c}
-.ready-line{background:#16a34a}
+.new-line{background:#f59e0b}.preparing-line{background:#ea580c}.ready-line{background:#16a34a}
 .kot-card{padding:0;overflow:hidden;border:1.5px solid #e2e8f0}
 .kot-card.new-card{border-left:7px solid #f59e0b}
 .kot-card.preparing-card{border-left:7px solid #ea580c}
 .kot-card.ready-card{border-left:7px solid #16a34a;background:#f0fdf4}
+.kot-card.room-card{border:2px solid #a855f7;border-left:8px solid #7e22ce;background:#faf5ff;box-shadow:0 10px 26px rgba(126,34,206,.14)}
+.kot-card.room-card.ready-card{background:#f0fdf4}
 .kot-card.late{border-color:#fecaca;border-left-color:#dc2626}
-.kot-head{display:flex;justify-content:space-between;gap:10px;align-items:start;
-  padding:14px 15px 10px;border-bottom:1px dashed #e2e8f0}
+.kot-head{display:flex;justify-content:space-between;gap:10px;align-items:start;padding:14px 15px 10px;border-bottom:1px dashed #e2e8f0}
 .kot-title{font-size:20px;font-weight:900}
+.kot-title.room-title{color:#6b21a8;font-size:23px}
+.room-badge{display:inline-block;background:#7e22ce;color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:900;margin-top:5px}
 .kot-meta{color:#64748b;font-size:12px;line-height:1.65;margin-top:3px}
 .time-badge{white-space:nowrap}
 .time-badge.late{background:#fee2e2;color:#991b1b}
@@ -46,29 +44,25 @@
 .progress-fill{height:100%;background:#16a34a;border-radius:20px;transition:.3s}
 .progress-text{font-size:11px;color:#64748b;font-weight:800;margin:5px 15px 0}
 .kot-items{padding:4px 15px}
-.kot-item{display:flex;justify-content:space-between;align-items:center;gap:11px;
-  padding:11px 0;border-bottom:1px solid #f1f5f9}
+.kot-item{display:flex;justify-content:space-between;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #f1f5f9}
 .kot-item:last-child{border-bottom:none}
 .kot-item.done{opacity:.52}
-.qty{background:#ea580c;color:#fff;border-radius:9px;padding:3px 10px;
-  font-weight:900;margin-right:8px;display:inline-block;min-width:36px;text-align:center}
+.qty{background:#ea580c;color:#fff;border-radius:9px;padding:3px 10px;font-weight:900;margin-right:8px;display:inline-block;min-width:36px;text-align:center}
+.room-card .qty{background:#7e22ce}
 .item-name{font-size:16px;font-weight:800}
 .item-note{color:#dc2626;font-size:12px;font-weight:800;margin-top:4px}
 .item-status{font-size:11px;font-weight:900;margin-top:4px}
 .item-btn{padding:9px 11px;font-size:12px;white-space:nowrap}
 .preparing-btn{background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b}
 .kot-footer{padding:12px 15px 15px;background:rgba(248,250,252,.8)}
-.order-note{background:#fef2f2;color:#991b1b;border-radius:10px;
-  padding:10px 12px;font-weight:800;margin-bottom:11px}
+.order-note{background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;font-weight:800;margin-bottom:11px}
 .next-btn{width:100%;padding:15px;font-size:16px;border-radius:13px}
 .next-btn.start{background:#ea580c}
 .next-btn.ready{background:#16a34a}
 .next-btn.serve{background:#14532d}
-.empty-stage{background:#fff;border:1.5px dashed #cbd5e1;border-radius:15px;
-  padding:22px 14px;text-align:center;color:#94a3b8;font-weight:700}
-.new-kot-alert{background:#7c2d12;color:#fff;border-radius:14px;padding:13px 15px;
-  margin-bottom:12px;display:none;font-weight:900;text-align:center;
-  box-shadow:0 8px 22px rgba(124,45,18,.25)}
+.next-btn.room-serve{background:#7e22ce}
+.empty-stage{background:#fff;border:1.5px dashed #cbd5e1;border-radius:15px;padding:22px 14px;text-align:center;color:#94a3b8;font-weight:700}
+.new-kot-alert{background:#7c2d12;color:#fff;border-radius:14px;padding:13px 15px;margin-bottom:12px;display:none;font-weight:900;text-align:center;box-shadow:0 8px 22px rgba(124,45,18,.25)}
 @media(max-width:560px){
   .flow-step span{font-size:9px}
   .stage-tab{font-size:11px}
@@ -147,9 +141,30 @@ function orderStage(order) {
 }
 
 function orderTitle(order) {
-  if (order.orderType === 'table') return '🪑 Table ' + (order.tableNo || '');
+  if (order.orderType === 'room') {
+    return '🛏️ Room ' + (order.roomNo || '');
+  }
+  if (order.orderType === 'table') {
+    return '🪑 Table ' + (order.tableNo || '');
+  }
   if (order.orderType === 'delivery') return '🛵 Delivery';
   return '📦 Parcel';
+}
+
+function paymentText(order) {
+  if (order.paymentStatus === 'paid') {
+    return '✅ Payment ho gaya hai';
+  }
+
+  if (order.orderType === 'room' && order.roomBillMeJudega) {
+    return '🧾 Paisa checkout bill me judega, abhi nahi lena hai';
+  }
+
+  if (order.orderType === 'room') {
+    return '💵 Room se paisa alag lena hai';
+  }
+
+  return '💳 Payment baad me lena hai';
 }
 
 function orderSamay(order) {
@@ -245,6 +260,7 @@ function kotCard(order) {
   const progress = items.length
     ? Math.round(readyCount / items.length * 100)
     : 0;
+  const roomWala = order.orderType === 'room';
 
   let nextButton = '';
 
@@ -259,27 +275,36 @@ function kotCard(order) {
         ✅ Poora Order Ready
       </button>`;
   } else if (stage === 'ready') {
-    nextButton = `
-      <button class="next-btn serve" onclick="orderServed('${order._id}')">
-        🍽️ ${order.orderType === 'table'
+    const serveText =
+      order.orderType === 'room'
+        ? 'Room ' + (order.roomNo || '') + ' Me Pahucha Diya'
+        : order.orderType === 'table'
           ? 'Table Par Serve Ho Gaya'
-          : 'Customer Ko De Diya'}
+          : order.orderType === 'delivery'
+            ? 'Delivery Ke Liye Nikal Gaya'
+            : 'Customer Ko De Diya';
+
+    nextButton = `
+      <button class="next-btn serve ${roomWala ? 'room-serve' : ''}"
+        onclick="orderServed('${order._id}')">
+        🍽️ ${serveText}
       </button>`;
   }
 
   return `
-    <div class="card kot-card ${stage}-card ${minute >= 20 && stage !== 'ready' ? 'late' : ''}">
+    <div class="card kot-card ${stage}-card ${roomWala ? 'room-card' : ''} ${minute >= 20 && stage !== 'ready' ? 'late' : ''}">
       <div class="kot-head">
         <div>
-          <div class="kot-title">${orderTitle(order)}</div>
+          <div class="kot-title ${roomWala ? 'room-title' : ''}">${orderTitle(order)}</div>
+          ${roomWala ? '<span class="room-badge">🛏️ ROOM SERVICE</span>' : ''}
           <div class="kot-meta">
             Order: ${esc(order.orderNo)}
             ${order.customer?.name ? '<br>👤 ' + esc(order.customer.name) : ''}
             ${order.customer?.phone ? ' · 📞 ' + esc(order.customer.phone) : ''}
-            ${order.customer?.address ? '<br>📍 ' + esc(order.customer.address) : ''}
-            <br>${order.paymentStatus === 'paid'
-              ? '✅ Payment ho gaya hai'
-              : '💳 Payment baad me lena hai'}
+            ${order.orderType !== 'room' && order.customer?.address
+              ? '<br>📍 ' + esc(order.customer.address)
+              : ''}
+            <br>${paymentText(order)}
           </div>
         </div>
 
@@ -350,7 +375,7 @@ function boardDikhao() {
     stageSection(
       'new',
       '1. New KOT',
-      'Owner ne accept kiya hai, banana shuru karna hai',
+      'Order aaya hai, banana shuru karna hai',
       '🆕',
       newOrders
     ) +
@@ -478,7 +503,13 @@ async function sabReady(orderId) {
 }
 
 async function orderServed(orderId) {
-  if (!confirm('Khana customer ko serve ho gaya hai?')) return;
+  const order = orders.find(o => String(o._id) === String(orderId));
+
+  const sawal = order?.orderType === 'room'
+    ? 'Khana Room ' + (order.roomNo || '') + ' me pahucha diya hai?'
+    : 'Khana customer ko serve ho gaya hai?';
+
+  if (!confirm(sawal)) return;
 
   HotelAPI.loading(true);
   try {

@@ -1,7 +1,6 @@
-// LOCATION: server/routes/hotel/order.routes.js - V6 HOTEL SYSTEM - AUTO BILL + OWNER PURANE BILL HISTORY - FULL CODE
+// LOCATION: server/routes/hotel/order.routes.js - V7 HOTEL SYSTEM - ROOM SERVICE + AUTO BILL + OWNER PURANE BILL - FULL CODE
 // MOUNT: app.use('/api/hotel/order', require('./routes/hotel/order.routes'))
-// V6: Owner date, mahina, bill number, naam, mobile se purana bill dekh sakega
-// V6: Purana Served + Payment Done order status check par automatic complete hoga
+// V7: Room guest ka khana order kitchen me jayega aur checkout bill me judega
 
 const express = require('express');
 const router = express.Router();
@@ -10,6 +9,8 @@ const FoodOrder = require('../../models/hotel/FoodOrder');
 const HotelTable = require('../../models/hotel/HotelTable');
 const Hotel = require('../../models/hotel/Hotel');
 const MenuItem = require('../../models/hotel/MenuItem');
+const HotelRoom = require('../../models/hotel/HotelRoom');
+const RoomBooking = require('../../models/hotel/RoomBooking');
 const { authenticateToken } = require('../../middleware/authenticateToken');
 const { directUpiPaymentInfo } = require('../../utils/directUpi');
 
@@ -61,7 +62,8 @@ function orderPaymentInfo(hotel, order) {
       amount: baki,
       reference: order.orderNo,
       note: 'Hotel Bill ' + (order.billNo || order.orderNo) +
-        (order.tableNo ? ' Table ' + order.tableNo : ''),
+        (order.tableNo ? ' Table ' + order.tableNo : '') +
+        (order.roomNo ? ' Room ' + order.roomNo : ''),
       expiryMin: hotel.paymentSettings?.qrExpiryMin || 10
     });
 
@@ -83,6 +85,10 @@ async function orderResponseData(hotel, order) {
 
   const baki = Math.max(0, data.totalAmount - data.paidAmount);
   const phone = phoneSaaf(data.customer?.phone);
+  const roomBillWala =
+    data.orderType === 'room' &&
+    data.roomBillMeJudega &&
+    data.roomBookingId;
 
   data.bill = data.billNo ? {
     billNo: data.billNo,
@@ -98,6 +104,18 @@ async function orderResponseData(hotel, order) {
       : 'Bill ban gaya hai',
     generatedAt: data.billGeneratedAt || null,
     updatedAt: data.billUpdatedAt || null
+  } : roomBillWala ? {
+    billNo: 0,
+    totalAmount: data.totalAmount,
+    paidAmount: data.paidAmount,
+    dueAmount: baki,
+    paymentDone: false,
+    paymentStatus: data.paymentStatus,
+    paymentMode: 'udhaar',
+    sentToProfile: false,
+    profileText: 'Khana ka paisa guest ke checkout bill me jud gaya hai',
+    generatedAt: null,
+    updatedAt: data.updatedAt || null
   } : null;
 
   return data;
@@ -109,17 +127,26 @@ async function itemsTaiyaar(hotelId, bhejeHueItems) {
   }
 
   const ids = bhejeHueItems.map(i => i.menuItemId).filter(Boolean);
-  const menuItems = await MenuItem.find({ _id: { $in: ids }, hotelId, isAvailable: true });
+  const menuItems = await MenuItem.find({
+    _id: { $in: ids },
+    hotelId,
+    isAvailable: true
+  });
+
   const menuMap = new Map(menuItems.map(i => [String(i._id), i]));
   const finalItems = [];
 
   for (const item of bhejeHueItems) {
     const menuItem = menuMap.get(String(item.menuItemId));
+
     if (!menuItem) {
       throw new Error('Kuch items ab available nahi hain. Menu refresh karke dobara try karein');
     }
 
-    const size = item.size === 'half' && menuItem.halfPrice > 0 ? 'half' : 'full';
+    const size =
+      item.size === 'half' && menuItem.halfPrice > 0
+        ? 'half'
+        : 'full';
 
     finalItems.push({
       menuItemId: menuItem._id,
@@ -137,10 +164,12 @@ async function itemsTaiyaar(hotelId, bhejeHueItems) {
 
 async function tableOrderChalu(req, order) {
   if (!order.tableId) return;
+
   await HotelTable.findByIdAndUpdate(order.tableId, {
     status: 'bhara',
     currentOrderId: order._id
   });
+
   socketBhejo(req, 'hotel-table-changed', {
     hotelId: order.hotelId,
     tableId: order.tableId,
@@ -158,14 +187,17 @@ async function kotBhejo(req, order) {
     hotelId: order.hotelId,
     orderId: order._id,
     tableNo: order.tableNo,
+    roomNo: order.roomNo || '',
     orderType: order.orderType
   });
+
   socketBhejo(req, 'hotel-order-updated', {
     hotelId: order.hotelId,
     orderId: order._id,
     status: order.status,
     billNo: order.billNo || 0,
-    paymentStatus: order.paymentStatus
+    paymentStatus: order.paymentStatus,
+    roomNo: order.roomNo || ''
   });
 
   return order;
@@ -176,7 +208,11 @@ async function puranePendingOrderBand(hotel) {
   const samay = new Date(Date.now() - minute * 60000);
 
   await FoodOrder.updateMany(
-    { hotelId: hotel._id, status: 'pending-approval', createdAt: { $lte: samay } },
+    {
+      hotelId: hotel._id,
+      status: 'pending-approval',
+      createdAt: { $lte: samay }
+    },
     {
       status: 'rejected',
       rejectedAt: new Date(),
@@ -187,6 +223,22 @@ async function puranePendingOrderBand(hotel) {
 }
 
 function orderMessage(order) {
+  if (order.orderType === 'room') {
+    if (order.status === 'kot-gaya') {
+      return 'Room ' + order.roomNo +
+        ' ka khana kitchen me ban raha hai. Paisa checkout bill me judega';
+    }
+    if (order.status === 'ready') {
+      return 'Room ' + order.roomNo + ' ka khana ready hai';
+    }
+    if (order.status === 'complete') {
+      return order.roomBillMeJudega
+        ? 'Khana Room ' + order.roomNo +
+          ' me pahuch gaya hai. Paisa checkout bill me jud gaya hai'
+        : 'Room ' + order.roomNo + ' ka order complete ho gaya hai';
+    }
+  }
+
   if (order.status === 'pending-approval') {
     return 'Order hotel ko bhej diya gaya hai. Owner accept karega tab order aage badhega';
   }
@@ -214,9 +266,11 @@ function orderMessage(order) {
 
   if (order.status === 'bill-bana') {
     if (order.paymentClaimStatus === 'claimed') {
-      return 'Bill ' + order.billNo + ' ban gaya hai. Payment confirm hone ka wait karein. Bill Profile ke My Bills me bhej diya gaya hai';
+      return 'Bill ' + order.billNo +
+        ' ban gaya hai. Payment confirm hone ka wait karein. Bill Profile ke My Bills me bhej diya gaya hai';
     }
-    return 'Bill ' + order.billNo + ' ban gaya hai. Payment karein, owner approve karte hi order complete ho jayega. Bill Profile ke My Bills me bhej diya gaya hai';
+    return 'Bill ' + order.billNo +
+      ' ban gaya hai. Payment karein, owner approve karte hi order complete ho jayega. Bill Profile ke My Bills me bhej diya gaya hai';
   }
 
   if (order.status === 'complete') {
@@ -237,13 +291,19 @@ router.post('/table/open', authenticateToken, async (req, res) => {
   try {
     const { hotelId, tableId, items, customer } = req.body;
     const hotel = await apnaHotel(hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+    }
 
     const table = await HotelTable.findOne({ _id: tableId, hotelId });
-    if (!table) return res.status(404).json({ success: false, error: 'Table nahi mili' });
+    if (!table) {
+      return res.status(404).json({ success: false, error: 'Table nahi mili' });
+    }
 
     if (table.currentOrderId) {
       const purana = await FoodOrder.findById(table.currentOrderId);
+
       if (purana && !['complete', 'cancel', 'rejected'].includes(purana.status)) {
         return res.json({
           success: true,
@@ -267,18 +327,213 @@ router.post('/table/open', authenticateToken, async (req, res) => {
     });
 
     await order.save();
+
     table.status = 'bhara';
     table.currentOrderId = order._id;
     await table.save();
 
-    socketBhejo(req, 'hotel-table-changed', { hotelId, tableId, status: 'bhara' });
-    res.status(201).json({ success: true, data: await orderResponseData(hotel, order) });
+    socketBhejo(req, 'hotel-table-changed', {
+      hotelId,
+      tableId,
+      status: 'bhara'
+    });
+
+    res.status(201).json({
+      success: true,
+      data: await orderResponseData(hotel, order)
+    });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
 });
 
-// 2. CUSTOMER: Dine-In order
+// 2. OWNER: Room Service order
+// Body: hotelId, roomBookingId, items, note, roomBillMeJudega
+router.post('/room-service', authenticateToken, async (req, res) => {
+  try {
+    const {
+      hotelId,
+      roomBookingId,
+      items,
+      note
+    } = req.body;
+
+    const roomBillMeJudega =
+      req.body.roomBillMeJudega !== false;
+
+    const hotel = await apnaHotel(hotelId, req.userId);
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
+    }
+
+    if (hotel.mode !== 'hotel') {
+      return res.status(400).json({
+        success: false,
+        error: 'Room Service sirf Hotel mode me chalegi'
+      });
+    }
+
+    const booking = await RoomBooking.findOne({
+      _id: roomBookingId,
+      hotelId
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        error: 'Guest booking nahi mili'
+      });
+    }
+
+    if (booking.status !== 'check-in') {
+      return res.status(400).json({
+        success: false,
+        error: 'Guest room me hai hi nahi. Pehle check-in karein'
+      });
+    }
+
+    const room = await HotelRoom.findOne({
+      _id: booking.roomId,
+      hotelId,
+      isLive: true
+    });
+
+    if (!room) {
+      return res.status(404).json({
+        success: false,
+        error: 'Room nahi mila'
+      });
+    }
+
+    const finalItems = await itemsTaiyaar(hotelId, items);
+
+    const order = new FoodOrder({
+      hotelId,
+      orderType: 'room',
+      orderSource: 'owner',
+
+      roomId: room._id,
+      roomNo: room.roomNo,
+      roomBookingId: booking._id,
+      roomBillMeJudega,
+
+      customer: {
+        name: booking.guest.name,
+        phone: booking.guest.phone,
+        address: 'Room ' + room.roomNo
+      },
+
+      customerId: booking.customerUserId || null,
+      customerUniversalId: booking.customerUniversalId || '',
+
+      items: finalItems,
+      gstPercent: hotel.gstPercent,
+      paymentTiming: 'pay-later',
+
+      paymentMode: roomBillMeJudega ? 'udhaar' : '',
+      paymentStatus: roomBillMeJudega ? 'udhaar' : 'pending',
+
+      status: 'kot-gaya',
+      kotAt: new Date(),
+      note: String(note || '').trim()
+    });
+
+    await order.save();
+
+    socketBhejo(req, 'hotel-kot-new', {
+      hotelId,
+      orderId: order._id,
+      roomNo: room.roomNo,
+      orderType: 'room'
+    });
+
+    socketBhejo(req, 'hotel-order-updated', {
+      hotelId,
+      orderId: order._id,
+      roomNo: room.roomNo,
+      status: order.status,
+      paymentStatus: order.paymentStatus
+    });
+
+    const updatedBooking =
+      await RoomBooking.findById(booking._id).lean();
+
+    res.status(201).json({
+      success: true,
+      data: await orderResponseData(hotel, order),
+      booking: updatedBooking,
+      message: roomBillMeJudega
+        ? 'Room ' + room.roomNo +
+          ' ka khana kitchen me chala gaya hai. Paisa checkout bill me judega'
+        : 'Room ' + room.roomNo +
+          ' ka khana kitchen me chala gaya hai. Paisa alag se lena hai'
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// 3. OWNER: Ek guest ke saare room service order
+router.get('/room-service/:roomBookingId', authenticateToken, async (req, res) => {
+  try {
+    const booking = await RoomBooking.findById(req.params.roomBookingId);
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        error: 'Guest booking nahi mili'
+      });
+    }
+
+    const hotel = await apnaHotel(booking.hotelId, req.userId);
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye booking aapki nahi hai'
+      });
+    }
+
+    const orders = await FoodOrder.find({
+      roomBookingId: booking._id,
+      orderType: 'room'
+    }).sort({ createdAt: -1 });
+
+    const data = [];
+    for (const order of orders) {
+      data.push(await orderResponseData(hotel, order));
+    }
+
+    const kulKhana = orders
+      .filter(order => !['cancel', 'rejected'].includes(order.status))
+      .reduce((sum, order) => sum + order.totalAmount, 0);
+
+    const checkoutMeJuda = orders
+      .filter(order =>
+        order.roomBillMeJudega &&
+        !['cancel', 'rejected'].includes(order.status)
+      )
+      .reduce((sum, order) =>
+        sum + Math.max(0, order.totalAmount - order.paidAmount), 0);
+
+    res.json({
+      success: true,
+      count: data.length,
+      kulKhana,
+      checkoutMeJuda,
+      booking,
+      data
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 4. CUSTOMER: Dine-In order
 router.post('/dine-in', async (req, res) => {
   try {
     const { hotelId, tableId, items, customer, note, paymentTiming } = req.body;
@@ -288,25 +543,41 @@ router.post('/dine-in', async (req, res) => {
     if (!hotelId || !tableId) {
       return res.status(400).json({ success: false, error: 'Hotel aur table select karein' });
     }
+
     if (!customerName || customerPhone.length !== 10) {
-      return res.status(400).json({ success: false, error: 'Naam aur 10 digit mobile number zaroori hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Naam aur 10 digit mobile number zaroori hai'
+      });
     }
 
     const hotel = await Hotel.findById(hotelId);
+
     if (!hotel || !hotel.isLive) {
       return res.status(404).json({ success: false, error: 'Hotel abhi live nahi hai' });
     }
+
     if (!hotel.isOpen) {
       return res.status(400).json({ success: false, error: 'Hotel abhi band hai' });
     }
 
     await puranePendingOrderBand(hotel);
 
-    const table = await HotelTable.findOne({ _id: tableId, hotelId, isActive: true });
-    if (!table) return res.status(404).json({ success: false, error: 'Table nahi mili' });
+    const table = await HotelTable.findOne({
+      _id: tableId,
+      hotelId,
+      isActive: true
+    });
+
+    if (!table) {
+      return res.status(404).json({ success: false, error: 'Table nahi mili' });
+    }
 
     if (table.isLive === false || table.status === 'band') {
-      return res.status(400).json({ success: false, error: 'Ye table abhi band hai. Dusri table select karein' });
+      return res.status(400).json({
+        success: false,
+        error: 'Ye table abhi band hai. Dusri table select karein'
+      });
     }
 
     if (
@@ -314,7 +585,10 @@ router.post('/dine-in', async (req, res) => {
       table.bookedFor?.phone &&
       phoneSaaf(table.bookedFor.phone) !== customerPhone
     ) {
-      return res.status(400).json({ success: false, error: 'Ye table kisi aur customer ke liye booked hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Ye table kisi aur customer ke liye booked hai'
+      });
     }
 
     const finalItems = await itemsTaiyaar(hotelId, items);
@@ -322,13 +596,22 @@ router.post('/dine-in', async (req, res) => {
     if (table.currentOrderId) {
       const puranaOrder = await FoodOrder.findById(table.currentOrderId);
 
-      if (puranaOrder && !['complete', 'cancel', 'rejected'].includes(puranaOrder.status)) {
+      if (
+        puranaOrder &&
+        !['complete', 'cancel', 'rejected'].includes(puranaOrder.status)
+      ) {
         if (phoneSaaf(puranaOrder.customer?.phone) !== customerPhone) {
-          return res.status(400).json({ success: false, error: 'Is table par pehle se koi aur customer baitha hai' });
+          return res.status(400).json({
+            success: false,
+            error: 'Is table par pehle se koi aur customer baitha hai'
+          });
         }
 
         if (puranaOrder.status === 'payment-pending') {
-          return res.status(400).json({ success: false, error: 'Pehle pending payment complete karein, phir aur items jodein' });
+          return res.status(400).json({
+            success: false,
+            error: 'Pehle pending payment complete karein, phir aur items jodein'
+          });
         }
 
         finalItems.forEach(item => puranaOrder.items.push(item));
@@ -341,6 +624,7 @@ router.post('/dine-in', async (req, res) => {
         }
 
         if (note) puranaOrder.note = String(note).trim();
+
         await puranaOrder.save();
         await tableOrderChalu(req, puranaOrder);
 
@@ -360,7 +644,10 @@ router.post('/dine-in', async (req, res) => {
     }
 
     if (table.status === 'bill') {
-      return res.status(400).json({ success: false, error: 'Is table ka bill ban raha hai. Kuch der baad try karein' });
+      return res.status(400).json({
+        success: false,
+        error: 'Is table ka bill ban raha hai. Kuch der baad try karein'
+      });
     }
 
     const pendingOrder = await FoodOrder.findOne({
@@ -369,13 +656,22 @@ router.post('/dine-in', async (req, res) => {
       status: { $in: ['pending-approval', 'payment-pending'] }
     });
 
-    if (pendingOrder && phoneSaaf(pendingOrder.customer?.phone) !== customerPhone) {
-      return res.status(400).json({ success: false, error: 'Is table ka ek order pehle se pending hai' });
+    if (
+      pendingOrder &&
+      phoneSaaf(pendingOrder.customer?.phone) !== customerPhone
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Is table ka ek order pehle se pending hai'
+      });
     }
 
     if (pendingOrder) {
       if (pendingOrder.status === 'payment-pending') {
-        return res.status(400).json({ success: false, error: 'Pehle pending payment complete karein' });
+        return res.status(400).json({
+          success: false,
+          error: 'Pehle pending payment complete karein'
+        });
       }
 
       finalItems.forEach(item => pendingOrder.items.push(item));
@@ -395,8 +691,11 @@ router.post('/dine-in', async (req, res) => {
       });
     }
 
-    const finalPaymentTiming = paymentTimingSelect(hotel, paymentTiming);
-    const status = shuruaatiStatus(hotel, finalPaymentTiming);
+    const finalPaymentTiming =
+      paymentTimingSelect(hotel, paymentTiming);
+
+    const status =
+      shuruaatiStatus(hotel, finalPaymentTiming);
 
     const order = new FoodOrder({
       hotelId,
@@ -405,15 +704,23 @@ router.post('/dine-in', async (req, res) => {
       tableId: table._id,
       tableNo: table.tableNo,
       items: finalItems,
-      customer: { name: customerName, phone: customerPhone, address: '' },
+      customer: {
+        name: customerName,
+        phone: customerPhone,
+        address: ''
+      },
       gstPercent: hotel.gstPercent,
       paymentTiming: finalPaymentTiming,
-      paymentMethodDetail: finalPaymentTiming === 'pay-first' ? 'direct-upi' : '',
+      paymentMethodDetail:
+        finalPaymentTiming === 'pay-first' ? 'direct-upi' : '',
       status,
       note: String(note || '').trim()
     });
 
-    if (status === 'payment-pending') paymentQrSamaySet(order, hotel);
+    if (status === 'payment-pending') {
+      paymentQrSamaySet(order, hotel);
+    }
+
     await order.save();
 
     if (status === 'kot-gaya') {
@@ -438,38 +745,66 @@ router.post('/dine-in', async (req, res) => {
   }
 });
 
-// 3. CUSTOMER: Parcel / Delivery order
+// 5. CUSTOMER: Parcel / Delivery order
 router.post('/parcel', async (req, res) => {
   try {
     const { hotelId, items, customer, orderType, paymentTiming } = req.body;
-    const finalOrderType = orderType === 'delivery' ? 'delivery' : 'parcel';
+    const finalOrderType =
+      orderType === 'delivery' ? 'delivery' : 'parcel';
+
     const customerPhone = phoneSaaf(customer?.phone);
     const customerName = String(customer?.name || '').trim();
 
     if (!customerName || customerPhone.length !== 10) {
-      return res.status(400).json({ success: false, error: 'Naam aur 10 digit mobile number zaroori hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Naam aur 10 digit mobile number zaroori hai'
+      });
     }
 
-    if (finalOrderType === 'delivery' && !String(customer?.address || '').trim()) {
-      return res.status(400).json({ success: false, error: 'Delivery ke liye address zaroori hai' });
+    if (
+      finalOrderType === 'delivery' &&
+      !String(customer?.address || '').trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Delivery ke liye address zaroori hai'
+      });
     }
 
     const hotel = await Hotel.findById(hotelId);
+
     if (!hotel || !hotel.isLive) {
-      return res.status(404).json({ success: false, error: 'Hotel abhi live nahi hai' });
+      return res.status(404).json({
+        success: false,
+        error: 'Hotel abhi live nahi hai'
+      });
     }
+
     if (!hotel.isOpen) {
-      return res.status(400).json({ success: false, error: 'Hotel abhi band hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Hotel abhi band hai'
+      });
     }
-    if (finalOrderType === 'delivery' && !hotel.features?.delivery) {
-      return res.status(400).json({ success: false, error: 'Is hotel par delivery available nahi hai' });
+
+    if (
+      finalOrderType === 'delivery' &&
+      !hotel.features?.delivery
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Is hotel par delivery available nahi hai'
+      });
     }
 
     await puranePendingOrderBand(hotel);
 
     const finalItems = await itemsTaiyaar(hotelId, items);
-    const finalPaymentTiming = paymentTimingSelect(hotel, paymentTiming);
-    const status = shuruaatiStatus(hotel, finalPaymentTiming);
+    const finalPaymentTiming =
+      paymentTimingSelect(hotel, paymentTiming);
+    const status =
+      shuruaatiStatus(hotel, finalPaymentTiming);
 
     const order = new FoodOrder({
       hotelId,
@@ -482,13 +817,20 @@ router.post('/parcel', async (req, res) => {
         address: String(customer?.address || '').trim()
       },
       gstPercent: hotel.gstPercent,
-      deliveryCharge: finalOrderType === 'delivery' ? hotel.deliveryCharge : 0,
+      deliveryCharge:
+        finalOrderType === 'delivery'
+          ? hotel.deliveryCharge
+          : 0,
       paymentTiming: finalPaymentTiming,
-      paymentMethodDetail: finalPaymentTiming === 'pay-first' ? 'direct-upi' : '',
+      paymentMethodDetail:
+        finalPaymentTiming === 'pay-first' ? 'direct-upi' : '',
       status
     });
 
-    if (status === 'payment-pending') paymentQrSamaySet(order, hotel);
+    if (status === 'payment-pending') {
+      paymentQrSamaySet(order, hotel);
+    }
+
     await order.save();
 
     if (status === 'kot-gaya') {
@@ -497,7 +839,8 @@ router.post('/parcel', async (req, res) => {
       socketBhejo(req, 'hotel-order-new', {
         hotelId,
         orderId: order._id,
-        tableNo: finalOrderType === 'delivery' ? 'DELIVERY' : 'PARCEL',
+        tableNo:
+          finalOrderType === 'delivery' ? 'DELIVERY' : 'PARCEL',
         orderType: finalOrderType,
         status: order.status
       });
@@ -513,31 +856,52 @@ router.post('/parcel', async (req, res) => {
   }
 });
 
-// 4. OWNER: Pending approval/payment orders
+// 6. OWNER: Pending approval/payment orders
 router.get('/pending/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
+    }
 
     await puranePendingOrderBand(hotel);
 
     const orders = await FoodOrder.find({
       hotelId: req.params.hotelId,
       $or: [
-        { status: { $in: ['pending-approval', 'payment-pending'] } },
-        { status: 'bill-bana', paymentClaimStatus: 'claimed' }
+        {
+          status: {
+            $in: ['pending-approval', 'payment-pending']
+          }
+        },
+        {
+          status: 'bill-bana',
+          paymentClaimStatus: 'claimed'
+        }
       ]
     }).sort({ createdAt: 1 });
 
     const data = [];
-    for (const order of orders) data.push(await orderResponseData(hotel, order));
+    for (const order of orders) {
+      data.push(await orderResponseData(hotel, order));
+    }
 
     res.json({
       success: true,
       count: orders.length,
-      approvalCount: orders.filter(o => o.status === 'pending-approval').length,
-      paymentCount: orders.filter(o => ['payment-pending', 'bill-bana'].includes(o.status)).length,
-      paymentClaimCount: orders.filter(o => o.paymentClaimStatus === 'claimed').length,
+      approvalCount: orders.filter(
+        o => o.status === 'pending-approval'
+      ).length,
+      paymentCount: orders.filter(
+        o => ['payment-pending', 'bill-bana'].includes(o.status)
+      ).length,
+      paymentClaimCount: orders.filter(
+        o => o.paymentClaimStatus === 'claimed'
+      ).length,
       data
     });
   } catch (err) {
@@ -545,23 +909,41 @@ router.get('/pending/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 5. OWNER: Order Accept
+// 7. OWNER: Order Accept
 router.post('/:id/accept', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     if (order.status !== 'pending-approval') {
-      return res.status(400).json({ success: false, error: 'Ye order approval ke liye pending nahi hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Ye order approval ke liye pending nahi hai'
+      });
     }
 
     order.acceptedAt = new Date();
     order.rejectReason = '';
 
-    if (order.paymentTiming === 'pay-first' && order.paidAmount < order.totalAmount) {
+    if (
+      order.paymentTiming === 'pay-first' &&
+      order.paidAmount < order.totalAmount
+    ) {
       order.status = 'payment-pending';
       order.paymentMethodDetail = 'direct-upi';
       order.paymentClaimStatus = 'none';
@@ -595,31 +977,53 @@ router.post('/:id/accept', authenticateToken, async (req, res) => {
   }
 });
 
-// 6. OWNER: Order Reject
+// 8. OWNER: Order Reject
 router.post('/:id/reject', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     if (!await apnaHotel(order.hotelId, req.userId)) {
-      return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
     }
 
     if (!['pending-approval', 'payment-pending'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Kitchen me gaya hua order yahan se reject nahi hoga' });
+      return res.status(400).json({
+        success: false,
+        error: 'Kitchen me gaya hua order yahan se reject nahi hoga'
+      });
     }
 
     order.status = 'rejected';
     order.rejectedAt = new Date();
-    order.rejectReason = String(req.body.reason || '').trim() || 'Hotel ne order accept nahi kiya';
-    order.paymentStatus = order.paidAmount > 0 ? 'refund-pending' : 'cancel';
+    order.rejectReason =
+      String(req.body.reason || '').trim() ||
+      'Hotel ne order accept nahi kiya';
+    order.paymentStatus =
+      order.paidAmount > 0 ? 'refund-pending' : 'cancel';
     order.items.forEach(item => item.kotStatus = 'cancel');
     await order.save();
 
     if (order.tableId) {
       await HotelTable.updateOne(
-        { _id: order.tableId, currentOrderId: order._id },
-        { status: 'khali', currentOrderId: null, bookedFor: { name: '', phone: '', time: null } }
+        {
+          _id: order.tableId,
+          currentOrderId: order._id
+        },
+        {
+          status: 'khali',
+          currentOrderId: null,
+          bookedFor: { name: '', phone: '', time: null }
+        }
       );
     }
 
@@ -630,45 +1034,79 @@ router.post('/:id/reject', authenticateToken, async (req, res) => {
       reason: order.rejectReason
     });
 
-    res.json({ success: true, data: order, message: 'Order reject kar diya gaya hai' });
+    res.json({
+      success: true,
+      data: order,
+      message: 'Order reject kar diya gaya hai'
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 7. CUSTOMER: Maine payment kar diya
+// 9. CUSTOMER: Maine payment kar diya
 router.post('/:id/payment-claim', async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
 
-    if (phoneSaaf(req.body.customerPhone) !== phoneSaaf(order.customer?.phone)) {
-      return res.status(403).json({ success: false, error: 'Mobile number match nahi hua' });
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
+
+    if (
+      phoneSaaf(req.body.customerPhone) !==
+      phoneSaaf(order.customer?.phone)
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'Mobile number match nahi hua'
+      });
     }
 
     if (!['payment-pending', 'bill-bana'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Is order ka payment pending nahi hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Is order ka payment pending nahi hai'
+      });
     }
 
     const hotel = await Hotel.findById(order.hotelId);
-    const utr = String(req.body.utr || '').replace(/\s+/g, '').trim().toUpperCase();
+    const utr = String(req.body.utr || '')
+      .replace(/\s+/g, '')
+      .trim()
+      .toUpperCase();
 
     if (hotel?.paymentSettings?.utrRequired && utr.length < 6) {
-      return res.status(400).json({ success: false, error: 'Payment ka UTR/reference number likhein' });
+      return res.status(400).json({
+        success: false,
+        error: 'Payment ka UTR/reference number likhein'
+      });
     }
 
     if (utr) {
-      const puranaOrder = await FoodOrder.findOne({ paymentUtr: utr, _id: { $ne: order._id } });
+      const puranaOrder = await FoodOrder.findOne({
+        paymentUtr: utr,
+        _id: { $ne: order._id }
+      });
+
       if (puranaOrder) {
-        return res.status(400).json({ success: false, error: 'Ye UTR/reference number pehle kisi order me use ho chuka hai' });
+        return res.status(400).json({
+          success: false,
+          error: 'Ye UTR/reference number pehle kisi order me use ho chuka hai'
+        });
       }
+
       order.paymentUtr = utr;
       order.paymentReference = utr;
     }
 
     order.paymentClaimStatus = 'claimed';
     order.paymentClaimedAt = new Date();
-    order.paymentClaimAmount = Math.max(0, order.totalAmount - order.paidAmount);
+    order.paymentClaimAmount =
+      Math.max(0, order.totalAmount - order.paidAmount);
     order.paymentMethodDetail = 'direct-upi';
     order.paymentMode = 'upi';
     order.paymentRejectReason = '';
@@ -678,6 +1116,7 @@ router.post('/:id/payment-claim', async (req, res) => {
       hotelId: order.hotelId,
       orderId: order._id,
       tableNo: order.tableNo,
+      roomNo: order.roomNo || '',
       amount: order.paymentClaimAmount,
       utr: order.paymentUtr || '',
       billNo: order.billNo || 0,
@@ -698,30 +1137,50 @@ router.post('/:id/payment-claim', async (req, res) => {
     });
   } catch (err) {
     if (err.code === 11000) {
-      return res.status(400).json({ success: false, error: 'Ye UTR/reference number pehle use ho chuka hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Ye UTR/reference number pehle use ho chuka hai'
+      });
     }
+
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 8. OWNER: Payment approve
+// 10. OWNER: Payment approve
 router.post('/:id/confirm-payment', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     if (!['payment-pending', 'bill-bana'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Is order ka payment pending nahi hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Is order ka payment pending nahi hai'
+      });
     }
 
     const baki = Math.max(0, order.totalAmount - order.paidAmount);
     const bhejaAmount = Number(req.body.amount) || baki;
-    const finalPaidAmount = bhejaAmount >= order.totalAmount
-      ? bhejaAmount
-      : order.paidAmount + bhejaAmount;
+    const finalPaidAmount =
+      bhejaAmount >= order.totalAmount
+        ? bhejaAmount
+        : order.paidAmount + bhejaAmount;
 
     if (finalPaidAmount < order.totalAmount) {
       return res.status(400).json({
@@ -734,13 +1193,17 @@ router.post('/:id/confirm-payment', authenticateToken, async (req, res) => {
 
     order.paidAmount = finalPaidAmount;
     order.paymentMode = req.body.paymentMode || 'upi';
-    order.paymentMethodDetail = order.paymentMode === 'upi' ? 'direct-upi' : order.paymentMode;
+    order.paymentMethodDetail =
+      order.paymentMode === 'upi'
+        ? 'direct-upi'
+        : order.paymentMode;
     order.paymentStatus = 'paid';
     order.paymentAt = new Date();
     order.paymentClaimStatus = 'confirmed';
     order.paymentConfirmedAt = new Date();
     order.paymentConfirmedBy = req.userId;
-    order.paymentReference = String(req.body.paymentReference || order.paymentUtr || '').trim();
+    order.paymentReference =
+      String(req.body.paymentReference || order.paymentUtr || '').trim();
 
     if (finalBillPayment) {
       order.status = 'complete';
@@ -751,6 +1214,7 @@ router.post('/:id/confirm-payment', authenticateToken, async (req, res) => {
         hotelId: order.hotelId,
         orderId: order._id,
         tableNo: order.tableNo,
+        roomNo: order.roomNo || '',
         status: order.status,
         paymentStatus: order.paymentStatus,
         billNo: order.billNo
@@ -777,21 +1241,38 @@ router.post('/:id/confirm-payment', authenticateToken, async (req, res) => {
   }
 });
 
-// 9. OWNER: Payment nahi aaya
+// 11. OWNER: Payment nahi aaya
 router.post('/:id/payment-not-received', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     if (!['payment-pending', 'bill-bana'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Is order ka payment pending nahi hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Is order ka payment pending nahi hai'
+      });
     }
 
     order.paymentClaimStatus = 'rejected';
-    order.paymentRejectReason = String(req.body.reason || '').trim() || 'Hotel ko abhi payment nahi mila hai';
+    order.paymentRejectReason =
+      String(req.body.reason || '').trim() ||
+      'Hotel ko abhi payment nahi mila hai';
     order.paymentUtr = undefined;
     order.paymentReference = '';
     paymentQrSamaySet(order, hotel);
@@ -815,14 +1296,26 @@ router.post('/:id/payment-not-received', authenticateToken, async (req, res) => 
   }
 });
 
-// 10. CUSTOMER: Order status + bill + payment QR
+// 12. CUSTOMER: Order status + bill + payment QR
 router.get('/status/:id', async (req, res) => {
   try {
     let order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
 
-    if (phoneSaaf(req.query.phone) !== phoneSaaf(order.customer?.phone)) {
-      return res.status(403).json({ success: false, error: 'Mobile number match nahi hua' });
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
+
+    if (
+      phoneSaaf(req.query.phone) !==
+      phoneSaaf(order.customer?.phone)
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'Mobile number match nahi hua'
+      });
     }
 
     const hotel = await Hotel.findById(order.hotelId);
@@ -831,8 +1324,6 @@ router.get('/status/:id', async (req, res) => {
       await puranePendingOrderBand(hotel);
       order = await FoodOrder.findById(req.params.id);
 
-      // Purana order Served par phasa hai to save karke theek kar do
-      // Payment done hai to complete, baki hai to bill-bana ho jayega
       if (order.status === 'served') {
         await order.save();
       }
@@ -840,7 +1331,10 @@ router.get('/status/:id', async (req, res) => {
       if (
         ['payment-pending', 'bill-bana'].includes(order.status) &&
         order.paymentClaimStatus !== 'claimed' &&
-        (!order.paymentQrExpiresAt || new Date(order.paymentQrExpiresAt) <= new Date())
+        (
+          !order.paymentQrExpiresAt ||
+          new Date(order.paymentQrExpiresAt) <= new Date()
+        )
       ) {
         paymentQrSamaySet(order, hotel);
         await order.save();
@@ -848,6 +1342,7 @@ router.get('/status/:id', async (req, res) => {
     }
 
     const data = await orderResponseData(hotel, order);
+
     data.hotel = hotel ? {
       _id: hotel._id,
       hotelName: hotel.hotelName,
@@ -855,36 +1350,62 @@ router.get('/status/:id', async (req, res) => {
       mode: hotel.mode,
       orderSettings: hotel.orderSettings,
       paymentSettings: {
-        directUpiEnabled: !!hotel.paymentSettings?.directUpiEnabled,
-        soundboxAvailable: !!hotel.paymentSettings?.soundboxAvailable
+        directUpiEnabled:
+          !!hotel.paymentSettings?.directUpiEnabled,
+        soundboxAvailable:
+          !!hotel.paymentSettings?.soundboxAvailable
       }
     } : null;
 
-    res.json({ success: true, data, message: orderMessage(order) });
+    res.json({
+      success: true,
+      data,
+      message: orderMessage(order)
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 11. CUSTOMER: Aur items jodna
+// 13. CUSTOMER: Aur items jodna
 router.post('/:id/customer-add-items', async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
 
-    if (phoneSaaf(req.body.customerPhone) !== phoneSaaf(order.customer?.phone)) {
-      return res.status(403).json({ success: false, error: 'Mobile number match nahi hua' });
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
+
+    if (
+      phoneSaaf(req.body.customerPhone) !==
+      phoneSaaf(order.customer?.phone)
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'Mobile number match nahi hua'
+      });
     }
 
     if (['complete', 'cancel', 'rejected'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Is order me ab items nahi judege' });
+      return res.status(400).json({
+        success: false,
+        error: 'Is order me ab items nahi judege'
+      });
     }
 
     if (order.status === 'payment-pending') {
-      return res.status(400).json({ success: false, error: 'Pehle pending payment complete karein' });
+      return res.status(400).json({
+        success: false,
+        error: 'Pehle pending payment complete karein'
+      });
     }
 
-    const finalItems = await itemsTaiyaar(order.hotelId, req.body.items);
+    const finalItems =
+      await itemsTaiyaar(order.hotelId, req.body.items);
+
     finalItems.forEach(item => order.items.push(item));
 
     if (['ready', 'served', 'bill-bana'].includes(order.status)) {
@@ -901,6 +1422,7 @@ router.post('/:id/customer-add-items', async (req, res) => {
       hotelId: order.hotelId,
       orderId: order._id,
       tableNo: order.tableNo,
+      roomNo: order.roomNo || '',
       orderType: order.orderType
     });
 
@@ -916,18 +1438,49 @@ router.post('/:id/customer-add-items', async (req, res) => {
   }
 });
 
-// 12. CUSTOMER: Bill mangna
+// 14. CUSTOMER: Bill mangna
 router.post('/:id/request-bill', async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
 
-    if (phoneSaaf(req.body.customerPhone) !== phoneSaaf(order.customer?.phone)) {
-      return res.status(403).json({ success: false, error: 'Mobile number match nahi hua' });
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
     }
 
-    if (!['kot-gaya', 'ready', 'served', 'bill-bana', 'complete'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Order kitchen me jaane ke baad hi bill banega' });
+    if (
+      phoneSaaf(req.body.customerPhone) !==
+      phoneSaaf(order.customer?.phone)
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'Mobile number match nahi hua'
+      });
+    }
+
+    if (
+      order.orderType === 'room' &&
+      order.roomBillMeJudega
+    ) {
+      const hotel = await Hotel.findById(order.hotelId);
+
+      return res.json({
+        success: true,
+        data: await orderResponseData(hotel, order),
+        message: 'Khana ka paisa checkout bill me judega. Alag bill nahi banega'
+      });
+    }
+
+    if (
+      !['kot-gaya', 'ready', 'served', 'bill-bana', 'complete']
+        .includes(order.status)
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Order kitchen me jaane ke baad hi bill banega'
+      });
     }
 
     const hotel = await Hotel.findById(order.hotelId);
@@ -949,6 +1502,7 @@ router.post('/:id/request-bill', async (req, res) => {
       hotelId: order.hotelId,
       orderId: order._id,
       tableNo: order.tableNo,
+      roomNo: order.roomNo || '',
       billNo: order.billNo,
       status: order.status
     });
@@ -963,22 +1517,40 @@ router.post('/:id/request-bill', async (req, res) => {
   }
 });
 
-// 13. OWNER: Items jodna
+// 15. OWNER: Items jodna
 router.post('/:id/add-items', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     if (['complete', 'cancel', 'rejected'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Order band ho chuka hai' });
+      return res.status(400).json({
+        success: false,
+        error: 'Order band ho chuka hai'
+      });
     }
 
     (req.body.items || []).forEach(item => order.items.push(item));
 
-    if (['khula', 'ready', 'served', 'bill-bana'].includes(order.status)) {
+    if (
+      ['khula', 'ready', 'served', 'bill-bana']
+        .includes(order.status)
+    ) {
       order.status = 'kot-gaya';
       order.kotAt = new Date();
       order.paymentClaimStatus = 'none';
@@ -992,25 +1564,32 @@ router.post('/:id/add-items', authenticateToken, async (req, res) => {
       socketBhejo(req, 'hotel-kot-new', {
         hotelId: order.hotelId,
         orderId: order._id,
-        tableNo: order.tableNo
+        tableNo: order.tableNo,
+        roomNo: order.roomNo || '',
+        orderType: order.orderType
       });
     }
 
     res.json({
       success: true,
       data: await orderResponseData(hotel, order),
-      message: 'Items jud gaye hain. Bill customer ke My Bills me update ho gaya hai'
+      message: order.orderType === 'room'
+        ? 'Items jud gaye hain. Paisa checkout bill me judega'
+        : 'Items jud gaye hain. Bill customer ke My Bills me update ho gaya hai'
     });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
 });
 
-// 14. KITCHEN: Approved KOT
+// 16. KITCHEN: Approved KOT
 router.get('/kitchen/:hotelId', authenticateToken, async (req, res) => {
   try {
     if (!await apnaHotel(req.params.hotelId, req.userId)) {
-      return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
     }
 
     const orders = await FoodOrder.find({
@@ -1019,28 +1598,55 @@ router.get('/kitchen/:hotelId', authenticateToken, async (req, res) => {
       'items.kotStatus': { $in: ['pending', 'bann-raha'] }
     }).sort({ kotAt: 1, createdAt: 1 });
 
-    res.json({ success: true, count: orders.length, data: orders });
+    res.json({
+      success: true,
+      count: orders.length,
+      data: orders
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 15. KITCHEN: Item status
+// 17. KITCHEN: Item status
 router.patch('/:id/item/:itemId', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     const item = order.items.id(req.params.itemId);
-    if (!item) return res.status(404).json({ success: false, error: 'Item nahi mila' });
+
+    if (!item) {
+      return res.status(404).json({
+        success: false,
+        error: 'Item nahi mila'
+      });
+    }
 
     item.kotStatus = req.body.kotStatus || 'ready';
 
-    const sabReady = order.items.every(i => ['ready', 'served', 'cancel'].includes(i.kotStatus));
-    const sabServed = order.items.every(i => ['served', 'cancel'].includes(i.kotStatus));
+    const sabReady = order.items.every(
+      i => ['ready', 'served', 'cancel'].includes(i.kotStatus)
+    );
+
+    const sabServed = order.items.every(
+      i => ['served', 'cancel'].includes(i.kotStatus)
+    );
 
     if (sabServed) {
       order.status = 'served';
@@ -1064,6 +1670,7 @@ router.patch('/:id/item/:itemId', authenticateToken, async (req, res) => {
       hotelId: order.hotelId,
       orderId: order._id,
       tableNo: order.tableNo,
+      roomNo: order.roomNo || '',
       status: order.status,
       billNo: order.billNo || 0,
       paymentStatus: order.paymentStatus
@@ -1079,21 +1686,38 @@ router.patch('/:id/item/:itemId', authenticateToken, async (req, res) => {
   }
 });
 
-// 16. OWNER/WAITER: Served
+// 18. OWNER/WAITER: Served
 router.post('/:id/served', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     if (!['kot-gaya', 'ready'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Ye order served mark nahi ho sakta' });
+      return res.status(400).json({
+        success: false,
+        error: 'Ye order served mark nahi ho sakta'
+      });
     }
 
     order.items.forEach(item => {
-      if (item.kotStatus !== 'cancel') item.kotStatus = 'served';
+      if (item.kotStatus !== 'cancel') {
+        item.kotStatus = 'served';
+      }
     });
 
     order.status = 'served';
@@ -1112,6 +1736,7 @@ router.post('/:id/served', authenticateToken, async (req, res) => {
       hotelId: order.hotelId,
       orderId: order._id,
       tableNo: order.tableNo,
+      roomNo: order.roomNo || '',
       status: order.status,
       billNo: order.billNo || 0,
       paymentStatus: order.paymentStatus
@@ -1127,17 +1752,41 @@ router.post('/:id/served', authenticateToken, async (req, res) => {
   }
 });
 
-// 17. OWNER: Bill banana / discount edit
+// 19. OWNER: Bill banana / discount edit
 router.post('/:id/bill', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
+
+    if (
+      order.orderType === 'room' &&
+      order.roomBillMeJudega
+    ) {
+      return res.json({
+        success: true,
+        data: await orderResponseData(hotel, order),
+        message: 'Khana ka paisa checkout bill me judega. Alag bill nahi banega'
+      });
+    }
 
     if (req.body.discount !== undefined) {
-      order.discount = Math.max(0, Number(req.body.discount) || 0);
+      order.discount =
+        Math.max(0, Number(req.body.discount) || 0);
     }
 
     if (order.status !== 'complete') {
@@ -1172,14 +1821,26 @@ router.post('/:id/bill', authenticateToken, async (req, res) => {
   }
 });
 
-// 18. OWNER: Final payment
+// 20. OWNER: Final payment
 router.post('/:id/pay', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     const { paymentMode, paidAmount, customer } = req.body;
 
@@ -1187,26 +1848,44 @@ router.post('/:id/pay', authenticateToken, async (req, res) => {
       order.customer = {
         ...order.customer.toObject(),
         ...customer,
-        phone: phoneSaaf(customer.phone || order.customer.phone)
+        phone: phoneSaaf(
+          customer.phone || order.customer.phone
+        )
       };
     }
 
     if (paymentMode === 'udhaar') {
       if (!order.customer.name && !order.customer.phone) {
-        return res.status(400).json({ success: false, error: 'Udhaar ke liye naam ya mobile number zaroori hai' });
+        return res.status(400).json({
+          success: false,
+          error: 'Udhaar ke liye naam ya mobile number zaroori hai'
+        });
       }
 
       order.paymentMode = 'udhaar';
       order.paymentStatus = 'udhaar';
-      order.paidAmount = Number(paidAmount) || order.paidAmount || 0;
+      order.paidAmount =
+        Number(paidAmount) || order.paidAmount || 0;
     } else {
-      const baki = Math.max(0, order.totalAmount - order.paidAmount);
-      const abhiMila = paidAmount === undefined ? baki : Number(paidAmount) || 0;
+      const baki =
+        Math.max(0, order.totalAmount - order.paidAmount);
+
+      const abhiMila =
+        paidAmount === undefined
+          ? baki
+          : Number(paidAmount) || 0;
 
       order.paidAmount += abhiMila;
-      order.paymentMode = paymentMode || order.paymentMode || 'cash';
-      order.paymentMethodDetail = order.paymentMode === 'upi' ? 'direct-upi' : order.paymentMode;
-      order.paymentStatus = order.paidAmount >= order.totalAmount ? 'paid' : 'partial';
+      order.paymentMode =
+        paymentMode || order.paymentMode || 'cash';
+      order.paymentMethodDetail =
+        order.paymentMode === 'upi'
+          ? 'direct-upi'
+          : order.paymentMode;
+      order.paymentStatus =
+        order.paidAmount >= order.totalAmount
+          ? 'paid'
+          : 'partial';
       order.paymentAt = new Date();
       order.paymentClaimStatus = 'confirmed';
       order.paymentConfirmedAt = new Date();
@@ -1222,7 +1901,8 @@ router.post('/:id/pay', authenticateToken, async (req, res) => {
       orderId: order._id,
       status: order.status,
       billNo: order.billNo,
-      paymentStatus: order.paymentStatus
+      paymentStatus: order.paymentStatus,
+      roomNo: order.roomNo || ''
     });
 
     socketBhejo(req, 'hotel-table-changed', {
@@ -1235,20 +1915,29 @@ router.post('/:id/pay', authenticateToken, async (req, res) => {
       success: true,
       data: await orderResponseData(hotel, order),
       baki: Math.max(0, order.totalAmount - order.paidAmount),
-      message: order.paymentStatus === 'paid'
-        ? 'Payment Done. Bill customer ke Profile ke My Bills me bhej diya gaya hai'
-        : 'Bill customer ke Profile ke My Bills me bhej diya gaya hai'
+      message:
+        order.orderType === 'room' && order.roomBillMeJudega
+          ? 'Payment jud gaya hai. Baki paisa checkout bill me rahega'
+          : order.paymentStatus === 'paid'
+            ? 'Payment Done. Bill customer ke Profile ke My Bills me bhej diya gaya hai'
+            : 'Bill customer ke Profile ke My Bills me bhej diya gaya hai'
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 19. OWNER: Aaj ke orders
+// 21. OWNER: Aaj ke orders
 router.get('/today/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
+    }
 
     await puranePendingOrderBand(hotel);
 
@@ -1261,24 +1950,40 @@ router.get('/today/:hotelId', authenticateToken, async (req, res) => {
     }).sort({ createdAt: -1 });
 
     const data = [];
-    for (const order of orders) data.push(await orderResponseData(hotel, order));
+    for (const order of orders) {
+      data.push(await orderResponseData(hotel, order));
+    }
 
     const bikri = orders
-      .filter(o => o.status === 'complete' && o.paymentStatus === 'paid')
+      .filter(o =>
+        o.status === 'complete' &&
+        o.paymentStatus === 'paid'
+      )
       .reduce((sum, o) => sum + o.totalAmount, 0);
 
     const udhaar = orders
-      .filter(o => o.paymentStatus === 'udhaar')
-      .reduce((sum, o) => sum + (o.totalAmount - o.paidAmount), 0);
+      .filter(o =>
+        o.paymentStatus === 'udhaar' &&
+        !(o.orderType === 'room' && o.roomBillMeJudega)
+      )
+      .reduce(
+        (sum, o) => sum + (o.totalAmount - o.paidAmount),
+        0
+      );
 
     res.json({
       success: true,
       count: orders.length,
       pendingCount: orders.filter(o =>
         ['pending-approval', 'payment-pending'].includes(o.status) ||
-        (o.status === 'bill-bana' && o.paymentClaimStatus === 'claimed')
+        (
+          o.status === 'bill-bana' &&
+          o.paymentClaimStatus === 'claimed'
+        )
       ).length,
-      paymentClaimCount: orders.filter(o => o.paymentClaimStatus === 'claimed').length,
+      paymentClaimCount: orders.filter(
+        o => o.paymentClaimStatus === 'claimed'
+      ).length,
       aajKiBikri: bikri,
       aajKaUdhaar: udhaar,
       data
@@ -1288,19 +1993,23 @@ router.get('/today/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 20. OWNER: Purane bill history
-// ?date=2026-12-25
-// ?month=2026-12
-// ?from=2026-12-01&to=2026-12-25
-// ?search=bill number / naam / mobile / table
-// ?status=all|paid|due|udhaar
+// 22. OWNER: Purane bill history
 router.get('/bills/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
+    }
 
     const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+    const limit = Math.min(
+      50,
+      Math.max(1, Number(req.query.limit) || 20)
+    );
 
     const filter = {
       hotelId: req.params.hotelId,
@@ -1330,7 +2039,8 @@ router.get('/bills/:hotelId', authenticateToken, async (req, res) => {
       filter.createdAt = {};
 
       if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
-        filter.createdAt.$gte = new Date(from + 'T00:00:00');
+        filter.createdAt.$gte =
+          new Date(from + 'T00:00:00');
       }
 
       if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
@@ -1347,18 +2057,32 @@ router.get('/bills/:hotelId', authenticateToken, async (req, res) => {
     } else if (status === 'udhaar') {
       filter.paymentStatus = 'udhaar';
     } else if (status === 'due') {
-      filter.$expr = { $lt: ['$paidAmount', '$totalAmount'] };
+      filter.$expr = {
+        $lt: ['$paidAmount', '$totalAmount']
+      };
     }
 
     const search = String(req.query.search || '').trim();
 
     if (search) {
       const safeSearch = regexSaaf(search);
+
       const searchFilter = [
         { orderNo: { $regex: safeSearch, $options: 'i' } },
         { tableNo: { $regex: safeSearch, $options: 'i' } },
-        { 'customer.name': { $regex: safeSearch, $options: 'i' } },
-        { 'customer.phone': { $regex: safeSearch, $options: 'i' } }
+        { roomNo: { $regex: safeSearch, $options: 'i' } },
+        {
+          'customer.name': {
+            $regex: safeSearch,
+            $options: 'i'
+          }
+        },
+        {
+          'customer.phone': {
+            $regex: safeSearch,
+            $options: 'i'
+          }
+        }
       ];
 
       if (/^\d+$/.test(search)) {
@@ -1388,7 +2112,12 @@ router.get('/bills/:hotelId', authenticateToken, async (req, res) => {
               $sum: {
                 $max: [
                   0,
-                  { $subtract: ['$totalAmount', '$paidAmount'] }
+                  {
+                    $subtract: [
+                      '$totalAmount',
+                      '$paidAmount'
+                    ]
+                  }
                 ]
               }
             }
@@ -1424,19 +2153,31 @@ router.get('/bills/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 21. OWNER: Udhaar list
+// 23. OWNER: Udhaar list
 router.get('/udhaar/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye hotel aapka nahi hai'
+      });
+    }
 
     const orders = await FoodOrder.find({
       hotelId: req.params.hotelId,
-      paymentStatus: 'udhaar'
+      paymentStatus: 'udhaar',
+      $nor: [{
+        orderType: 'room',
+        roomBillMeJudega: true
+      }]
     }).sort({ createdAt: -1 });
 
     const data = [];
-    for (const order of orders) data.push(await orderResponseData(hotel, order));
+    for (const order of orders) {
+      data.push(await orderResponseData(hotel, order));
+    }
 
     const total = orders.reduce(
       (sum, o) => sum + (o.totalAmount - o.paidAmount),
@@ -1454,20 +2195,37 @@ router.get('/udhaar/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 22. OWNER: Udhaar clear
+// 24. OWNER: Udhaar clear
 router.post('/:id/udhaar-clear', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
 
-    order.paidAmount += Number(req.body.amount) || (order.totalAmount - order.paidAmount);
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
+
+    order.paidAmount +=
+      Number(req.body.amount) ||
+      (order.totalAmount - order.paidAmount);
 
     if (order.paidAmount >= order.totalAmount) {
       order.paymentStatus = 'paid';
-      order.paymentMode = req.body.paymentMode || order.paymentMode || 'cash';
+      order.paymentMode =
+        req.body.paymentMode ||
+        order.paymentMode ||
+        'cash';
       order.paymentAt = new Date();
       order.paymentClaimStatus = 'confirmed';
       order.paymentConfirmedAt = new Date();
@@ -1481,7 +2239,8 @@ router.post('/:id/udhaar-clear', authenticateToken, async (req, res) => {
       orderId: order._id,
       status: order.status,
       billNo: order.billNo,
-      paymentStatus: order.paymentStatus
+      paymentStatus: order.paymentStatus,
+      roomNo: order.roomNo || ''
     });
 
     res.json({
@@ -1497,33 +2256,56 @@ router.post('/:id/udhaar-clear', authenticateToken, async (req, res) => {
   }
 });
 
-// 23. OWNER: Bill edit
+// 25. OWNER: Bill edit
 router.patch('/:id/bill-edit', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     if (['cancel', 'rejected'].includes(order.status)) {
-      return res.status(400).json({ success: false, error: 'Cancel order ka bill edit nahi hoga' });
+      return res.status(400).json({
+        success: false,
+        error: 'Cancel order ka bill edit nahi hoga'
+      });
     }
 
     if (req.body.discount !== undefined) {
-      order.discount = Math.max(0, Number(req.body.discount) || 0);
+      order.discount =
+        Math.max(0, Number(req.body.discount) || 0);
     }
 
     if (req.body.deliveryCharge !== undefined) {
-      order.deliveryCharge = Math.max(0, Number(req.body.deliveryCharge) || 0);
+      order.deliveryCharge =
+        Math.max(0, Number(req.body.deliveryCharge) || 0);
     }
 
     if (req.body.customer) {
       order.customer = {
         ...order.customer.toObject(),
-        name: String(req.body.customer.name ?? order.customer.name).trim(),
-        phone: phoneSaaf(req.body.customer.phone ?? order.customer.phone),
-        address: String(req.body.customer.address ?? order.customer.address).trim()
+        name: String(
+          req.body.customer.name ?? order.customer.name
+        ).trim(),
+        phone: phoneSaaf(
+          req.body.customer.phone ?? order.customer.phone
+        ),
+        address: String(
+          req.body.customer.address ?? order.customer.address
+        ).trim()
       };
     }
 
@@ -1532,11 +2314,30 @@ router.patch('/:id/bill-edit', authenticateToken, async (req, res) => {
         const item = order.items.id(edit._id || edit.itemId);
         if (!item) return;
 
-        if (edit.name !== undefined) item.name = String(edit.name).trim() || item.name;
-        if (edit.qty !== undefined) item.qty = Math.min(Math.max(Number(edit.qty) || 1, 1), 50);
-        if (edit.price !== undefined) item.price = Math.max(0, Number(edit.price) || 0);
-        if (edit.note !== undefined) item.note = String(edit.note).trim();
-        if (edit.cancel === true) item.kotStatus = 'cancel';
+        if (edit.name !== undefined) {
+          item.name =
+            String(edit.name).trim() || item.name;
+        }
+
+        if (edit.qty !== undefined) {
+          item.qty = Math.min(
+            Math.max(Number(edit.qty) || 1, 1),
+            50
+          );
+        }
+
+        if (edit.price !== undefined) {
+          item.price =
+            Math.max(0, Number(edit.price) || 0);
+        }
+
+        if (edit.note !== undefined) {
+          item.note = String(edit.note).trim();
+        }
+
+        if (edit.cancel === true) {
+          item.kotStatus = 'cancel';
+        }
       });
     }
 
@@ -1546,12 +2347,18 @@ router.patch('/:id/bill-edit', authenticateToken, async (req, res) => {
 
     await order.save();
 
-    const baki = Math.max(0, order.totalAmount - order.paidAmount);
+    const baki =
+      Math.max(0, order.totalAmount - order.paidAmount);
 
-    if (order.status === 'complete' && baki > 0 && order.paymentStatus !== 'udhaar') {
+    if (
+      order.status === 'complete' &&
+      baki > 0 &&
+      order.paymentStatus !== 'udhaar'
+    ) {
       order.status = 'bill-bana';
       order.completedAt = null;
-      order.paymentStatus = order.paidAmount > 0 ? 'partial' : 'pending';
+      order.paymentStatus =
+        order.paidAmount > 0 ? 'partial' : 'pending';
       order.paymentClaimStatus = 'none';
       order.paymentClaimAmount = 0;
       paymentQrSamaySet(order, hotel);
@@ -1572,36 +2379,68 @@ router.patch('/:id/bill-edit', authenticateToken, async (req, res) => {
       billNo: order.billNo,
       paymentStatus: order.paymentStatus,
       totalAmount: order.totalAmount,
-      paidAmount: order.paidAmount
+      paidAmount: order.paidAmount,
+      roomNo: order.roomNo || ''
     });
 
     res.json({
       success: true,
       data: await orderResponseData(hotel, order),
-      message: 'Bill edit ho gaya hai. Customer ke Profile ke My Bills me bhi update ho gaya hai'
+      message:
+        order.orderType === 'room' &&
+        order.roomBillMeJudega
+          ? 'Khana edit ho gaya hai. Checkout bill bhi update ho gaya hai'
+          : 'Bill edit ho gaya hai. Customer ke Profile ke My Bills me bhi update ho gaya hai'
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 24. OWNER: Order cancel
+// 26. OWNER: Order cancel
 router.patch('/:id/cancel', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
-    if (!order) return res.status(404).json({ success: false, error: 'Order nahi mila' });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        error: 'Order nahi mila'
+      });
+    }
 
     const hotel = await apnaHotel(order.hotelId, req.userId);
-    if (!hotel) return res.status(403).json({ success: false, error: 'Ye order aapka nahi hai' });
+
+    if (!hotel) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ye order aapka nahi hai'
+      });
+    }
 
     order.status = 'cancel';
-    order.paymentStatus = order.paidAmount > 0 ? 'refund-pending' : 'cancel';
+    order.paymentStatus =
+      order.paidAmount > 0
+        ? 'refund-pending'
+        : 'cancel';
+
+    order.items.forEach(item => {
+      item.kotStatus = 'cancel';
+    });
+
     await order.save();
 
     if (order.tableId) {
       await HotelTable.updateOne(
-        { _id: order.tableId, currentOrderId: order._id },
-        { status: 'khali', currentOrderId: null, bookedFor: { name: '', phone: '', time: null } }
+        {
+          _id: order.tableId,
+          currentOrderId: order._id
+        },
+        {
+          status: 'khali',
+          currentOrderId: null,
+          bookedFor: { name: '', phone: '', time: null }
+        }
       );
     }
 
@@ -1609,7 +2448,8 @@ router.patch('/:id/cancel', authenticateToken, async (req, res) => {
       hotelId: order.hotelId,
       orderId: order._id,
       status: order.status,
-      billNo: order.billNo || 0
+      billNo: order.billNo || 0,
+      roomNo: order.roomNo || ''
     });
 
     socketBhejo(req, 'hotel-table-changed', {
@@ -1621,7 +2461,9 @@ router.patch('/:id/cancel', authenticateToken, async (req, res) => {
     res.json({
       success: true,
       data: await orderResponseData(hotel, order),
-      message: 'Order cancel ho gaya hai'
+      message: order.orderType === 'room'
+        ? 'Room service order cancel ho gaya hai. Checkout bill se paisa hat gaya hai'
+        : 'Order cancel ho gaya hai'
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

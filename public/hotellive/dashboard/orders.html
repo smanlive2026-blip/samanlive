@@ -1,6 +1,5 @@
-<!-- LOCATION: public/hotellive/dashboard/orders.html - V5 HOTEL SYSTEM - PURANE BILL HISTORY - FULL CODE -->
-<!-- Flow: Order -> Accept -> Payment/Bill -> Owner Approve -> Complete -->
-<!-- V5: Purane Bill tab, date/mahina/search/Paid-Baki filter, aur bill load karo -->
+<!-- LOCATION: public/hotellive/dashboard/orders.html - V6 HOTEL SYSTEM - ROOM SERVICE + PURANE BILL - FULL CODE -->
+<!-- V6: Room order Room number ke saath, paisa checkout bill me -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -18,8 +17,11 @@
 .order-card.payment{border:2px solid #3b82f6;background:#eff6ff}
 .order-card.claimed{border:2.5px solid #dc2626;background:#fef2f2;box-shadow:0 10px 28px rgba(220,38,38,.16)}
 .order-card.complete{border:2px solid #22c55e;background:#f0fdf4}
+.order-card.room{border:2px solid #a855f7;background:#faf5ff;box-shadow:0 10px 26px rgba(126,34,206,.12)}
 .order-head{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .order-title{font-size:18px;font-weight:900}
+.order-title.room-title{color:#6b21a8;font-size:21px}
+.room-badge{display:inline-block;background:#7e22ce;color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:900;margin-top:5px}
 .order-meta{color:#64748b;font-size:12px;line-height:1.7;margin-top:4px}
 .item-line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #e2e8f0}
 .item-line:last-child{border-bottom:none}
@@ -41,6 +43,7 @@
 .bill-box{border-radius:14px;padding:13px;margin-top:13px;line-height:1.65}
 .bill-box.paid{background:#dcfce7;border:2px solid #22c55e;color:#14532d}
 .bill-box.due{background:#fef3c7;border:2px solid #f59e0b;color:#78350f}
+.bill-box.room-bill{background:#f3e8ff;border:2px solid #a855f7;color:#581c87}
 .bill-box b{font-size:16px}
 .edit-box{display:none;background:#fff;border:2px dashed #f59e0b;border-radius:14px;padding:13px;margin-top:12px}
 .edit-box.open{display:block}
@@ -86,17 +89,13 @@
 
   <div class="card bill-filter" id="billFilter">
     <b style="font-size:17px">🧾 Purana Bill Dhoondho</b>
-
     <div class="quick-row">
       <button id="quickToday" onclick="billQuick('today')">Aaj</button>
       <button id="quickMonth" onclick="billQuick('month')">Is Mahine</button>
       <button id="quickAll" class="on" onclick="billQuick('all')">Sab Bill</button>
     </div>
-
-    <label>Bill number, naam, mobile ya table</label>
-    <input id="billSearch" placeholder="Example: 12, Ramesh, 98765, T1"
-      oninput="billSearchBadla()">
-
+    <label>Bill number, naam, mobile, table ya room</label>
+    <input id="billSearch" placeholder="Example: 12, Ramesh, 98765, T1, 101" oninput="billSearchBadla()">
     <div class="filter-grid">
       <div>
         <label>Date</label>
@@ -107,7 +106,6 @@
         <input id="billMonth" type="month" onchange="billFilterBadla('month')">
       </div>
     </div>
-
     <label>Payment status</label>
     <select id="billStatus" onchange="billFilterBadla()">
       <option value="all">Sab Bill</option>
@@ -115,9 +113,7 @@
       <option value="due">⏳ Payment Baki</option>
       <option value="udhaar">📒 Udhaar</option>
     </select>
-
-    <button class="hara" style="width:100%;padding:14px;margin-top:10px"
-      onclick="billPage=1;loadBills(false)">
+    <button class="hara" style="width:100%;padding:14px;margin-top:10px" onclick="billPage=1;loadBills(false)">
       🔍 Bill Dhoondho
     </button>
   </div>
@@ -210,7 +206,14 @@ function kitniDer(date) {
   return Math.floor(ghante / 24) + ' din pehle';
 }
 
+function roomBillWala(order) {
+  return order.orderType === 'room' &&
+    order.roomBillMeJudega &&
+    order.roomBookingId;
+}
+
 function orderTypeText(order) {
+  if (order.orderType === 'room') return '🛏️ Room ' + (order.roomNo || '');
   if (order.orderType === 'table') return '🪑 Table ' + (order.tableNo || '');
   if (order.orderType === 'delivery') return '🛵 Home Delivery';
   return '📦 Parcel';
@@ -218,6 +221,14 @@ function orderTypeText(order) {
 
 function paymentDone(order) {
   return order.totalAmount > 0 && order.paidAmount >= order.totalAmount;
+}
+
+function paymentStatusText(order) {
+  if (paymentDone(order)) return '✅ Payment Done';
+  if (roomBillWala(order)) return '🧾 Checkout Bill Me Judega';
+  if (order.orderType === 'room') return '💵 Room Se Paisa Alag Lena Hai';
+  if (order.paidAmount > 0) return '◐ Partial Payment';
+  return '⏳ Payment Baki';
 }
 
 function ghanti() {
@@ -236,6 +247,23 @@ function ghanti() {
 }
 
 function billBoxHtml(order) {
+  if (roomBillWala(order) && !paymentDone(order)) {
+    const baki = Math.max(0, order.totalAmount - order.paidAmount);
+    return `
+      <div class="bill-box room-bill">
+        <b>🛏️ Room Service</b>
+        <div style="margin-top:4px">
+          Khana ka paisa guest ke <b>checkout bill</b> me jud gaya hai.<br>
+          Checkout par judne wala amount:
+          <b>${HotelAPI.paisa(baki)}</b>
+        </div>
+        <div class="chhota" style="margin-top:6px">
+          Is khane ka alag bill nahi banega aur My Bills me duplicate nahi jayega.
+        </div>
+      </div>
+    `;
+  }
+
   if (!order.billNo) return '';
 
   const paid = paymentDone(order);
@@ -276,7 +304,6 @@ function billEditHtml(order) {
       <b style="font-size:16px">✏️ Bill ${esc(order.billNo)} Edit</b>
       <div class="chhota" style="margin:5px 0 10px;line-height:1.6">
         Save karte hi customer ke Profile My Bills me same bill update ho jayega.
-        Amount badh gaya to baki payment phir pending ho jayega.
       </div>
 
       <label>Customer Name</label>
@@ -323,6 +350,7 @@ function orderCard(order, udhaarWala) {
   const baki = Math.max(0, order.totalAmount - order.paidAmount);
   const paid = paymentDone(order);
   const finalPayment = order.status === 'bill-bana';
+  const roomWala = order.orderType === 'room';
 
   const paymentClaimed =
     ['payment-pending','bill-bana'].includes(order.status) &&
@@ -330,13 +358,15 @@ function orderCard(order, udhaarWala) {
 
   const cardClass = paymentClaimed
     ? 'claimed'
-    : order.status === 'pending-approval'
-      ? 'pending'
-      : ['payment-pending','bill-bana'].includes(order.status)
-        ? 'payment'
-        : order.status === 'complete'
-          ? 'complete'
-          : '';
+    : roomWala
+      ? 'room'
+      : order.status === 'pending-approval'
+        ? 'pending'
+        : ['payment-pending','bill-bana'].includes(order.status)
+          ? 'payment'
+          : order.status === 'complete'
+            ? 'complete'
+            : '';
 
   const badgeClass =
     paymentClaimed ? 'laal' :
@@ -345,24 +375,29 @@ function orderCard(order, udhaarWala) {
 
   const badgeText = paymentClaimed
     ? '🔔 Payment Claim'
-    : order.status === 'complete' && paid
-      ? '✅ Payment Done'
-      : order.paymentStatus === 'udhaar' && udhaarWala
-        ? '📒 Udhaar'
-        : STATUS[order.status] || order.status;
+    : roomBillWala(order) && order.status === 'complete'
+      ? '🧾 Checkout Bill Me'
+      : order.status === 'complete' && paid
+        ? '✅ Payment Done'
+        : order.paymentStatus === 'udhaar' && udhaarWala
+          ? '📒 Udhaar'
+          : STATUS[order.status] || order.status;
 
   return `
     <div class="card order-card ${cardClass}">
       <div class="order-head">
         <div>
-          <div class="order-title">${orderTypeText(order)}</div>
+          <div class="order-title ${roomWala ? 'room-title' : ''}">${orderTypeText(order)}</div>
+          ${roomWala ? '<span class="room-badge">🛏️ ROOM SERVICE</span>' : ''}
           <div class="order-meta">
             Order: ${esc(order.orderNo)}
             ${order.billNo ? ' · Bill ' + order.billNo : ''}
             <br>${samay(order.createdAt)} · ${kitniDer(order.createdAt)}
             ${order.customer?.name ? '<br>👤 ' + esc(order.customer.name) : ''}
             ${order.customer?.phone ? ' · 📞 <a href="tel:' + esc(order.customer.phone) + '">' + esc(order.customer.phone) + '</a>' : ''}
-            ${order.customer?.address ? '<br>📍 ' + esc(order.customer.address) : ''}
+            ${order.orderType !== 'room' && order.customer?.address
+              ? '<br>📍 ' + esc(order.customer.address)
+              : ''}
           </div>
         </div>
         <span class="badge status-badge ${badgeClass}">${badgeText}</span>
@@ -386,9 +421,10 @@ function orderCard(order, udhaarWala) {
 
       <div class="total-row">
         <div>
-          <div class="chhota">
-            ${paid ? '✅ Payment Done' : order.paidAmount > 0 ? '◐ Partial Payment' : '⏳ Payment Baki'}
-            ${order.paymentMode ? ' · ' + esc(order.paymentMode.toUpperCase()) : ''}
+          <div class="chhota">${paymentStatusText(order)}
+            ${order.paymentMode && !roomBillWala(order)
+              ? ' · ' + esc(order.paymentMode.toUpperCase())
+              : ''}
           </div>
           <div class="chhota ${paid ? 'hara-text' : ''}">
             Paid: ${HotelAPI.paisa(order.paidAmount)}
@@ -396,7 +432,11 @@ function orderCard(order, udhaarWala) {
         </div>
         <div style="text-align:right">
           <b style="font-size:19px">${HotelAPI.paisa(order.totalAmount)}</b>
-          ${baki ? '<div class="chhota laal-text">Baki ' + HotelAPI.paisa(baki) + '</div>' : ''}
+          ${baki
+            ? '<div class="chhota ' + (roomBillWala(order) ? '' : 'laal-text') + '">' +
+              (roomBillWala(order) ? 'Checkout me ' : 'Baki ') +
+              HotelAPI.paisa(baki) + '</div>'
+            : ''}
         </div>
       </div>
 
@@ -422,7 +462,6 @@ function orderCard(order, udhaarWala) {
             ${order.paymentClaimedAt ? kitniDer(order.paymentClaimedAt) + ' claim kiya' : ''}
             ${finalPayment ? ' · Bill ' + esc(order.billNo || '') + ' ka final payment hai' : ''}
           </div>
-
           ${order.paymentUtr ? `
             <div class="utr-box">
               <span class="chhota">UTR / Reference Number</span><br>
@@ -431,10 +470,8 @@ function orderCard(order, udhaarWala) {
           ` : `
             <div class="chhota" style="margin-top:8px">Customer ne UTR number nahi dala hai.</div>
           `}
-
           <div class="chhota" style="margin-top:10px;line-height:1.6">
             Pehle dabbe ki awaaz ya bank/UPI app ka alert check karein.
-            Amount mil gaya ho tabhi approve karein.
           </div>
         </div>
 
@@ -460,8 +497,6 @@ function orderCard(order, udhaarWala) {
           <div class="chhota" style="margin-top:5px;line-height:1.6">
             Customer QR se <b>${HotelAPI.paisa(baki)}</b> payment karke
             <b>“Maine Payment Kar Diya”</b> dabayega, tab yahan red alert aayega.
-            <br>
-            Agar customer counter par Cash/UPI de de, to neeche se confirm kar sakte hain.
           </div>
         </div>
 
@@ -482,14 +517,18 @@ function orderCard(order, udhaarWala) {
       ` : ''}
 
       ${['kot-gaya','ready'].includes(order.status) ? `
-        <button class="hara" style="width:100%;margin-top:12px;padding:14px"
+        <button class="hara" style="width:100%;margin-top:12px;padding:14px;${roomWala ? 'background:#7e22ce' : ''}"
           onclick="orderServed('${order._id}')">
-          🍽️ Served Kar Diya
+          ${roomWala
+            ? '🛏️ Room ' + esc(order.roomNo || '') + ' Me Pahucha Diya'
+            : '🍽️ Served Kar Diya'}
         </button>
         <div class="chhota" style="text-align:center;margin-top:7px;line-height:1.6">
-          ${paid
-            ? 'Payment Done hai. Served dabate hi order automatic complete ho jayega.'
-            : 'Served dabate hi automatic bill banega aur customer ko payment QR milega.'}
+          ${roomBillWala(order)
+            ? 'Paisa abhi nahi lena hai. Checkout bill me automatic judega.'
+            : paid
+              ? 'Payment Done hai. Served dabate hi order automatic complete ho jayega.'
+              : 'Served dabate hi automatic bill banega aur customer ko payment QR milega.'}
         </div>
       ` : ''}
 
@@ -716,7 +755,6 @@ async function loadKaro() {
     const pendingResponse = await pendingCountLoad();
 
     if (activeTab === 'bills') {
-      // Auto refresh par purane bill baar-baar load nahi honge
       if (!billsLoaded) await loadBills(false);
       return;
     }
@@ -806,7 +844,7 @@ async function orderAccept(orderId) {
 
 async function orderReject(orderId) {
   const reason = prompt(
-    'Order reject karne ka reason likhein\n\nExample: Item khatam hai / Kitchen busy hai / Table available nahi hai',
+    'Order reject karne ka reason likhein',
     'Kitchen abhi busy hai'
   );
 
@@ -830,10 +868,7 @@ async function paymentConfirm(orderId, paymentMode, amount, finalPayment) {
 
   if (!confirm(
     modeText + ' se ' + HotelAPI.paisa(amount) + ' mil gaya hai?\n\n' +
-    'Dabbe ki awaaz ya bank alert check kar liya hai?\n' +
-    (finalPayment
-      ? 'Approve karte hi Payment Done hoga, order complete hoga aur table khali ho jayegi.'
-      : 'Approve karte hi Payment Done hoga, bill customer ke My Bills me jayega aur KOT kitchen me jayega.')
+    'Dabbe ki awaaz ya bank alert check kar liya hai?'
   )) return;
 
   HotelAPI.loading(true);
@@ -880,7 +915,13 @@ async function paymentNotReceived(orderId) {
 }
 
 async function orderServed(orderId) {
-  if (!confirm('Khana customer ko serve kar diya hai?')) return;
+  const order = currentOrders.find(o => String(o._id) === String(orderId));
+
+  const sawal = order?.orderType === 'room'
+    ? 'Khana Room ' + (order.roomNo || '') + ' me pahucha diya hai?'
+    : 'Khana customer ko serve kar diya hai?';
+
+  if (!confirm(sawal)) return;
 
   HotelAPI.loading(true);
   try {
@@ -912,7 +953,7 @@ async function udhaarLiya(orderId, baki) {
 
     HotelAPI.toast(
       response.baki
-        ? 'Abhi ' + HotelAPI.paisa(response.baki) + ' aur baki hai. Bill customer ke My Bills me update ho gaya hai'
+        ? 'Abhi ' + HotelAPI.paisa(response.baki) + ' aur baki hai'
         : 'Payment Done ✅ Bill customer ke My Bills me update ho gaya hai'
     );
 
