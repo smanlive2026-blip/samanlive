@@ -128,7 +128,7 @@ router.get('/public/:hotelId', async (req, res) => {
       });
     }
 
-    if (hotel.mode !== 'hotel' || !hotel.features?.rooms) {
+    if (hotel.mode !== 'hotel') {
       return res.status(400).json({
         success: false,
         error: 'Is hotel me room booking available nahi hai'
@@ -263,7 +263,7 @@ router.post('/public/book', async (req, res) => {
       });
     }
 
-    if (hotel.mode !== 'hotel' || !hotel.features?.rooms) {
+    if (hotel.mode !== 'hotel') {
       return res.status(400).json({
         success: false,
         error: 'Is hotel me room booking available nahi hai'
