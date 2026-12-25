@@ -1,7 +1,9 @@
-// LOCATION: server/models/hotel/FoodOrder.js - V4 HOTEL SYSTEM - DIRECT UPI PAYMENT - FULL CODE
-// FLOW: Customer Order -> Owner Accept -> Direct UPI QR -> Customer Payment
-//       -> Owner Soundbox/Bank Alert Dekhkar Confirm -> Kitchen KOT
-//       -> Ready -> Served -> Bill -> Complete
+// LOCATION: server/models/hotel/FoodOrder.js - V5 HOTEL SYSTEM - AUTOMATIC MY BILLS - FULL CODE
+// V5: Payment confirm / Served / Bill / Final payment par automatic bill banega
+// Bill customer ke profile wale My Bills me save hoga
+// FLOW: Customer Order -> Owner Accept -> Direct UPI QR -> Customer Payment Claim
+//       -> Owner Confirm -> Automatic Bill + Kitchen KOT
+//       -> Ready -> Served -> Automatic Bill -> Payment -> Complete
 
 const mongoose = require('mongoose');
 
@@ -46,6 +48,7 @@ const foodOrderSchema = new mongoose.Schema({
   },
 
   billNo: { type: Number, default: 0 },
+  billGeneratedAt: { type: Date, default: null },
 
   orderType: {
     type: String,
@@ -121,15 +124,12 @@ const foodOrderSchema = new mongoose.Schema({
   paymentAt: { type: Date, default: null },
   paymentReference: { type: String, default: '' },
 
-  // Direct UPI payment ki jaankari
   paymentMethodDetail: {
     type: String,
     enum: ['direct-upi', 'cash', 'card', 'gateway', ''],
     default: ''
   },
 
-  // Customer ne kaha ki payment kar diya hai
-  // Ye final proof nahi hai, owner confirm karega tab Paid hoga
   paymentClaimStatus: {
     type: String,
     enum: ['none', 'claimed', 'confirmed', 'rejected'],
@@ -140,7 +140,6 @@ const foodOrderSchema = new mongoose.Schema({
   paymentClaimedAt: { type: Date, default: null },
   paymentClaimAmount: { type: Number, default: 0 },
 
-  // UTR/reference number ek hi order me use hoga
   paymentUtr: {
     type: String,
     trim: true,
@@ -151,11 +150,9 @@ const foodOrderSchema = new mongoose.Schema({
     index: true
   },
 
-  // Har order ka QR kab expire hoga
   paymentQrExpiresAt: { type: Date, default: null },
-
-  // Owner ne soundbox/bank alert dekhkar kab confirm kiya
   paymentConfirmedAt: { type: Date, default: null },
+
   paymentConfirmedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -206,8 +203,27 @@ const foodOrderSchema = new mongoose.Schema({
   note: { type: String, default: '' }
 }, { timestamps: true });
 
-// Bill calculation automatic rahega
-foodOrderSchema.pre('save', function () {
+function billBannaChahiye(order) {
+  if (!order.totalAmount || order.totalAmount <= 0) return false;
+  if (['rejected', 'cancel'].includes(order.status)) return false;
+
+  // Payment poora mil gaya
+  if (order.paidAmount >= order.totalAmount) return true;
+
+  // Khana serve ho gaya, ab automatic bill
+  if (order.status === 'served') return true;
+
+  // Bill manga gaya ya order complete ho gaya
+  if (['bill-bana', 'complete'].includes(order.status)) return true;
+
+  // Udhaar par bill turant banna chahiye
+  if (order.paymentStatus === 'udhaar') return true;
+
+  return false;
+}
+
+// Bill calculation aur automatic bill number
+foodOrderSchema.pre('save', async function () {
   this.subTotal = this.items
     .filter(item => item.kotStatus !== 'cancel')
     .reduce((sum, item) => sum + (item.price * item.qty), 0);
@@ -217,7 +233,6 @@ foodOrderSchema.pre('save', function () {
   this.gstAmount = Math.round(taxable * this.gstPercent / 100);
   this.totalAmount = taxable + this.gstAmount + this.deliveryCharge;
 
-  // UTR saaf karke rakho
   if (this.paymentUtr) {
     this.paymentUtr = String(this.paymentUtr)
       .replace(/\s+/g, '')
@@ -260,6 +275,134 @@ foodOrderSchema.pre('save', function () {
 
   if (this.status === 'complete' && !this.completedAt) {
     this.completedAt = new Date();
+  }
+
+  // Automatic bill number
+  if (billBannaChahiye(this) && !this.billNo) {
+    const aaj = new Date();
+    aaj.setHours(0, 0, 0, 0);
+
+    const FoodOrder = mongoose.model('FoodOrder');
+
+    this.billNo = await FoodOrder.countDocuments({
+      hotelId: this.hotelId,
+      createdAt: { $gte: aaj },
+      billNo: { $gt: 0 },
+      _id: { $ne: this._id }
+    }) + 1;
+
+    this.billGeneratedAt = new Date();
+  }
+
+  if (this.billNo && !this.billGeneratedAt) {
+    this.billGeneratedAt = new Date();
+  }
+});
+
+// Order save hote hi bill ki copy customer ke My Bills me
+foodOrderSchema.post('save', async function (order) {
+  try {
+    if (!order.billNo) return;
+    if (['rejected', 'cancel'].includes(order.status)) return;
+
+    const phone = String(order.customer?.phone || '')
+      .replace(/\D/g, '')
+      .slice(-10);
+
+    // Customer ka mobile nahi hai to bill account se jud nahi payega
+    if (phone.length !== 10) return;
+
+    const Hotel = mongoose.model('Hotel');
+    const hotel = await Hotel.findById(order.hotelId).lean();
+    if (!hotel) return;
+
+    const { saveCustomerBill } = require('../../utils/customerBill');
+
+    const address = [
+      hotel.address?.line1,
+      hotel.address?.city,
+      hotel.address?.pincode
+    ].filter(Boolean).join(', ');
+
+    const paid = order.paidAmount >= order.totalAmount;
+
+    await saveCustomerBill({
+      userId: order.customerId || null,
+      customerName: order.customer?.name || '',
+      customerPhone: phone,
+
+      sourceType: 'hotel',
+      sourceId: String(order._id),
+      sourceLabel: hotel.mode || 'Hotel',
+
+      businessId: String(hotel._id),
+      businessName: hotel.hotelName,
+      businessPhone: hotel.phone || '',
+      businessAddress: address,
+      businessLogo: hotel.logo || hotel.banner || '',
+      gstNo: hotel.gstNo || '',
+      fssaiNo: hotel.fssaiNo || '',
+
+      billNo: String(order.billNo),
+      orderNo: order.orderNo,
+      tableNo: order.tableNo || '',
+
+      items: order.items
+        .filter(item => item.kotStatus !== 'cancel')
+        .map(item => ({
+          name: item.name + (item.size === 'half' ? ' (Half)' : ''),
+          qty: item.qty,
+          rate: item.price,
+          amount: item.price * item.qty,
+          note: item.note || ''
+        })),
+
+      subTotal: order.subTotal,
+      discount: order.discount,
+      gstPercent: order.gstPercent,
+      gstAmount: order.gstAmount,
+      deliveryCharge: order.deliveryCharge,
+      totalAmount: order.totalAmount,
+      paidAmount: order.paidAmount,
+
+      paymentMode: order.paymentMode || '',
+      paymentStatus:
+        order.paymentStatus === 'udhaar'
+          ? 'udhaar'
+          : paid
+            ? 'paid'
+            : order.paidAmount > 0
+              ? 'partial'
+              : 'pending',
+
+      paymentReference:
+        order.paymentReference || order.paymentUtr || '',
+      paymentAt: order.paymentAt || null,
+
+      billStatus:
+        order.paymentStatus === 'udhaar'
+          ? 'generated'
+          : paid
+            ? 'paid'
+            : order.paidAmount > 0
+              ? 'partial'
+              : 'generated',
+
+      issuedAt: order.billGeneratedAt || new Date(),
+      completedAt: order.completedAt || null,
+      note: order.note || '',
+
+      meta: {
+        hotelId: String(order.hotelId),
+        orderType: order.orderType,
+        orderStatus: order.status,
+        paymentTiming: order.paymentTiming,
+        customerAddress: order.customer?.address || ''
+      }
+    });
+  } catch (error) {
+    // My Bills me save fail ho to order/payment nahi rukna chahiye
+    console.error('Hotel bill My Bills me save nahi hua:', error.message);
   }
 });
 
