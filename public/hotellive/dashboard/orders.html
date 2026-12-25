@@ -1,6 +1,6 @@
-<!-- LOCATION: public/hotellive/dashboard/orders.html - V4 HOTEL SYSTEM - AUTO BILL + PAYMENT STATUS + BILL EDIT - FULL CODE -->
+<!-- LOCATION: public/hotellive/dashboard/orders.html - V5 HOTEL SYSTEM - PURANE BILL HISTORY - FULL CODE -->
 <!-- Flow: Order -> Accept -> Payment/Bill -> Owner Approve -> Complete -->
-<!-- Bill edit karte hi customer ke Profile My Bills me same bill update hoga -->
+<!-- V5: Purane Bill tab, date/mahina/search/Paid-Baki filter, aur bill load karo -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -9,10 +9,10 @@
 <title>Orders</title>
 <link rel="stylesheet" href="/hotellive/assets/hotel.css">
 <style>
-.tab-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px}
-.tab-btn{background:#e2e8f0;color:#334155;padding:12px 5px;position:relative}
+.tab-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:7px;margin-bottom:12px}
+.tab-btn{background:#e2e8f0;color:#334155;padding:12px 3px;position:relative;font-size:13px}
 .tab-btn.active{background:#ea580c;color:#fff}
-.tab-count{background:#dc2626;color:#fff;border-radius:20px;padding:1px 8px;font-size:12px;margin-left:5px}
+.tab-count{background:#dc2626;color:#fff;border-radius:20px;padding:1px 7px;font-size:11px;margin-left:3px}
 .order-card{border:1.5px solid #e2e8f0}
 .order-card.pending{border:2px solid #f59e0b;background:#fffbeb}
 .order-card.payment{border:2px solid #3b82f6;background:#eff6ff}
@@ -48,6 +48,15 @@
 .edit-item input{margin:0;padding:9px 7px}
 .edit-check{display:flex;gap:7px;align-items:center;font-size:12px;font-weight:800;color:#dc2626;margin-top:5px}
 .edit-check input{width:auto;margin:0}
+.bill-filter{display:none;margin-bottom:12px}
+.bill-filter.open{display:block}
+.filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.filter-grid label{margin-top:8px}
+.quick-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.quick-row button{padding:11px 5px;background:#fff7ed;color:#9a3412;border:1.5px solid #fed7aa}
+.quick-row button.on{background:#ea580c;color:#fff;border-color:#ea580c}
+.load-more{width:100%;padding:15px;margin:4px 0 18px;display:none}
+@media(max-width:560px){.tab-btn{font-size:12px;padding:11px 2px}}
 </style>
 </head>
 <body>
@@ -69,9 +78,48 @@
   </div>
 
   <div class="tab-row">
-    <button class="tab-btn active" id="tabNew" onclick="tabBadlo('new')">New Orders<span class="tab-count" id="newCount">0</span></button>
-    <button class="tab-btn" id="tabToday" onclick="tabBadlo('today')">Aaj Ke Orders</button>
+    <button class="tab-btn active" id="tabNew" onclick="tabBadlo('new')">New<span class="tab-count" id="newCount">0</span></button>
+    <button class="tab-btn" id="tabToday" onclick="tabBadlo('today')">Aaj Ke</button>
+    <button class="tab-btn" id="tabBills" onclick="tabBadlo('bills')">🧾 Purane Bill</button>
     <button class="tab-btn" id="tabUdhaar" onclick="tabBadlo('udhaar')">Udhaar</button>
+  </div>
+
+  <div class="card bill-filter" id="billFilter">
+    <b style="font-size:17px">🧾 Purana Bill Dhoondho</b>
+
+    <div class="quick-row">
+      <button id="quickToday" onclick="billQuick('today')">Aaj</button>
+      <button id="quickMonth" onclick="billQuick('month')">Is Mahine</button>
+      <button id="quickAll" class="on" onclick="billQuick('all')">Sab Bill</button>
+    </div>
+
+    <label>Bill number, naam, mobile ya table</label>
+    <input id="billSearch" placeholder="Example: 12, Ramesh, 98765, T1"
+      oninput="billSearchBadla()">
+
+    <div class="filter-grid">
+      <div>
+        <label>Date</label>
+        <input id="billDate" type="date" onchange="billFilterBadla('date')">
+      </div>
+      <div>
+        <label>Mahina</label>
+        <input id="billMonth" type="month" onchange="billFilterBadla('month')">
+      </div>
+    </div>
+
+    <label>Payment status</label>
+    <select id="billStatus" onchange="billFilterBadla()">
+      <option value="all">Sab Bill</option>
+      <option value="paid">✅ Payment Done</option>
+      <option value="due">⏳ Payment Baki</option>
+      <option value="udhaar">📒 Udhaar</option>
+    </select>
+
+    <button class="hara" style="width:100%;padding:14px;margin-top:10px"
+      onclick="billPage=1;loadBills(false)">
+      🔍 Bill Dhoondho
+    </button>
   </div>
 
   <div class="grid2" id="summaryBox">
@@ -86,6 +134,10 @@
   </div>
 
   <div id="list"></div>
+
+  <button class="halka load-more" id="loadMoreBtn" onclick="aurBillLoad()">
+    ⬇️ Aur Purane Bill Dikhao
+  </button>
 </div>
 
 <div id="nav"></div>
@@ -97,6 +149,10 @@ let activeTab = 'new';
 let puranaPendingCount = -1;
 let puranaClaimCount = -1;
 let currentOrders = [];
+let billPage = 1;
+let billTotalPages = 1;
+let billSearchTimer = null;
+let billsLoaded = false;
 
 document.getElementById('nav').innerHTML = HotelAPI.bottomNav('');
 
@@ -122,15 +178,25 @@ function tabBadlo(tab) {
   activeTab = tab;
   tabNew.classList.toggle('active', tab === 'new');
   tabToday.classList.toggle('active', tab === 'today');
+  tabBills.classList.toggle('active', tab === 'bills');
   tabUdhaar.classList.toggle('active', tab === 'udhaar');
+  billFilter.classList.toggle('open', tab === 'bills');
+  loadMoreBtn.style.display = 'none';
   newAlert.style.display = 'none';
   paymentAlert.style.display = 'none';
+
+  if (tab === 'bills') {
+    billPage = 1;
+    billsLoaded = false;
+  }
+
   loadKaro();
 }
 
 function samay(date) {
   return new Date(date).toLocaleString('en-IN', {
-    day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'
+    day:'2-digit', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit'
   });
 }
 
@@ -138,7 +204,10 @@ function kitniDer(date) {
   const minute = Math.floor((Date.now() - new Date(date)) / 60000);
   if (minute < 1) return 'Abhi';
   if (minute === 1) return '1 minute pehle';
-  return minute + ' minute pehle';
+  if (minute < 60) return minute + ' minute pehle';
+  const ghante = Math.floor(minute / 60);
+  if (ghante < 24) return ghante + ' ghante pehle';
+  return Math.floor(ghante / 24) + ' din pehle';
 }
 
 function orderTypeText(order) {
@@ -185,9 +254,10 @@ function billBoxHtml(order) {
       </div>
       <div style="margin-top:7px;font-weight:900">
         ${phone.length === 10
-          ? '📩 Bill customer ke Profile ke My Bills me bhej diya gaya hai'
+          ? '📩 Bill customer ke Profile ke My Bills me save hai'
           : '⚠️ Customer ka mobile nahi hai, bill profile me nahi gaya'}
       </div>
+      ${order.billGeneratedAt ? '<div class="chhota">Bill bana: ' + samay(order.billGeneratedAt) + '</div>' : ''}
       ${order.billUpdatedAt ? '<div class="chhota">Bill last update: ' + samay(order.billUpdatedAt) + '</div>' : ''}
     </div>
   `;
@@ -469,10 +539,141 @@ async function billEditSave(orderId) {
     HotelAPI.toast(response.message);
     puranaPendingCount = -1;
     puranaClaimCount = -1;
-    await loadKaro();
+
+    if (activeTab === 'bills') {
+      billPage = 1;
+      await loadBills(false);
+    } else {
+      await loadKaro();
+    }
   } catch (e) {
     HotelAPI.toast(e.message, true);
   }
+  HotelAPI.loading(false);
+}
+
+function aajKiDate() {
+  const d = new Date();
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function isMahina() {
+  return aajKiDate().slice(0, 7);
+}
+
+function quickButtonSet(type) {
+  quickToday.classList.toggle('on', type === 'today');
+  quickMonth.classList.toggle('on', type === 'month');
+  quickAll.classList.toggle('on', type === 'all');
+}
+
+function billQuick(type) {
+  billSearch.value = '';
+  billStatus.value = 'all';
+
+  if (type === 'today') {
+    billDate.value = aajKiDate();
+    billMonth.value = '';
+  } else if (type === 'month') {
+    billDate.value = '';
+    billMonth.value = isMahina();
+  } else {
+    billDate.value = '';
+    billMonth.value = '';
+  }
+
+  quickButtonSet(type);
+  billPage = 1;
+  loadBills(false);
+}
+
+function billFilterBadla(type) {
+  if (type === 'date' && billDate.value) billMonth.value = '';
+  if (type === 'month' && billMonth.value) billDate.value = '';
+
+  quickButtonSet(
+    billDate.value === aajKiDate() ? 'today' :
+    billMonth.value === isMahina() ? 'month' :
+    !billDate.value && !billMonth.value ? 'all' : ''
+  );
+
+  billPage = 1;
+  loadBills(false);
+}
+
+function billSearchBadla() {
+  clearTimeout(billSearchTimer);
+  billSearchTimer = setTimeout(() => {
+    billPage = 1;
+    loadBills(false);
+  }, 450);
+}
+
+async function loadBills(append) {
+  const params = new URLSearchParams({
+    page: billPage,
+    limit: 20,
+    status: billStatus.value || 'all'
+  });
+
+  if (billSearch.value.trim()) params.set('search', billSearch.value.trim());
+  if (billDate.value) params.set('date', billDate.value);
+  if (billMonth.value) params.set('month', billMonth.value);
+
+  if (!append) {
+    list.innerHTML = '<div class="khali"><span class="icon">🧾</span>Purane bill load ho rahe hain...</div>';
+  }
+
+  try {
+    const response = await HotelAPI.get(
+      '/order/bills/' + hotelId + '?' + params.toString()
+    );
+
+    billsLoaded = true;
+    billTotalPages = response.pagination?.totalPages || 1;
+
+    box1Name.textContent = 'Kul Bill · ' + (response.summary?.totalBills || 0);
+    box1.textContent = HotelAPI.paisa(response.summary?.totalAmount || 0);
+    box1.className = 'badi-ginati hara-text';
+
+    box2Name.textContent = 'Payment Baki';
+    box2.textContent = HotelAPI.paisa(response.summary?.dueAmount || 0);
+    box2.className = 'badi-ginati laal-text';
+    box2.style.color = '';
+
+    if (append) {
+      currentOrders = currentOrders.concat(response.data || []);
+      list.insertAdjacentHTML(
+        'beforeend',
+        (response.data || []).map(order => orderCard(order, false)).join('')
+      );
+    } else {
+      currentOrders = response.data || [];
+      list.innerHTML = currentOrders.length
+        ? currentOrders.map(order => orderCard(order, false)).join('')
+        : '<div class="khali"><span class="icon">🧾</span>Is search me koi bill nahi mila</div>';
+    }
+
+    loadMoreBtn.style.display =
+      billPage < billTotalPages ? 'block' : 'none';
+
+    loadMoreBtn.textContent =
+      '⬇️ Aur Purane Bill Dikhao (' + billPage + '/' + billTotalPages + ')';
+  } catch (e) {
+    HotelAPI.toast(e.message, true);
+    if (!append) {
+      list.innerHTML = '<div class="khali"><span class="icon">⚠️</span>Bill load nahi hue</div>';
+    }
+  }
+}
+
+async function aurBillLoad() {
+  if (billPage >= billTotalPages) return;
+  billPage++;
+  HotelAPI.loading(true);
+  await loadBills(true);
   HotelAPI.loading(false);
 }
 
@@ -506,7 +707,6 @@ async function pendingCountLoad() {
 async function loadKaro() {
   if (!HotelAPI.loginCheck()) return;
 
-  // Bill edit khula hai to auto refresh se likha hua gayab nahi hoga
   if (document.querySelector('.edit-box.open')) {
     await pendingCountLoad();
     return;
@@ -514,6 +714,14 @@ async function loadKaro() {
 
   try {
     const pendingResponse = await pendingCountLoad();
+
+    if (activeTab === 'bills') {
+      // Auto refresh par purane bill baar-baar load nahi honge
+      if (!billsLoaded) await loadBills(false);
+      return;
+    }
+
+    loadMoreBtn.style.display = 'none';
 
     if (activeTab === 'new') {
       const orders = pendingResponse?.data || [];
@@ -638,7 +846,13 @@ async function paymentConfirm(orderId, paymentMode, amount, finalPayment) {
     HotelAPI.toast(response.message);
     puranaPendingCount = -1;
     puranaClaimCount = -1;
-    await loadKaro();
+
+    if (activeTab === 'bills') {
+      billPage = 1;
+      await loadBills(false);
+    } else {
+      await loadKaro();
+    }
   } catch (e) {
     HotelAPI.toast(e.message, true);
   }

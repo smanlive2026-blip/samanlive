@@ -1,9 +1,7 @@
-// LOCATION: server/routes/hotel/order.routes.js - V5 HOTEL SYSTEM - AUTO BILL + AUTO COMPLETE - FULL CODE
+// LOCATION: server/routes/hotel/order.routes.js - V6 HOTEL SYSTEM - AUTO BILL + OWNER PURANE BILL HISTORY - FULL CODE
 // MOUNT: app.use('/api/hotel/order', require('./routes/hotel/order.routes'))
-// FLOW: Order -> Accept -> Payment/Bill -> Owner Approve -> Complete
-// Payment pehle: Payment Done -> Bill Profile Me -> KOT
-// Payment baad me: Served -> Automatic Bill + QR -> Owner Approve -> Complete + Table Khali
-// Owner bill edit karega to customer ke My Bills me wahi bill update hoga
+// V6: Owner date, mahina, bill number, naam, mobile se purana bill dekh sakega
+// V6: Purana Served + Payment Done order status check par automatic complete hoga
 
 const express = require('express');
 const router = express.Router();
@@ -26,6 +24,10 @@ function socketBhejo(req, event, data) {
 
 function phoneSaaf(phone) {
   return String(phone || '').replace(/\D/g, '').slice(-10);
+}
+
+function regexSaaf(text) {
+  return String(text || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function paymentTimingSelect(hotel, customerChoice) {
@@ -92,7 +94,7 @@ async function orderResponseData(hotel, order) {
     paymentMode: data.paymentMode || '',
     sentToProfile: phone.length === 10,
     profileText: phone.length === 10
-      ? 'Bill aapke Profile ke My Bills me bhej diya gaya hai'
+      ? 'Bill customer ke Profile ke My Bills me bhej diya gaya hai'
       : 'Bill ban gaya hai',
     generatedAt: data.billGeneratedAt || null,
     updatedAt: data.billUpdatedAt || null
@@ -204,7 +206,11 @@ function orderMessage(order) {
 
   if (order.status === 'ready') return 'Khana ready hai';
 
-  if (order.status === 'served') return 'Khana serve ho gaya hai';
+  if (order.status === 'served') {
+    return order.paidAmount >= order.totalAmount
+      ? 'Payment Done. Order complete ho gaya hai. Bill aapke Profile ke My Bills me bhej diya gaya hai'
+      : 'Khana serve ho gaya hai';
+  }
 
   if (order.status === 'bill-bana') {
     if (order.paymentClaimStatus === 'claimed') {
@@ -825,6 +831,12 @@ router.get('/status/:id', async (req, res) => {
       await puranePendingOrderBand(hotel);
       order = await FoodOrder.findById(req.params.id);
 
+      // Purana order Served par phasa hai to save karke theek kar do
+      // Payment done hai to complete, baki hai to bill-bana ho jayega
+      if (order.status === 'served') {
+        await order.save();
+      }
+
       if (
         ['payment-pending', 'bill-bana'].includes(order.status) &&
         order.paymentClaimStatus !== 'claimed' &&
@@ -1276,7 +1288,143 @@ router.get('/today/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 20. OWNER: Udhaar list
+// 20. OWNER: Purane bill history
+// ?date=2026-12-25
+// ?month=2026-12
+// ?from=2026-12-01&to=2026-12-25
+// ?search=bill number / naam / mobile / table
+// ?status=all|paid|due|udhaar
+router.get('/bills/:hotelId', authenticateToken, async (req, res) => {
+  try {
+    const hotel = await apnaHotel(req.params.hotelId, req.userId);
+    if (!hotel) return res.status(403).json({ success: false, error: 'Ye hotel aapka nahi hai' });
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+
+    const filter = {
+      hotelId: req.params.hotelId,
+      billNo: { $gt: 0 },
+      status: { $nin: ['rejected', 'cancel'] }
+    };
+
+    const date = String(req.query.date || '').trim();
+    const month = String(req.query.month || '').trim();
+    const from = String(req.query.from || '').trim();
+    const to = String(req.query.to || '').trim();
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const start = new Date(date + 'T00:00:00');
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      filter.createdAt = { $gte: start, $lt: end };
+    } else if (/^\d{4}-\d{2}$/.test(month)) {
+      const start = new Date(month + '-01T00:00:00');
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + 1);
+      filter.createdAt = { $gte: start, $lt: end };
+    } else if (
+      /^\d{4}-\d{2}-\d{2}$/.test(from) ||
+      /^\d{4}-\d{2}-\d{2}$/.test(to)
+    ) {
+      filter.createdAt = {};
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+        filter.createdAt.$gte = new Date(from + 'T00:00:00');
+      }
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+        const end = new Date(to + 'T00:00:00');
+        end.setDate(end.getDate() + 1);
+        filter.createdAt.$lt = end;
+      }
+    }
+
+    const status = String(req.query.status || 'all').trim();
+
+    if (status === 'paid') {
+      filter.paymentStatus = 'paid';
+    } else if (status === 'udhaar') {
+      filter.paymentStatus = 'udhaar';
+    } else if (status === 'due') {
+      filter.$expr = { $lt: ['$paidAmount', '$totalAmount'] };
+    }
+
+    const search = String(req.query.search || '').trim();
+
+    if (search) {
+      const safeSearch = regexSaaf(search);
+      const searchFilter = [
+        { orderNo: { $regex: safeSearch, $options: 'i' } },
+        { tableNo: { $regex: safeSearch, $options: 'i' } },
+        { 'customer.name': { $regex: safeSearch, $options: 'i' } },
+        { 'customer.phone': { $regex: safeSearch, $options: 'i' } }
+      ];
+
+      if (/^\d+$/.test(search)) {
+        searchFilter.push({ billNo: Number(search) });
+      }
+
+      filter.$and = [{ $or: searchFilter }];
+    }
+
+    const [orders, total, summary] = await Promise.all([
+      FoodOrder.find(filter)
+        .sort({ billGeneratedAt: -1, createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+
+      FoodOrder.countDocuments(filter),
+
+      FoodOrder.aggregate([
+        { $match: filter },
+        {
+          $group: {
+            _id: null,
+            totalBills: { $sum: 1 },
+            totalAmount: { $sum: '$totalAmount' },
+            paidAmount: { $sum: '$paidAmount' },
+            dueAmount: {
+              $sum: {
+                $max: [
+                  0,
+                  { $subtract: ['$totalAmount', '$paidAmount'] }
+                ]
+              }
+            }
+          }
+        }
+      ])
+    ]);
+
+    const data = [];
+    for (const order of orders) {
+      data.push(await orderResponseData(hotel, order));
+    }
+
+    res.json({
+      success: true,
+      count: data.length,
+      data,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      },
+      summary: summary[0] || {
+        totalBills: 0,
+        totalAmount: 0,
+        paidAmount: 0,
+        dueAmount: 0
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 21. OWNER: Udhaar list
 router.get('/udhaar/:hotelId', authenticateToken, async (req, res) => {
   try {
     const hotel = await apnaHotel(req.params.hotelId, req.userId);
@@ -1306,7 +1454,7 @@ router.get('/udhaar/:hotelId', authenticateToken, async (req, res) => {
   }
 });
 
-// 21. OWNER: Udhaar clear
+// 22. OWNER: Udhaar clear
 router.post('/:id/udhaar-clear', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
@@ -1349,9 +1497,7 @@ router.post('/:id/udhaar-clear', authenticateToken, async (req, res) => {
   }
 });
 
-// 22. OWNER: Bill edit
-// Discount, customer, item qty/price/note edit hoga
-// Save hote hi customer ke My Bills me same bill update hoga
+// 23. OWNER: Bill edit
 router.patch('/:id/bill-edit', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
@@ -1402,7 +1548,6 @@ router.patch('/:id/bill-edit', authenticateToken, async (req, res) => {
 
     const baki = Math.max(0, order.totalAmount - order.paidAmount);
 
-    // Complete bill edit karke amount badh gaya to payment phir pending
     if (order.status === 'complete' && baki > 0 && order.paymentStatus !== 'udhaar') {
       order.status = 'bill-bana';
       order.completedAt = null;
@@ -1440,7 +1585,7 @@ router.patch('/:id/bill-edit', authenticateToken, async (req, res) => {
   }
 });
 
-// 23. OWNER: Order cancel
+// 24. OWNER: Order cancel
 router.patch('/:id/cancel', authenticateToken, async (req, res) => {
   try {
     const order = await FoodOrder.findById(req.params.id);
