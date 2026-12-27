@@ -400,6 +400,9 @@ app.use('/api/hotel/staff',   require('./routes/hotel/staff.routes'));
 app.use('/api/hotel/report',  require('./routes/hotel/report.routes'));
 app.use('/api/hotel/booking', require('./routes/hotel/booking.routes'));
 app.use('/api/hotel/review',  require('./routes/hotel/review.routes'));
+// service
+app.use('/api/service', require('./routes/service/service.routes'));
+app.use('/api/admin/service', require('./routes/service/service-admin.routes'));
 
 app.get('/admin/:page', (req, res) => {
     const filePath = path.join(__dirname, `../public/admin-panel/${req.params.page}.html`);

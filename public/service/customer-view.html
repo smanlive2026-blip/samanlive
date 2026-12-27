@@ -1,0 +1,240 @@
+<!-- LOCATION: public/service/customer-view.html - V1 - SERVICE CUSTOMER VIEW - FULL CODE -->
+<!-- Server se data aayega, phone me kuch save nahi hoga -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Service Book Karo</title>
+<script src="/service/service-map.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:92px}
+.hero{color:#fff;padding:20px 16px 52px;border-radius:0 0 30px 30px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.14);right:-80px;top:-100px}
+.top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.icon-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:38px;height:38px;border-radius:12px;font-size:18px;cursor:pointer}
+.badge{background:rgba(255,255,255,.2);padding:6px 11px;border-radius:999px;font-size:11px;font-weight:900}
+.avatar{width:76px;height:76px;background:#fff;border-radius:24px;display:grid;place-items:center;font-size:40px;margin:18px 0 12px;position:relative;z-index:1;box-shadow:0 14px 30px rgba(0,0,0,.2)}
+.hero h1{font-size:28px;position:relative;z-index:1}
+.hero p{font-size:13px;opacity:.93;font-weight:600;margin-top:5px;position:relative;z-index:1;line-height:1.5}
+.wrap{max-width:760px;margin:-34px auto 0;padding:0 12px;position:relative;z-index:2}
+.card{background:#fff;border-radius:20px;padding:17px;margin-top:13px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+.card h2{font-size:17px;margin-bottom:13px}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.trust div{background:#fff;border-radius:17px;padding:14px 6px;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+.trust b{display:block;font-size:17px}.trust span{font-size:10px;color:#64748b;font-weight:800}
+.open{display:flex;align-items:center;gap:10px;font-weight:900}
+.dot{width:12px;height:12px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 5px #dcfce7}
+.dot.band{background:#dc2626;box-shadow:0 0 0 5px #fee2e2}
+.rate{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #f1f5f9}
+.rate:last-child{border:none}.rate b{font-size:15px}
+.rate button{border:none;color:#fff;font-weight:900;padding:8px 13px;border-radius:999px;cursor:pointer}
+label{font-size:11px;font-weight:900;color:#64748b;text-transform:uppercase;display:block;margin:11px 0 6px}
+input,select,textarea{width:100%;padding:13px;border:1.5px solid #e2e8f0;border-radius:13px;font-weight:600;background:#fff;font-size:15px}
+input:focus,textarea:focus{outline:none;border-color:#0f172a}
+.row{display:flex;gap:9px}.row>*{flex:1}
+.btn{border:none;padding:15px;border-radius:15px;font-weight:900;color:#fff;cursor:pointer;width:100%;font-size:16px;margin-top:15px}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.55}
+.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.6}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;gap:9px;padding:11px 12px calc(11px + env(safe-area-inset-bottom));box-shadow:0 -8px 25px rgba(15,23,42,.12);z-index:20}
+.bottom a{flex:1;text-align:center;text-decoration:none;padding:14px;border-radius:15px;font-weight:900;color:#0f172a;background:#dcfce7}
+.bottom a.wa{background:#22c55e;color:#fff}
+.success{text-align:center;padding:34px 18px}
+.success .big{font-size:66px}.success h2{font-size:23px;margin:12px 0 8px}
+.loading{text-align:center;padding:44px 16px;color:#64748b;font-weight:900}
+.spin{width:42px;height:42px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:0 auto 14px;animation:ghoom .8s linear infinite}
+@keyframes ghoom{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+
+<header class="hero" id="hero">
+  <div class="top">
+    <button class="icon-btn" onclick="history.back()">←</button>
+    <span class="badge" id="badge">SERVICE</span>
+    <button class="icon-btn" onclick="shareKaro()">↗</button>
+  </div>
+  <div class="avatar" id="avatar">🛠️</div>
+  <h1 id="shopName">Loading...</h1>
+  <p id="shopSub"></p>
+</header>
+
+<main class="wrap" id="main">
+  <div class="card loading"><div class="spin"></div>Jankari aa rahi hai...</div>
+</main>
+
+<footer class="bottom" id="bottom" style="display:none">
+  <a id="callBtn" href="#">📞 Call Karo</a>
+  <a id="waBtn" class="wa" href="#" target="_blank">WhatsApp</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const p = new URLSearchParams(location.search);
+const TYPE = p.get('type') || 'plumber';
+const SHOP_ID = p.get('shopId') || '';
+const S = window.serviceDhundo(TYPE) || window.SERVICE_MAP[0];
+
+const FIELD_NAAM = {problem:'Kya kharab / kya kaam hai',address:'Apna pata',time:'Kab bulana hai',
+  vehicleNo:'Gaadi number',device:'Kaunsi cheez hai',serviceName:'Kaunsi service chahiye',
+  person:'Kitne log',patientName:'Mariz ka naam',age:'Umar',item:'Kya chahiye',
+  quantity:'Kitna chahiye',studentName:'Bacche ka naam',className:'Class',subject:'Subject',
+  kaam:'Kaam kya hai',document:'Kaunsa kagaz hai',date:'Tareekh',jagah:'Jagah kahan hai',
+  logKitne:'Kitne log aayenge',dateFrom:'Kab se chahiye',dateTo:'Kab tak chahiye',advance:'Advance kitna doge'};
+
+let shop = null;
+
+function paisa(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
+function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+function headerBanao(){
+  document.title = (shop.name || S.name) + ' - ' + S.bookingLabel;
+  document.getElementById('hero').style.background =
+    'linear-gradient(135deg,' + S.color + ',#0f172a)';
+  document.getElementById('avatar').textContent = S.icon;
+  document.getElementById('badge').textContent =
+    S.worker ? '👨‍🔧 AKELA KARIGAR' : '🏪 SERVICE DUKAAN';
+  document.getElementById('shopName').textContent = shop.name || S.name;
+  document.getElementById('shopSub').textContent =
+    S.name + ' • ' + S.categoryName +
+    (shop.area ? ' • 📍 ' + shop.area : '') +
+    (shop.rate ? ' • Rate ' + paisa(shop.rate) + ' se shuru' : '');
+
+  if(shop.phone){
+    document.getElementById('bottom').style.display = 'flex';
+    document.getElementById('callBtn').href = 'tel:' + shop.phone;
+    document.getElementById('waBtn').href =
+      'https://wa.me/91' + shop.phone + '?text=' +
+      encodeURIComponent('Namaste, mujhe ' + S.name + ' ka kaam karwana hai');
+  }
+}
+
+function pageBanao(){
+  const khula = shop.open !== false;
+  const rates = shop.rates || [];
+  const fields = S.fields.map(function(f){
+    const type = f==='date'||f==='dateFrom'||f==='dateTo' ? 'date' : 'text';
+    return '<label>'+(FIELD_NAAM[f]||f)+'</label>'+
+      '<input id="f_'+f+'" type="'+type+'" placeholder="'+(FIELD_NAAM[f]||f)+'">';
+  }).join('');
+
+  document.getElementById('main').innerHTML =
+    '<section class="trust">'+
+      '<div><b>⭐ '+(shop.rating||'Naya')+'</b><span>RATING</span></div>'+
+      '<div><b>'+(shop.totalKaam||0)+'</b><span>KAAM KIYA</span></div>'+
+      '<div><b>'+(shop.rate?paisa(shop.rate):'—')+'</b><span>SE SHURU</span></div>'+
+    '</section>'+
+
+    '<section class="card"><div class="open">'+
+      '<span class="dot '+(khula?'':'band')+'"></span>'+
+      (khula
+        ? (S.worker?'Abhi khali hai, booking bhej sakte ho':'Abhi khula hai, booking bhej sakte ho')
+        : 'Abhi band hai, call karke puch lo')+
+    '</div>'+
+    (shop.about?'<p class="small" style="margin-top:10px">'+esc(shop.about)+'</p>':'')+
+    '</section>'+
+
+    (rates.length
+      ? '<section class="card"><h2>🏷️ Rate List</h2>'+
+        rates.map(r=>'<div class="rate"><div><b>'+esc(r.name)+'</b>'+
+          '<div class="small">'+paisa(r.price)+'</div></div>'+
+          '<button style="background:'+S.color+'" onclick="rateChuno(\''+esc(r.name)+'\','+Number(r.price||0)+')">Chuno</button></div>').join('')+
+        '</section>'
+      : '')+
+
+    '<section class="card" id="bookingCard"><h2>'+S.icon+' '+S.bookingLabel+'</h2>'+
+      '<label>Apna naam</label><input id="f_customer" placeholder="Apna naam likho">'+
+      '<label>Mobile number</label><input id="f_phone" placeholder="10 digit wala number" maxlength="10" inputmode="numeric">'+
+      fields+
+      '<label>Chuna hua kaam / rate</label>'+
+      '<input id="f_chunaKaam" placeholder="Upar rate list se chuno, ya khud likho">'+
+      '<input id="f_amount" type="hidden">'+
+      '<button class="btn" id="bookBtn" style="background:'+S.color+'" onclick="bookingBhejo()" '+(khula?'':'disabled')+'>'+
+        (khula ? '✅ Booking Bhejo' : '🔴 Abhi Band Hai')+
+      '</button>'+
+      '<p class="small" style="text-align:center;margin-top:11px">Booking bhejne par '+
+        (S.worker?'karigar':'dukaan')+' ko turant khabar jayegi. Paisa kaam hone ke baad dena hai.</p>'+
+    '</section>';
+}
+
+function rateChuno(name, price){
+  document.getElementById('f_chunaKaam').value = name + ' - ' + paisa(price);
+  document.getElementById('f_amount').value = price;
+  document.getElementById('bookingCard').scrollIntoView({behavior:'smooth'});
+  toast('✅ ' + name + ' chun liya');
+}
+
+async function bookingBhejo(){
+  const customer = document.getElementById('f_customer').value.trim();
+  const phone = document.getElementById('f_phone').value.trim();
+  if(!customer){ toast('Apna naam likho'); return; }
+  if(phone.length !== 10){ toast('Sahi 10 digit ka number likho'); return; }
+
+  const body = {
+    shopId: SHOP_ID, type: S.id, category: S.category,
+    customer: customer, phone: phone,
+    chunaKaam: document.getElementById('f_chunaKaam').value.trim(),
+    amount: Number(document.getElementById('f_amount').value || 0)
+  };
+  S.fields.forEach(f => body[f] = document.getElementById('f_'+f).value.trim());
+
+  const btn = document.getElementById('bookBtn');
+  btn.disabled = true; btn.textContent = 'Bhej raha hai...';
+
+  try{
+    const res = await fetch('/api/service/' + encodeURIComponent(SHOP_ID) + '/booking', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok || data.success === false) throw new Error(data.error || 'Booking nahi gayi');
+
+    document.getElementById('main').innerHTML =
+      '<section class="card success"><div class="big">🎉</div>'+
+      '<h2>Booking Bhej Di!</h2>'+
+      '<p class="small">'+esc(shop.name||S.name)+' ko khabar mil gayi hai.<br>'+
+      'Wo jald hi aapko <b>'+esc(phone)+'</b> par call karega.</p>'+
+      (data.bookingNo?'<p style="font-weight:900;margin-top:14px">Booking No: '+esc(data.bookingNo)+'</p>':'')+
+      '<button class="btn" style="background:'+S.color+'" onclick="location.reload()">Ek Aur Booking Karo</button></section>';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){
+    btn.disabled = false; btn.textContent = '✅ Booking Bhejo';
+    toast('❌ ' + e.message + ', call kar lo');
+  }
+}
+
+function shareKaro(){
+  const link = location.href;
+  if(navigator.share) navigator.share({title:shop.name||S.name, url:link});
+  else if(navigator.clipboard){ navigator.clipboard.writeText(link); toast('🔗 Link copy ho gaya'); }
+}
+
+async function loadKaro(){
+  try{
+    const res = await fetch('/api/service/' + encodeURIComponent(SHOP_ID) +
+      '?type=' + encodeURIComponent(S.id));
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok || data.success === false) throw new Error(data.error || 'Dukaan nahi mili');
+    shop = data.data || data;
+  }catch(e){
+    // Server wala hissa abhi banna hai, tab tak map se naam dikhega
+    shop = { name:S.name, area:'', rate:'', open:true, rates:[], phone:'' };
+    console.warn('Server se data nahi aaya:', e.message);
+  }
+  headerBanao();
+  pageBanao();
+}
+
+loadKaro();
+</script>
+</body>
+</html>

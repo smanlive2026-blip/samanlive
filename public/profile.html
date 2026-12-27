@@ -1,4 +1,5 @@
-<!-- LOCATION: public/profile.html - PROFILE - MY BILLS - V9 -->
+<!-- LOCATION: public/profile.html - PROFILE - MY BILLS - V10 -->
+<!-- V10 SERVICE: Business wale hisse me Service card - Admin approve kare tabhi Dashboard khulega -->
 <!-- V9: My Account me My Bills card - Hotel, Shop, My Home, Hospital sabke bill -->
 <!-- V8 HOTELLIVE: Business wale hisse ke andar hi EK Hotel card hai -->
 <!DOCTYPE html>
@@ -47,6 +48,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .option-icon.sehat{background:#dcfce7}
 .option-icon.myhome{background:#ffedd5}
 .option-icon.hotel{background:#ffedd5}
+.option-icon.service{background:#ffedd5}
 .option-icon.bills{background:#fef3c7}
 .option-text{flex:1;min-width:0}
 .option-text h3{font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -103,6 +105,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <div class="opt-section">💼 Business</div>
     <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Manager / SehatLive / My Home / HotelLive - Sab yahin se - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
     <a href="/hotellive/create.html" class="option-card" id="myHotelCard"><div class="option-left"><div class="option-icon hotel">🍽️</div><div class="option-text"><h3 id="myHotelTitle">HotelLive - Dhaba / Restaurant / Hotel</h3><p id="myHotelSub">Apna Dashboard banao - Apply karo, menu, table, order sab yahin</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/service/create.html" class="option-card" id="myServiceCard"><div class="option-left"><div class="option-icon service">🛠️</div><div class="option-text"><h3 id="myServiceTitle">Service - Karigar / Mistri / Salon</h3><p id="myServiceSub">Apna Service Account banao - Plumber, Mistri, Salon, Mechanic sab yahin</p></div></div><div class="option-arrow">›</div></a>
 
     <div id="mySehatSection" style="display:none">
       <div class="opt-section">🏥 Mere SehatLive Accounts</div>
@@ -305,6 +308,34 @@ button{font-family:inherit;cursor:pointer;border:0}
         +(hotels.length>1?' • '+hotels.length+' hotel hai':'');
     }catch(e){}
   }
+  async function loadServiceBusiness(token){
+    try{
+      if(!token)return;
+      var res=await fetch('/api/service/my',{headers:{'Authorization':'Bearer '+token}});
+      var data=await res.json().catch(function(){return null;});
+      var shops=(data&&data.data)||[];
+      if(!shops.length)return;
+      var s=shops[0];
+      var card=document.getElementById('myServiceCard');
+      var title=document.getElementById('myServiceTitle');
+      var sub=document.getElementById('myServiceSub');
+      if(!card)return;
+      var typeNaam=String(s.type||'service').replace(/-/g,' ')
+        .replace(/\b\w/g,function(c){return c.toUpperCase();});
+      if(title)title.textContent=(s.name||'Meri Service')+' - '+typeNaam;
+      if(s.status==='active'||s.status==='approved'){
+        card.href='/service/dashboard.html?type='+encodeURIComponent(s.type||'')+'&shopId='+s._id;
+        if(sub)sub.textContent='🟢 Live hai • Apna Dashboard kholo'
+          +(shops.length>1?' • '+shops.length+' service hai':'');
+      }else if(s.status==='block'){
+        card.href='javascript:void(0)';
+        if(sub)sub.textContent='🔴 Admin ne band kiya hai - Help me baat karo';
+      }else{
+        card.href='javascript:void(0)';
+        if(sub)sub.textContent='⏳ Admin approve karega - Approve hote hi Dashboard yahi khulega';
+      }
+    }catch(e){}
+  }
   window.addEventListener('DOMContentLoaded',async function(){
     var token=getToken();
     if(!token){
@@ -317,6 +348,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     if(getUserId())_setCookie('SL_UID',getUserId(),7);
     loadSehatBusiness(token);
     loadHotelBusiness(token);
+    loadServiceBusiness(token);
     loadMyBills(token);
     try{
       var user=null;

@@ -111,7 +111,7 @@ window.SLHistory = new SLHistory();
 
 class SLMasterLauncher {
   constructor(){
-    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V16 - ADDED HOTELLIVE 4 PAGES - NO EXISTING FILE REMOVED
+    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V17 - ADDED SERVICE 4 PAGES - NO EXISTING FILE REMOVED
     this.files = [
      {id:"index", name:"index.html", icon:"🏠", tag:"13 BTN MAIN", cat:"CORE"},
      {id:"dashboard", name:"dashboard.html", icon:"📊", tag:"ANALYTICS v99", cat:"CORE"},
@@ -156,6 +156,12 @@ class SLMasterLauncher {
      {id:"hotel-home", name:"HotelLive App", icon:"🍽️", tag:"HOTELLIVE - APP DEKHO", cat:"HOTELLIVE", external:"/hotellive/"},
      {id:"hotel-create", name:"HotelLive Business", icon:"💼", tag:"HOTELLIVE - NAYA DHABA JODO", cat:"HOTELLIVE", external:"/hotellive/create.html"},
      {id:"hotel-dashboard", name:"Hotel Dashboard", icon:"🧾", tag:"HOTELLIVE - MALIK KA DASHBOARD", cat:"HOTELLIVE", external:"/hotellive/dashboard/"},
+     // === SERVICE - NAYA - V17 - Karigar/Mistri/Salon - Left me Service dikhega, yahi se Approve karega tu ===
+     // RULE: Admin wala page admin-panel me hai, baaki /service/ me hai - isliye sab external hai, iframe me khulega, CSS nahi takrayegi
+     {id:"service-admin", name:"Service Admin", icon:"🛠️", tag:"SERVICE - KARIGAR APPROVE", cat:"SERVICE", external:"/admin-panel/service.html"},
+     {id:"service-home", name:"Service App", icon:"🛠️", tag:"SERVICE - APP DEKHO", cat:"SERVICE", external:"/service/"},
+     {id:"service-create", name:"Service Business", icon:"💼", tag:"SERVICE - NAYA KARIGAR JODO", cat:"SERVICE", external:"/service/create.html"},
+     {id:"service-dashboard", name:"Service Dashboard", icon:"🧾", tag:"SERVICE - MALIK KA DASHBOARD", cat:"SERVICE", external:"/service/dashboard.html"},
     ];
     this.currentPage = localStorage.getItem('sl_last_page') || 'index';
     this._pageScripts = [];

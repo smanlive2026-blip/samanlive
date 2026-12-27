@@ -1,0 +1,221 @@
+<!-- LOCATION: public/service/create.html - V1 - SERVICE ACCOUNT BANAO - FULL CODE -->
+<!-- Phone me kuch save nahi hota, sab server par jayega -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apni Service Banao</title>
+<script src="/service/service-map.js"></script>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:40px}
+.hero{background:linear-gradient(135deg,#f97316,#0f172a);color:#fff;padding:24px 16px 30px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:230px;height:230px;border-radius:50%;background:rgba(255,255,255,.13);right:-80px;top:-100px}
+.hero h1{font-size:27px;position:relative;z-index:1}
+.hero p{font-size:13px;opacity:.93;font-weight:600;margin-top:7px;line-height:1.6;position:relative;z-index:1}
+.wrap{max-width:980px;margin:0 auto;padding:14px 12px}
+.search{position:sticky;top:10px;z-index:10;background:#fff;border-radius:17px;padding:7px;box-shadow:0 10px 28px rgba(15,23,42,.13);display:flex;gap:8px}
+.search input{flex:1;border:none;outline:none;padding:11px;font-size:16px;font-weight:700;min-width:0}
+.search span{font-size:21px;padding:9px 4px}
+.cats{display:flex;gap:8px;overflow:auto;padding:15px 2px 5px}
+.cat{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:10px 15px;border-radius:999px;font-weight:900;cursor:pointer}
+.cat.on{color:#fff;border-color:transparent}
+.count{font-size:12px;color:#64748b;font-weight:900;margin:13px 3px 9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+.svc{background:#fff;border:2px solid transparent;border-radius:19px;padding:16px 13px;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.06);transition:.15s}
+.svc:active{transform:scale(.97)}
+.svc .ic{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:27px;margin-bottom:11px}
+.svc b{font-size:15px;line-height:1.3;display:block}
+.svc span{font-size:11px;color:#64748b;font-weight:800;display:block;margin-top:5px;line-height:1.45}
+.svc .tag{display:inline-block;margin-top:9px;font-size:10px;font-weight:900;padding:4px 8px;border-radius:999px;background:#fef3c7;color:#92400e}
+.card{background:#fff;border-radius:21px;padding:18px;margin-top:15px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+.chuna{display:flex;gap:13px;align-items:center;padding:15px;border-radius:17px;color:#fff;margin-bottom:16px}
+.chuna .ic{width:56px;height:56px;background:#fff;border-radius:18px;display:grid;place-items:center;font-size:31px;flex-shrink:0}
+.chuna b{font-size:19px}.chuna p{font-size:12px;opacity:.92;font-weight:700;margin-top:3px}
+label{font-size:11px;font-weight:900;color:#64748b;text-transform:uppercase;display:block;margin:12px 0 6px}
+input,textarea{width:100%;padding:13px;border:1.5px solid #e2e8f0;border-radius:13px;font-weight:600;background:#fff;font-size:15px}
+input:focus,textarea:focus{outline:none;border-color:#0f172a}
+.btn{border:none;padding:16px;border-radius:16px;font-weight:900;color:#fff;cursor:pointer;width:100%;font-size:16px;margin-top:17px}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.55}
+.back{background:#e2e8f0;color:#0f172a}
+.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.6;text-align:center;margin-top:11px}
+.empty{text-align:center;padding:38px 14px;color:#94a3b8;font-weight:900;line-height:1.8}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:480px){.grid{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:24px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>🛠️ Apni Service Banao</h1>
+  <p>Neeche se apna kaam chuno. Dukaan ho ya akele kaam karne wale karigar, dono ka account banega. Customer seedha booking bhejega.</p>
+</header>
+
+<main class="wrap" id="main"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+let chuniCategory = 'sab';
+let chuniService = null;
+let khoj = '';
+
+function getToken(){
+  try{ if(window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; }catch(e){}
+  if(window.USER_TOKEN) return window.USER_TOKEN;
+  try{
+    const m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return '';
+}
+async function api(url, opt){
+  opt = opt || {};
+  opt.headers = Object.assign({'Content-Type':'application/json'}, opt.headers || {});
+  const t = getToken();
+  if(t) opt.headers['Authorization'] = 'Bearer ' + t;
+  const res = await fetch(url, opt);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok || data.success === false) throw new Error(data.error || 'Server se jawab nahi aaya');
+  return data;
+}
+function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+function listDikhao(){
+  chuniService = null;
+  const cats = [{id:'sab',name:'Sab Service',icon:'🌟',color:'#0f172a'}]
+    .concat(window.SERVICE_CATEGORIES);
+
+  document.getElementById('main').innerHTML =
+    '<div class="search"><span>🔍</span>'+
+    '<input id="khoj" placeholder="Apna kaam dhundo: plumber, salon, mistri..." value="'+esc(khoj)+'" oninput="khojBadlo(this.value)"></div>'+
+    '<nav class="cats">' + cats.map(c =>
+      '<button class="cat '+(chuniCategory===c.id?'on':'')+'" '+
+      (chuniCategory===c.id?'style="background:'+c.color+'"':'')+
+      ' onclick="categoryChuno(\''+c.id+'\')">'+c.icon+' '+esc(c.name)+'</button>'
+    ).join('') + '</nav>'+
+    '<div id="gridWala"></div>';
+
+  gridBanao();
+}
+
+function gridBanao(){
+  let list = window.SERVICE_MAP.filter(s =>
+    (chuniCategory==='sab' || s.category===chuniCategory) &&
+    (s.name+' '+s.categoryName).toLowerCase().includes(khoj.toLowerCase())
+  );
+
+  document.getElementById('gridWala').innerHTML =
+    '<div class="count">'+list.length+' service mili</div>' +
+    (list.length
+      ? '<section class="grid">' + list.map(s =>
+          '<article class="svc" onclick="serviceChuno(\''+s.id+'\')">'+
+            '<div class="ic" style="background:'+s.color+'22">'+s.icon+'</div>'+
+            '<b>'+esc(s.name)+'</b>'+
+            '<span>'+esc(s.categoryName)+'</span>'+
+            '<span class="tag">'+(s.worker?'👨‍🔧 Akele Karigar':'🏪 Dukaan')+'</span>'+
+          '</article>').join('') + '</section>'
+      : '<div class="empty">Ye kaam list me nahi mila 😕<br>'+
+        '<button class="btn" style="background:#475569;max-width:320px;margin:16px auto 0" '+
+        'onclick="serviceChuno(\'other-service\')">🛠️ Other Service Chun Lo</button></div>');
+}
+
+function khojBadlo(v){ khoj = v; gridBanao(); }
+function categoryChuno(id){ chuniCategory = id; listDikhao(); }
+
+function serviceChuno(id){
+  chuniService = window.serviceDhundo(id);
+  if(!chuniService) return;
+  const s = chuniService;
+  const other = s.id === 'other-service';
+
+  document.getElementById('main').innerHTML =
+    '<section class="card">'+
+      '<div class="chuna" style="background:linear-gradient(135deg,'+s.color+',#0f172a)">'+
+        '<div class="ic">'+s.icon+'</div>'+
+        '<div><b>'+esc(s.name)+'</b><p>'+esc(s.categoryName)+' • '+
+        (s.worker?'Akele kaam karne wale':'Dukaan wale')+'</p></div>'+
+      '</div>'+
+
+      (other
+        ? '<label>Tumhara kaam kya hai</label>'+
+          '<input id="f_customKaam" placeholder="Apne kaam ka naam likho">'
+        : '')+
+
+      '<label>'+(s.worker?'Apna naam':'Dukaan ka naam')+'</label>'+
+      '<input id="f_name" placeholder="'+(s.worker?'Jaise: Ramesh Kumar':'Jaise: Ramesh Plumbing Works')+'">'+
+
+      '<label>Mobile number</label>'+
+      '<input id="f_phone" placeholder="10 digit wala number" maxlength="10" inputmode="numeric">'+
+
+      '<label>Area / Mohalla / Gaon</label>'+
+      '<input id="f_area" placeholder="Jaise: Sipri Bazar, Jhansi">'+
+
+      '<label>Shuruaati rate ₹</label>'+
+      '<input id="f_rate" type="number" placeholder="Jaise: 300">'+
+
+      '<label>Apne kaam ke baare me</label>'+
+      '<textarea id="f_about" rows="3" placeholder="Kitne saal ka kaam hai, kya-kya kar lete ho..."></textarea>'+
+
+      '<button class="btn" id="banaoBtn" style="background:'+s.color+'" onclick="accountBanao()">'+
+        '✅ Mera Account Banao</button>'+
+      '<button class="btn back" onclick="listDikhao()">← Dusri Service Chuno</button>'+
+      '<p class="small">Account bante hi tumhara dashboard khul jayega.<br>'+
+      'Customer wala link wahi se milega, WhatsApp par bhej dena.</p>'+
+    '</section>';
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function accountBanao(){
+  if(!getToken()){
+    toast('❌ Pehle login karo, phir account banao');
+    setTimeout(()=>location.href='/', 1200);
+    return;
+  }
+  const s = chuniService;
+  const name = document.getElementById('f_name').value.trim();
+  const phone = document.getElementById('f_phone').value.trim();
+  const customEl = document.getElementById('f_customKaam');
+  const customKaam = customEl ? customEl.value.trim() : '';
+
+  if(customEl && !customKaam){ toast('Apne kaam ka naam likho'); return; }
+  if(!name){ toast(s.worker ? 'Apna naam likho' : 'Dukaan ka naam likho'); return; }
+  if(phone.length !== 10){ toast('Sahi 10 digit ka number likho'); return; }
+
+  const btn = document.getElementById('banaoBtn');
+  btn.disabled = true; btn.textContent = 'Ban raha hai...';
+
+  try{
+    const r = await api('/api/service/create', {
+      method:'POST',
+      body: JSON.stringify({
+        type: s.id,
+        category: s.category,
+        worker: s.worker,
+        name: name,
+        phone: phone,
+        area: document.getElementById('f_area').value.trim(),
+        rate: Number(document.getElementById('f_rate').value || 0),
+        about: (customKaam ? 'Kaam: ' + customKaam + '. ' : '') +
+               document.getElementById('f_about').value.trim()
+      })
+    });
+    toast('🎉 Account ban gaya');
+    setTimeout(()=>location.href = r.dashboard, 700);
+  }catch(e){
+    btn.disabled = false; btn.textContent = '✅ Mera Account Banao';
+    toast('❌ ' + e.message);
+  }
+}
+
+listDikhao();
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!-- LOCATION: public/admin-panel/service.html - V1 - SERVICE ADMIN - FULL CODE -->
+<!-- Pending wale approve karo, live wale band / block karo -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Service Admin</title>
+<script src="/service/service-map.js"></script>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding:16px 12px 40px}
+.wrap{max-width:1080px;margin:0 auto}
+.hero{background:linear-gradient(135deg,#f97316,#0f172a);color:#fff;border-radius:22px;padding:20px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.13);right:-75px;top:-95px}
+.hero h1{font-size:25px;position:relative;z-index:1}
+.hero p{font-size:13px;opacity:.92;font-weight:600;margin-top:6px;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:13px}
+.stat{background:#fff;border-radius:16px;padding:14px 6px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06);cursor:pointer}
+.stat b{display:block;font-size:21px}.stat span{font-size:10px;color:#64748b;font-weight:900}
+.stat.pending b{color:#d97706}.stat.active b{color:#16a34a}.stat.block b{color:#dc2626}
+.bar{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;overflow:auto;flex:1}
+.tab{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:10px 15px;border-radius:999px;font-weight:900;cursor:pointer}
+.tab.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.search{background:#fff;border-radius:999px;padding:5px 7px;display:flex;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.search input{border:none;outline:none;padding:9px;font-weight:700;font-size:15px;width:190px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(315px,1fr));gap:12px;margin-top:14px}
+.card{background:#fff;border-radius:20px;padding:17px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.top{display:flex;gap:12px;align-items:center}
+.avatar{width:55px;height:55px;border-radius:17px;display:grid;place-items:center;font-size:29px;flex-shrink:0}
+.card b.name{font-size:17px;line-height:1.3;display:block}
+.sub{font-size:12px;color:#64748b;font-weight:700;line-height:1.55;margin-top:3px}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:11px;font-weight:900;padding:5px 9px;border-radius:999px;background:#f1f5f9}
+.tag.pending{background:#fef3c7;color:#92400e}.tag.active{background:#dcfce7;color:#166534}
+.tag.band{background:#e2e8f0;color:#475569}.tag.block{background:#fee2e2;color:#991b1b}
+.about{font-size:13px;color:#475569;font-weight:600;line-height:1.6;margin-top:11px;background:#f8fafc;border-radius:13px;padding:11px}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btns button,.btns a{flex:1;min-width:76px;text-align:center;text-decoration:none;border:none;padding:12px 8px;border-radius:13px;font-weight:900;cursor:pointer;font-size:13px}
+.approve{background:#16a34a;color:#fff}.band{background:#e2e8f0;color:#0f172a}
+.block{background:#fee2e2;color:#991b1b}.call{background:#dcfce7;color:#0f172a}
+.dekho{background:#0f172a;color:#fff}.hatao{background:#fff;color:#dc2626;border:1.5px solid #fecaca!important}
+.empty{text-align:center;padding:42px 16px;color:#94a3b8;font-weight:900;line-height:1.8;background:#fff;border-radius:20px;margin-top:14px}
+.spin{width:40px;height:40px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:0 auto 13px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(3,1fr)}.search{width:100%}.search input{flex:1;width:auto}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <h1>🛠️ Service Admin</h1>
+    <p>Pending wale approve karo. Approve hote hi customer ko dikhega aur malik ke profile card se dashboard khul jayega.</p>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="bar">
+    <nav class="tabs" id="tabs"></nav>
+    <div class="search"><span>🔍</span>
+      <input id="khoj" placeholder="Naam ya mobile dhundo" oninput="khojBadlo()">
+    </div>
+  </div>
+
+  <section id="listWala">
+    <div class="empty"><div class="spin"></div>List aa rahi hai...</div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let statusChuna = 'pending';
+let timer = null;
+const TABS = [
+  ['pending','⏳ Pending'],['active','🟢 Live'],['band','🔴 Band'],
+  ['block','⛔ Block'],['all','Sab']
+];
+
+function getToken(){
+  try{ if(window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; }catch(e){}
+  if(window.USER_TOKEN) return window.USER_TOKEN;
+  try{
+    const m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return '';
+}
+async function api(url, opt){
+  opt = opt || {};
+  opt.headers = Object.assign({'Content-Type':'application/json'}, opt.headers || {});
+  const t = getToken();
+  if(t) opt.headers['Authorization'] = 'Bearer ' + t;
+  const res = await fetch(url, opt);
+  const data = await res.json().catch(()=>({}));
+  if(res.status===401 || res.status===403)
+    throw new Error('Admin login nahi mila. Pehle admin se login karo');
+  if(!res.ok || data.success===false) throw new Error(data.error || 'Server se jawab nahi aaya');
+  return data;
+}
+function paisa(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
+function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+function tabsBanao(){
+  document.getElementById('tabs').innerHTML = TABS.map(t =>
+    '<button class="tab '+(statusChuna===t[0]?'on':'')+'" onclick="tabChuno(\''+t[0]+'\')">'+t[1]+'</button>'
+  ).join('');
+}
+function tabChuno(s){ statusChuna=s; tabsBanao(); loadKaro(); }
+function khojBadlo(){ clearTimeout(timer); timer=setTimeout(loadKaro,400); }
+
+async function statsBanao(){
+  try{
+    const r = await api('/api/admin/service/stats');
+    const d = r.data;
+    document.getElementById('stats').innerHTML =
+      '<div class="stat pending" onclick="tabChuno(\'pending\')"><b>'+d.pending+'</b><span>⏳ PENDING</span></div>'+
+      '<div class="stat active" onclick="tabChuno(\'active\')"><b>'+d.active+'</b><span>🟢 LIVE</span></div>'+
+      '<div class="stat" onclick="tabChuno(\'band\')"><b>'+d.band+'</b><span>🔴 BAND</span></div>'+
+      '<div class="stat block" onclick="tabChuno(\'block\')"><b>'+d.block+'</b><span>⛔ BLOCK</span></div>'+
+      '<div class="stat"><b>'+d.aajBooking+'</b><span>AAJ BOOKING</span></div>'+
+      '<div class="stat"><b>'+d.kulBooking+'</b><span>KUL BOOKING</span></div>';
+  }catch(e){}
+}
+
+function cardBanao(shop){
+  const s = window.serviceDhundo(shop.type) ||
+    {icon:'🛠️',color:'#475569',name:shop.type};
+  const stNaam = {pending:'⏳ Pending',active:'🟢 Live',band:'🔴 Band',block:'⛔ Block'}[shop.status]||shop.status;
+  const malik = shop.ownerId && typeof shop.ownerId==='object'
+    ? (shop.ownerId.name||'') + (shop.ownerId.phone?' • '+shop.ownerId.phone:'') : '';
+
+  return '<article class="card">'+
+    '<div class="top">'+
+      '<div class="avatar" style="background:'+s.color+'22">'+s.icon+'</div>'+
+      '<div><b class="name">'+esc(shop.name)+'</b>'+
+      '<div class="sub">'+esc(s.name)+(shop.area?' • 📍 '+esc(shop.area):'')+
+      '<br>📞 '+esc(shop.phone)+(malik?'<br>Malik: '+esc(malik):'')+
+      '<br>'+new Date(shop.createdAt).toLocaleString('hi-IN')+'</div></div>'+
+    '</div>'+
+    '<div class="tags">'+
+      '<span class="tag '+shop.status+'">'+stNaam+'</span>'+
+      '<span class="tag">'+(shop.worker?'👨‍🔧 Karigar':'🏪 Dukaan')+'</span>'+
+      (shop.rate?'<span class="tag">'+paisa(shop.rate)+' se shuru</span>':'')+
+      (shop.totalKaam?'<span class="tag">'+shop.totalKaam+' kaam kiya</span>':'')+
+      (shop.open?'<span class="tag">Khula hai</span>':'<span class="tag">Band rakha hai</span>')+
+    '</div>'+
+    (shop.about?'<div class="about">'+esc(shop.about)+'</div>':'')+
+    (shop.rejectWajah?'<div class="about">Wajah: '+esc(shop.rejectWajah)+'</div>':'')+
+    '<div class="btns">'+
+      (shop.status!=='active'
+        ? '<button class="approve" onclick="statusBadlo(\''+shop._id+'\',\'active\')">✅ Approve</button>' : '')+
+      (shop.status==='active'
+        ? '<button class="band" onclick="statusBadlo(\''+shop._id+'\',\'band\')">🔴 Band Karo</button>' : '')+
+      (shop.status!=='block'
+        ? '<button class="block" onclick="statusBadlo(\''+shop._id+'\',\'block\')">⛔ Block</button>' : '')+
+      '<a class="call" href="tel:'+esc(shop.phone)+'">📞 Call</a>'+
+      '<a class="dekho" target="_blank" href="/service/customer-view.html?type='+
+        encodeURIComponent(shop.type)+'&shopId='+shop._id+'">👁️ Dekho</a>'+
+      '<button class="hatao" onclick="hatao(\''+shop._id+'\',\''+esc(shop.name)+'\')">🗑️ Hatao</button>'+
+    '</div></article>';
+}
+
+async function loadKaro(){
+  const khoj = document.getElementById('khoj').value.trim();
+  const q = new URLSearchParams({status:statusChuna});
+  if(khoj) q.set('search', khoj);
+  try{
+    const r = await api('/api/admin/service?' + q.toString());
+    const list = r.data || [];
+    document.getElementById('listWala').innerHTML = list.length
+      ? '<section class="grid">'+list.map(cardBanao).join('')+'</section>'
+      : '<div class="empty">Yahan koi nahi hai 🎉<br>'+
+        (statusChuna==='pending'?'Saare approve ho gaye':'Dusra tab dekh lo')+'</div>';
+  }catch(e){
+    document.getElementById('listWala').innerHTML =
+      '<div class="empty">❌ '+esc(e.message)+'<br>'+
+      '<button onclick="loadKaro()" style="margin-top:14px;border:none;background:#0f172a;color:#fff;padding:12px 20px;border-radius:13px;font-weight:900;cursor:pointer">Dobara Try Karo</button></div>';
+  }
+}
+
+async function statusBadlo(id, status){
+  let rejectWajah = '';
+  if(status==='band' || status==='block'){
+    rejectWajah = prompt('Wajah likho, malik ko dikhegi') || '';
+    if(!confirm('Pakka '+(status==='band'?'band':'block')+' karna hai?')) return;
+  }
+  try{
+    const r = await api('/api/admin/service/'+id+'/status', {
+      method:'PATCH',
+      body: JSON.stringify({status, rejectWajah})
+    });
+    toast(r.message);
+    statsBanao(); loadKaro();
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+async function hatao(id, name){
+  if(!confirm(name+' ko hamesha ke liye hata dun? Uski booking bhi jayegi')) return;
+  try{
+    const r = await api('/api/admin/service/'+id, {method:'DELETE'});
+    toast(r.message);
+    statsBanao(); loadKaro();
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+tabsBanao();
+statsBanao();
+loadKaro();
+setInterval(function(){ statsBanao(); loadKaro(); }, 30000);
+</script>
+</body>
+</html>

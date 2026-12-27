@@ -1,0 +1,386 @@
+<!-- LOCATION: public/service/dashboard.html - V2 - SERVER SE JUDA - FULL CODE -->
+<!-- Phone me kuch save nahi hota, sab server se aata hai -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Service Dashboard</title>
+<script src="/service/service-map.js"></script>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:86px}
+.hero{color:#fff;padding:22px 16px 46px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.14);right:-70px;top:-90px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.badge{background:rgba(255,255,255,.2);padding:6px 11px;border-radius:999px;font-size:11px;font-weight:900}
+.hero h1{font-size:27px;margin:16px 0 5px;position:relative;z-index:1}
+.hero p{font-size:13px;opacity:.92;font-weight:600;position:relative;z-index:1}
+.wrap{max-width:980px;margin:-30px auto 0;padding:0 12px;position:relative;z-index:2}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.stat{background:#fff;border-radius:17px;padding:14px 8px;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+.stat b{font-size:20px;display:block}.stat span{font-size:10px;color:#64748b;font-weight:800}
+.card{background:#fff;border-radius:19px;padding:16px;margin-top:13px;box-shadow:0 6px 20px rgba(15,23,42,.06)}
+.card h2{font-size:17px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid #e2e8f0;border-radius:12px;font-weight:600;margin-bottom:9px;background:#fff}
+.btn{border:none;padding:13px 16px;border-radius:13px;font-weight:900;color:#fff;cursor:pointer;width:100%}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.55}
+.chips{display:flex;gap:8px;overflow:auto;padding:14px 2px 3px}
+.chip{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:9px 14px;border-radius:999px;font-weight:900;cursor:pointer}
+.chip.on{color:#fff;border-color:transparent}
+.booking{border:1.5px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:10px}
+.booking-top{display:flex;justify-content:space-between;gap:10px}
+.status{font-size:11px;font-weight:900;padding:5px 9px;border-radius:999px;background:#fef3c7;color:#92400e;height:fit-content;white-space:nowrap}
+.status.done{background:#dcfce7;color:#166534}.status.cancel{background:#fee2e2;color:#991b1b}
+.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.55}
+.actions{display:flex;gap:8px;margin-top:11px}
+.actions button{flex:1;border:none;padding:10px;border-radius:11px;font-weight:900;cursor:pointer}
+.call{background:#dcfce7}.wa{background:#bbf7d0}.next{background:#0f172a;color:#fff}
+.rate{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f1f5f9;font-weight:800}
+.bar-row{display:grid;grid-template-columns:74px 1fr 62px;gap:9px;align-items:center;margin:10px 0;font-size:12px;font-weight:800}
+.bar{height:11px;background:#e2e8f0;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.empty{text-align:center;padding:28px 10px;color:#94a3b8;font-weight:800;line-height:1.7}
+.switch{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:17px;padding:15px;margin-top:13px;box-shadow:0 6px 20px rgba(15,23,42,.06)}
+.toggle{width:58px;height:32px;border-radius:99px;background:#cbd5e1;border:none;position:relative;cursor:pointer;flex-shrink:0}
+.toggle:after{content:'';position:absolute;width:26px;height:26px;background:#fff;border-radius:50%;left:3px;top:3px;transition:.2s}
+.toggle.on{background:#16a34a}.toggle.on:after{left:29px}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;padding:9px 6px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -8px 25px rgba(15,23,42,.1);z-index:20}
+.bottom button{flex:1;background:none;border:none;font-size:10px;font-weight:900;color:#64748b;cursor:pointer}
+.bottom button span{display:block;font-size:21px;margin-bottom:2px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.spin{width:40px;height:40px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:0 auto 13px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:24px}}
+</style>
+</head>
+<body>
+
+<header class="hero" id="hero">
+  <div class="hero-top">
+    <button onclick="history.back()" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:38px;height:38px;border-radius:12px;font-size:19px;cursor:pointer">←</button>
+    <span class="badge" id="typeBadge">SERVICE</span>
+    <button onclick="loadKaro()" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:38px;height:38px;border-radius:12px;font-size:17px;cursor:pointer">↻</button>
+  </div>
+  <h1 id="shopName">Loading...</h1>
+  <p id="shopSub">Server se jankari aa rahi hai</p>
+</header>
+
+<main class="wrap">
+  <section class="stats">
+    <div class="stat"><b id="stToday">0</b><span>AAJ KE KAAM</span></div>
+    <div class="stat"><b id="stPending">0</b><span>BAKI HAI</span></div>
+    <div class="stat"><b id="stDone">0</b><span>HO GAYA</span></div>
+    <div class="stat"><b id="stMoney">₹0</b><span>KUL KAMAI</span></div>
+  </section>
+
+  <section class="switch">
+    <div><b id="openText">...</b><div class="small" id="openSub"></div></div>
+    <button class="toggle" id="openToggle" onclick="toggleOpen()"></button>
+  </section>
+
+  <nav class="chips" id="tabs"></nav>
+  <section id="panel">
+    <div class="card empty"><div class="spin"></div>Loading...</div>
+  </section>
+</main>
+
+<footer class="bottom">
+  <button onclick="tabKholo(0)"><span>📋</span>Kaam</button>
+  <button onclick="nayaKaamForm()"><span>➕</span>Naya</button>
+  <button onclick="customerLinkCopy()"><span>🔗</span>Link Bhejo</button>
+  <button onclick="tabKholo(lastTab)"><span>⚙️</span>Setting</button>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const p = new URLSearchParams(location.search);
+let SHOP_ID = p.get('shopId') || '';
+const TYPE = p.get('type') || '';
+let S = window.serviceDhundo(TYPE) || window.SERVICE_MAP[0];
+let shop = null, bookings = [], kulKamai = 0, activeTab = 0;
+
+const TAB_NAAM = {booking:'📋 Booking',kaam:'🛠️ Kaam',bill:'🧾 Bill',finance:'💰 Paisa',
+  appointment:'📅 Appointment','rate-list':'🏷️ Rate List','job-card':'🧰 Job Card',
+  patient:'🧑 Patient',report:'📄 Report',order:'🛒 Order',menu:'🍽️ Menu',
+  student:'🎓 Student',batch:'👥 Batch',fees:'💵 Fees',document:'📄 Document',
+  calendar:'🗓️ Calendar',advance:'💳 Advance',setting:'⚙️ Setting'};
+const FIELD_NAAM = {problem:'Kya kharab / kya kaam hai',address:'Pata',time:'Samay',
+  vehicleNo:'Gaadi number',device:'Kaunsi cheez hai',serviceName:'Kaunsi service',
+  person:'Kitne log',patientName:'Mariz ka naam',age:'Umar',item:'Kya chahiye',
+  quantity:'Kitna',studentName:'Bacche ka naam',className:'Class',subject:'Subject',
+  kaam:'Kaam kya hai',document:'Kaunsa kagaz',date:'Tareekh',jagah:'Jagah',
+  logKitne:'Kitne log aayenge',dateFrom:'Kab se',dateTo:'Kab tak',advance:'Advance kitna'};
+
+let allTabs = [...S.tabs, 'setting'];
+let lastTab = allTabs.length - 1;
+
+function getToken(){
+  try{ if(window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; }catch(e){}
+  if(window.USER_TOKEN) return window.USER_TOKEN;
+  try{
+    const m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return '';
+}
+async function api(url, opt){
+  opt = opt || {};
+  opt.headers = Object.assign({'Content-Type':'application/json'}, opt.headers || {});
+  const t = getToken();
+  if(t) opt.headers['Authorization'] = 'Bearer ' + t;
+  const res = await fetch(url, opt);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok || data.success === false) throw new Error(data.error || 'Server se jawab nahi aaya');
+  return data;
+}
+function paisa(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
+function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2300);
+}
+
+async function loadKaro(){
+  try{
+    if(!getToken()) throw new Error('Pehle login karo');
+    if(!SHOP_ID){
+      const my = await api('/api/service/my');
+      const mili = (my.data||[]).find(s => !TYPE || s.type === TYPE) || (my.data||[])[0];
+      if(!mili) throw new Error('Tumhari service dukaan bani hi nahi hai');
+      SHOP_ID = mili._id;
+    }
+    const [shopRes, bookRes] = await Promise.all([
+      api('/api/service/' + SHOP_ID),
+      api('/api/service/' + SHOP_ID + '/bookings')
+    ]);
+    shop = shopRes.data;
+    bookings = bookRes.data || [];
+    kulKamai = bookRes.kulKamai || 0;
+    S = window.serviceDhundo(shop.type) || S;
+    allTabs = [...S.tabs, 'setting'];
+    lastTab = allTabs.length - 1;
+    if(activeTab > lastTab) activeTab = 0;
+    headerBanao(); statsBanao(); tabsBanao(); panelBanao();
+  }catch(e){
+    document.getElementById('shopName').textContent = S.name;
+    document.getElementById('shopSub').textContent = e.message;
+    document.getElementById('panel').innerHTML =
+      '<div class="card empty">❌ ' + esc(e.message) +
+      '<br><button class="btn" style="background:'+S.color+';margin-top:14px" onclick="loadKaro()">Dobara Try Karo</button></div>';
+  }
+}
+
+function headerBanao(){
+  document.title = shop.name + ' Dashboard';
+  document.getElementById('hero').style.background = 'linear-gradient(135deg,'+S.color+',#0f172a)';
+  document.getElementById('typeBadge').textContent = S.icon + ' ' + (S.worker ? 'AKELA KARIGAR' : 'SERVICE DUKAAN');
+  document.getElementById('shopName').textContent = shop.name;
+  document.getElementById('shopSub').textContent =
+    S.name + ' • ' + S.categoryName + (shop.area ? ' • 📍 ' + shop.area : '') +
+    (shop.rate ? ' • Rate ' + paisa(shop.rate) + ' se shuru' : '');
+  document.getElementById('openToggle').classList.toggle('on', !!shop.open);
+  document.getElementById('openText').textContent =
+    shop.open ? (S.worker ? 'Main Khali Hu, Kaam Milega' : 'Dukaan Khuli Hai') : 'Abhi Band Hai';
+  document.getElementById('openSub').textContent =
+    shop.open ? 'Customer booking bhej sakta hai' : 'Customer ko band dikhega';
+}
+
+function statsBanao(){
+  const aaj = new Date().toDateString();
+  document.getElementById('stToday').textContent =
+    bookings.filter(b=>new Date(b.createdAt).toDateString()===aaj).length;
+  document.getElementById('stPending').textContent =
+    bookings.filter(b=>b.status!=='done'&&b.status!=='cancel').length;
+  document.getElementById('stDone').textContent =
+    bookings.filter(b=>b.status==='done').length;
+  document.getElementById('stMoney').textContent = paisa(kulKamai);
+}
+
+function tabsBanao(){
+  document.getElementById('tabs').innerHTML = allTabs.map((t,i)=>
+    '<button class="chip '+(i===activeTab?'on':'')+'" '+
+    (i===activeTab?'style="background:'+S.color+'"':'')+
+    ' onclick="tabKholo('+i+')">'+(TAB_NAAM[t]||t)+'</button>').join('');
+}
+
+function bookingCard(b){
+  const st = {new:'🔔 Naya',accept:'✅ Pakka',chalu:'🛠️ Kaam Chalu',done:'✔️ Ho Gaya',cancel:'❌ Cancel'}[b.status]||b.status;
+  const next = {new:'accept',accept:'chalu',chalu:'done'}[b.status];
+  const nextNaam = {accept:'Pakka Karo',chalu:'Kaam Shuru',done:'Ho Gaya, Paisa Lo'}[next];
+  const d = b.details || {};
+  const details = S.fields.map(f=>d[f]
+    ? '<div class="small">'+(FIELD_NAAM[f]||f)+': <b>'+esc(d[f])+'</b></div>' : '').join('');
+  return '<div class="booking"><div class="booking-top"><div><b>'+esc(b.customer)+'</b>'+
+    '<div class="small">'+esc(b.phone)+' • '+esc(b.bookingNo||'')+'<br>'+
+    new Date(b.createdAt).toLocaleString('hi-IN')+'</div></div>'+
+    '<span class="status '+(b.status==='done'?'done':b.status==='cancel'?'cancel':'')+'">'+st+'</span></div>'+
+    details +
+    (b.chunaKaam?'<div class="small">Chuna kaam: <b>'+esc(b.chunaKaam)+'</b></div>':'')+
+    (b.amount?'<div style="font-weight:900;margin-top:7px">'+paisa(b.amount)+'</div>':'')+
+    '<div class="actions">'+
+    '<button class="call" onclick="location.href=\'tel:'+esc(b.phone)+'\'">📞 Call</button>'+
+    '<button class="wa" onclick="window.open(\'https://wa.me/91'+esc(b.phone)+'\')">WhatsApp</button>'+
+    (next?'<button class="next" onclick="statusBadlo(\''+b._id+'\',\''+next+'\')">'+nextNaam+'</button>':'')+
+    '</div></div>';
+}
+
+function panelBanao(){
+  const tab = allTabs[activeTab];
+  const el = document.getElementById('panel');
+  if(!shop) return;
+
+  if(tab === 'finance'){
+    const baki = bookings.filter(b=>b.status!=='done'&&b.status!=='cancel')
+      .reduce((a,b)=>a+Number(b.amount||0),0);
+    el.innerHTML = '<div class="card"><h2>💰 Paisa Hisab</h2>'+
+      '<div class="bar-row"><span>Kamai</span><div class="bar"><i style="width:100%;background:'+S.color+'"></i></div><span>'+paisa(kulKamai)+'</span></div>'+
+      '<div class="bar-row"><span>Aana Baki</span><div class="bar"><i style="width:'+(kulKamai?Math.min(100,baki/kulKamai*100):0)+'%;background:#f59e0b"></i></div><span>'+paisa(baki)+'</span></div>'+
+      '<div class="small">Ho gaye kaam: '+bookings.filter(b=>b.status==='done').length+
+      ' • Kul booking: '+bookings.length+'</div></div>';
+    return;
+  }
+
+  if(tab === 'rate-list' || tab === 'menu'){
+    const rates = shop.rates || [];
+    el.innerHTML = '<div class="card"><h2>🏷️ Rate List</h2>'+
+      (rates.length ? rates.map(r=>
+        '<div class="rate"><span>'+esc(r.name)+'</span><span>'+paisa(r.price)+
+        ' <button onclick="rateHatao(\''+r._id+'\')" style="border:none;background:#fee2e2;border-radius:8px;padding:4px 8px;cursor:pointer">✕</button></span></div>').join('')
+        : '<div class="empty">Abhi koi rate nahi dala</div>')+
+      '<div style="margin-top:14px"><input id="rateName" placeholder="Kaam ka naam, jaise Nal Thik Karna">'+
+      '<input id="ratePrice" type="number" placeholder="Rate ₹">'+
+      '<button class="btn" style="background:'+S.color+'" onclick="rateJodo()">+ Rate Jodo</button></div></div>';
+    return;
+  }
+
+  if(tab === 'setting'){
+    el.innerHTML = '<div class="card"><h2>⚙️ Meri Jankari</h2>'+
+      '<input id="setName" placeholder="'+(S.worker?'Apna naam':'Dukaan ka naam')+'" value="'+esc(shop.name)+'">'+
+      '<input id="setPhone" placeholder="Mobile number" maxlength="10" value="'+esc(shop.phone)+'">'+
+      '<input id="setArea" placeholder="Area / Mohalla / Gaon" value="'+esc(shop.area)+'">'+
+      '<input id="setAbout" placeholder="Apne kaam ke baare me likho" value="'+esc(shop.about)+'">'+
+      '<input id="setRate" type="number" placeholder="Shuruaati rate ₹" value="'+esc(shop.rate||'')+'">'+
+      '<button class="btn" style="background:'+S.color+'" onclick="settingSave()">Save Karo</button>'+
+      '<button class="btn" style="background:#0f172a;margin-top:9px" onclick="customerLinkCopy()">🔗 Customer Wala Link Copy Karo</button></div>';
+    return;
+  }
+
+  el.innerHTML = '<div class="card"><h2>'+(TAB_NAAM[tab]||tab)+'</h2>'+
+    '<input placeholder="🔍 Naam ya mobile se dhundo" oninput="bookingDhundo(this.value)">'+
+    '<div id="bookingList">'+
+    (bookings.length ? bookings.map(bookingCard).join('')
+      : '<div class="empty">Abhi koi kaam nahi aaya<br>Customer wala link bhejo, booking yahi aayegi</div>')+
+    '</div></div>';
+}
+
+function tabKholo(i){ activeTab=i; tabsBanao(); panelBanao(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+async function toggleOpen(){
+  try{
+    const r = await api('/api/service/'+SHOP_ID+'/open', {method:'PATCH', body:'{}'});
+    shop.open = r.open; headerBanao(); toast(r.message);
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+function nayaKaamForm(){
+  if(!shop){ toast('Pehle jankari aane do'); return; }
+  activeTab = 0; tabsBanao();
+  const fields = S.fields.map(f=>'<input id="f_'+f+'" placeholder="'+(FIELD_NAAM[f]||f)+'">').join('');
+  document.getElementById('panel').innerHTML =
+    '<div class="card"><h2>➕ Naya Kaam Likho</h2>'+
+    '<input id="f_customer" placeholder="Customer ka naam">'+
+    '<input id="f_phone" placeholder="Mobile number" maxlength="10">'+fields+
+    '<input id="f_amount" type="number" placeholder="Paisa kitna tay hua ₹">'+
+    '<button class="btn" style="background:'+S.color+'" onclick="bookingJodo()">Save Karo</button></div>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function bookingJodo(){
+  const body = {
+    customer: document.getElementById('f_customer').value.trim(),
+    phone: document.getElementById('f_phone').value.trim(),
+    amount: Number(document.getElementById('f_amount').value||0)
+  };
+  S.fields.forEach(f=>body[f]=document.getElementById('f_'+f).value.trim());
+  if(!body.customer || body.phone.length!==10){ toast('Naam aur sahi number likho'); return; }
+  try{
+    await api('/api/service/'+SHOP_ID+'/booking', {method:'POST', body:JSON.stringify(body)});
+    toast('✅ Kaam jud gaya'); loadKaro();
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+async function statusBadlo(id, status){
+  let amount;
+  if(status==='done'){
+    const b = bookings.find(x=>x._id===id);
+    if(b && !b.amount){
+      const amt = prompt('Kitna paisa mila ₹ me likho');
+      if(amt===null) return;
+      amount = Number(amt||0);
+    }
+  }
+  try{
+    await api('/api/service/'+SHOP_ID+'/bookings/'+id, {
+      method:'PATCH', body:JSON.stringify({status, amount})
+    });
+    toast(status==='done' ? '✔️ Kaam ho gaya, paisa jud gaya' : '✅ Ho gaya');
+    loadKaro();
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+function bookingDhundo(q){
+  q = q.toLowerCase();
+  const list = bookings.filter(b=>(b.customer+' '+b.phone).toLowerCase().includes(q));
+  document.getElementById('bookingList').innerHTML =
+    list.length ? list.map(bookingCard).join('') : '<div class="empty">Nahi mila</div>';
+}
+
+async function rateJodo(){
+  const name = document.getElementById('rateName').value.trim();
+  const price = Number(document.getElementById('ratePrice').value||0);
+  if(!name || !price){ toast('Naam aur rate dono likho'); return; }
+  try{
+    const r = await api('/api/service/'+SHOP_ID+'/rates', {
+      method:'POST', body:JSON.stringify({name, price})
+    });
+    shop.rates = r.data; panelBanao(); toast('✅ Rate jud gaya');
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+async function rateHatao(rateId){
+  try{
+    const r = await api('/api/service/'+SHOP_ID+'/rates/'+rateId, {method:'DELETE'});
+    shop.rates = r.data; panelBanao(); toast('Hata diya');
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+async function settingSave(){
+  try{
+    const r = await api('/api/service/'+SHOP_ID, {
+      method:'PUT',
+      body: JSON.stringify({
+        name: document.getElementById('setName').value.trim(),
+        phone: document.getElementById('setPhone').value.trim(),
+        area: document.getElementById('setArea').value.trim(),
+        about: document.getElementById('setAbout').value.trim(),
+        rate: Number(document.getElementById('setRate').value||0)
+      })
+    });
+    shop = r.data; headerBanao(); toast('✅ Save ho gaya');
+  }catch(e){ toast('❌ '+e.message); }
+}
+
+function customerLinkCopy(){
+  const link = location.origin + S.customerView + '&shopId=' + SHOP_ID;
+  if(navigator.share) navigator.share({title:shop.name, url:link});
+  else if(navigator.clipboard){ navigator.clipboard.writeText(link); toast('🔗 Link copy ho gaya'); }
+}
+
+loadKaro();
+setInterval(loadKaro, 30000);
+</script>
+</body>
+</html>
