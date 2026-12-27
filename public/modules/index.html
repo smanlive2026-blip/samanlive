@@ -1,11 +1,11 @@
-<!-- LOCATION: public/modules/index.html - V1 - SAB SERVICES - FULL CODE -->
-<!-- Saare module yahan dikhenge, list modules-map.js se aati hai -->
+<!-- LOCATION: public/modules/index.html - V2 - EXPLORE - FULL CODE -->
+<!-- Lists platform modules only. Shops belong to Local Market. -->
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sab Services - SAMANLIVE</title>
+<title>Explore - SAMANLIVE</title>
 <script src="/modules/modules-map.js"></script>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <style>
@@ -25,9 +25,9 @@ body{background:#f1f5f9;color:#0f172a;padding-bottom:42px}
 .cat{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:10px 15px;border-radius:999px;font-weight:900;cursor:pointer}
 .cat.on{color:#fff;border-color:transparent}
 .section{font-size:16px;font-weight:900;margin:19px 3px 11px;display:flex;justify-content:space-between;align-items:center}
-.section small{font-size:11px;color:#94a3b8;font-weight:900}
+.section small{font-size:11px;color:#94a3b8;font-weight:900;letter-spacing:.04em}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.quick-card{background:#fff;border-radius:19px;padding:15px 6px 12px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06);cursor:pointer;position:relative}
+.quick-card{background:#fff;border-radius:19px;padding:15px 6px 12px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06);cursor:pointer}
 .quick-card:active{transform:scale(.96)}
 .quick-card .ic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:28px;margin:0 auto 8px}
 .quick-card b{font-size:12px;line-height:1.3;display:block}
@@ -37,8 +37,8 @@ body{background:#f1f5f9;color:#0f172a;padding-bottom:42px}
 .card .ic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:28px;margin-bottom:11px}
 .card b{font-size:15px;line-height:1.3;display:block}
 .card span{font-size:11px;color:#64748b;font-weight:700;display:block;margin-top:5px;line-height:1.5}
-.jald-tag{position:absolute;top:11px;right:-27px;transform:rotate(38deg);background:#f59e0b;color:#fff;font-size:9px;font-weight:900;padding:4px 30px}
-.card.jald{opacity:.78}
+.soon-tag{position:absolute;top:11px;right:-34px;transform:rotate(38deg);background:#f59e0b;color:#fff;font-size:9px;font-weight:900;padding:4px 36px;letter-spacing:.03em}
+.card.soon{opacity:.78}
 .empty{text-align:center;padding:42px 16px;color:#94a3b8;font-weight:900;line-height:1.8;background:#fff;border-radius:20px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -54,167 +54,189 @@ body{background:#f1f5f9;color:#0f172a;padding-bottom:42px}
 <header class="hero">
   <div class="hero-top">
     <button class="back" onclick="location.href='/'">‹</button>
-    <h1>🧩 Sab Services</h1>
+    <h1>🧭 Explore</h1>
   </div>
-  <p>Jo chahiye sab yahan hai. Naam likho ya neeche se chuno, jaise: nal, khana, dawai, gaadi.</p>
+  <p>Discover food, home services, housing and more, all in one place.</p>
 </header>
 
 <main class="wrap">
   <div class="search">
     <span>🔍</span>
-    <input id="khoj" placeholder="Kya chahiye? Plumber, khana, dawai..." oninput="khojBadlo(this.value)">
+    <input id="searchInput" placeholder="Search services" oninput="onSearch(this.value)">
   </div>
 
   <nav class="cats" id="cats"></nav>
-  <section id="uparWala"></section>
-  <section id="listWala"></section>
+  <section id="recommended"></section>
+  <section id="moduleList"></section>
 </main>
 
 <div class="toast" id="toast"></div>
 
 <script>
-let chuniCategory = 'sab';
-let khoj = '';
-let meriPasand = [];
+var selectedCategory = 'all';
+var searchQuery = '';
+var preferredIds = [];
 
-function getToken(){
-  try{ if(window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; }catch(e){}
-  if(window.USER_TOKEN) return window.USER_TOKEN;
-  try{
-    const m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
-    if(m) return decodeURIComponent(m[1]);
-  }catch(e){}
+function getToken() {
+  try {
+    if (window.AuthCore && window.AuthCore.getToken)
+      return window.AuthCore.getToken() || '';
+  } catch (e) {}
+  if (window.USER_TOKEN) return window.USER_TOKEN;
+  try {
+    var m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if (m) return decodeURIComponent(m[1]);
+  } catch (e) {}
   return '';
 }
-function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){
-  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2400);
+
+function escapeHtml(value) {
+  return String(value || '').replace(/[&<>"']/g, function (c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
 }
 
-function catsBanao(){
-  const cats = [{id:'sab',name:'Sab',icon:'🌟',color:'#0f172a'}]
-    .concat(window.MODULE_CATEGORIES);
-  document.getElementById('cats').innerHTML = cats.map(c =>
-    '<button class="cat '+(chuniCategory===c.id?'on':'')+'" '+
-    (chuniCategory===c.id?'style="background:'+c.color+'"':'')+
-    ' onclick="categoryChuno(\''+c.id+'\')">'+c.icon+' '+esc(c.name)+'</button>'
-  ).join('');
+function showToast(message) {
+  var toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(function () { toast.classList.remove('show'); }, 2400);
 }
 
-function uparWalaBanao(){
-  // Khoj ya category chuni ho to upar wala hissa nahi dikhega
-  if(khoj || chuniCategory !== 'sab'){
-    document.getElementById('uparWala').innerHTML = '';
+function renderCategories() {
+  var categories = [{ id: 'all', name: 'All', icon: '🌟', color: '#0f172a' }]
+    .concat(window.EXPLORE_CATEGORIES);
+  document.getElementById('cats').innerHTML = categories.map(function (c) {
+    var active = selectedCategory === c.id;
+    return '<button class="cat ' + (active ? 'on' : '') + '" ' +
+      (active ? 'style="background:' + c.color + '"' : '') +
+      ' onclick="selectCategory(\'' + c.id + '\')">' +
+      c.icon + ' ' + escapeHtml(c.name) + '</button>';
+  }).join('');
+}
+
+function renderRecommended() {
+  if (searchQuery || selectedCategory !== 'all') {
+    document.getElementById('recommended').innerHTML = '';
     return;
   }
-  const aath = window.moduleMainAppWale(meriPasand);
-  document.getElementById('uparWala').innerHTML =
-    '<div class="section">'+(meriPasand.length ? '⭐ Tumhare Liye' : '🔥 Sabse Zyada Chalta Hai')+
-    '<small>8 BUTTON</small></div>'+
-    '<section class="quick">' + aath.map(m =>
-      '<article class="quick-card" onclick="moduleKholo(\''+m.id+'\')">'+
-        '<div class="ic" style="background:'+m.color+'22">'+m.icon+'</div>'+
-        '<b>'+esc(m.name)+'</b>'+
-      '</article>').join('') + '</section>';
+  var modules = window.getRecommendedModules(preferredIds, 4);
+  document.getElementById('recommended').innerHTML =
+    '<div class="section">Recommended for You</div>' +
+    '<section class="quick">' + modules.map(function (m) {
+      return '<article class="quick-card" onclick="openModule(\'' + m.id + '\')">' +
+        '<div class="ic" style="background:' + m.color + '22">' + m.icon + '</div>' +
+        '<b>' + escapeHtml(m.name) + '</b>' +
+      '</article>';
+    }).join('') + '</section>';
 }
 
-function cardBanao(m){
-  const jald = m.status === 'jald';
-  return '<article class="card '+(jald?'jald':'')+'" onclick="moduleKholo(\''+m.id+'\')">'+
-    (jald ? '<span class="jald-tag">JALD</span>' : '')+
-    '<div class="ic" style="background:'+m.color+'22">'+m.icon+'</div>'+
-    '<b>'+esc(m.name)+'</b>'+
-    '<span>'+esc(m.tagline)+'</span>'+
+function moduleCard(m) {
+  var comingSoon = m.status === 'coming-soon';
+  return '<article class="card ' + (comingSoon ? 'soon' : '') +
+    '" onclick="openModule(\'' + m.id + '\')">' +
+    (comingSoon ? '<span class="soon-tag">COMING SOON</span>' : '') +
+    '<div class="ic" style="background:' + m.color + '22">' + m.icon + '</div>' +
+    '<b>' + escapeHtml(m.name) + '</b>' +
+    '<span>' + escapeHtml(m.description) + '</span>' +
   '</article>';
 }
 
-function listBanao(){
-  let list = khoj
-    ? window.moduleKhojo(khoj)
-    : window.moduleList(chuniCategory);
+function renderModules() {
+  var modules = searchQuery
+    ? window.searchExploreModules(searchQuery)
+    : window.getExploreModules(selectedCategory);
 
-  if(khoj && chuniCategory !== 'sab')
-    list = list.filter(m => m.category === chuniCategory);
+  if (searchQuery && selectedCategory !== 'all') {
+    modules = modules.filter(function (m) { return m.category === selectedCategory; });
+  }
 
-  const el = document.getElementById('listWala');
-  if(!list.length){
-    el.innerHTML = '<div class="section">Kuch Nahi Mila</div>'+
-      '<div class="empty">Ye wala kaam abhi nahi hai 😕<br>'+
-      'Dusra naam likh ke dekho, jaise: mistri, khana, dawai</div>';
+  var container = document.getElementById('moduleList');
+
+  if (!modules.length) {
+    container.innerHTML =
+      '<div class="section">No Results</div>' +
+      '<div class="empty">No services match your search.<br>' +
+      'Try a different keyword, such as food, services or housing.</div>';
     return;
   }
 
-  // Sab wale me category ke hisaab se alag-alag hissa banega
-  if(!khoj && chuniCategory === 'sab'){
-    el.innerHTML = window.MODULE_CATEGORIES.map(function(cat){
-      const uske = list.filter(m => m.category === cat.id);
-      if(!uske.length) return '';
-      return '<div class="section">'+cat.icon+' '+esc(cat.name)+
-        '<small>'+uske.length+' SERVICE</small></div>'+
-        '<section class="grid">'+uske.map(cardBanao).join('')+'</section>';
+  if (!searchQuery && selectedCategory === 'all') {
+    container.innerHTML = window.EXPLORE_CATEGORIES.map(function (category) {
+      var items = modules.filter(function (m) { return m.category === category.id; });
+      if (!items.length) return '';
+      return '<div class="section">' + category.icon + ' ' + escapeHtml(category.name) + '</div>' +
+        '<section class="grid">' + items.map(moduleCard).join('') + '</section>';
     }).join('');
     return;
   }
 
-  const cat = window.moduleCategoryDhundo(chuniCategory);
-  el.innerHTML =
-    '<div class="section">'+(khoj ? '🔍 "'+esc(khoj)+'" ke liye' : cat.icon+' '+esc(cat.name))+
-    '<small>'+list.length+' MILA</small></div>'+
-    '<section class="grid">'+list.map(cardBanao).join('')+'</section>';
+  var category = window.getExploreCategory(selectedCategory);
+  container.innerHTML =
+    '<div class="section">' +
+      (searchQuery
+        ? 'Results for "' + escapeHtml(searchQuery) + '"'
+        : category.icon + ' ' + escapeHtml(category.name)) +
+    '</div>' +
+    '<section class="grid">' + modules.map(moduleCard).join('') + '</section>';
 }
 
-function categoryChuno(id){
-  chuniCategory = id;
-  catsBanao(); uparWalaBanao(); listBanao();
-}
-function khojBadlo(v){
-  khoj = v.trim();
-  uparWalaBanao(); listBanao();
+function selectCategory(id) {
+  selectedCategory = id;
+  renderCategories();
+  renderRecommended();
+  renderModules();
 }
 
-function moduleKholo(id){
-  const m = window.moduleDhundo(id);
-  if(!m) return;
-  if(m.status === 'jald'){
-    toast('🚧 ' + m.name + ' jald aa raha hai');
+function onSearch(value) {
+  searchQuery = value.trim();
+  renderRecommended();
+  renderModules();
+}
+
+function openModule(id) {
+  var m = window.getExploreModule(id);
+  if (!m) return;
+  if (m.status === 'coming-soon') {
+    showToast(m.name + ' is coming soon');
     return;
   }
-  // Server ko bata do ki ye khola, taaki agli baar upar dikhe.
-  // Server wala hissa abhi banna hai, na chale to bhi page khulega.
-  try{
-    const t = getToken();
-    if(t){
+  try {
+    var token = getToken();
+    if (token) {
       fetch('/api/modules/use/' + encodeURIComponent(id), {
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},
-        body:'{}', keepalive:true
-      }).catch(function(){});
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: '{}',
+        keepalive: true
+      }).catch(function () {});
     }
-  }catch(e){}
+  } catch (e) {}
   location.href = m.link;
 }
 
-async function pasandLao(){
-  // Bande ki pasand server se, na mile to sabse chalne wale dikhenge
-  try{
-    const t = getToken();
-    if(!t) return;
-    const res = await fetch('/api/modules/my-pasand', {
-      headers:{'Authorization':'Bearer '+t}
+async function loadPreferences() {
+  try {
+    var token = getToken();
+    if (!token) return;
+    var response = await fetch('/api/modules/my-pasand', {
+      headers: { 'Authorization': 'Bearer ' + token }
     });
-    const data = await res.json().catch(()=>({}));
-    if(res.ok && data.success && Array.isArray(data.data)){
-      meriPasand = data.data;
-      uparWalaBanao();
+    var data = await response.json().catch(function () { return {}; });
+    if (response.ok && data.success && Array.isArray(data.data)) {
+      preferredIds = data.data;
+      renderRecommended();
     }
-  }catch(e){}
+  } catch (e) {}
 }
 
-catsBanao();
-uparWalaBanao();
-listBanao();
-pasandLao();
+renderCategories();
+renderRecommended();
+renderModules();
+loadPreferences();
 </script>
 </body>
 </html>
