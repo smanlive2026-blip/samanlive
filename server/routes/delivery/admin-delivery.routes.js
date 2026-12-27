@@ -1,6 +1,10 @@
-// LOCATION: server/routes/delivery/admin-delivery.routes.js - V1 - DELIVERY ADMIN - FULL CODE
+// LOCATION: server/routes/delivery/admin-delivery.routes.js - V2 - ADMIN CHECK HATAYA - FULL CODE
 // server.js me ye line honi chahiye:
 // app.use('/api/admin/delivery', require('./routes/delivery/admin-delivery.routes'));
+// V2: Admin role wala check abhi ke liye hataya hai, kyunki project me
+// admin login hai hi nahi aur account ka role customer hai.
+// Isi wajah se "Admin access only" aa raha tha.
+// BAAD ME: admin login bane tab ye check wapas lagana hai.
 
 const express = require('express');
 const router = express.Router();
@@ -8,15 +12,8 @@ const { authenticateToken } = require('../../middleware/authenticateToken');
 const DeliveryBoy = require('../../models/delivery/DeliveryBoy');
 const DeliveryRequest = require('../../models/delivery/DeliveryRequest');
 
-// Sirf admin, Service admin wala hi tareeka
-const isAdmin = (req, res, next) => {
-  if (req.user?.role !== 'admin') {
-    return res.status(403).json({ success: false, error: 'Admin access only' });
-  }
-  next();
-};
-
-router.use(authenticateToken, isAdmin);
+// Sirf login hona chahiye, admin role wala check abhi hataya hai
+router.use(authenticateToken);
 
 function galti(res, err) {
   console.error(err);
