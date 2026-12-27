@@ -1,10 +1,11 @@
-// LOCATION: server/routes/service/service.routes.js - V1 - SERVICE ROUTES - FULL CODE
-// server.js me ye line jodni hai:
+// LOCATION: server/routes/service/service.routes.js - V2 - AUTH FIX - FULL CODE
+// V2: auth ki jagah authenticateToken - Hotel wala hi tareeka, req.userId milega
+// server.js me ye line honi chahiye:
 // app.use('/api/service', require('./routes/service/service.routes'));
 
 const express = require('express');
 const router = express.Router();
-const auth = require('../../middleware/auth');
+const { authenticateToken } = require('../../middleware/authenticateToken');
 const { ServiceShop, ServiceBooking } =
   require('../../models/service/ServiceShop');
 
@@ -25,6 +26,7 @@ async function apniDukaan(shopId, userId) {
 // =====================================================
 // 1. LIST: Type / area se service wale dhundo (PUBLIC)
 //    /api/service/list?type=plumber&area=Jhansi
+//    Sirf admin ke approve kiye hue dikhenge
 // =====================================================
 router.get('/list', async (req, res) => {
   try {
@@ -47,9 +49,9 @@ router.get('/list', async (req, res) => {
 // =====================================================
 // 2. MERI DUKAANEIN (LOGIN WALA)
 // =====================================================
-router.get('/my', auth, async (req, res) => {
+router.get('/my', authenticateToken, async (req, res) => {
   try {
-    const list = await ServiceShop.find({ ownerId: req.user.id })
+    const list = await ServiceShop.find({ ownerId: req.userId })
       .sort({ createdAt: -1 }).lean();
     res.json({ success: true, data: list });
   } catch (err) { galti(res, err); }
@@ -57,8 +59,9 @@ router.get('/my', auth, async (req, res) => {
 
 // =====================================================
 // 3. NAYI SERVICE DUKAAN / KARIGAR BANAO (LOGIN WALA)
+//    Bante hi pending rahega, admin approve karega
 // =====================================================
-router.post('/create', auth, async (req, res) => {
+router.post('/create', authenticateToken, async (req, res) => {
   try {
     const { type, category, worker, name, phone, area, address,
             about, rate, lng, lat } = req.body;
@@ -71,11 +74,12 @@ router.post('/create', auth, async (req, res) => {
     }
 
     const shop = await ServiceShop.create({
-      ownerId: req.user.id,
+      ownerId: req.userId,
       type, category, worker: !!worker,
       name, phone: phoneSaaf(phone),
       area: area || '', address: address || '', about: about || '',
       rate: Number(rate || 0),
+      status: 'pending',
       location: {
         type: 'Point',
         coordinates: [Number(lng || 0), Number(lat || 0)]
@@ -84,7 +88,7 @@ router.post('/create', auth, async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Service ban gayi',
+      message: 'Account ban gaya, admin approve karega',
       data: shop,
       dashboard: '/service/dashboard.html?type=' + shop.type + '&shopId=' + shop._id,
       customerView: '/service/customer-view.html?type=' + shop.type + '&shopId=' + shop._id
@@ -108,9 +112,9 @@ router.get('/:shopId', async (req, res) => {
 // =====================================================
 // 5. JANKARI BADLO (SIRF MALIK)
 // =====================================================
-router.put('/:shopId', auth, async (req, res) => {
+router.put('/:shopId', authenticateToken, async (req, res) => {
   try {
-    const shop = await apniDukaan(req.params.shopId, req.user.id);
+    const shop = await apniDukaan(req.params.shopId, req.userId);
     if (!shop) return res.status(403).json({ success: false, error: 'Ye dukaan tumhari nahi hai' });
 
     ['name','area','address','about','photo'].forEach(k => {
@@ -128,9 +132,9 @@ router.put('/:shopId', auth, async (req, res) => {
 // =====================================================
 // 6. KHULA / BAND KARO (SIRF MALIK)
 // =====================================================
-router.patch('/:shopId/open', auth, async (req, res) => {
+router.patch('/:shopId/open', authenticateToken, async (req, res) => {
   try {
-    const shop = await apniDukaan(req.params.shopId, req.user.id);
+    const shop = await apniDukaan(req.params.shopId, req.userId);
     if (!shop) return res.status(403).json({ success: false, error: 'Ye dukaan tumhari nahi hai' });
 
     shop.open = req.body.open !== undefined ? !!req.body.open : !shop.open;
@@ -143,9 +147,9 @@ router.patch('/:shopId/open', auth, async (req, res) => {
 // =====================================================
 // 7. RATE JODO / HATAO (SIRF MALIK)
 // =====================================================
-router.post('/:shopId/rates', auth, async (req, res) => {
+router.post('/:shopId/rates', authenticateToken, async (req, res) => {
   try {
-    const shop = await apniDukaan(req.params.shopId, req.user.id);
+    const shop = await apniDukaan(req.params.shopId, req.userId);
     if (!shop) return res.status(403).json({ success: false, error: 'Ye dukaan tumhari nahi hai' });
 
     const name = String(req.body.name || '').trim();
@@ -159,9 +163,9 @@ router.post('/:shopId/rates', auth, async (req, res) => {
   } catch (err) { galti(res, err); }
 });
 
-router.delete('/:shopId/rates/:rateId', auth, async (req, res) => {
+router.delete('/:shopId/rates/:rateId', authenticateToken, async (req, res) => {
   try {
-    const shop = await apniDukaan(req.params.shopId, req.user.id);
+    const shop = await apniDukaan(req.params.shopId, req.userId);
     if (!shop) return res.status(403).json({ success: false, error: 'Ye dukaan tumhari nahi hai' });
 
     shop.rates = shop.rates.filter(r => String(r._id) !== req.params.rateId);
@@ -172,12 +176,13 @@ router.delete('/:shopId/rates/:rateId', auth, async (req, res) => {
 
 // =====================================================
 // 8. CUSTOMER BOOKING BHEJE (PUBLIC)
+//    Sirf approve hui dukaan par booking jayegi
 // =====================================================
 router.post('/:shopId/booking', async (req, res) => {
   try {
     const shop = await ServiceShop.findById(req.params.shopId);
     if (!shop || shop.status !== 'active') {
-      return res.status(404).json({ success: false, error: 'Dukaan nahi mili' });
+      return res.status(404).json({ success: false, error: 'Dukaan abhi live nahi hai' });
     }
     if (!shop.open) {
       return res.status(400).json({ success: false, error: 'Abhi band hai, call kar lo' });
@@ -189,7 +194,6 @@ router.post('/:shopId/booking', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Naam aur sahi mobile number likho' });
     }
 
-    // Map wale fields alag rakh lo, baki sab details me
     const { customer: c, phone: ph, shopId, type, category,
             chunaKaam, amount, ...details } = req.body;
 
@@ -223,11 +227,10 @@ router.post('/:shopId/booking', async (req, res) => {
 
 // =====================================================
 // 9. MERI BOOKING LIST (SIRF MALIK)
-//    /api/service/:shopId/bookings?status=new
 // =====================================================
-router.get('/:shopId/bookings', auth, async (req, res) => {
+router.get('/:shopId/bookings', authenticateToken, async (req, res) => {
   try {
-    const shop = await apniDukaan(req.params.shopId, req.user.id);
+    const shop = await apniDukaan(req.params.shopId, req.userId);
     if (!shop) return res.status(403).json({ success: false, error: 'Ye dukaan tumhari nahi hai' });
 
     const q = { shopId: shop._id };
@@ -252,11 +255,10 @@ router.get('/:shopId/bookings', auth, async (req, res) => {
 
 // =====================================================
 // 10. BOOKING KA STATUS BADLO (SIRF MALIK)
-//     new -> accept -> chalu -> done / cancel
 // =====================================================
-router.patch('/:shopId/bookings/:bookingId', auth, async (req, res) => {
+router.patch('/:shopId/bookings/:bookingId', authenticateToken, async (req, res) => {
   try {
-    const shop = await apniDukaan(req.params.shopId, req.user.id);
+    const shop = await apniDukaan(req.params.shopId, req.userId);
     if (!shop) return res.status(403).json({ success: false, error: 'Ye dukaan tumhari nahi hai' });
 
     const booking = await ServiceBooking.findOne({
