@@ -1,6 +1,6 @@
-<!-- LOCATION: public/admin-panel/delivery-boys.html - V2 - ADMIN TOKEN FIX - FULL CODE -->
-<!-- V2: Admin token adminToken naam se rakha hai, pehle wahi padhega. -->
-<!-- Isi wajah se partner ki request admin ko dikh nahi rahi thi. -->
+<!-- LOCATION: public/admin-panel/delivery-boys.html - V3 - ROUTE PATH FIX - FULL CODE -->
+<!-- V3: Page galat pate par maang raha tha (/boys), server par rasta / hai. -->
+<!-- Isi wajah se request admin ko dikh hi nahi rahi thi. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,7 +35,7 @@ body{background:#f1f5f9;color:#0f172a;padding:18px 14px 42px}
 .chip{padding:6px 11px;border-radius:999px;font-size:11px;font-weight:900}
 .chip.pending{background:#fef3c7;color:#92400e}
 .chip.active{background:#dcfce7;color:#166534}
-.chip.blocked,.chip.rejected{background:#fee2e2;color:#b91c1c}
+.chip.band,.chip.block{background:#fee2e2;color:#b91c1c}
 .chip.online{background:#dcfce7;color:#166534}
 .chip.offline{background:#f1f5f9;color:#64748b}
 .rows{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
@@ -46,7 +46,6 @@ body{background:#f1f5f9;color:#0f172a;padding:18px 14px 42px}
 .btn{border:none;padding:12px 18px;border-radius:12px;font-weight:900;cursor:pointer;font-size:13px;text-decoration:none;display:inline-block}
 .btn.green{background:#16a34a;color:#fff}
 .btn.red{background:#fee2e2;color:#b91c1c}
-.btn.dark{background:#0f172a;color:#fff}
 .btn.light{background:#f1f5f9;color:#0f172a}
 .khaali{background:#fff;border-radius:20px;padding:42px 20px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06)}
 .khaali .big{font-size:52px}
@@ -79,7 +78,7 @@ body{background:#f1f5f9;color:#0f172a;padding:18px 14px 42px}
   <nav class="tabs" id="tabsWala">
     <button class="tab on" data-status="pending">⏳ Pending</button>
     <button class="tab" data-status="active">✅ Active</button>
-    <button class="tab" data-status="blocked">🔴 Paused</button>
+    <button class="tab" data-status="band">🔴 Paused</button>
     <button class="tab" data-status="">All</button>
   </nav>
 
@@ -93,9 +92,14 @@ body{background:#f1f5f9;color:#0f172a;padding:18px 14px 42px}
 <script>
 var saare = [];
 var abhiStatus = 'pending';
+var STATUS_NAAM = {
+  pending: 'Pending',
+  active: 'Active',
+  band: 'Paused',
+  block: 'Rejected'
+};
 
 function getToken() {
-  // Admin ka token is project me adminToken naam se rakha hai, pehle wahi
   try {
     var t = localStorage.getItem('adminToken') ||
             localStorage.getItem('token') ||
@@ -123,8 +127,8 @@ function esc(s) {
 function paisa(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
 function kab(t) {
   if (!t) return '—';
-  var d = new Date(t);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(t).toLocaleDateString('en-IN',
+    { day: 'numeric', month: 'short', year: 'numeric' });
 }
 function api(url, options) {
   options = options || {};
@@ -154,10 +158,10 @@ function boyBanao(b) {
   if (b.status === 'pending') {
     buttons =
       '<button class="btn green" onclick="statusBadlo(\'' + b._id + '\',\'active\')">✅ Approve</button>' +
-      '<button class="btn red" onclick="statusBadlo(\'' + b._id + '\',\'rejected\')">Reject</button>';
+      '<button class="btn red" onclick="statusBadlo(\'' + b._id + '\',\'block\')">Reject</button>';
   } else if (b.status === 'active') {
     buttons =
-      '<button class="btn red" onclick="statusBadlo(\'' + b._id + '\',\'blocked\')">Pause Account</button>';
+      '<button class="btn red" onclick="statusBadlo(\'' + b._id + '\',\'band\')">Pause Account</button>';
   } else {
     buttons =
       '<button class="btn green" onclick="statusBadlo(\'' + b._id + '\',\'active\')">✅ Activate Again</button>';
@@ -172,7 +176,8 @@ function boyBanao(b) {
       '<div class="b-info"><h3>' + esc(b.name) + '</h3>' +
       '<p>📱 ' + esc(b.phone) + (jagah ? ' • 📍 ' + esc(jagah) : '') + '</p></div>' +
       '<div class="chips">' +
-        '<span class="chip ' + esc(b.status) + '">' + esc(b.status) + '</span>' +
+        '<span class="chip ' + esc(b.status) + '">' +
+          (STATUS_NAAM[b.status] || esc(b.status)) + '</span>' +
         '<span class="chip ' + (b.online ? 'online' : 'offline') + '">' +
           (b.online ? '🟢 Online' : '⚪ Offline') + '</span>' +
       '</div>' +
@@ -200,7 +205,9 @@ function boyBanao(b) {
 function dikhao() {
   var khoj = document.getElementById('searchWala').value.trim().toLowerCase();
   var list = saare.filter(function (b) {
-    if (abhiStatus && b.status !== abhiStatus) return false;
+    if (abhiStatus === 'band') {
+      if (b.status !== 'band' && b.status !== 'block') return false;
+    } else if (abhiStatus && b.status !== abhiStatus) return false;
     if (!khoj) return true;
     return (b.name + ' ' + b.phone + ' ' + b.city).toLowerCase().indexOf(khoj) > -1;
   });
@@ -208,9 +215,7 @@ function dikhao() {
   if (!list.length) {
     document.getElementById('listWala').innerHTML =
       '<div class="khaali"><div class="big">🛵</div>' +
-      '<h2>' + (abhiStatus === 'pending'
-        ? 'No Pending Requests'
-        : 'Nothing Here Yet') + '</h2>' +
+      '<h2>' + (abhiStatus === 'pending' ? 'No Pending Requests' : 'Nothing Here Yet') + '</h2>' +
       '<p>' + (abhiStatus === 'pending'
         ? 'When someone creates a delivery partner account from their profile, the request will appear here for approval.'
         : 'No delivery partner found for this filter.') + '</p></div>';
@@ -227,7 +232,7 @@ async function loadKaro() {
     return;
   }
   try {
-    var data = await api('/api/admin/delivery/boys');
+    var data = await api('/api/admin/delivery');
     if (!data.success) {
       document.getElementById('listWala').innerHTML =
         '<div class="khaali"><div class="big">⚠️</div><h2>Could Not Load</h2>' +
@@ -246,13 +251,13 @@ async function loadKaro() {
 
 async function statusBadlo(id, status) {
   var wajah = '';
-  if (status === 'rejected' || status === 'blocked') {
+  if (status === 'block' || status === 'band') {
     wajah = prompt('Reason likho, partner ko yahi dikhega:') || '';
   } else if (!confirm('Is delivery partner ko approve kar dein?')) {
     return;
   }
   try {
-    var data = await api('/api/admin/delivery/boys/' + id + '/status', {
+    var data = await api('/api/admin/delivery/' + id + '/status', {
       method: 'PATCH',
       body: JSON.stringify({ status: status, rejectWajah: wajah })
     });
