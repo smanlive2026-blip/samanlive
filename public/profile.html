@@ -1,4 +1,5 @@
-<!-- LOCATION: public/profile.html - PROFILE - MY BILLS - V10 -->
+<!-- LOCATION: public/profile.html - PROFILE - DELIVERY - V11 -->
+<!-- V11 DELIVERY: Business wale hisse me Delivery Partner card - Admin approve kare tabhi Dashboard khulega -->
 <!-- V10 SERVICE: Business wale hisse me Service card - Admin approve kare tabhi Dashboard khulega -->
 <!-- V9: My Account me My Bills card - Hotel, Shop, My Home, Hospital sabke bill -->
 <!-- V8 HOTELLIVE: Business wale hisse ke andar hi EK Hotel card hai -->
@@ -49,6 +50,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .option-icon.myhome{background:#ffedd5}
 .option-icon.hotel{background:#ffedd5}
 .option-icon.service{background:#ffedd5}
+.option-icon.delivery{background:#fef3c7}
 .option-icon.bills{background:#fef3c7}
 .option-text{flex:1;min-width:0}
 .option-text h3{font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -106,6 +108,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <a href="/business.html" class="option-card"><div class="option-left"><div class="option-icon orange">💼</div><div class="option-text"><h3>Business - Join &amp; Earn</h3><p>Shop / Manager / SehatLive / My Home / HotelLive - Sab yahin se - Admin ko Request bhejo</p></div></div><div class="option-arrow">›</div></a>
     <a href="/hotellive/create.html" class="option-card" id="myHotelCard"><div class="option-left"><div class="option-icon hotel">🍽️</div><div class="option-text"><h3 id="myHotelTitle">HotelLive - Dhaba / Restaurant / Hotel</h3><p id="myHotelSub">Apna Dashboard banao - Apply karo, menu, table, order sab yahin</p></div></div><div class="option-arrow">›</div></a>
     <a href="/service/create.html" class="option-card" id="myServiceCard"><div class="option-left"><div class="option-icon service">🛠️</div><div class="option-text"><h3 id="myServiceTitle">Service - Karigar / Mistri / Salon</h3><p id="myServiceSub">Apna Service Account banao - Plumber, Mistri, Salon, Mechanic sab yahin</p></div></div><div class="option-arrow">›</div></a>
+    <a href="/delivery/create.html" class="option-card" id="myDeliveryCard"><div class="option-left"><div class="option-icon delivery">🛵</div><div class="option-text"><h3 id="myDeliveryTitle">Delivery Partner</h3><p id="myDeliverySub">Deliver in your city and earn on every order</p></div></div><div class="option-arrow">›</div></a>
 
     <div id="mySehatSection" style="display:none">
       <div class="opt-section">🏥 Mere SehatLive Accounts</div>
@@ -336,6 +339,31 @@ button{font-family:inherit;cursor:pointer;border:0}
       }
     }catch(e){}
   }
+  async function loadDeliveryBusiness(token){
+    try{
+      if(!token)return;
+      var res=await fetch('/api/delivery/my',{headers:{'Authorization':'Bearer '+token}});
+      var data=await res.json().catch(function(){return null;});
+      var boy=data&&data.data;
+      if(!boy)return;
+      var card=document.getElementById('myDeliveryCard');
+      var title=document.getElementById('myDeliveryTitle');
+      var sub=document.getElementById('myDeliverySub');
+      if(!card)return;
+      if(title)title.textContent=(boy.name||'Delivery Partner')+' - '+boy.city;
+      if(boy.status==='active'){
+        card.href='/delivery/dashboard.html';
+        if(sub)sub.textContent=(boy.online?'🟢 Online':'🔴 Offline')
+          +' • '+boy.totalDelivery+' deliveries • Open Dashboard';
+      }else if(boy.status==='block'||boy.status==='band'){
+        card.href='javascript:void(0)';
+        if(sub)sub.textContent='🔴 Account paused by admin';
+      }else{
+        card.href='javascript:void(0)';
+        if(sub)sub.textContent='⏳ Approval Pending - Dashboard will open after approval';
+      }
+    }catch(e){}
+  }
   window.addEventListener('DOMContentLoaded',async function(){
     var token=getToken();
     if(!token){
@@ -349,6 +377,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     loadSehatBusiness(token);
     loadHotelBusiness(token);
     loadServiceBusiness(token);
+    loadDeliveryBusiness(token);
     loadMyBills(token);
     try{
       var user=null;

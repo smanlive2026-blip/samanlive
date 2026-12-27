@@ -111,7 +111,7 @@ window.SLHistory = new SLHistory();
 
 class SLMasterLauncher {
   constructor(){
-    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V17 - ADDED SERVICE 4 PAGES - NO EXISTING FILE REMOVED
+    // LOCATION: public/admin-panel/_FULL-LAUNCHER.html - FILES LIST - V18 - ADDED DELIVERY 3 PAGES - NO EXISTING FILE REMOVED
     this.files = [
      {id:"index", name:"index.html", icon:"🏠", tag:"13 BTN MAIN", cat:"CORE"},
      {id:"dashboard", name:"dashboard.html", icon:"📊", tag:"ANALYTICS v99", cat:"CORE"},
@@ -162,6 +162,11 @@ class SLMasterLauncher {
      {id:"service-home", name:"Service App", icon:"🛠️", tag:"SERVICE - APP DEKHO", cat:"SERVICE", external:"/service/"},
      {id:"service-create", name:"Service Business", icon:"💼", tag:"SERVICE - NAYA KARIGAR JODO", cat:"SERVICE", external:"/service/create.html"},
      {id:"service-dashboard", name:"Service Dashboard", icon:"🧾", tag:"SERVICE - MALIK KA DASHBOARD", cat:"SERVICE", external:"/service/dashboard.html"},
+     // === DELIVERY - NAYA - V18 - Delivery Boy har sheher me banega - Left me Delivery dikhega, yahi se Approve karega tu ===
+     // RULE: Admin wala page admin-panel me hai, baaki /delivery/ me hai - isliye sab external hai, iframe me khulega, CSS nahi takrayegi
+     {id:"delivery-admin", name:"Delivery Partners", icon:"🛵", tag:"DELIVERY - PARTNER APPROVE", cat:"DELIVERY", external:"/admin-panel/delivery-boys.html"},
+     {id:"delivery-create", name:"Delivery Registration", icon:"💼", tag:"DELIVERY - NAYA PARTNER JODO", cat:"DELIVERY", external:"/delivery/create.html"},
+     {id:"delivery-dashboard", name:"Delivery Dashboard", icon:"🧾", tag:"DELIVERY - PARTNER KA DASHBOARD", cat:"DELIVERY", external:"/delivery/dashboard.html"},
     ];
     this.currentPage = localStorage.getItem('sl_last_page') || 'index';
     this._pageScripts = [];

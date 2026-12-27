@@ -171,6 +171,7 @@ const executiveRoutes = require('./routes/executiveRoutes');
 const productPoolRoutes = require('./routes/productPoolRoutes');
 const areaDemandRoutes = require('./routes/areaDemandRoutes');
 const userAddressRoutes = require('./routes/user.address.routes');
+//const ModuleUse = require('../../models/module/ModuleUse');
 
 // ==================== MIDDLEWARE - V27 - limit 50mb -> 2mb - base64 bomb band ====================
 app.use(compression());
@@ -301,6 +302,9 @@ app.use('/api/common/wishlist', require('./routes/common/wishlist'));
 app.use('/api/media', require('./routes/media'));
 app.use('/api/upload', require('./routes/media')); // /api/upload/upload-pic - profile pic
 
+app.use('/api/delivery', require('./routes/delivery/delivery.routes'));
+app.use('/api/admin/delivery', require('./routes/delivery/admin-delivery.routes'));
+
 // 4. REST SHOP ROUTES
 app.use('/api/shops', fruitItemRoutes);
 app.use('/api/shop-view', shopViewRoutes);
@@ -403,6 +407,7 @@ app.use('/api/hotel/review',  require('./routes/hotel/review.routes'));
 // service
 app.use('/api/service', require('./routes/service/service.routes'));
 app.use('/api/admin/service', require('./routes/service/service-admin.routes'));
+app.use('/api/modules', require('./routes/module/module.routes'));
 
 app.get('/admin/:page', (req, res) => {
     const filePath = path.join(__dirname, `../public/admin-panel/${req.params.page}.html`);

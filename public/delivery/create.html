@@ -1,0 +1,231 @@
+<!-- LOCATION: public/delivery/create.html - V1 - DELIVERY PARTNER REGISTRATION - FULL CODE -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Become a Delivery Partner - SAMANLIVE</title>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding:16px 12px 42px}
+.wrap{max-width:920px;margin:0 auto}
+.hero{background:linear-gradient(135deg,#f59e0b,#0f172a 135%);color:#fff;border-radius:24px;padding:24px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.13);right:-85px;top:-105px}
+.hero h1{font-size:27px;position:relative;z-index:1}
+.hero p{font-size:13px;opacity:.94;font-weight:600;margin-top:7px;position:relative;z-index:1;line-height:1.65;max-width:620px}
+.points{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.point{background:#fff;border-radius:17px;padding:15px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.point .ic{font-size:25px}
+.point b{display:block;font-size:14px;margin-top:8px}
+.point span{font-size:12px;color:#64748b;font-weight:700;line-height:1.55;display:block;margin-top:4px}
+.card{background:#fff;border-radius:22px;padding:22px;margin-top:14px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.card h2{font-size:19px}
+.card .sub{font-size:12px;color:#64748b;font-weight:700;margin-top:5px;line-height:1.6}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:18px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;font-weight:900;color:#475569;text-transform:uppercase;letter-spacing:.04em}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid #e2e8f0;border-radius:13px;padding:13px;font-size:15px;font-weight:700;outline:none;background:#fff}
+.field textarea{resize:vertical;min-height:74px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+.submit{width:100%;border:none;background:#0f172a;color:#fff;padding:16px;border-radius:15px;font-size:16px;font-weight:900;cursor:pointer;margin-top:17px}
+.submit:disabled{opacity:.6;cursor:not-allowed}
+.message{display:none;border-radius:14px;padding:14px;font-weight:800;font-size:13px;line-height:1.65;margin-top:14px}
+.message.ok{display:block;background:#dcfce7;color:#166534}
+.message.err{display:block;background:#fee2e2;color:#991b1b}
+.status-box{text-align:center;padding:12px 4px}
+.status-box .big{font-size:52px}
+.status-box h2{margin-top:10px}
+.status-box p{font-size:13px;color:#64748b;font-weight:700;line-height:1.7;margin-top:7px}
+.status-box a{display:inline-block;margin-top:16px;background:#0f172a;color:#fff;text-decoration:none;padding:14px 22px;border-radius:14px;font-weight:900}
+@media(max-width:680px){
+  .hero{padding:20px}
+  .hero h1{font-size:23px}
+  .points{grid-template-columns:1fr}
+  .form{grid-template-columns:1fr}
+  .card{padding:18px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <h1>🛵 Become a Delivery Partner</h1>
+    <p>Deliver orders from nearby shops, restaurants and businesses in your city. Go online when you are ready, accept requests and earn on every delivery.</p>
+  </header>
+
+  <section class="points">
+    <article class="point">
+      <div class="ic">📍</div>
+      <b>Work in Your City</b>
+      <span>You will only receive delivery requests from your own city.</span>
+    </article>
+    <article class="point">
+      <div class="ic">🟢</div>
+      <b>You Choose Your Time</b>
+      <span>Go online or offline anytime from your dashboard.</span>
+    </article>
+    <article class="point">
+      <div class="ic">💰</div>
+      <b>Earn on Every Delivery</b>
+      <span>Your earning is shown before you accept a request.</span>
+    </article>
+  </section>
+
+  <section class="card" id="cardWala">
+    <h2>Partner Registration</h2>
+    <p class="sub">Fill in your details. Your account will be activated after admin approval.</p>
+
+    <form class="form" id="formWala" onsubmit="submitKaro(event)">
+      <div class="field">
+        <label>Full Name *</label>
+        <input id="name" placeholder="Your full name" required>
+      </div>
+      <div class="field">
+        <label>Mobile Number *</label>
+        <input id="phone" placeholder="10 digit mobile number" maxlength="10" inputmode="numeric" required>
+      </div>
+      <div class="field">
+        <label>City *</label>
+        <input id="city" placeholder="City where you will deliver" required>
+      </div>
+      <div class="field">
+        <label>Area</label>
+        <input id="area" placeholder="Your area or locality">
+      </div>
+      <div class="field">
+        <label>Vehicle *</label>
+        <select id="vehicle">
+          <option value="bike">Bike</option>
+          <option value="scooty">Scooty</option>
+          <option value="cycle">Cycle</option>
+          <option value="auto">Auto</option>
+          <option value="car">Car</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Vehicle Number</label>
+        <input id="vehicleNumber" placeholder="Example: UP93 AB 1234">
+      </div>
+      <div class="field full">
+        <label>Full Address</label>
+        <textarea id="address" placeholder="House number, street, landmark"></textarea>
+      </div>
+      <div class="field full">
+        <button class="submit" id="submitBtn" type="submit">Create Delivery Account</button>
+      </div>
+    </form>
+
+    <div class="message" id="message"></div>
+  </section>
+</main>
+
+<script>
+function getToken() {
+  try {
+    if (window.AuthCore && window.AuthCore.getToken)
+      return window.AuthCore.getToken() || '';
+  } catch (e) {}
+  if (window.USER_TOKEN) return window.USER_TOKEN;
+  try {
+    var m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if (m) return decodeURIComponent(m[1]);
+  } catch (e) {}
+  return '';
+}
+
+async function api(url, options) {
+  options = options || {};
+  options.headers = Object.assign(
+    { 'Content-Type': 'application/json' }, options.headers || {});
+  var token = getToken();
+  if (token) options.headers['Authorization'] = 'Bearer ' + token;
+  var response = await fetch(url, options);
+  var data = await response.json().catch(function () { return {}; });
+  if (!response.ok || data.success === false)
+    throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data;
+}
+
+function messageDikhao(text, ok) {
+  var el = document.getElementById('message');
+  el.textContent = text;
+  el.className = 'message ' + (ok ? 'ok' : 'err');
+}
+
+function statusDikhao(boy) {
+  var views = {
+    pending: ['⏳', 'Approval Pending',
+      'Your account has been created. You will be able to go online and receive delivery requests after admin approval.'],
+    active: ['✅', 'Your Account Is Active',
+      'Open your dashboard, go online and start accepting delivery requests in ' + boy.city + '.'],
+    band: ['🔴', 'Account Paused',
+      boy.rejectWajah || 'Your account has been paused by the admin.'],
+    block: ['⛔', 'Account Blocked',
+      boy.rejectWajah || 'Your account has been blocked by the admin.']
+  };
+  var view = views[boy.status] || views.pending;
+  document.getElementById('cardWala').innerHTML =
+    '<div class="status-box">' +
+      '<div class="big">' + view[0] + '</div>' +
+      '<h2>' + view[1] + '</h2>' +
+      '<p>' + view[2] + '</p>' +
+      '<a href="/delivery/dashboard.html">Open Dashboard</a>' +
+    '</div>';
+}
+
+async function submitKaro(event) {
+  event.preventDefault();
+
+  if (!getToken()) {
+    messageDikhao('Please log in first, then create your delivery account.', false);
+    setTimeout(function () {
+      location.href = '/?login=1&redirect=' + encodeURIComponent('/delivery/create.html');
+    }, 900);
+    return;
+  }
+
+  var phone = document.getElementById('phone').value.replace(/\D/g, '').slice(-10);
+  if (phone.length !== 10) {
+    messageDikhao('Please enter a valid 10 digit mobile number.', false);
+    return;
+  }
+
+  var btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Creating Account...';
+
+  try {
+    var result = await api('/api/delivery/create', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('name').value.trim(),
+        phone: phone,
+        city: document.getElementById('city').value.trim(),
+        area: document.getElementById('area').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        vehicle: document.getElementById('vehicle').value,
+        vehicleNumber: document.getElementById('vehicleNumber').value.trim()
+      })
+    });
+    statusDikhao(result.data);
+  } catch (e) {
+    messageDikhao(e.message, false);
+    btn.disabled = false;
+    btn.textContent = 'Create Delivery Account';
+  }
+}
+
+async function pehleCheckKaro() {
+  if (!getToken()) return;
+  try {
+    var result = await api('/api/delivery/my');
+    if (result.data) statusDikhao(result.data);
+  } catch (e) {}
+}
+
+pehleCheckKaro();
+</script>
+</body>
+</html>

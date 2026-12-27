@@ -1,0 +1,374 @@
+<!-- LOCATION: public/delivery/dashboard.html - V1 - DELIVERY PARTNER DASHBOARD - FULL CODE -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery Dashboard - SAMANLIVE</title>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding:16px 12px 42px}
+.wrap{max-width:1080px;margin:0 auto}
+.hero{background:linear-gradient(135deg,#f59e0b,#0f172a 135%);color:#fff;border-radius:24px;padding:22px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.13);right:-85px;top:-105px}
+.hero-row{display:flex;justify-content:space-between;align-items:center;gap:14px;position:relative;z-index:1;flex-wrap:wrap}
+.hero h1{font-size:25px}
+.hero p{font-size:13px;opacity:.94;font-weight:600;margin-top:6px;line-height:1.6}
+.online-btn{border:none;padding:14px 20px;border-radius:999px;font-size:15px;font-weight:900;cursor:pointer;background:#fff;color:#0f172a;flex-shrink:0}
+.online-btn.on{background:#16a34a;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.stat{background:#fff;border-radius:17px;padding:16px 8px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.stat b{display:block;font-size:21px}
+.stat span{font-size:10px;color:#64748b;font-weight:900;letter-spacing:.04em}
+.tabs{display:flex;gap:8px;margin-top:16px;overflow:auto}
+.tab{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:11px 17px;border-radius:999px;font-weight:900;cursor:pointer}
+.tab.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:14px}
+.card{background:#fff;border-radius:20px;padding:17px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.card-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.card b.title{font-size:16px;line-height:1.35;display:block}
+.sub{font-size:12px;color:#64748b;font-weight:700;line-height:1.6;margin-top:3px}
+.earn{background:#dcfce7;color:#166534;font-weight:900;padding:8px 11px;border-radius:12px;white-space:nowrap}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:11px;font-weight:900;padding:6px 9px;border-radius:999px;background:#f1f5f9}
+.tag.new{background:#fef3c7;color:#92400e}
+.tag.accepted{background:#dbeafe;color:#1e40af}
+.tag.picked{background:#ede9fe;color:#5b21b6}
+.tag.delivered{background:#dcfce7;color:#166534}
+.tag.cancel{background:#fee2e2;color:#991b1b}
+.route{margin-top:13px;background:#f8fafc;border-radius:15px;padding:13px}
+.route div{font-size:13px;font-weight:700;line-height:1.65}
+.route small{display:block;font-size:10px;color:#94a3b8;font-weight:900;letter-spacing:.05em}
+.route .line{border-left:2px dashed #cbd5e1;height:16px;margin:5px 0 5px 7px}
+.items{font-size:13px;color:#475569;font-weight:700;line-height:1.65;margin-top:11px}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btns button,.btns a{flex:1;min-width:92px;text-align:center;text-decoration:none;border:none;padding:13px 8px;border-radius:13px;font-weight:900;cursor:pointer;font-size:13px}
+.accept{background:#16a34a;color:#fff}
+.primary{background:#0f172a;color:#fff}
+.call{background:#dcfce7;color:#0f172a}
+.map{background:#dbeafe;color:#0f172a}
+.otp-row{display:flex;gap:8px;margin-top:14px}
+.otp-row input{flex:1;min-width:0;border:1.5px solid #e2e8f0;border-radius:13px;padding:13px;font-size:17px;font-weight:900;text-align:center;letter-spacing:.35em;outline:none}
+.otp-row button{border:none;background:#16a34a;color:#fff;padding:13px 17px;border-radius:13px;font-weight:900;cursor:pointer}
+.empty{text-align:center;padding:42px 16px;color:#94a3b8;font-weight:900;line-height:1.8;background:#fff;border-radius:20px;margin-top:14px}
+.empty a{color:#0f172a}
+.spin{width:40px;height:40px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:0 auto 13px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:680px){
+  .hero{padding:19px}
+  .hero h1{font-size:22px}
+  .online-btn{width:100%}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="hero-row">
+      <div>
+        <h1>🛵 Delivery Dashboard</h1>
+        <p id="heroSub">Loading your account...</p>
+      </div>
+      <button class="online-btn" id="onlineBtn" onclick="onlineBadlo()">Go Online</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <nav class="tabs">
+    <button class="tab on" id="tab-new" onclick="tabChuno('new')">New Requests</button>
+    <button class="tab" id="tab-active" onclick="tabChuno('active')">My Deliveries</button>
+    <button class="tab" id="tab-done" onclick="tabChuno('done')">Completed</button>
+  </nav>
+
+  <section id="listWala">
+    <div class="empty"><div class="spin"></div>Loading...</div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var boy = null;
+var currentTab = 'new';
+
+function getToken() {
+  try {
+    if (window.AuthCore && window.AuthCore.getToken)
+      return window.AuthCore.getToken() || '';
+  } catch (e) {}
+  if (window.USER_TOKEN) return window.USER_TOKEN;
+  try {
+    var m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if (m) return decodeURIComponent(m[1]);
+  } catch (e) {}
+  return '';
+}
+
+async function api(url, options) {
+  options = options || {};
+  options.headers = Object.assign(
+    { 'Content-Type': 'application/json' }, options.headers || {});
+  var token = getToken();
+  if (token) options.headers['Authorization'] = 'Bearer ' + token;
+  var response = await fetch(url, options);
+  var data = await response.json().catch(function () { return {}; });
+  if (!response.ok || data.success === false)
+    throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data;
+}
+
+function paisa(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+function esc(x) {
+  return String(x || '').replace(/[&<>"']/g, function (c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function toast(message) {
+  var el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  setTimeout(function () { el.classList.remove('show'); }, 2400);
+}
+
+var BUSINESS = {
+  shop: '🛒 Shop', hotel: '🍽️ Restaurant', service: '🛠️ Service',
+  myhome: '🏠 My Home', other: '📦 Business'
+};
+var STATUS = {
+  new: 'New Request', accepted: 'Accepted', picked: 'Picked Up',
+  delivered: 'Delivered', cancel: 'Cancelled'
+};
+
+function headerBanao() {
+  if (!boy) return;
+  document.getElementById('heroSub').textContent =
+    boy.name + ' • ' + boy.city + (boy.area ? ', ' + boy.area : '') +
+    ' • ' + boy.vehicle.charAt(0).toUpperCase() + boy.vehicle.slice(1) +
+    (boy.status !== 'active' ? ' • Approval Pending' : '');
+
+  var btn = document.getElementById('onlineBtn');
+  btn.textContent = boy.online ? '🟢 Online' : 'Go Online';
+  btn.className = 'online-btn' + (boy.online ? ' on' : '');
+
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><b>' + (boy.online ? '🟢' : '🔴') + '</b><span>' +
+      (boy.online ? 'ONLINE' : 'OFFLINE') + '</span></div>' +
+    '<div class="stat"><b>' + boy.totalDelivery + '</b><span>DELIVERIES</span></div>' +
+    '<div class="stat"><b>' + paisa(boy.totalEarning) + '</b><span>TOTAL EARNING</span></div>' +
+    '<div class="stat"><b>' + (boy.rating ? boy.rating.toFixed(1) + ' ⭐' : '-') +
+      '</b><span>RATING</span></div>';
+}
+
+function cardBanao(r) {
+  var mapLink = r.drop && r.drop.lat
+    ? 'https://www.google.com/maps/dir/?api=1&destination=' + r.drop.lat + ',' + r.drop.lng
+    : 'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent((r.drop && r.drop.address) || r.city);
+
+  var buttons = '';
+  if (r.status === 'new') {
+    buttons = '<div class="btns">' +
+      '<button class="accept" onclick="acceptKaro(\'' + r._id + '\')">Accept Request</button>' +
+      '</div>';
+  } else if (r.status === 'accepted') {
+    buttons = '<div class="btns">' +
+      '<a class="call" href="tel:' + esc(r.pickup.phone || r.customerPhone) + '">📞 Call</a>' +
+      '<a class="map" target="_blank" href="' + mapLink + '">🗺️ Directions</a>' +
+      '<button class="primary" onclick="statusBadlo(\'' + r._id + '\',\'picked\')">Picked Up</button>' +
+      '</div>';
+  } else if (r.status === 'picked') {
+    buttons = '<div class="btns">' +
+      '<a class="call" href="tel:' + esc(r.customerPhone) + '">📞 Call Customer</a>' +
+      '<a class="map" target="_blank" href="' + mapLink + '">🗺️ Directions</a>' +
+      '</div>' +
+      '<div class="otp-row">' +
+      '<input id="otp-' + r._id + '" placeholder="OTP" maxlength="4" inputmode="numeric">' +
+      '<button onclick="deliveredKaro(\'' + r._id + '\')">Delivered</button>' +
+      '</div>';
+  }
+
+  return '<article class="card">' +
+    '<div class="card-top">' +
+      '<div>' +
+        '<b class="title">' + esc(r.businessName || BUSINESS[r.businessType]) + '</b>' +
+        '<div class="sub">' + r.requestNo + ' • ' +
+          new Date(r.createdAt).toLocaleString('en-IN') + '</div>' +
+      '</div>' +
+      '<div class="earn">' + paisa(r.boyEarning) + '</div>' +
+    '</div>' +
+    '<div class="tags">' +
+      '<span class="tag ' + r.status + '">' + STATUS[r.status] + '</span>' +
+      '<span class="tag">' + (BUSINESS[r.businessType] || 'Business') + '</span>' +
+      (r.distanceKm ? '<span class="tag">' + r.distanceKm + ' km</span>' : '') +
+      (r.collectAmount
+        ? '<span class="tag">Collect ' + paisa(r.collectAmount) + '</span>'
+        : '<span class="tag">Already Paid</span>') +
+    '</div>' +
+    '<div class="route">' +
+      '<div><small>PICK UP FROM</small>' +
+        esc(r.pickup.address || r.businessName || r.city) + '</div>' +
+      '<div class="line"></div>' +
+      '<div><small>DELIVER TO</small>' +
+        esc(r.customer) + ' • ' + esc(r.customerPhone) + '<br>' +
+        esc(r.drop.address || r.city) + '</div>' +
+    '</div>' +
+    (r.items ? '<div class="items">📦 ' + esc(r.items) + '</div>' : '') +
+    (r.note ? '<div class="items">📝 ' + esc(r.note) + '</div>' : '') +
+    buttons +
+  '</article>';
+}
+
+async function listLao() {
+  var container = document.getElementById('listWala');
+  try {
+    var list = [];
+
+    if (currentTab === 'new') {
+      var result = await api('/api/delivery/requests');
+      if (!result.online) {
+        container.innerHTML = '<div class="empty">You are offline 🔴<br>' +
+          'Go online to receive delivery requests in ' + esc(boy.city) + '.</div>';
+        return;
+      }
+      list = result.data || [];
+    } else {
+      var mine = await api('/api/delivery/my-requests');
+      list = (mine.data || []).filter(function (r) {
+        return currentTab === 'active'
+          ? ['accepted', 'picked'].includes(r.status)
+          : ['delivered', 'cancel'].includes(r.status);
+      });
+    }
+
+    container.innerHTML = list.length
+      ? '<section class="grid">' + list.map(cardBanao).join('') + '</section>'
+      : '<div class="empty">' +
+        (currentTab === 'new'
+          ? 'No new requests right now.<br>Stay online, requests from ' + esc(boy.city) + ' will appear here.'
+          : 'Nothing here yet.') +
+        '</div>';
+  } catch (e) {
+    container.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  }
+}
+
+function tabChuno(tab) {
+  currentTab = tab;
+  ['new', 'active', 'done'].forEach(function (t) {
+    document.getElementById('tab-' + t).className =
+      'tab' + (t === tab ? ' on' : '');
+  });
+  listLao();
+}
+
+async function onlineBadlo() {
+  try {
+    var body = { online: !boy.online };
+    if (body.online && navigator.geolocation) {
+      await new Promise(function (resolve) {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          body.lat = pos.coords.latitude;
+          body.lng = pos.coords.longitude;
+          resolve();
+        }, resolve, { timeout: 4000 });
+      });
+    }
+    var result = await api('/api/delivery/online', {
+      method: 'PATCH',
+      body: JSON.stringify(body)
+    });
+    boy.online = result.online;
+    headerBanao();
+    toast(result.message);
+    listLao();
+  } catch (e) { toast(e.message); }
+}
+
+async function acceptKaro(id) {
+  try {
+    await api('/api/delivery/requests/' + id + '/accept', {
+      method: 'POST', body: '{}'
+    });
+    toast('Request accepted');
+    tabChuno('active');
+  } catch (e) {
+    toast(e.message);
+    listLao();
+  }
+}
+
+async function statusBadlo(id, status) {
+  try {
+    await api('/api/delivery/requests/' + id + '/status', {
+      method: 'PATCH',
+      body: JSON.stringify({ status: status })
+    });
+    toast('Updated');
+    listLao();
+  } catch (e) { toast(e.message); }
+}
+
+async function deliveredKaro(id) {
+  var otp = document.getElementById('otp-' + id).value.trim();
+  if (otp.length !== 4) { toast('Enter the 4 digit OTP'); return; }
+  try {
+    await api('/api/delivery/requests/' + id + '/status', {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'delivered', otp: otp })
+    });
+    toast('Delivery completed');
+    await accountLao();
+    tabChuno('done');
+  } catch (e) { toast(e.message); }
+}
+
+async function accountLao() {
+  var result = await api('/api/delivery/my');
+  boy = result.data;
+  headerBanao();
+  return boy;
+}
+
+async function shuruKaro() {
+  if (!getToken()) {
+    document.getElementById('listWala').innerHTML =
+      '<div class="empty">Please log in first.<br>' +
+      '<a href="/?login=1&redirect=' +
+      encodeURIComponent('/delivery/dashboard.html') + '">Log In</a></div>';
+    return;
+  }
+  try {
+    await accountLao();
+    if (!boy) {
+      document.getElementById('heroSub').textContent = 'No delivery account found';
+      document.getElementById('listWala').innerHTML =
+        '<div class="empty">You do not have a delivery account yet.<br>' +
+        '<a href="/delivery/create.html">Create Delivery Account</a></div>';
+      return;
+    }
+    if (boy.status === 'pending') {
+      document.getElementById('listWala').innerHTML =
+        '<div class="empty">⏳ Approval Pending<br>' +
+        'You will be able to go online after admin approval.</div>';
+      return;
+    }
+    listLao();
+    setInterval(function () {
+      if (currentTab === 'new' && boy && boy.online) listLao();
+    }, 15000);
+  } catch (e) {
+    document.getElementById('listWala').innerHTML =
+      '<div class="empty">' + esc(e.message) + '</div>';
+  }
+}
+
+shuruKaro();
+</script>
+</body>
+</html>
