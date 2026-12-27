@@ -1,7 +1,8 @@
-// LOCATION: server/models/delivery/DeliveryRequest.js - V1 - COMMON DELIVERY REQUEST - FULL CODE
+// LOCATION: server/models/delivery/DeliveryRequest.js - V2 - CUSTOMER TRACKING - FULL CODE
 // Nearby Shop, Hotel, Service, My Home - sabki delivery request yahin aayegi.
 // Request sheher ke online delivery boy ko dikhegi,
 // jo pehle accept karega kaam uska ho jayega.
+// V2: customerId joda, taaki customer ko apna order Delivery page par dikhe.
 
 const mongoose = require('mongoose');
 
@@ -29,9 +30,15 @@ const deliveryRequestSchema = new mongoose.Schema({
     lng: { type: Number, default: 0 }
   },
 
-  // Kahan dena hai
+  // Kahan dena hai, aur kis customer ka hai
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+    index: true
+  },
   customer: { type: String, required: true, trim: true },
-  customerPhone: { type: String, required: true, trim: true },
+  customerPhone: { type: String, required: true, trim: true, index: true },
   drop: {
     address: { type: String, default: '', trim: true },
     lat: { type: Number, default: 0 },
@@ -103,6 +110,20 @@ deliveryRequestSchema.statics.mereKaam = async function (boyId, status) {
   const q = { assignedBoy: boyId };
   if (status) q.status = status;
   return this.find(q).sort({ createdAt: -1 }).limit(100).lean();
+};
+
+// Customer ke apne order, Delivery page par flow dikhane ke liye
+deliveryRequestSchema.statics.customerKeOrder = async function (customerId, phone) {
+  const or = [];
+  if (customerId) or.push({ customerId });
+  if (phone) or.push({ customerPhone: phone });
+  if (!or.length) return [];
+  return this.find({ $or: or })
+    .populate('assignedBoy', 'name phone vehicle vehicleNumber photo')
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .select('+otp')
+    .lean();
 };
 
 module.exports = mongoose.models.DeliveryRequest ||

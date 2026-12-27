@@ -1,4 +1,6 @@
-<!-- LOCATION: public/admin-panel/delivery-boys.html - V1 - DELIVERY PARTNER ADMIN - FULL CODE -->
+<!-- LOCATION: public/admin-panel/delivery-boys.html - V2 - ADMIN TOKEN FIX - FULL CODE -->
+<!-- V2: Admin token adminToken naam se rakha hai, pehle wahi padhega. -->
+<!-- Isi wajah se partner ki request admin ko dikh nahi rahi thi. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,58 +10,55 @@
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
-body{background:#f1f5f9;color:#0f172a;padding:16px 12px 42px}
-.wrap{max-width:1080px;margin:0 auto}
-.hero{background:linear-gradient(135deg,#f59e0b,#0f172a 135%);color:#fff;border-radius:24px;padding:22px;position:relative;overflow:hidden}
-.hero:after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.13);right:-85px;top:-105px}
-.hero h1{font-size:25px;position:relative;z-index:1}
-.hero p{font-size:13px;opacity:.94;font-weight:600;margin-top:6px;position:relative;z-index:1;line-height:1.65}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
-.stat{background:#fff;border-radius:17px;padding:16px 8px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06);cursor:pointer}
-.stat b{display:block;font-size:21px}
-.stat span{font-size:10px;color:#64748b;font-weight:900;letter-spacing:.04em}
-.stat.pending b{color:#d97706}
-.stat.active b{color:#16a34a}
-.stat.online b{color:#0891b2}
-.bar{display:flex;gap:9px;margin-top:15px;flex-wrap:wrap}
-.tabs{display:flex;gap:8px;overflow:auto;flex:1}
-.tab{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:11px 16px;border-radius:999px;font-weight:900;cursor:pointer}
+body{background:#f1f5f9;color:#0f172a;padding:18px 14px 42px}
+.wrap{max-width:1100px;margin:0 auto}
+.hero{background:linear-gradient(135deg,#0f172a,#f59e0b 150%);color:#fff;border-radius:22px;padding:22px}
+.hero h1{font-size:24px}
+.hero p{font-size:13px;opacity:.92;font-weight:600;margin-top:6px;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:14px}
+.stat{background:#fff;border-radius:17px;padding:16px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.stat small{display:block;font-size:11px;color:#64748b;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.stat b{display:block;font-size:26px;margin-top:7px}
+.tabs{display:flex;gap:8px;margin-top:16px;overflow:auto;padding-bottom:3px}
+.tab{flex:none;border:1px solid #e2e8f0;background:#fff;color:#334155;padding:11px 17px;border-radius:999px;font-weight:900;cursor:pointer;font-size:13px}
 .tab.on{background:#0f172a;color:#fff;border-color:#0f172a}
-.search{background:#fff;border-radius:999px;padding:5px 7px;display:flex;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.06)}
-.search input{border:none;outline:none;padding:10px;font-weight:700;font-size:15px;width:185px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:14px}
-.card{background:#fff;border-radius:20px;padding:17px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
-.top{display:flex;gap:12px;align-items:center}
-.avatar{width:55px;height:55px;border-radius:17px;background:#fef3c7;display:grid;place-items:center;font-size:29px;flex-shrink:0}
-.card b.name{font-size:17px;line-height:1.3;display:block}
-.sub{font-size:12px;color:#64748b;font-weight:700;line-height:1.6;margin-top:3px}
-.tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-.tag{font-size:11px;font-weight:900;padding:6px 9px;border-radius:999px;background:#f1f5f9}
-.tag.pending{background:#fef3c7;color:#92400e}
-.tag.active{background:#dcfce7;color:#166534}
-.tag.band{background:#e2e8f0;color:#475569}
-.tag.block{background:#fee2e2;color:#991b1b}
-.tag.online{background:#cffafe;color:#155e75}
-.address{font-size:13px;color:#475569;font-weight:700;line-height:1.65;margin-top:11px;background:#f8fafc;border-radius:13px;padding:11px}
-.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.btns button,.btns a{flex:1;min-width:76px;text-align:center;text-decoration:none;border:none;padding:12px 8px;border-radius:13px;font-weight:900;cursor:pointer;font-size:13px}
-.approve{background:#16a34a;color:#fff}
-.pause{background:#e2e8f0;color:#0f172a}
-.block{background:#fee2e2;color:#991b1b}
-.call{background:#dcfce7;color:#0f172a}
-.remove{background:#fff;color:#dc2626;border:1.5px solid #fecaca!important}
-.empty{text-align:center;padding:42px 16px;color:#94a3b8;font-weight:900;line-height:1.8;background:#fff;border-radius:20px;margin-top:14px}
-.spin{width:40px;height:40px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:0 auto 13px;animation:g .8s linear infinite}
+.search{width:100%;margin-top:12px;padding:14px 16px;border:1px solid #e2e8f0;border-radius:14px;font-weight:700;font-size:14px;background:#fff}
+.list{margin-top:14px;display:grid;gap:11px}
+.boy{background:#fff;border-radius:19px;padding:17px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.b-top{display:flex;gap:13px;align-items:flex-start}
+.av{width:54px;height:54px;border-radius:17px;background:#0f172a;color:#fff;display:grid;place-items:center;font-size:26px;flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.b-info{flex:1;min-width:0}
+.b-info h3{font-size:16px}
+.b-info p{font-size:12px;color:#64748b;font-weight:700;line-height:1.7;margin-top:3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.chip{padding:6px 11px;border-radius:999px;font-size:11px;font-weight:900}
+.chip.pending{background:#fef3c7;color:#92400e}
+.chip.active{background:#dcfce7;color:#166534}
+.chip.blocked,.chip.rejected{background:#fee2e2;color:#b91c1c}
+.chip.online{background:#dcfce7;color:#166534}
+.chip.offline{background:#f1f5f9;color:#64748b}
+.rows{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+.cell{background:#f8fafc;border-radius:13px;padding:11px}
+.cell small{display:block;font-size:10px;color:#64748b;font-weight:900;text-transform:uppercase}
+.cell b{display:block;font-size:13px;margin-top:4px;line-height:1.5;word-break:break-word}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{border:none;padding:12px 18px;border-radius:12px;font-weight:900;cursor:pointer;font-size:13px;text-decoration:none;display:inline-block}
+.btn.green{background:#16a34a;color:#fff}
+.btn.red{background:#fee2e2;color:#b91c1c}
+.btn.dark{background:#0f172a;color:#fff}
+.btn.light{background:#f1f5f9;color:#0f172a}
+.khaali{background:#fff;border-radius:20px;padding:42px 20px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.khaali .big{font-size:52px}
+.khaali h2{font-size:19px;margin-top:12px}
+.khaali p{font-size:13px;color:#64748b;font-weight:700;line-height:1.75;margin-top:8px;max-width:520px;margin-left:auto;margin-right:auto}
+.spin{width:38px;height:38px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:8px auto;animation:g .8s linear infinite}
 @keyframes g{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
-.toast.show{opacity:1;transform:translateX(-50%)}
-@media(max-width:680px){
-  .hero{padding:19px}
-  .hero h1{font-size:22px}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .grid{grid-template-columns:1fr}
-  .search{width:100%}
-  .search input{flex:1;width:auto}
+@media(max-width:760px){
+  .stats{grid-template-columns:1fr 1fr}
+  .rows{grid-template-columns:1fr 1fr}
+  .chips{flex-direction:column;align-items:flex-end}
+  .btn{flex:1;text-align:center}
 }
 </style>
 </head>
@@ -67,48 +66,47 @@ body{background:#f1f5f9;color:#0f172a;padding:16px 12px 42px}
 <main class="wrap">
   <header class="hero">
     <h1>🛵 Delivery Partners</h1>
-    <p>Approve new delivery partners. Only approved partners can go online and receive delivery requests.</p>
+    <p>Approve new delivery partners, check who is online, and pause an account if needed. A partner can go online only after approval.</p>
   </header>
 
-  <section class="stats" id="stats"></section>
+  <section class="stats">
+    <article class="stat"><small>Pending Approval</small><b id="stPending">0</b></article>
+    <article class="stat"><small>Active Partners</small><b id="stActive">0</b></article>
+    <article class="stat"><small>Online Now</small><b id="stOnline">0</b></article>
+    <article class="stat"><small>Total Partners</small><b id="stTotal">0</b></article>
+  </section>
 
-  <div class="bar">
-    <nav class="tabs" id="tabs"></nav>
-    <div class="search"><span>🔍</span>
-      <input id="searchInput" placeholder="Search name or mobile" oninput="onSearch()">
-    </div>
-  </div>
+  <nav class="tabs" id="tabsWala">
+    <button class="tab on" data-status="pending">⏳ Pending</button>
+    <button class="tab" data-status="active">✅ Active</button>
+    <button class="tab" data-status="blocked">🔴 Paused</button>
+    <button class="tab" data-status="">All</button>
+  </nav>
 
-  <section id="listWala">
-    <div class="empty"><div class="spin"></div>Loading...</div>
+  <input class="search" id="searchWala" placeholder="Search by name, mobile number or city">
+
+  <section class="list" id="listWala">
+    <div class="khaali"><div class="spin"></div><p>Loading delivery partners...</p></div>
   </section>
 </main>
 
-<div class="toast" id="toast"></div>
-
 <script>
-var selectedStatus = 'pending';
-var searchTimer = null;
-var TABS = [
-  ['pending', '⏳ Pending'],
-  ['active', '✅ Active'],
-  ['band', '🔴 Paused'],
-  ['block', '⛔ Blocked'],
-  ['all', 'All']
-];
-var VEHICLE = {
-  cycle: '🚲 Cycle', bike: '🏍️ Bike', scooty: '🛵 Scooty',
-  auto: '🛺 Auto', car: '🚗 Car'
-};
-var STATUS = {
-  pending: '⏳ Pending', active: '✅ Active',
-  band: '🔴 Paused', block: '⛔ Blocked'
-};
+var saare = [];
+var abhiStatus = 'pending';
 
 function getToken() {
+  // Admin ka token is project me adminToken naam se rakha hai, pehle wahi
   try {
-    if (window.AuthCore && window.AuthCore.getToken)
-      return window.AuthCore.getToken() || '';
+    var t = localStorage.getItem('adminToken') ||
+            localStorage.getItem('token') ||
+            localStorage.getItem('userToken') || '';
+    if (t) return t;
+  } catch (e) {}
+  try {
+    if (window.AuthCore && window.AuthCore.getToken) {
+      var a = window.AuthCore.getToken() || '';
+      if (a) return a;
+    }
   } catch (e) {}
   if (window.USER_TOKEN) return window.USER_TOKEN;
   try {
@@ -117,158 +115,163 @@ function getToken() {
   } catch (e) {}
   return '';
 }
-
-async function api(url, options) {
-  options = options || {};
-  options.headers = Object.assign(
-    { 'Content-Type': 'application/json' }, options.headers || {});
-  var token = getToken();
-  if (token) options.headers['Authorization'] = 'Bearer ' + token;
-  var response = await fetch(url, options);
-  var data = await response.json().catch(function () { return {}; });
-  if (response.status === 401 || response.status === 403)
-    throw new Error('Admin login not found. Please log in as admin first.');
-  if (!response.ok || data.success === false)
-    throw new Error(data.error || 'Something went wrong. Please try again.');
-  return data;
-}
-
-function paisa(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
-function esc(x) {
-  return String(x || '').replace(/[&<>"']/g, function (c) {
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
-function toast(message) {
-  var el = document.getElementById('toast');
-  el.textContent = message;
-  el.classList.add('show');
-  setTimeout(function () { el.classList.remove('show'); }, 2400);
+function paisa(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+function kab(t) {
+  if (!t) return '—';
+  var d = new Date(t);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function api(url, options) {
+  options = options || {};
+  options.headers = Object.assign(
+    { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+    options.headers || {}
+  );
+  return fetch(url, options).then(function (r) { return r.json(); });
 }
 
-function renderTabs() {
-  document.getElementById('tabs').innerHTML = TABS.map(function (t) {
-    return '<button class="tab ' + (selectedStatus === t[0] ? 'on' : '') +
-      '" onclick="selectStatus(\'' + t[0] + '\')">' + t[1] + '</button>';
-  }).join('');
+function statsBharo() {
+  document.getElementById('stPending').textContent =
+    saare.filter(function (b) { return b.status === 'pending'; }).length;
+  document.getElementById('stActive').textContent =
+    saare.filter(function (b) { return b.status === 'active'; }).length;
+  document.getElementById('stOnline').textContent =
+    saare.filter(function (b) { return b.online; }).length;
+  document.getElementById('stTotal').textContent = saare.length;
 }
 
-async function loadStats() {
-  try {
-    var result = await api('/api/admin/delivery/stats');
-    var d = result.data;
-    document.getElementById('stats').innerHTML =
-      '<div class="stat pending" onclick="selectStatus(\'pending\')"><b>' +
-        d.pending + '</b><span>PENDING</span></div>' +
-      '<div class="stat active" onclick="selectStatus(\'active\')"><b>' +
-        d.active + '</b><span>ACTIVE</span></div>' +
-      '<div class="stat online"><b>' + d.online + '</b><span>ONLINE NOW</span></div>' +
-      '<div class="stat"><b>' + d.aajDelivery + '</b><span>DELIVERED TODAY</span></div>';
-  } catch (e) {}
-}
+function boyBanao(b) {
+  var photo = b.photo ? '<img src="' + esc(b.photo) + '" alt="">' : '🛵';
+  var gaadi = [b.vehicle, b.vehicleNumber].filter(Boolean).join(' • ') || '—';
+  var jagah = [b.area, b.city].filter(Boolean).join(', ');
 
-function cardBanao(boy) {
-  return '<article class="card">' +
-    '<div class="top">' +
-      '<div class="avatar">🛵</div>' +
-      '<div>' +
-        '<b class="name">' + esc(boy.name) + '</b>' +
-        '<div class="sub">📞 ' + esc(boy.phone) + '<br>' +
-          '📍 ' + esc(boy.city) + (boy.area ? ', ' + esc(boy.area) : '') + '<br>' +
-          new Date(boy.createdAt).toLocaleString('en-IN') +
-        '</div>' +
+  var buttons = '';
+  if (b.status === 'pending') {
+    buttons =
+      '<button class="btn green" onclick="statusBadlo(\'' + b._id + '\',\'active\')">✅ Approve</button>' +
+      '<button class="btn red" onclick="statusBadlo(\'' + b._id + '\',\'rejected\')">Reject</button>';
+  } else if (b.status === 'active') {
+    buttons =
+      '<button class="btn red" onclick="statusBadlo(\'' + b._id + '\',\'blocked\')">Pause Account</button>';
+  } else {
+    buttons =
+      '<button class="btn green" onclick="statusBadlo(\'' + b._id + '\',\'active\')">✅ Activate Again</button>';
+  }
+  if (b.phone) {
+    buttons += '<a class="btn light" href="tel:' + esc(b.phone) + '">📞 Call</a>';
+  }
+
+  return '<article class="boy">' +
+    '<div class="b-top">' +
+      '<div class="av">' + photo + '</div>' +
+      '<div class="b-info"><h3>' + esc(b.name) + '</h3>' +
+      '<p>📱 ' + esc(b.phone) + (jagah ? ' • 📍 ' + esc(jagah) : '') + '</p></div>' +
+      '<div class="chips">' +
+        '<span class="chip ' + esc(b.status) + '">' + esc(b.status) + '</span>' +
+        '<span class="chip ' + (b.online ? 'online' : 'offline') + '">' +
+          (b.online ? '🟢 Online' : '⚪ Offline') + '</span>' +
       '</div>' +
     '</div>' +
-    '<div class="tags">' +
-      '<span class="tag ' + boy.status + '">' + STATUS[boy.status] + '</span>' +
-      (boy.online ? '<span class="tag online">🟢 Online</span>' : '') +
-      '<span class="tag">' + (VEHICLE[boy.vehicle] || boy.vehicle) +
-        (boy.vehicleNumber ? ' • ' + esc(boy.vehicleNumber) : '') + '</span>' +
-      '<span class="tag">' + boy.totalDelivery + ' deliveries</span>' +
-      '<span class="tag">' + paisa(boy.totalEarning) + ' earned</span>' +
+    '<div class="rows">' +
+      '<div class="cell"><small>City</small><b>' + esc(b.city || '—') + '</b></div>' +
+      '<div class="cell"><small>Vehicle</small><b>' + esc(gaadi) + '</b></div>' +
+      '<div class="cell"><small>Deliveries</small><b>' + Number(b.totalDelivery || 0) + '</b></div>' +
+      '<div class="cell"><small>Earnings</small><b>' + paisa(b.totalEarning) + '</b></div>' +
+      '<div class="cell"><small>Rating</small><b>' +
+        (b.rating ? '⭐ ' + b.rating + ' (' + Number(b.ratingCount || 0) + ')' : 'No rating yet') +
+      '</b></div>' +
+      '<div class="cell"><small>Joined</small><b>' + kab(b.createdAt) + '</b></div>' +
+      '<div class="cell"><small>Address</small><b>' + esc(b.address || '—') + '</b></div>' +
+      '<div class="cell"><small>Last Seen</small><b>' + kab(b.lastSeenAt) + '</b></div>' +
     '</div>' +
-    (boy.address ? '<div class="address">' + esc(boy.address) + '</div>' : '') +
-    (boy.rejectWajah
-      ? '<div class="address">Reason: ' + esc(boy.rejectWajah) + '</div>' : '') +
-    '<div class="btns">' +
-      (boy.status !== 'active'
-        ? '<button class="approve" onclick="statusBadlo(\'' + boy._id +
-          '\',\'active\')">✅ Approve</button>' : '') +
-      (boy.status === 'active'
-        ? '<button class="pause" onclick="statusBadlo(\'' + boy._id +
-          '\',\'band\')">🔴 Pause</button>' : '') +
-      (boy.status !== 'block'
-        ? '<button class="block" onclick="statusBadlo(\'' + boy._id +
-          '\',\'block\')">⛔ Block</button>' : '') +
-      '<a class="call" href="tel:' + esc(boy.phone) + '">📞 Call</a>' +
-      '<button class="remove" onclick="hatao(\'' + boy._id + '\',\'' +
-        esc(boy.name) + '\')">🗑️ Delete</button>' +
-    '</div>' +
+    (b.rejectWajah
+      ? '<div class="cell" style="margin-top:9px"><small>Reason</small><b>' +
+        esc(b.rejectWajah) + '</b></div>'
+      : '') +
+    '<div class="actions">' + buttons + '</div>' +
   '</article>';
 }
 
-async function loadList() {
-  var search = document.getElementById('searchInput').value.trim();
-  var query = new URLSearchParams({ status: selectedStatus });
-  if (search) query.set('search', search);
+function dikhao() {
+  var khoj = document.getElementById('searchWala').value.trim().toLowerCase();
+  var list = saare.filter(function (b) {
+    if (abhiStatus && b.status !== abhiStatus) return false;
+    if (!khoj) return true;
+    return (b.name + ' ' + b.phone + ' ' + b.city).toLowerCase().indexOf(khoj) > -1;
+  });
 
+  if (!list.length) {
+    document.getElementById('listWala').innerHTML =
+      '<div class="khaali"><div class="big">🛵</div>' +
+      '<h2>' + (abhiStatus === 'pending'
+        ? 'No Pending Requests'
+        : 'Nothing Here Yet') + '</h2>' +
+      '<p>' + (abhiStatus === 'pending'
+        ? 'When someone creates a delivery partner account from their profile, the request will appear here for approval.'
+        : 'No delivery partner found for this filter.') + '</p></div>';
+    return;
+  }
+  document.getElementById('listWala').innerHTML = list.map(boyBanao).join('');
+}
+
+async function loadKaro() {
+  if (!getToken()) {
+    document.getElementById('listWala').innerHTML =
+      '<div class="khaali"><div class="big">🔐</div><h2>Admin Login Needed</h2>' +
+      '<p>Please log in to the admin panel again, then open this page.</p></div>';
+    return;
+  }
   try {
-    var result = await api('/api/admin/delivery?' + query.toString());
-    var list = result.data || [];
-    document.getElementById('listWala').innerHTML = list.length
-      ? '<section class="grid">' + list.map(cardBanao).join('') + '</section>'
-      : '<div class="empty">No delivery partners here.' +
-        (selectedStatus === 'pending'
-          ? '<br>All accounts have been reviewed.' : '') + '</div>';
+    var data = await api('/api/admin/delivery/boys');
+    if (!data.success) {
+      document.getElementById('listWala').innerHTML =
+        '<div class="khaali"><div class="big">⚠️</div><h2>Could Not Load</h2>' +
+        '<p>' + esc(data.error || 'Something went wrong') + '</p></div>';
+      return;
+    }
+    saare = data.data || [];
+    statsBharo();
+    dikhao();
   } catch (e) {
     document.getElementById('listWala').innerHTML =
-      '<div class="empty">' + esc(e.message) + '<br>' +
-      '<button onclick="loadList()" style="margin-top:14px;border:none;background:#0f172a;color:#fff;padding:12px 20px;border-radius:13px;font-weight:900;cursor:pointer">Try Again</button></div>';
+      '<div class="khaali"><div class="big">⚠️</div><h2>Could Not Load</h2>' +
+      '<p>' + esc(e.message) + '</p></div>';
   }
-}
-
-function selectStatus(status) {
-  selectedStatus = status;
-  renderTabs();
-  loadList();
-}
-
-function onSearch() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(loadList, 400);
 }
 
 async function statusBadlo(id, status) {
-  var rejectWajah = '';
-  if (status === 'band' || status === 'block') {
-    rejectWajah = prompt('Reason (the delivery partner will see this)') || '';
-    if (!confirm('Are you sure?')) return;
+  var wajah = '';
+  if (status === 'rejected' || status === 'blocked') {
+    wajah = prompt('Reason likho, partner ko yahi dikhega:') || '';
+  } else if (!confirm('Is delivery partner ko approve kar dein?')) {
+    return;
   }
   try {
-    var result = await api('/api/admin/delivery/' + id + '/status', {
+    var data = await api('/api/admin/delivery/boys/' + id + '/status', {
       method: 'PATCH',
-      body: JSON.stringify({ status: status, rejectWajah: rejectWajah })
+      body: JSON.stringify({ status: status, rejectWajah: wajah })
     });
-    toast(result.message);
-    loadStats();
-    loadList();
-  } catch (e) { toast(e.message); }
+    if (!data.success) { alert(data.error || 'Could not update'); return; }
+    await loadKaro();
+  } catch (e) { alert(e.message); }
 }
 
-async function hatao(id, name) {
-  if (!confirm('Delete the account of ' + name + ' permanently?')) return;
-  try {
-    var result = await api('/api/admin/delivery/' + id, { method: 'DELETE' });
-    toast(result.message);
-    loadStats();
-    loadList();
-  } catch (e) { toast(e.message); }
-}
+document.getElementById('tabsWala').addEventListener('click', function (e) {
+  var btn = e.target.closest('.tab');
+  if (!btn) return;
+  document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('on'); });
+  btn.classList.add('on');
+  abhiStatus = btn.dataset.status;
+  dikhao();
+});
+document.getElementById('searchWala').addEventListener('input', dikhao);
 
-renderTabs();
-loadStats();
-loadList();
-setInterval(function () { loadStats(); loadList(); }, 30000);
+loadKaro();
 </script>
 </body>
 </html>

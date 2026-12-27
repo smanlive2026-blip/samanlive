@@ -1,0 +1,266 @@
+<!-- LOCATION: public/delivery/index.html - V2 - CUSTOMER ORDER TRACKING - FULL CODE -->
+<!-- Customer ko yahan apna mangwaya hua saman dikhega: order kahan pahuncha, -->
+<!-- delivery boy kaun hai, OTP kya hai. Partner banne wala kaam profile me hai. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Deliveries - SAMANLIVE</title>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding:16px 12px 42px}
+.wrap{max-width:920px;margin:0 auto}
+.hero{background:linear-gradient(135deg,#0f172a,#f59e0b 145%);color:#fff;border-radius:24px;padding:22px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.13);right:-85px;top:-110px}
+.top{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.back{background:rgba(255,255,255,.18);border:none;color:#fff;width:38px;height:38px;border-radius:12px;font-size:20px;cursor:pointer;flex:none}
+.hero h1{font-size:23px}
+.hero p{font-size:13px;opacity:.92;font-weight:600;margin-top:5px}
+.order{background:#fff;border-radius:22px;padding:20px;margin-top:14px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.o-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.o-top h2{font-size:17px;line-height:1.4}
+.o-top small{display:block;font-size:12px;color:#64748b;font-weight:700;margin-top:4px}
+.chip{flex:none;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:900}
+.chip.new{background:#fef3c7;color:#92400e}
+.chip.accepted{background:#dbeafe;color:#1d4ed8}
+.chip.picked{background:#ede9fe;color:#6d28d9}
+.chip.delivered{background:#dcfce7;color:#166534}
+.chip.cancel{background:#fee2e2;color:#b91c1c}
+.flow{display:flex;margin:24px 0 8px}
+.step{flex:1;text-align:center;position:relative}
+.step:before{content:'';position:absolute;top:15px;left:-50%;width:100%;height:4px;background:#e2e8f0;border-radius:99px}
+.step:first-child:before{display:none}
+.step.done:before{background:#16a34a}
+.step .dot{width:32px;height:32px;border-radius:50%;background:#e2e8f0;color:#64748b;display:grid;place-items:center;margin:0 auto;position:relative;z-index:1;font-size:15px;font-weight:900}
+.step.done .dot{background:#16a34a;color:#fff}
+.step.now .dot{background:#f59e0b;color:#fff;box-shadow:0 0 0 6px #fef3c7}
+.step span{display:block;font-size:11px;font-weight:800;color:#64748b;margin-top:8px;line-height:1.45}
+.step.done span,.step.now span{color:#0f172a}
+.box{background:#f8fafc;border-radius:16px;padding:15px;margin-top:14px}
+.box small{display:block;font-size:11px;color:#64748b;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.box b{display:block;font-size:14px;margin-top:5px;line-height:1.6}
+.boy{display:flex;align-items:center;gap:13px}
+.boy .av{width:52px;height:52px;border-radius:17px;background:#0f172a;color:#fff;display:grid;place-items:center;font-size:25px;flex:none;overflow:hidden}
+.boy .av img{width:100%;height:100%;object-fit:cover}
+.boy .info{flex:1;min-width:0}
+.boy .info b{margin-top:0;font-size:15px}
+.boy .info span{display:block;font-size:12px;color:#64748b;font-weight:700;margin-top:3px}
+.call{flex:none;background:#16a34a;color:#fff;text-decoration:none;padding:12px 17px;border-radius:13px;font-weight:900;font-size:14px}
+.otp{background:#0f172a;color:#fff;text-align:center;border-radius:18px;padding:18px;margin-top:14px}
+.otp small{display:block;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.otp b{display:block;font-size:36px;letter-spacing:.35em;margin:8px 0 4px 12px}
+.otp span{font-size:12px;font-weight:700;opacity:.85}
+.rows{margin-top:14px}
+.row{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-top:1px solid #eef2f7;font-size:13px}
+.row span{color:#64748b;font-weight:700}
+.row b{text-align:right}
+.khaali{background:#fff;border-radius:22px;padding:42px 22px;margin-top:14px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.khaali .big{font-size:56px}
+.khaali h2{font-size:20px;margin-top:13px}
+.khaali p{font-size:13px;color:#64748b;font-weight:700;line-height:1.75;margin-top:8px;max-width:480px;margin-left:auto;margin-right:auto}
+.btn{display:inline-block;margin-top:19px;background:#0f172a;color:#fff;text-decoration:none;padding:14px 25px;border-radius:14px;font-weight:900}
+.spin{width:40px;height:40px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:10px auto;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+@media(max-width:560px){
+  .order{padding:16px}
+  .step span{font-size:10px}
+  .call{padding:11px 13px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="top">
+      <button class="back" onclick="location.href='/'">‹</button>
+      <div>
+        <h1>🛵 My Deliveries</h1>
+        <p>Track the orders coming to you</p>
+      </div>
+    </div>
+  </header>
+
+  <section id="listWala">
+    <div class="khaali">
+      <div class="spin"></div>
+      <p>Loading your orders...</p>
+    </div>
+  </section>
+</main>
+
+<script>
+var STATUS = {
+  new: 'Finding Partner',
+  accepted: 'Partner Assigned',
+  picked: 'On the Way',
+  delivered: 'Delivered',
+  cancel: 'Cancelled'
+};
+var TYPE = {
+  shop: '🛍️ Shop',
+  hotel: '🏨 Hotel',
+  service: '🔧 Service',
+  myhome: '🏠 My Home',
+  other: '📦 Order'
+};
+var STEP = [
+  { key: 'new', label: 'Order Placed', icon: '🧾' },
+  { key: 'accepted', label: 'Partner Accepted', icon: '🛵' },
+  { key: 'picked', label: 'Picked Up', icon: '📦' },
+  { key: 'delivered', label: 'Delivered', icon: '✅' }
+];
+
+function getToken() {
+  try {
+    if (window.AuthCore && window.AuthCore.getToken)
+      return window.AuthCore.getToken() || '';
+  } catch (e) {}
+  if (window.USER_TOKEN) return window.USER_TOKEN;
+  try {
+    var m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if (m) return decodeURIComponent(m[1]);
+  } catch (e) {}
+  return '';
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function paisa(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+function kab(t) {
+  if (!t) return '';
+  var d = new Date(t);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) +
+    ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+}
+
+function flowBanao(order) {
+  if (order.status === 'cancel') return '';
+  var abhi = STEP.findIndex(function (s) { return s.key === order.status; });
+  return '<div class="flow">' + STEP.map(function (s, i) {
+    var cls = i < abhi ? 'done' : (i === abhi ? 'now' : '');
+    if (order.status === 'delivered') cls = 'done';
+    return '<div class="step ' + cls + '">' +
+      '<div class="dot">' + (i < abhi || order.status === 'delivered' ? '✓' : s.icon) + '</div>' +
+      '<span>' + s.label + '</span></div>';
+  }).join('') + '</div>';
+}
+
+function boyBanao(order) {
+  var boy = order.assignedBoy;
+  if (!boy) {
+    return '<div class="box"><small>Delivery Partner</small>' +
+      '<b>We are finding a delivery partner near you...</b></div>';
+  }
+  var photo = boy.photo
+    ? '<img src="' + esc(boy.photo) + '" alt="">'
+    : '🛵';
+  var gaadi = [boy.vehicle, boy.vehicleNumber].filter(Boolean).join(' • ');
+  return '<div class="box"><div class="boy">' +
+    '<div class="av">' + photo + '</div>' +
+    '<div class="info"><b>' + esc(boy.name) + '</b>' +
+    '<span>Your delivery partner' + (gaadi ? ' • ' + esc(gaadi) : '') + '</span></div>' +
+    (boy.phone ? '<a class="call" href="tel:' + esc(boy.phone) + '">📞 Call</a>' : '') +
+    '</div></div>';
+}
+
+function orderBanao(o) {
+  var chalRaha = o.status !== 'delivered' && o.status !== 'cancel';
+  return '<article class="order">' +
+    '<div class="o-top"><div>' +
+      '<h2>' + esc(o.businessName || 'Your Order') + '</h2>' +
+      '<small>' + (TYPE[o.businessType] || '📦 Order') +
+        (o.requestNo ? ' • ' + esc(o.requestNo) : '') +
+        ' • ' + kab(o.createdAt) + '</small>' +
+    '</div>' +
+    '<span class="chip ' + esc(o.status) + '">' + (STATUS[o.status] || esc(o.status)) + '</span>' +
+    '</div>' +
+
+    flowBanao(o) +
+    boyBanao(o) +
+
+    (chalRaha && o.otp
+      ? '<div class="otp"><small>Your Delivery OTP</small><b>' + esc(o.otp) + '</b>' +
+        '<span>Tell this OTP to the delivery partner when you receive your order</span></div>'
+      : '') +
+
+    (o.items
+      ? '<div class="box"><small>Your Items</small><b>' + esc(o.items) + '</b></div>'
+      : '') +
+
+    (o.drop && o.drop.address
+      ? '<div class="box"><small>Deliver To</small><b>' + esc(o.drop.address) + '</b></div>'
+      : '') +
+
+    '<div class="rows">' +
+      (o.deliveryCharge
+        ? '<div class="row"><span>Delivery Charge</span><b>' + paisa(o.deliveryCharge) + '</b></div>'
+        : '') +
+      '<div class="row"><span>Payment</span><b>' +
+        (o.paymentMode === 'cod'
+          ? 'Cash on Delivery'
+          : o.paymentMode === 'online' ? 'Pay Online' : 'Already Paid') +
+      '</b></div>' +
+      (o.collectAmount
+        ? '<div class="row"><span>Amount to Pay</span><b>' + paisa(o.collectAmount) + '</b></div>'
+        : '') +
+      (o.deliveredAt
+        ? '<div class="row"><span>Delivered On</span><b>' + kab(o.deliveredAt) + '</b></div>'
+        : '') +
+    '</div>' +
+  '</article>';
+}
+
+function khaaliBanao(title, text, buttonText, link) {
+  document.getElementById('listWala').innerHTML =
+    '<div class="khaali"><div class="big">🛵</div><h2>' + title + '</h2><p>' + text + '</p>' +
+    (buttonText ? '<a class="btn" href="' + link + '">' + buttonText + '</a>' : '') +
+    '</div>';
+}
+
+async function loadKaro() {
+  if (!getToken()) {
+    khaaliBanao('Log In to See Your Orders',
+      'Your deliveries will appear here after you log in.',
+      'Log In', '/profile.html');
+    return;
+  }
+  try {
+    var response = await fetch('/api/delivery/my-orders', {
+      headers: { 'Authorization': 'Bearer ' + getToken() }
+    });
+    var data = await response.json().catch(function () { return {}; });
+    var list = (data && data.data) || [];
+
+    if (!list.length) {
+      khaaliBanao('No Deliveries Yet',
+        'When you order from a shop, hotel or service, your delivery will appear here with live tracking and OTP.',
+        'Start Shopping', '/');
+      return;
+    }
+
+    // Chal rahe order upar, ho chuke neeche
+    list.sort(function (a, b) {
+      var aDone = a.status === 'delivered' || a.status === 'cancel';
+      var bDone = b.status === 'delivered' || b.status === 'cancel';
+      if (aDone !== bDone) return aDone ? 1 : -1;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
+    document.getElementById('listWala').innerHTML = list.map(orderBanao).join('');
+  } catch (e) {
+    khaaliBanao('Something Went Wrong',
+      'Your orders could not be loaded. Please refresh the page.',
+      'Refresh', '/delivery/');
+  }
+}
+
+loadKaro();
+// Flow apne aap taza hota rahe, customer ko refresh na karna pade
+setInterval(loadKaro, 20000);
+</script>
+</body>
+</html>

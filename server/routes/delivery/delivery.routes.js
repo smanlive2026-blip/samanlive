@@ -1,4 +1,4 @@
-// LOCATION: server/routes/delivery/delivery.routes.js - V1 - DELIVERY BOY ROUTES - FULL CODE
+// LOCATION: server/routes/delivery/delivery.routes.js - V2 - CUSTOMER TRACKING - FULL CODE
 // server.js me ye line honi chahiye:
 // app.use('/api/delivery', require('./routes/delivery/delivery.routes'));
 
@@ -20,7 +20,7 @@ async function meraAccount(userId) {
 }
 
 // =====================================================
-// 1. MERA ACCOUNT
+// 1. MERA DELIVERY PARTNER ACCOUNT
 // =====================================================
 router.get('/my', authenticateToken, async (req, res) => {
   try {
@@ -30,7 +30,20 @@ router.get('/my', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 2. ACCOUNT BANAO - bante hi pending, admin approve karega
+// 2. CUSTOMER KE APNE ORDER - Delivery page par flow ke liye
+//    GET /api/delivery/my-orders
+//    Pehchan ya to customerId se, ya mobile number se
+// =====================================================
+router.get('/my-orders', authenticateToken, async (req, res) => {
+  try {
+    const phone = phoneSaaf(req.user && req.user.phone);
+    const list = await DeliveryRequest.customerKeOrder(req.userId, phone);
+    res.json({ success: true, total: list.length, data: list });
+  } catch (err) { galti(res, err); }
+});
+
+// =====================================================
+// 3. PARTNER ACCOUNT BANAO - bante hi pending, admin approve karega
 // =====================================================
 router.post('/create', authenticateToken, async (req, res) => {
   try {
@@ -76,7 +89,7 @@ router.post('/create', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 3. JANKARI BADLO
+// 4. JANKARI BADLO
 // =====================================================
 router.put('/my', authenticateToken, async (req, res) => {
   try {
@@ -93,7 +106,7 @@ router.put('/my', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 4. ONLINE / OFFLINE
+// 5. ONLINE / OFFLINE
 // =====================================================
 router.patch('/online', authenticateToken, async (req, res) => {
   try {
@@ -128,12 +141,12 @@ router.patch('/online', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 5. BUSINESS REQUEST BHEJE - shop, hotel, service sab yahin
+// 6. BUSINESS REQUEST BHEJE - shop, hotel, service sab yahin
 // =====================================================
 router.post('/request', authenticateToken, async (req, res) => {
   try {
     const { businessType, businessId, businessName, orderId, city,
-            pickup, customer, customerPhone, drop, items, note,
+            pickup, customerId, customer, customerPhone, drop, items, note,
             distanceKm, deliveryCharge, boyEarning, collectAmount,
             paymentMode } = req.body;
 
@@ -151,6 +164,7 @@ router.post('/request', authenticateToken, async (req, res) => {
       orderId: orderId || '',
       city: String(city).trim(),
       pickup: pickup || {},
+      customerId: customerId || null,
       customer,
       customerPhone: phoneSaaf(customerPhone),
       drop: drop || {},
@@ -185,7 +199,7 @@ router.post('/request', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 6. NAYI REQUEST DEKHO - sirf apne sheher ki, online ho tab
+// 7. NAYI REQUEST DEKHO - sirf apne sheher ki, online ho tab
 // =====================================================
 router.get('/requests', authenticateToken, async (req, res) => {
   try {
@@ -204,7 +218,7 @@ router.get('/requests', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 7. MERE KAAM
+// 8. PARTNER KE APNE KAAM
 // =====================================================
 router.get('/my-requests', authenticateToken, async (req, res) => {
   try {
@@ -217,7 +231,7 @@ router.get('/my-requests', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 8. REQUEST ACCEPT KARO - jo pehle karega, kaam uska
+// 9. REQUEST ACCEPT KARO - jo pehle karega, kaam uska
 // =====================================================
 router.post('/requests/:id/accept', authenticateToken, async (req, res) => {
   try {
@@ -245,7 +259,7 @@ router.post('/requests/:id/accept', authenticateToken, async (req, res) => {
 });
 
 // =====================================================
-// 9. STATUS BADLO - picked, phir OTP se delivered
+// 10. STATUS BADLO - picked, phir OTP se delivered
 // =====================================================
 router.patch('/requests/:id/status', authenticateToken, async (req, res) => {
   try {
