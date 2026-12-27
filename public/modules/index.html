@@ -1,0 +1,220 @@
+<!-- LOCATION: public/modules/index.html - V1 - SAB SERVICES - FULL CODE -->
+<!-- Saare module yahan dikhenge, list modules-map.js se aati hai -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sab Services - SAMANLIVE</title>
+<script src="/modules/modules-map.js"></script>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:42px}
+.hero{background:linear-gradient(135deg,#0f172a,#14532d 130%);color:#fff;padding:22px 16px 30px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.12);right:-85px;top:-105px}
+.hero-top{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+.back{background:rgba(255,255,255,.16);border:none;color:#fff;width:38px;height:38px;border-radius:12px;font-size:20px;cursor:pointer;flex-shrink:0}
+.hero h1{font-size:26px}
+.hero p{font-size:13px;opacity:.92;font-weight:600;margin-top:6px;position:relative;z-index:1;line-height:1.6}
+.wrap{max-width:1020px;margin:0 auto;padding:14px 12px}
+.search{position:sticky;top:10px;z-index:10;background:#fff;border-radius:18px;padding:7px;box-shadow:0 12px 30px rgba(15,23,42,.14);display:flex;align-items:center;gap:7px}
+.search span{font-size:21px;padding:8px 3px}
+.search input{flex:1;border:none;outline:none;padding:11px 4px;font-size:16px;font-weight:700;min-width:0}
+.cats{display:flex;gap:8px;overflow:auto;padding:16px 2px 5px}
+.cat{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:10px 15px;border-radius:999px;font-weight:900;cursor:pointer}
+.cat.on{color:#fff;border-color:transparent}
+.section{font-size:16px;font-weight:900;margin:19px 3px 11px;display:flex;justify-content:space-between;align-items:center}
+.section small{font-size:11px;color:#94a3b8;font-weight:900}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.quick-card{background:#fff;border-radius:19px;padding:15px 6px 12px;text-align:center;box-shadow:0 6px 18px rgba(15,23,42,.06);cursor:pointer;position:relative}
+.quick-card:active{transform:scale(.96)}
+.quick-card .ic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:28px;margin:0 auto 8px}
+.quick-card b{font-size:12px;line-height:1.3;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:11px}
+.card{background:#fff;border-radius:20px;padding:16px 14px;box-shadow:0 6px 18px rgba(15,23,42,.06);cursor:pointer;position:relative;overflow:hidden}
+.card:active{transform:scale(.97)}
+.card .ic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:28px;margin-bottom:11px}
+.card b{font-size:15px;line-height:1.3;display:block}
+.card span{font-size:11px;color:#64748b;font-weight:700;display:block;margin-top:5px;line-height:1.5}
+.jald-tag{position:absolute;top:11px;right:-27px;transform:rotate(38deg);background:#f59e0b;color:#fff;font-size:9px;font-weight:900;padding:4px 30px}
+.card.jald{opacity:.78}
+.empty{text-align:center;padding:42px 16px;color:#94a3b8;font-weight:900;line-height:1.8;background:#fff;border-radius:20px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:480px){
+  .hero h1{font-size:23px}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .quick-card b{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-top">
+    <button class="back" onclick="location.href='/'">‹</button>
+    <h1>🧩 Sab Services</h1>
+  </div>
+  <p>Jo chahiye sab yahan hai. Naam likho ya neeche se chuno, jaise: nal, khana, dawai, gaadi.</p>
+</header>
+
+<main class="wrap">
+  <div class="search">
+    <span>🔍</span>
+    <input id="khoj" placeholder="Kya chahiye? Plumber, khana, dawai..." oninput="khojBadlo(this.value)">
+  </div>
+
+  <nav class="cats" id="cats"></nav>
+  <section id="uparWala"></section>
+  <section id="listWala"></section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let chuniCategory = 'sab';
+let khoj = '';
+let meriPasand = [];
+
+function getToken(){
+  try{ if(window.AuthCore && window.AuthCore.getToken) return window.AuthCore.getToken() || ''; }catch(e){}
+  if(window.USER_TOKEN) return window.USER_TOKEN;
+  try{
+    const m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return '';
+}
+function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+function catsBanao(){
+  const cats = [{id:'sab',name:'Sab',icon:'🌟',color:'#0f172a'}]
+    .concat(window.MODULE_CATEGORIES);
+  document.getElementById('cats').innerHTML = cats.map(c =>
+    '<button class="cat '+(chuniCategory===c.id?'on':'')+'" '+
+    (chuniCategory===c.id?'style="background:'+c.color+'"':'')+
+    ' onclick="categoryChuno(\''+c.id+'\')">'+c.icon+' '+esc(c.name)+'</button>'
+  ).join('');
+}
+
+function uparWalaBanao(){
+  // Khoj ya category chuni ho to upar wala hissa nahi dikhega
+  if(khoj || chuniCategory !== 'sab'){
+    document.getElementById('uparWala').innerHTML = '';
+    return;
+  }
+  const aath = window.moduleMainAppWale(meriPasand);
+  document.getElementById('uparWala').innerHTML =
+    '<div class="section">'+(meriPasand.length ? '⭐ Tumhare Liye' : '🔥 Sabse Zyada Chalta Hai')+
+    '<small>8 BUTTON</small></div>'+
+    '<section class="quick">' + aath.map(m =>
+      '<article class="quick-card" onclick="moduleKholo(\''+m.id+'\')">'+
+        '<div class="ic" style="background:'+m.color+'22">'+m.icon+'</div>'+
+        '<b>'+esc(m.name)+'</b>'+
+      '</article>').join('') + '</section>';
+}
+
+function cardBanao(m){
+  const jald = m.status === 'jald';
+  return '<article class="card '+(jald?'jald':'')+'" onclick="moduleKholo(\''+m.id+'\')">'+
+    (jald ? '<span class="jald-tag">JALD</span>' : '')+
+    '<div class="ic" style="background:'+m.color+'22">'+m.icon+'</div>'+
+    '<b>'+esc(m.name)+'</b>'+
+    '<span>'+esc(m.tagline)+'</span>'+
+  '</article>';
+}
+
+function listBanao(){
+  let list = khoj
+    ? window.moduleKhojo(khoj)
+    : window.moduleList(chuniCategory);
+
+  if(khoj && chuniCategory !== 'sab')
+    list = list.filter(m => m.category === chuniCategory);
+
+  const el = document.getElementById('listWala');
+  if(!list.length){
+    el.innerHTML = '<div class="section">Kuch Nahi Mila</div>'+
+      '<div class="empty">Ye wala kaam abhi nahi hai 😕<br>'+
+      'Dusra naam likh ke dekho, jaise: mistri, khana, dawai</div>';
+    return;
+  }
+
+  // Sab wale me category ke hisaab se alag-alag hissa banega
+  if(!khoj && chuniCategory === 'sab'){
+    el.innerHTML = window.MODULE_CATEGORIES.map(function(cat){
+      const uske = list.filter(m => m.category === cat.id);
+      if(!uske.length) return '';
+      return '<div class="section">'+cat.icon+' '+esc(cat.name)+
+        '<small>'+uske.length+' SERVICE</small></div>'+
+        '<section class="grid">'+uske.map(cardBanao).join('')+'</section>';
+    }).join('');
+    return;
+  }
+
+  const cat = window.moduleCategoryDhundo(chuniCategory);
+  el.innerHTML =
+    '<div class="section">'+(khoj ? '🔍 "'+esc(khoj)+'" ke liye' : cat.icon+' '+esc(cat.name))+
+    '<small>'+list.length+' MILA</small></div>'+
+    '<section class="grid">'+list.map(cardBanao).join('')+'</section>';
+}
+
+function categoryChuno(id){
+  chuniCategory = id;
+  catsBanao(); uparWalaBanao(); listBanao();
+}
+function khojBadlo(v){
+  khoj = v.trim();
+  uparWalaBanao(); listBanao();
+}
+
+function moduleKholo(id){
+  const m = window.moduleDhundo(id);
+  if(!m) return;
+  if(m.status === 'jald'){
+    toast('🚧 ' + m.name + ' jald aa raha hai');
+    return;
+  }
+  // Server ko bata do ki ye khola, taaki agli baar upar dikhe.
+  // Server wala hissa abhi banna hai, na chale to bhi page khulega.
+  try{
+    const t = getToken();
+    if(t){
+      fetch('/api/modules/use/' + encodeURIComponent(id), {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},
+        body:'{}', keepalive:true
+      }).catch(function(){});
+    }
+  }catch(e){}
+  location.href = m.link;
+}
+
+async function pasandLao(){
+  // Bande ki pasand server se, na mile to sabse chalne wale dikhenge
+  try{
+    const t = getToken();
+    if(!t) return;
+    const res = await fetch('/api/modules/my-pasand', {
+      headers:{'Authorization':'Bearer '+t}
+    });
+    const data = await res.json().catch(()=>({}));
+    if(res.ok && data.success && Array.isArray(data.data)){
+      meriPasand = data.data;
+      uparWalaBanao();
+    }
+  }catch(e){}
+}
+
+catsBanao();
+uparWalaBanao();
+listBanao();
+pasandLao();
+</script>
+</body>
+</html>
