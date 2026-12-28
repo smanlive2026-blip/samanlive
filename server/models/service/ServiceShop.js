@@ -1,4 +1,7 @@
-// LOCATION: server/models/service/ServiceShop.js - V2 - ADMIN APPROVE WALA - FULL CODE
+// LOCATION: server/models/service/ServiceShop.js - V3 - NEXT WALI GALTI THEEK - FULL CODE
+// V3: Booking number wale hisaab me next() bulaya ja raha tha.
+// Naye Mongoose me next milta hi nahi, isliye booking par
+// "next is not a function" 500 aa raha tha. Ab next hata diya hai.
 const mongoose = require('mongoose');
 
 // ---------- Rate list ka ek kaam ----------
@@ -100,12 +103,12 @@ const serviceBookingSchema = new mongoose.Schema({
 serviceBookingSchema.index({ shopId: 1, status: 1, createdAt: -1 });
 
 // Booking number apne aap bane: SRV + samay + 4 ank
-serviceBookingSchema.pre('validate', function (next) {
+// V3 FIX: next() wala purana tareeka hata diya, naye Mongoose me chalta nahi
+serviceBookingSchema.pre('validate', function () {
   if (!this.bookingNo) {
     this.bookingNo = 'SRV' + Date.now().toString(36).toUpperCase() +
       Math.floor(1000 + Math.random() * 9000);
   }
-  next();
 });
 
 const ServiceShop =
