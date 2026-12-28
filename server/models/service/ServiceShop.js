@@ -1,14 +1,33 @@
-// LOCATION: server/models/service/ServiceShop.js - V3 - NEXT WALI GALTI THEEK - FULL CODE
-// V3: Booking number wale hisaab me next() bulaya ja raha tha.
-// Naye Mongoose me next milta hi nahi, isliye booking par
-// "next is not a function" 500 aa raha tha. Ab next hata diya hai.
+// LOCATION: server/models/service/ServiceShop.js - V4 - PHASE 1 PEHCHAN - FULL CODE
+// V3: Booking number me next() wali galti theek ki thi.
+// V4: Phase 1 ke 15 system ki jagah jodi hai - logo, banner, malik photo,
+// gallery, location, range, area list, timing, chhutti, experience,
+// bhasha, verification, GST, WhatsApp, UPI.
+// Purani dukaan band nahi hogi, naye khane khaali rahenge.
+// Service ka dukaan (shop-templates) se koi lena dena nahi hai.
 const mongoose = require('mongoose');
 
 // ---------- Rate list ka ek kaam ----------
 const rateSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
-  price: { type: Number, required: true, min: 0 }
+  price: { type: Number, required: true, min: 0 },
+  time: { type: String, trim: true, default: '' },       // kitna samay lagega
+  photo: { type: String, default: '' }
 }, { _id: true });
+
+// ---------- Ek din ka timing ----------
+const dinTimingSchema = new mongoose.Schema({
+  band: { type: Boolean, default: false },
+  open: { type: String, trim: true, default: '09:00' },
+  close: { type: String, trim: true, default: '21:00' }
+}, { _id: false });
+
+// ---------- Gallery ki ek photo ----------
+const gallerySchema = new mongoose.Schema({
+  url: { type: String, required: true },
+  caption: { type: String, trim: true, default: '' },
+  kaam: { type: String, trim: true, default: '' }
+}, { _id: true, timestamps: true });
 
 // ---------- Service dukaan / karigar ----------
 const serviceShopSchema = new mongoose.Schema({
@@ -22,33 +41,81 @@ const serviceShopSchema = new mongoose.Schema({
 
   // Dukaan / bande ki jankari
   name: { type: String, required: true, trim: true },
+  ownerName: { type: String, trim: true, default: '' },
   phone: { type: String, required: true, trim: true, index: true },
+  whatsapp: { type: String, trim: true, default: '' },
   area: { type: String, trim: true, default: '' },
+  city: { type: String, trim: true, default: '', index: true },
   address: { type: String, trim: true, default: '' },
   about: { type: String, trim: true, default: '' },
-  photo: { type: String, default: '' },
+
+  // ===== PHASE 1: PHOTO =====
+  photo: { type: String, default: '' },        // purana wala, hatana nahi
+  logo: { type: String, default: '' },
+  banner: { type: String, default: '' },
+  ownerPhoto: { type: String, default: '' },
+  gallery: { type: [gallerySchema], default: [] },
+
+  // ===== PHASE 1: PEHCHAN =====
+  experienceSaal: { type: Number, default: 0, min: 0 },
+  bhasha: { type: [String], default: [] },
+  gstNumber: { type: String, trim: true, default: '' },
+  upiId: { type: String, trim: true, default: '' },
+  upiName: { type: String, trim: true, default: '' },
+
+  // Kagaz wala bharosa, admin dekhega
+  verification: {
+    docType: { type: String, trim: true, default: '' },   // aadhaar, licence, shop-act
+    docPhoto: { type: String, default: '' },
+    docNumber: { type: String, trim: true, default: '' },
+    status: {
+      type: String,
+      enum: ['nahi', 'pending', 'active', 'reject'],
+      default: 'nahi'
+    },
+    wajah: { type: String, trim: true, default: '' },
+    checkedAt: { type: Date }
+  },
 
   // Rate aur halat
   rate: { type: Number, default: 0, min: 0 },
+  rateNote: { type: String, trim: true, default: '' },
   rates: { type: [rateSchema], default: [] },
   open: { type: Boolean, default: true },
+  openNote: { type: String, trim: true, default: '' },
+
+  // ===== PHASE 1: TIMING AUR CHHUTTI =====
+  timing: {
+    mon: { type: dinTimingSchema, default: () => ({}) },
+    tue: { type: dinTimingSchema, default: () => ({}) },
+    wed: { type: dinTimingSchema, default: () => ({}) },
+    thu: { type: dinTimingSchema, default: () => ({}) },
+    fri: { type: dinTimingSchema, default: () => ({}) },
+    sat: { type: dinTimingSchema, default: () => ({}) },
+    sun: { type: dinTimingSchema, default: () => ({ band: true }) }
+  },
+  chhuttiTareekh: { type: [String], default: [] },  // '2026-01-26' aise
 
   // Bharosa wali cheezein
   rating: { type: Number, default: 0, min: 0, max: 5 },
   totalReview: { type: Number, default: 0 },
   totalKaam: { type: Number, default: 0 },
+  jawabSamayMin: { type: Number, default: 0 },
 
-  // Jagah, paas wale ko dikhane ke liye
+  // ===== PHASE 1: JAGAH AUR RANGE =====
   location: {
     type: { type: String, enum: ['Point'], default: 'Point' },
     coordinates: { type: [Number], default: [0, 0] } // [longitude, latitude]
   },
+  locationNaam: { type: String, trim: true, default: '' },
+  rangeKm: { type: Number, default: 5, min: 1, max: 100 },
+  areas: { type: [String], default: [] },
+  pincodes: { type: [String], default: [] },
+  gharAataHai: { type: Boolean, default: true },
+  dukaanParAanaPadega: { type: Boolean, default: false },
+  visitCharge: { type: Number, default: 0, min: 0 },
 
   // Admin approve wala system
-  // pending = account bana, admin ka wait
-  // active  = admin ne approve kiya, customer ko dikhega
-  // band    = admin ne band kiya
-  // block   = galat kaam par block
   status: {
     type: String,
     enum: ['pending', 'active', 'band', 'block'],
@@ -63,6 +130,34 @@ const serviceShopSchema = new mongoose.Schema({
 serviceShopSchema.index({ location: '2dsphere' });
 serviceShopSchema.index({ type: 1, area: 1, open: 1 });
 serviceShopSchema.index({ status: 1, createdAt: -1 });
+serviceShopSchema.index({ city: 1, type: 1, status: 1 });
+
+// Abhi khula hai ya nahi, timing aur chhutti dekh ke
+serviceShopSchema.methods.abhiKhulaHai = function (kab) {
+  if (!this.open) return false;
+  const ab = kab ? new Date(kab) : new Date();
+  const tareekh = ab.toISOString().slice(0, 10);
+  if ((this.chhuttiTareekh || []).includes(tareekh)) return false;
+  const din = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][ab.getDay()];
+  const t = this.timing && this.timing[din];
+  if (!t || t.band) return false;
+  const ghanta = String(ab.getHours()).padStart(2, '0') + ':' +
+    String(ab.getMinutes()).padStart(2, '0');
+  return ghanta >= (t.open || '09:00') && ghanta <= (t.close || '21:00');
+};
+
+// Customer se kitni door hai, km me
+serviceShopSchema.methods.dooriKm = function (lng, lat) {
+  const c = this.location && this.location.coordinates;
+  if (!c || (!c[0] && !c[1]) || !lng || !lat) return null;
+  const R = 6371;
+  const dLat = (lat - c[1]) * Math.PI / 180;
+  const dLng = (lng - c[0]) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(c[1] * Math.PI / 180) * Math.cos(lat * Math.PI / 180) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+};
 
 // ---------- Customer ki booking ----------
 const serviceBookingSchema = new mongoose.Schema({
@@ -80,8 +175,6 @@ const serviceBookingSchema = new mongoose.Schema({
   customer: { type: String, required: true, trim: true },
   phone: { type: String, required: true, trim: true, index: true },
 
-  // Map ke fields yahan aayenge: problem, address, vehicleNo, date...
-  // Har service ke fields alag hain, isliye khula rakha hai
   details: { type: mongoose.Schema.Types.Mixed, default: {} },
 
   chunaKaam: { type: String, trim: true, default: '' },
@@ -103,7 +196,7 @@ const serviceBookingSchema = new mongoose.Schema({
 serviceBookingSchema.index({ shopId: 1, status: 1, createdAt: -1 });
 
 // Booking number apne aap bane: SRV + samay + 4 ank
-// V3 FIX: next() wala purana tareeka hata diya, naye Mongoose me chalta nahi
+// next() wala purana tareeka nahi chalega, naye Mongoose me toot-ta hai
 serviceBookingSchema.pre('validate', function () {
   if (!this.bookingNo) {
     this.bookingNo = 'SRV' + Date.now().toString(36).toUpperCase() +
