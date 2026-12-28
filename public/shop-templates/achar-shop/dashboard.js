@@ -1,4 +1,4 @@
-// LOCATION: public/shop-templates/achar-shop/dashboard.js - FULL - PRODUCT-FORM + COMMON PROFILE - V6 - CODE 12 FIX - V7 FINAL - V8 COMMON FIX
+// LOCATION: public/shop-templates/achar-shop/dashboard.js - FULL - PRODUCT-FORM + COMMON PROFILE - V6 - CODE 12 FIX - V7 FINAL - V8 COMMON FIX - V9 PURANE PRODUCT PHOTO
 // RULE: Product = WORLD MODEL. Order = Common Order. Profile = COMMON UNIFIED PROFILE (V24).
 // PRODUCT-FORM: Add / Edit / Quick Add = ../common/products/product-form.html - Dashboard me apna modal NAHI hoga
 // PROFILE: Photo = UnifiedProfile.handleFileInput() -> /api/common/profile/upload-avatar -> Cloudinary -> Shop model
@@ -27,6 +27,8 @@
 // FIX V8 COMMON: Order Status = PUT /api/common/checkout/order/:orderId/status - Pehle /orders/:id/status tha, ek 's' ka fark tha.
 // FIX V8 COMMON: rejected -> cancelled - Server pe rejected allowed hi nahi hai, bhejte hi 400 aata tha.
 // FIX V8 COMMON: Shop-Toggle = POST /api/common/shop-toggle/:shopId/status/toggle + /status/timing - Pehle /toggle tha jo galat tha.
+// FIX V9 PHOTO: Purane product database me bina photo ke pade hain. normProduct me photo khaali ho toh
+//   category dekh ke ACHAR_PHOTOS me se photo lagegi. Jiski apni photo hai, uski wahi rahegi. Baki kuch nahi badla.
 
 (function () {
   var params = new URLSearchParams(location.search);
@@ -101,6 +103,40 @@
     var mod = h >= 12 ? 'PM' : 'AM'; var hh = h % 12; if (hh === 0) hh = 12;
     return hh + ':' + m + ' ' + mod;
   }
+
+  // ===== V9: PURANE PRODUCT KI PHOTO - 50 photo, category wise =====
+  // Seed se bane naye product me photo saath aati hai.
+  // Purane product database me bina photo ke pade hain, unke liye yahin se photo dikha dete hain.
+  var PHOTO_U = 'https://images.unsplash.com/photo-';
+  var PHOTO_Q = '?w=800&q=80&auto=format&fit=crop';
+  var ACHAR_PHOTOS = {
+    Aam: ['1553279768-865429fa0078','1591073113125-e46713c829ed','1601493700631-2b16ec4b4716','1626082927389-6cd097cdc6ec','1596040033229-a9821ebd058d'],
+    Nimbu: ['1590502593747-42a996133562','1587496679742-bad502958fbf','1600271886742-f049cd451bba','1553530666-ba11a7da3888'],
+    Mix: ['1596040033229-a9821ebd058d','1532336414038-cf19250c5757','1506368249639-73a05d6f6488','1587049352846-4a222e784d38','1474979266404-7eaacbcd87c5'],
+    Murabba: ['1587049352846-4a222e784d38','1587049352851-8d4e89133924','1553279768-865429fa0078','1590502593747-42a996133562'],
+    Gajar: ['1598170845058-32b9d6a5da37','1445282768818-728615cc910a','1447175008436-054170c2e979','1596040033229-a9821ebd058d'],
+    Lahsun: ['1540148426945-6cf22a6b2383','1532336414038-cf19250c5757','1506368249639-73a05d6f6488'],
+    Mirchi: ['1526346698789-22fd84314424','1588252303783-cb6a9a3d0c3c','1596040033229-a9821ebd058d','1532336414038-cf19250c5757'],
+    Amla: ['1615485290382-441e4d049cb5','1587049352846-4a222e784d38','1506368249639-73a05d6f6488'],
+    Karela: ['1518843875459-f738682238a6','1540420773420-3366772f4999'],
+    Baingan: ['1659261200833-ec8761558af7','1613881556211-0f0a1a0a0a0a','1596040033229-a9821ebd058d'],
+    Gobhi: ['1510627498534-cf7e9002facc','1568584711075-3d021a7c3e3a','1540420773420-3366772f4999'],
+    Adrak: ['1615485500704-8e990f9900f7','1606913084603-3e7702b01627','1590502593747-42a996133562'],
+    Imli: ['1596040033229-a9821ebd058d','1532336414038-cf19250c5757'],
+    Haldi: ['1615485500834-bc10199bc727','1596040033229-a9821ebd058d'],
+    Keri: ['1601493700631-2b16ec4b4716','1591073113125-e46713c829ed','1553279768-865429fa0078'],
+    Other: ['1587049352846-4a222e784d38','1596040033229-a9821ebd058d','1474979266404-7eaacbcd87c5']
+  };
+  function acharPhoto(p) {
+    var cat = (p && (p.category || (p.extraData && p.extraData.category))) || 'Other';
+    var list = ACHAR_PHOTOS[cat] || ACHAR_PHOTOS.Other;
+    // Naam se number banao, taaki ek product ki photo har baar wahi rahe, badle nahi
+    var naam = String((p && p.name) || '');
+    var n = 0;
+    for (var i = 0; i < naam.length; i++) n += naam.charCodeAt(i);
+    return PHOTO_U + list[n % list.length] + PHOTO_Q;
+  }
+
   function normProduct(p, i) {
     var ex = p.extraData || {};
     var price500 = num(p.price500 || ex.price500 || p.price || 0);
@@ -118,8 +154,8 @@
       spiceLevel: p.spiceLevel || ex.spiceLevel || 'Medium',
       weight: p.weight || ex.weight || '500g',
       unit: p.unit || ex.unit || 'jar',
-      image: p.thumbnail || p.image || ex.thumbnail || ex.image || '',
-      thumbnail: p.thumbnail || p.image || ex.thumbnail || ex.image || '',
+      image: p.thumbnail || p.image || ex.thumbnail || ex.image || acharPhoto(p),
+      thumbnail: p.thumbnail || p.image || ex.thumbnail || ex.image || acharPhoto(p),
       description: p.description || ex.description || p.desc || ex.desc || '',
       extraData: ex,
       isActive: p.isActive !== false,
@@ -136,8 +172,7 @@
   function shopLogoUrl(s) { return (s && (s.logo || s.shopLogo || s.uploadedLogo || s.image)) || ''; }
   function shopBannerUrl(s) { return (s && (s.banner || s.coverPhoto || s.cover || s.bannerPhotoUrl)) || ''; }
   function shopOwnerPhotoUrl(s) { return (s && (s.ownerPhotoUrl || s.ownerPhoto || s.ownerAvatar)) || ''; }
-
-  // ================= NAV / PAGE =================
+    // ================= NAV / PAGE =================
   function showPage(page) {
     document.querySelectorAll('.page').forEach(function (el) { el.classList.toggle('active', el.dataset.page === page); });
     document.querySelectorAll('.nav button[data-page]').forEach(function (b) { b.classList.toggle('active', b.dataset.page === page); });
@@ -387,8 +422,7 @@
       }
     } catch (e) {}
   }
-
-  // ================= SHOP PROFILE - COMMON UNIFIED PROFILE - V24 =================
+    // ================= SHOP PROFILE - COMMON UNIFIED PROFILE - V24 =================
   async function loadShopProfile() {
     // 1. UnifiedProfile - sabse pehle, yahi asli Shop hai - shopId deke bulayenge
     try {
@@ -683,8 +717,7 @@
   window.acharReject = function (id) { return changeOrderStatus(id, 'rejected'); };
   window.acharPack = function (id) { return changeOrderStatus(id, 'packed'); };
   window.changeOrderStatus = changeOrderStatus;
-
-  // ================= PRODUCTS - WORLD MODEL =================
+    // ================= PRODUCTS - WORLD MODEL =================
   async function loadProducts() {
     try {
       if (window.WorldProductManager && window.WorldProductManager.getProducts) {

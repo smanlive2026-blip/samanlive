@@ -1,4 +1,4 @@
-// LOCATION: public/shop-templates/achar-shop/customer-view.js - FULL - PRODUCT-FORM + COMMON PROFILE - V5 - CODE 12 FIX - V6 COMMON FIX
+// LOCATION: public/shop-templates/achar-shop/customer-view.js - FULL - PRODUCT-FORM + COMMON PROFILE - V5 - CODE 12 FIX - V6 COMMON FIX - V7 PURANE PRODUCT PHOTO
 // RULE: Customer = Dekhega + Cart me dalega + Common Checkout pe jayega. Yahan Accept / Packed ka button kabhi nahi hoga.
 // COMMON: WorldProductManager.getProducts = /api/world-products + cart-core + cart-count + api-core + shop-toggle/status + UNIFIED PROFILE + wishlist + reviews + share + common/checkout + common/customer-orders/my-orders + common/products/product-detail.html
 // PRODUCT-FORM: Product = WORLD MODEL se hi aayega. Seed / Achar API se nahi. Seed sirf Product Form ke Quick Add ke liye hai.
@@ -11,6 +11,8 @@
 // FIX - SIRF 2 JAGAH: 1. Wishlist - window.Wishlist nahi hai, window.WishlistCore hai. 2. Minus - CartCore.remove galat tha, CartCore.updateQty sahi hai. Baaki sab waisa hi hai.
 // FIX V6 COMMON: Shop Closed pe Order KABHI NAHI RUKEGA - Pehle Add + Checkout dono rok raha tha, jo Common ke rule ke khilaaf tha.
 // FIX V6 COMMON: getBuyerId() me CartCore joda - Pehle sirf AuthCore se leta tha, Guest ka buyerId khaali jata tha.
+// FIX V7 PHOTO: Purane product database me bina photo ke pade hain. normProduct me photo khaali ho toh
+//   category dekh ke ACHAR_PHOTOS me se photo lagegi. Jiski apni photo hai, uski wahi rahegi. Baki kuch nahi badla.
 
 (function(){
   // Double load guard - agar ye file 2 baar load ho gayi toh Add 2 baar na chale
@@ -84,6 +86,41 @@
     var close = t.close || t.closingTime || s.closeTime || '21:00';
     return '🕒 ' + to12(open) + ' - ' + to12(close);
   }
+
+  // ===== V7: PURANE PRODUCT KI PHOTO - 50 photo, category wise =====
+  // Seed se bane naye product me photo saath aati hai.
+  // Purane product database me bina photo ke pade hain, unke liye yahin se photo dikha dete hain.
+  // Dashboard.js me bhi yahi list hai, isliye dono jagah ek product ki ek hi photo dikhegi.
+  var PHOTO_U = 'https://images.unsplash.com/photo-';
+  var PHOTO_Q = '?w=800&q=80&auto=format&fit=crop';
+  var ACHAR_PHOTOS = {
+    Aam: ['1553279768-865429fa0078','1591073113125-e46713c829ed','1601493700631-2b16ec4b4716','1626082927389-6cd097cdc6ec','1596040033229-a9821ebd058d'],
+    Nimbu: ['1590502593747-42a996133562','1587496679742-bad502958fbf','1600271886742-f049cd451bba','1553530666-ba11a7da3888'],
+    Mix: ['1596040033229-a9821ebd058d','1532336414038-cf19250c5757','1506368249639-73a05d6f6488','1587049352846-4a222e784d38','1474979266404-7eaacbcd87c5'],
+    Murabba: ['1587049352846-4a222e784d38','1587049352851-8d4e89133924','1553279768-865429fa0078','1590502593747-42a996133562'],
+    Gajar: ['1598170845058-32b9d6a5da37','1445282768818-728615cc910a','1447175008436-054170c2e979','1596040033229-a9821ebd058d'],
+    Lahsun: ['1540148426945-6cf22a6b2383','1532336414038-cf19250c5757','1506368249639-73a05d6f6488'],
+    Mirchi: ['1526346698789-22fd84314424','1588252303783-cb6a9a3d0c3c','1596040033229-a9821ebd058d','1532336414038-cf19250c5757'],
+    Amla: ['1615485290382-441e4d049cb5','1587049352846-4a222e784d38','1506368249639-73a05d6f6488'],
+    Karela: ['1518843875459-f738682238a6','1540420773420-3366772f4999'],
+    Baingan: ['1659261200833-ec8761558af7','1613881556211-0f0a1a0a0a0a','1596040033229-a9821ebd058d'],
+    Gobhi: ['1510627498534-cf7e9002facc','1568584711075-3d021a7c3e3a','1540420773420-3366772f4999'],
+    Adrak: ['1615485500704-8e990f9900f7','1606913084603-3e7702b01627','1590502593747-42a996133562'],
+    Imli: ['1596040033229-a9821ebd058d','1532336414038-cf19250c5757'],
+    Haldi: ['1615485500834-bc10199bc727','1596040033229-a9821ebd058d'],
+    Keri: ['1601493700631-2b16ec4b4716','1591073113125-e46713c829ed','1553279768-865429fa0078'],
+    Other: ['1587049352846-4a222e784d38','1596040033229-a9821ebd058d','1474979266404-7eaacbcd87c5']
+  };
+  function acharPhoto(p){
+    var cat = (p && (p.category || (p.extraData && p.extraData.category))) || 'Other';
+    var list = ACHAR_PHOTOS[cat] || ACHAR_PHOTOS.Other;
+    // Naam se number banao, taaki ek product ki photo har baar wahi rahe, badle nahi
+    var naam = String((p && p.name) || '');
+    var n = 0;
+    for (var i = 0; i < naam.length; i++) n += naam.charCodeAt(i);
+    return PHOTO_U + list[n % list.length] + PHOTO_Q;
+  }
+
   // PRODUCT-FORM WALA NORMALISE - extraData se bhi padho, warna price500 / spiceLevel khaali dikhega
   function normProduct(p, i){
     var ex = p.extraData || {};
@@ -101,8 +138,8 @@
       spiceLevel: p.spiceLevel || ex.spiceLevel || 'Medium',
       weight: p.weight || ex.weight || '500g',
       unit: p.unit || ex.unit || 'jar',
-      image: p.thumbnail || p.image || ex.thumbnail || ex.image || '',
-      thumbnail: p.thumbnail || p.image || ex.thumbnail || ex.image || '',
+      image: p.thumbnail || p.image || ex.thumbnail || ex.image || acharPhoto(p),
+      thumbnail: p.thumbnail || p.image || ex.thumbnail || ex.image || acharPhoto(p),
       description: p.description || ex.description || p.desc || ex.desc || '',
       extraData: ex,
       isActive: p.isActive !== false,
@@ -266,8 +303,7 @@
     renderCats();
     renderProducts();
   }
-
-  // ---------- CATEGORY + SEARCH ----------
+    // ---------- CATEGORY + SEARCH ----------
   function renderCats(){
     var cats = ['All'].concat(Array.from(new Set(allProducts.map(function(p){ return p.category || 'Other'; }))));
     var el = $('catChips'); if(!el) return;

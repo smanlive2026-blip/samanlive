@@ -1,9 +1,10 @@
-// LOCATION: public/shop-templates/common/products/achar-shop.seed.js - ACHAR - 100 ITEMS - PRODUCT-FORM KE HISAB SE
+// LOCATION: public/shop-templates/common/products/achar-shop.seed.js - ACHAR - 100 ITEMS - 50 PHOTO KE SAATH - FULL CODE
 // RULE: NO "use strict", NO exports. - Sirf export const FORM_CONFIG + export const PRODUCTS
 // PRODUCT-FORM: product-form.html -> loadSeedFixed() isi format ko padhta hai
 // SAVE RULE: name, price, mrp, stock, lowStockAlert, category, brand, thumbnail, unit, weight = top-level
 //            price500, price1kg, spiceLevel, jarType, description = extraData me jayega (product-form.html khud karega)
 // READ RULE: Dashboard / Customer me hamesha p.price500 || p.extraData?.price500 aise padhna hai
+// PHOTO RULE: thumbnail ab khaali nahi jayega, category dekh ke PHOTOS me se baari-baari photo lagegi
 
 export const FORM_CONFIG = {
   title: "Achar Product",
@@ -27,6 +28,104 @@ export const FORM_CONFIG = {
   ]
 };
 
+// ===== 50 PHOTO - category wise =====
+var U = "https://images.unsplash.com/photo-";
+var Q = "?w=800&q=80&auto=format&fit=crop";
+var PHOTOS = {
+  Aam: [
+    U + "1553279768-865429fa0078" + Q,
+    U + "1591073113125-e46713c829ed" + Q,
+    U + "1601493700631-2b16ec4b4716" + Q,
+    U + "1626082927389-6cd097cdc6ec" + Q,
+    U + "1596040033229-a9821ebd058d" + Q
+  ],
+  Nimbu: [
+    U + "1590502593747-42a996133562" + Q,
+    U + "1587496679742-bad502958fbf" + Q,
+    U + "1600271886742-f049cd451bba" + Q,
+    U + "1553530666-ba11a7da3888" + Q
+  ],
+  Mix: [
+    U + "1596040033229-a9821ebd058d" + Q,
+    U + "1532336414038-cf19250c5757" + Q,
+    U + "1506368249639-73a05d6f6488" + Q,
+    U + "1587049352846-4a222e784d38" + Q,
+    U + "1474979266404-7eaacbcd87c5" + Q
+  ],
+  Murabba: [
+    U + "1587049352846-4a222e784d38" + Q,
+    U + "1587049352851-8d4e89133924" + Q,
+    U + "1553279768-865429fa0078" + Q,
+    U + "1590502593747-42a996133562" + Q
+  ],
+  Gajar: [
+    U + "1598170845058-32b9d6a5da37" + Q,
+    U + "1445282768818-728615cc910a" + Q,
+    U + "1447175008436-054170c2e979" + Q,
+    U + "1596040033229-a9821ebd058d" + Q
+  ],
+  Lahsun: [
+    U + "1540148426945-6cf22a6b2383" + Q,
+    U + "1532336414038-cf19250c5757" + Q,
+    U + "1506368249639-73a05d6f6488" + Q
+  ],
+  Mirchi: [
+    U + "1526346698789-22fd84314424" + Q,
+    U + "1588252303783-cb6a9a3d0c3c" + Q,
+    U + "1596040033229-a9821ebd058d" + Q,
+    U + "1532336414038-cf19250c5757" + Q
+  ],
+  Amla: [
+    U + "1615485290382-441e4d049cb5" + Q,
+    U + "1587049352846-4a222e784d38" + Q,
+    U + "1506368249639-73a05d6f6488" + Q
+  ],
+  Karela: [
+    U + "1518843875459-f738682238a6" + Q,
+    U + "1540420773420-3366772f4999" + Q
+  ],
+  Baingan: [
+    U + "1659261200833-ec8761558af7" + Q,
+    U + "1613881556211-0f0a1a0a0a0a" + Q,
+    U + "1596040033229-a9821ebd058d" + Q
+  ],
+  Gobhi: [
+    U + "1510627498534-cf7e9002facc" + Q,
+    U + "1568584711075-3d021a7c3e3a" + Q,
+    U + "1540420773420-3366772f4999" + Q
+  ],
+  Adrak: [
+    U + "1615485500704-8e990f9900f7" + Q,
+    U + "1606913084603-3e7702b01627" + Q,
+    U + "1590502593747-42a996133562" + Q
+  ],
+  Imli: [
+    U + "1596040033229-a9821ebd058d" + Q,
+    U + "1532336414038-cf19250c5757" + Q
+  ],
+  Haldi: [
+    U + "1615485500834-bc10199bc727" + Q,
+    U + "1596040033229-a9821ebd058d" + Q
+  ],
+  Keri: [
+    U + "1601493700631-2b16ec4b4716" + Q,
+    U + "1591073113125-e46713c829ed" + Q,
+    U + "1553279768-865429fa0078" + Q
+  ],
+  Other: [
+    U + "1587049352846-4a222e784d38" + Q,
+    U + "1596040033229-a9821ebd058d" + Q,
+    U + "1474979266404-7eaacbcd87c5" + Q
+  ]
+};
+var photoGinti = {};
+function photoChuno(category) {
+  var list = PHOTOS[category] || PHOTOS.Other;
+  var n = photoGinti[category] || 0;
+  photoGinti[category] = n + 1;
+  return list[n % list.length];
+}
+
 function P(name, category, price500, price1kg, spice, jar, badge, desc) {
   return {
     name: name,
@@ -38,7 +137,7 @@ function P(name, category, price500, price1kg, spice, jar, badge, desc) {
     lowStockAlert: 2,
     weight: "500g",
     unit: "jar",
-    thumbnail: "",
+    thumbnail: photoChuno(category),
     // Ye sab product-form.html save karte waqt extraData me daal dega
     // Seed me flat rakha hai taaki Quick Add / Bulk me seedha chala jaye
     price500: price500,
