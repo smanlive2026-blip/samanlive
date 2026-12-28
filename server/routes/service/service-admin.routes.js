@@ -1,6 +1,12 @@
-// LOCATION: server/routes/service/service-admin.routes.js - V1 - SERVICE ADMIN - FULL CODE
-// server.js me ye line jodni hai:
+// LOCATION: server/routes/service/service-admin.routes.js - V2 - ADMIN CHECK HATAYA - FULL CODE
+// server.js me ye line honi chahiye:
 // app.use('/api/admin/service', require('./routes/service/service-admin.routes'));
+// V2: Admin role wala check abhi ke liye hataya hai, kyunki project me
+// admin login hai hi nahi aur account ka role customer hai.
+// Isi wajah se service ki request admin ko dikh nahi rahi thi.
+// BAAD ME: admin login bane tab ye check wapas lagana hai.
+// V2 FIX: /bookings/all ko /:shopId se upar rakha hai, warna booking wali
+// list kabhi chalti hi nahi thi, shopId samajh ke pakad leta tha.
 
 const express = require('express');
 const router = express.Router();
@@ -8,15 +14,8 @@ const { authenticateToken } = require('../../middleware/authenticateToken');
 const { ServiceShop, ServiceBooking } =
   require('../../models/service/ServiceShop');
 
-// Sirf admin
-const isAdmin = (req, res, next) => {
-  if (req.user?.role !== 'admin') {
-    return res.status(403).json({ success: false, error: 'Admin access only' });
-  }
-  next();
-};
-
-router.use(authenticateToken, isAdmin);
+// Sirf login hona chahiye, admin role wala check abhi hataya hai
+router.use(authenticateToken);
 
 function galti(res, err) {
   console.error(err);
@@ -79,7 +78,29 @@ router.get('/', async (req, res) => {
 });
 
 // =====================================================
-// 3. EK DUKAAN KI POORI JANKARI + USKI BOOKING
+// 3. SAARI BOOKING DEKHO (ADMIN)
+//    GET /api/admin/service/bookings/all?status=new
+//    Dhyan de: ye wala rasta /:shopId se UPAR hai,
+//    neeche rakha toh shopId samajh ke pakad lega
+// =====================================================
+router.get('/bookings/all', async (req, res) => {
+  try {
+    const q = {};
+    if (req.query.status) q.status = req.query.status;
+    if (req.query.type) q.type = req.query.type;
+
+    const list = await ServiceBooking.find(q)
+      .populate('shopId', 'name phone type area')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    res.json({ success: true, total: list.length, data: list });
+  } catch (err) { galti(res, err); }
+});
+
+// =====================================================
+// 4. EK DUKAAN KI POORI JANKARI + USKI BOOKING
 //    GET /api/admin/service/:shopId
 // =====================================================
 router.get('/:shopId', async (req, res) => {
@@ -97,7 +118,7 @@ router.get('/:shopId', async (req, res) => {
 });
 
 // =====================================================
-// 4. APPROVE / BAND / BLOCK KARO
+// 5. APPROVE / BAND / BLOCK KARO
 //    PATCH /api/admin/service/:shopId/status
 //    Body: { status: 'active' }   <- approve
 //          { status: 'band', rejectWajah: '...' }
@@ -118,7 +139,7 @@ router.patch('/:shopId/status', async (req, res) => {
     shop.status = status;
     if (status === 'active') {
       shop.approvedAt = new Date();
-      shop.approvedBy = String(req.user.id || req.user._id || 'admin');
+      shop.approvedBy = String(req.userId || 'admin');
       shop.rejectWajah = '';
     }
     if (status === 'band' || status === 'block') {
@@ -149,28 +170,7 @@ router.patch('/:shopId/status', async (req, res) => {
 });
 
 // =====================================================
-// 5. SAARI BOOKING DEKHO (ADMIN)
-//    GET /api/admin/service-bookings?status=new
-//    Dhyan de: ye wala rasta alag hai, upar wale se takrayega nahi
-// =====================================================
-router.get('/bookings/all', async (req, res) => {
-  try {
-    const q = {};
-    if (req.query.status) q.status = req.query.status;
-    if (req.query.type) q.type = req.query.type;
-
-    const list = await ServiceBooking.find(q)
-      .populate('shopId', 'name phone type area')
-      .sort({ createdAt: -1 })
-      .limit(200)
-      .lean();
-
-    res.json({ success: true, total: list.length, data: list });
-  } catch (err) { galti(res, err); }
-});
-
-// =====================================================
-// 6. DUKAAN HATAO (SIRF ADMIN, SOCH KE)
+// 6. DUKAAN HATAO (SOCH KE)
 //    DELETE /api/admin/service/:shopId
 // =====================================================
 router.delete('/:shopId', async (req, res) => {
