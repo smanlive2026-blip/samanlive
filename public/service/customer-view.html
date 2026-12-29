@@ -1,7 +1,8 @@
-<!-- LOCATION: public/service/customer-view.html - V3 - PHASE 2 REVIEW - FULL CODE -->
-<!-- Server se data aayega, phone me kuch save nahi hoga -->
+<!-- LOCATION: public/service/customer-view.html - V5 - PATTI + ADVANCE - FULL CODE -->
 <!-- V2: Banner, logo, malik photo, gallery, timing, experience, verified badge -->
-<!-- V3: Review dikhega aur review de bhi sakega, verified wala check theek kiya -->
+<!-- V3: Review dikhega aur review de bhi sakega -->
+<!-- V4: Booking ka haal live, purani booking dekhne ka dabba -->
+<!-- V5: Hotel wali patti, advance pehle se dikhega -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -10,9 +11,12 @@
 <title>Service Book Karo</title>
 <script src="/service/service-map.js"></script>
 <script src="/service/common/review.js"></script>
+<script src="/service/common/track.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
+<script src="/service/common/patti.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
-body{background:#f1f5f9;color:#0f172a;padding-bottom:92px}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:190px}
 .hero{color:#fff;padding:20px 16px 52px;border-radius:0 0 30px 30px;position:relative;overflow:hidden;background-size:cover;background-position:center}
 .hero:after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.14);right:-80px;top:-100px}
 .top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
@@ -49,7 +53,7 @@ input:focus,textarea:focus{outline:none;border-color:#0f172a}
 .loading{text-align:center;padding:44px 16px;color:#64748b;font-weight:900}
 .spin{width:42px;height:42px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:0 auto 14px;animation:ghoom .8s linear infinite}
 @keyframes ghoom{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 17px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:96;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .gal{display:flex;gap:9px;overflow:auto;padding-bottom:4px}
 .gal img{width:132px;height:104px;object-fit:cover;border-radius:14px;flex-shrink:0;cursor:pointer}
@@ -59,6 +63,7 @@ input:focus,textarea:focus{outline:none;border-color:#0f172a}
 .malik img{width:56px;height:56px;border-radius:50%;object-fit:cover}
 .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:13px;font-weight:700}
 .kv:last-child{border:none}.kv span{color:#64748b}
+.advance-box{background:#fef3c7;border:1.5px solid #fde68a;border-radius:14px;padding:13px;margin-top:12px;font-weight:800;font-size:14px;line-height:1.6;color:#92400e}
 </style>
 </head>
 <body>
@@ -130,6 +135,17 @@ function abhiKhula(){
     String(new Date().getMinutes()).padStart(2,'0');
   return ab >= (t.open||'09:00') && ab <= (t.close||'21:00');
 }
+function advanceBaat(){
+  if(shop.advanceType === 'fix' && shop.advanceValue){
+    return '💳 Booking pakki hote hi ' + paisa(shop.advanceValue) +
+      ' advance UPI se dena hoga, baki kaam hone ke baad.';
+  }
+  if(shop.advanceType === 'percent' && shop.advanceValue){
+    return '💳 Booking pakki hote hi ' + shop.advanceValue +
+      '% advance UPI se dena hoga, baki kaam hone ke baad.';
+  }
+  return '';
+}
 
 function headerBanao(){
   document.title = (shop.name || S.name) + ' - ' + S.bookingLabel;
@@ -177,6 +193,8 @@ function pageBanao(){
       '<div><b>'+(shop.rate?paisa(shop.rate):'—')+'</b><span>SE SHURU</span></div>'+
     '</section>'+
 
+    '<div id="trackBox"></div>'+
+
     '<section class="card"><div class="open">'+
       '<span class="dot '+(khula?'':'band')+'"></span>'+
       (khula
@@ -187,6 +205,7 @@ function pageBanao(){
       samay12(t.open) + ' se ' + samay12(t.close) + ' tak</p>' : '')+
     (shop.jawabSamayMin
       ? '<p class="small">⚡ Aam taur par ' + shop.jawabSamayMin + ' minute me jawab deta hai</p>' : '')+
+    (advanceBaat() ? '<div class="advance-box">'+advanceBaat()+'</div>' : '')+
     (shop.about?'<p class="small" style="margin-top:10px">'+esc(shop.about)+'</p>':'')+
     ((shop.bhasha||[]).length
       ? '<div class="chip-line">'+shop.bhasha.map(b=>'<span>🗣️ '+esc(b)+'</span>').join('')+'</div>' : '')+
@@ -245,14 +264,48 @@ function pageBanao(){
       '<label>Chuna hua kaam / rate</label>'+
       '<input id="f_chunaKaam" placeholder="Upar rate list se chuno, ya khud likho">'+
       '<input id="f_amount" type="hidden">'+
+      (advanceBaat() ? '<div class="advance-box">'+advanceBaat()+'</div>' : '')+
       '<button class="btn" id="bookBtn" style="background:'+S.color+'" onclick="bookingBhejo()">'+
         '✅ Booking Bhejo'+
       '</button>'+
       '<p class="small" style="text-align:center;margin-top:11px">Booking bhejne par '+
-        (S.worker?'karigar':'dukaan')+' ko turant khabar jayegi. Paisa kaam hone ke baad dena hai.</p>'+
+        (S.worker?'karigar':'dukaan')+' ko turant khabar jayegi.'+
+        (advanceBaat() ? ' Advance pakka hone ke baad lagega, abhi nahi.'
+          : ' Paisa kaam hone ke baad dena hai.')+'</p>'+
+    '</section>'+
+
+    '<section class="card"><h2>📦 Purani Booking Dekho</h2>'+
+      '<label>Booking number</label>'+
+      '<input id="t_bookingNo" placeholder="Jaise SRV1234" style="text-transform:uppercase">'+
+      '<label>Apna mobile number</label>'+
+      '<input id="t_phone" placeholder="Wahi number jo booking me diya tha" maxlength="10" inputmode="numeric">'+
+      '<button class="btn" style="background:#0f172a" onclick="puraniBookingDekho()">'+
+        'Booking Ka Haal Dekho'+
+      '</button>'+
     '</section>';
 
   if(window.ServiceReview) ServiceReview.dikhao(SHOP_ID, S.color);
+
+  const linkBooking = p.get('booking') || '';
+  const linkPhone = p.get('phone') || '';
+  if(linkBooking && linkPhone){
+    if(window.ServicePatti) ServicePatti.yaadRakho(linkBooking, linkPhone);
+    if(window.ServiceTrack){
+      ServiceTrack.dikhao(linkBooking, linkPhone, S.color);
+      document.getElementById('trackBox').scrollIntoView({behavior:'smooth'});
+    }
+  }
+}
+
+function puraniBookingDekho(){
+  const no = document.getElementById('t_bookingNo').value.trim();
+  const ph = document.getElementById('t_phone').value.trim();
+  if(!no){ toast('Booking number likho'); return; }
+  if(ph.length !== 10){ toast('Sahi 10 digit ka number likho'); return; }
+  if(window.ServicePatti) ServicePatti.yaadRakho(no, ph);
+  if(!window.ServiceTrack){ toast('Tracking wali file nahi mili'); return; }
+  ServiceTrack.dikhao(no, ph, S.color);
+  document.getElementById('trackBox').scrollIntoView({behavior:'smooth'});
 }
 
 function rateChuno(name, price){
@@ -294,10 +347,23 @@ async function bookingBhejo(){
       '<p class="small">'+esc(shop.name||S.name)+' ko khabar mil gayi hai.<br>'+
       'Wo jald hi aapko <b>'+esc(phone)+'</b> par call karega.</p>'+
       (data.bookingNo?'<p style="font-weight:900;margin-top:14px">Booking No: '+esc(data.bookingNo)+
-        '</p><p class="small">Ye number sambhal ke rakho, kaam hone ke baad review dene me lagega</p>':'')+
-      (shop.upiId?'<p class="small" style="margin-top:12px">Advance dena hai to UPI: <b>'+esc(shop.upiId)+'</b></p>':'')+
-      '<button class="btn" style="background:'+S.color+'" onclick="location.reload()">Ek Aur Booking Karo</button></section>';
+        '</p><p class="small">Neeche wali patti me booking ka haal dikhta rahega</p>':'')+
+      (data.advanceAmount
+        ? '<div class="advance-box">💳 Pakka hote hi '+paisa(data.advanceAmount)+
+          ' advance dena hoga. Patti dabakar UPI QR khulega.</div>'
+        : '')+
+      '</section>'+
+      '<div id="trackBox"></div>'+
+      '<section class="card">'+
+      '<button class="btn" style="background:'+S.color+';margin-top:0" onclick="location.reload()">Ek Aur Booking Karo</button></section>';
     window.scrollTo({top:0,behavior:'smooth'});
+
+    if(data.bookingNo && window.ServicePatti){
+      ServicePatti.yaadRakho(data.bookingNo, phone);
+    }
+    if(data.bookingNo && window.ServiceTrack){
+      ServiceTrack.dikhao(data.bookingNo, phone, S.color);
+    }
   }catch(e){
     btn.disabled = false; btn.textContent = '✅ Booking Bhejo';
     toast('❌ ' + e.message + ', call kar lo');

@@ -11,6 +11,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../../middleware/authenticateToken');
+const sirfAdmin = require('../../middleware/sirfAdmin');
 const { ServiceShop, ServiceBooking } =
   require('../../models/service/ServiceShop');
 

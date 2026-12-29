@@ -1,7 +1,9 @@
-// LOCATION: server/routes/service/service.routes.js - V3 - PHASE 1 + 2 - FULL CODE
+// LOCATION: server/routes/service/service.routes.js - V4 - ADVANCE - FULL CODE
 // V2: auth ki jagah authenticateToken - req.userId milega
 // V3: List me doori aur khula hai ya nahi, kagaz customer ko nahi jayega,
 //     band dukaan par bhi booking jayegi, jawab ka samay ginega.
+// V4: Booking par advance tay ho jayega, karigar ki setting se.
+//     Fix rakam ya percent. Percent tabhi jab rate chuna ho.
 // server.js me ye line honi chahiye:
 // app.use('/api/service', require('./routes/service/service.routes'));
 
@@ -30,6 +32,18 @@ function customerKeLiye(shop) {
   o.verified = !!(o.verification && o.verification.status === 'active');
   delete o.verification;
   return o;
+}
+// Karigar ki setting se advance kitna hoga
+function advanceGino(shop, rakam) {
+  let advance = 0;
+  if (shop.advanceType === 'fix') {
+    advance = Number(shop.advanceValue || 0);
+  }
+  if (shop.advanceType === 'percent' && rakam > 0) {
+    advance = Math.round(rakam * Number(shop.advanceValue || 0) / 100);
+  }
+  if (rakam > 0) advance = Math.min(advance, rakam);
+  return Math.max(0, advance);
 }
 
 // =====================================================
@@ -220,6 +234,7 @@ router.delete('/:shopId/rates/:rateId', authenticateToken, async (req, res) => {
 // 8. CUSTOMER BOOKING BHEJE (PUBLIC)
 //    Sirf approve hui dukaan par booking jayegi
 //    Band hai to bhi booking jayegi, order kabhi nahi rukega
+//    Advance karigar ki setting se tay ho jayega
 // =====================================================
 router.post('/:shopId/booking', async (req, res) => {
   try {
@@ -237,13 +252,15 @@ router.post('/:shopId/booking', async (req, res) => {
     const { customer: c, phone: ph, shopId, type, category,
             chunaKaam, amount, ...details } = req.body;
 
+    const rakam = Number(amount || 0);
     const booking = await ServiceBooking.create({
       shopId: shop._id,
       type: shop.type,
       category: shop.category,
       customer, phone, details,
       chunaKaam: chunaKaam || '',
-      amount: Number(amount || 0)
+      amount: rakam,
+      advanceAmount: advanceGino(shop, rakam)
     });
 
     const io = req.app.get('io');
@@ -262,6 +279,7 @@ router.post('/:shopId/booking', async (req, res) => {
         ? 'Booking bhej di'
         : 'Booking bhej di, dukaan abhi band hai, khulte hi dekhega',
       bookingNo: booking.bookingNo,
+      advanceAmount: booking.advanceAmount,
       data: booking
     });
   } catch (err) { galti(res, err); }
@@ -298,6 +316,8 @@ router.get('/:shopId/bookings', authenticateToken, async (req, res) => {
 // =====================================================
 // 10. BOOKING KA STATUS BADLO (SIRF MALIK)
 //     Accept karne par jawab ka samay gin lega
+//     Rakam badle aur advance abhi aaya na ho to advance
+//     dobara gin lega, percent wala bhi chal jayega
 // =====================================================
 router.patch('/:shopId/bookings/:bookingId', authenticateToken, async (req, res) => {
   try {
@@ -314,7 +334,12 @@ router.patch('/:shopId/bookings/:bookingId', authenticateToken, async (req, res)
       return res.status(400).json({ success: false, error: 'Galat status hai' });
     }
 
-    if (req.body.amount !== undefined) booking.amount = Number(req.body.amount || 0);
+    if (req.body.amount !== undefined) {
+      booking.amount = Number(req.body.amount || 0);
+      if (!booking.paidAmount && status !== 'done') {
+        booking.advanceAmount = advanceGino(shop, booking.amount);
+      }
+    }
 
     if (status === 'accept' && !booking.acceptAt) {
       booking.acceptAt = new Date();
@@ -330,7 +355,8 @@ router.patch('/:shopId/bookings/:bookingId', authenticateToken, async (req, res)
 
     if (status === 'done' && booking.status !== 'done') {
       booking.doneAt = new Date();
-      booking.paidAmount = booking.amount;
+      // Paisa yahan nahi jodega. Customer dega, karigar pakka
+      // karega, tabhi hisaab me aayega.
       shop.totalKaam += 1;
       await shop.save();
     }

@@ -1,9 +1,10 @@
-// LOCATION: server/routes/service/service-profile.routes.js - V1 - PHASE 1 - FULL CODE
+// LOCATION: server/routes/service/service-profile.routes.js - V2 - ADVANCE SETTING - FULL CODE
 // server.js me ye line jodni hai:
 // app.use('/api/service-profile', require('./routes/service/service-profile.routes'));
 // Isme hai: pehchan save karna, location, timing, chhutti, area list.
 // Photo alag file me hai: service-photo.routes.js
 // Service ka dukaan se koi lena dena nahi hai.
+// V2: Advance ki setting save hogi, nahi / fix rakam / percent.
 
 const express = require('express');
 const router = express.Router();
@@ -69,6 +70,18 @@ router.put('/:shopId', authenticateToken, async (req, res) => {
       shop.dukaanParAanaPadega = !!b.dukaanParAanaPadega;
     }
     if (b.open !== undefined) shop.open = !!b.open;
+
+    // Advance ki setting: nahi / fix rakam / percent
+    if (b.advanceType !== undefined &&
+        ['nahi', 'fix', 'percent'].includes(b.advanceType)) {
+      shop.advanceType = b.advanceType;
+    }
+    if (b.advanceValue !== undefined) {
+      let value = Math.max(0, Number(b.advanceValue || 0));
+      if (shop.advanceType === 'percent') value = Math.min(100, value);
+      shop.advanceValue = value;
+    }
+    if (shop.advanceType === 'nahi') shop.advanceValue = 0;
 
     await shop.save();
     res.json({ success: true, message: 'Save ho gaya', data: shop });

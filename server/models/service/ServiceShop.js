@@ -1,8 +1,9 @@
-// LOCATION: server/models/service/ServiceShop.js - V4 - PHASE 1 PEHCHAN - FULL CODE
+// LOCATION: server/models/service/ServiceShop.js - V5 - ADVANCE - FULL CODE
 // V3: Booking number me next() wali galti theek ki thi.
 // V4: Phase 1 ke 15 system ki jagah jodi hai - logo, banner, malik photo,
 // gallery, location, range, area list, timing, chhutti, experience,
 // bhasha, verification, GST, WhatsApp, UPI.
+// V5: Advance ki setting aur booking par advance ka hisaab.
 // Purani dukaan band nahi hogi, naye khane khaali rahenge.
 // Service ka dukaan (shop-templates) se koi lena dena nahi hai.
 const mongoose = require('mongoose');
@@ -62,6 +63,17 @@ const serviceShopSchema = new mongoose.Schema({
   gstNumber: { type: String, trim: true, default: '' },
   upiId: { type: String, trim: true, default: '' },
   upiName: { type: String, trim: true, default: '' },
+
+  // ===== ADVANCE KI SETTING =====
+  // nahi = advance nahi chahiye
+  // fix = itne rupaye pehle do, jaise 200
+  // percent = kul rakam ka itna hissa pehle, jaise 50
+  advanceType: {
+    type: String,
+    enum: ['nahi', 'fix', 'percent'],
+    default: 'nahi'
+  },
+  advanceValue: { type: Number, default: 0, min: 0 },
 
   // Kagaz wala bharosa, admin dekhega
   verification: {
@@ -181,6 +193,15 @@ const serviceBookingSchema = new mongoose.Schema({
   amount: { type: Number, default: 0, min: 0 },
   paidAmount: { type: Number, default: 0, min: 0 },
 
+  // ===== ADVANCE AUR PAISA =====
+  advanceAmount: { type: Number, default: 0, min: 0 },
+  paisaDiyaBola: { type: Boolean, default: false },
+  paisaKisKa: { type: String, enum: ['', 'advance', 'baki'], default: '' },
+  paisaClaimAmount: { type: Number, default: 0, min: 0 },
+  paisaUtr: { type: String, trim: true, default: '' },
+  paisaDiyaAt: { type: Date },
+  paisaPakkaAt: { type: Date },
+
   status: {
     type: String,
     enum: ['new', 'accept', 'chalu', 'done', 'cancel'],
@@ -188,6 +209,7 @@ const serviceBookingSchema = new mongoose.Schema({
     index: true
   },
   cancelWajah: { type: String, trim: true, default: '' },
+  cancelAt: { type: Date },
 
   acceptAt: { type: Date },
   doneAt: { type: Date }

@@ -1,0 +1,208 @@
+<!-- LOCATION: public/service/my-booking.html - V2 - PATTI + ADVANCE - FULL CODE -->
+<!-- Customer mobile dalega, uske purane kaam aur karigar dikhenge -->
+<!-- V2: Hotel wali patti, advance aur baki paisa card par dikhega -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mere Kaam - Service</title>
+<script src="/service/service-map.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
+<script src="/service/common/patti.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:140px}
+.hero{background:linear-gradient(135deg,#f97316,#0f172a);color:#fff;padding:22px 16px 30px;border-radius:0 0 28px 28px}
+.hero h1{font-size:26px}
+.hero p{font-size:13px;opacity:.93;font-weight:600;margin-top:6px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:14px 12px}
+.card{background:#fff;border-radius:20px;padding:17px;margin-top:13px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.card h2{font-size:17px;margin-bottom:12px}
+input{width:100%;padding:14px;border:1.5px solid #e2e8f0;border-radius:13px;font-weight:700;font-size:16px}
+.btn{border:none;padding:15px;border-radius:15px;font-weight:900;color:#fff;cursor:pointer;width:100%;font-size:16px;margin-top:12px;background:#f97316}
+.btn:active{transform:scale(.98)}
+.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.6}
+.kaam{padding:14px 0;border-bottom:1px solid #f1f5f9}
+.kaam:last-child{border:none}
+.avatar{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:27px;flex-shrink:0;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.kaam b{font-size:15px;display:block;line-height:1.35}
+.status{font-size:11px;font-weight:900;padding:5px 9px;border-radius:999px;background:#fef3c7;color:#92400e;white-space:nowrap}
+.status.done{background:#dcfce7;color:#166534}
+.status.cancel{background:#fee2e2;color:#991b1b}
+.paisa-line{margin-top:9px;font-size:13px;font-weight:800;line-height:1.7}
+.paisa-line .baki{color:#dc2626}
+.paisa-line .ho-gaya{color:#166534}
+.btns{display:flex;gap:8px;margin-top:11px}
+.btns a,.btns button{flex:1;text-align:center;text-decoration:none;padding:12px;border-radius:13px;font-weight:900;font-size:14px;border:none;cursor:pointer}
+.haal{background:#f1f5f9;color:#0f172a}
+.patti-btn{background:#0f172a;color:#fff}
+.dobara{color:#fff}
+.empty{text-align:center;padding:38px 16px;color:#94a3b8;font-weight:900;line-height:1.8}
+.spin{width:40px;height:40px;border:5px solid #e2e8f0;border-top-color:#0f172a;border-radius:50%;margin:0 auto 13px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.back{display:block;text-align:center;margin-top:16px;font-weight:900;color:#0f172a;text-decoration:none}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>📦 Mere Kaam</h1>
+  <p>Apna mobile number dalo, tumhare purane kaam aur karigar dikh jayenge. Wahi karigar dobara bhi bula sakte ho.</p>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>📱 Apna Mobile Number</h2>
+    <input id="phone" placeholder="10 digit wala number" maxlength="10" inputmode="numeric">
+    <button class="btn" onclick="mereKaam()">Mere Kaam Dikhao</button>
+    <p class="small" style="text-align:center;margin-top:10px">
+      Wahi number dalna jo booking karte time diya tha
+    </p>
+  </section>
+
+  <div id="listWala"></div>
+
+  <a class="back" href="/service/index.html">← Naya Karigar Dhundo</a>
+</main>
+
+<script>
+const p = new URLSearchParams(location.search);
+let phone = p.get('phone') || '';
+
+function paisa(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
+function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function tareekh(d){
+  return new Date(d).toLocaleDateString('hi-IN',
+    {day:'numeric',month:'short',year:'numeric'});
+}
+
+const STATUS = {
+  new:'🔔 Jawab Baki', accept:'✅ Pakka', chalu:'🛠️ Kaam Chalu',
+  done:'✔️ Ho Gaya', cancel:'❌ Cancel'
+};
+
+function paisaLine(b){
+  const kul = Number(b.amount || 0);
+  const diya = Number(b.paidAmount || 0);
+  const advance = Number(b.advanceAmount || 0);
+  if(b.status === 'cancel') return '';
+  if(kul && diya >= kul){
+    return '<div class="paisa-line"><span class="ho-gaya">✅ Paisa poora mil gaya ' +
+      paisa(diya) + '</span></div>';
+  }
+  if(advance && diya < advance && ['accept','chalu'].includes(b.status)){
+    return '<div class="paisa-line"><span class="baki">💳 Advance dena hai ' +
+      paisa(advance - diya) + '</span>' +
+      (kul ? ' • Kul ' + paisa(kul) : '') + '</div>';
+  }
+  if(b.status === 'done' && kul > diya){
+    return '<div class="paisa-line"><span class="baki">🧾 Baki dena hai ' +
+      paisa(kul - diya) + '</span>' +
+      (diya ? ' • ' + paisa(diya) + ' diya ja chuka' : '') + '</div>';
+  }
+  if(advance && b.status === 'new'){
+    return '<div class="paisa-line">💳 Pakka hote hi advance ' +
+      paisa(advance) + ' lagega</div>';
+  }
+  if(diya){
+    return '<div class="paisa-line"><span class="ho-gaya">' +
+      paisa(diya) + ' diya ja chuka</span>' +
+      (kul ? ' • Kul ' + paisa(kul) : '') + '</div>';
+  }
+  return '';
+}
+
+function kaamCard(b){
+  const shop = b.shop || {};
+  const s = window.serviceDhundo(b.type || shop.type) ||
+    {icon:'🛠️',color:'#475569',name:b.type||'Service'};
+  const photo = shop.logo || shop.ownerPhoto;
+  const chalRaha = ['new','accept','chalu'].includes(b.status) ||
+    (b.status === 'done' && Number(b.amount||0) > Number(b.paidAmount||0));
+  const haalLink = '/service/customer-view.html?type=' + (b.type || shop.type || '') +
+    '&shopId=' + (shop._id || '') +
+    '&booking=' + encodeURIComponent(b.bookingNo) +
+    '&phone=' + encodeURIComponent(phone);
+  const dobaraLink = '/service/customer-view.html?type=' + (b.type || shop.type || '') +
+    '&shopId=' + (shop._id || '');
+
+  return '<div class="kaam">' +
+    '<div style="display:flex;gap:12px;align-items:center">' +
+      '<div class="avatar" style="background:'+s.color+'22">' +
+        (photo ? '<img src="'+esc(photo)+'">' : s.icon) + '</div>' +
+      '<div style="flex:1;min-width:0"><b>'+esc(shop.name || s.name)+'</b>' +
+      '<div class="small">'+esc(s.name)+' • '+tareekh(b.createdAt)+
+      '<br>'+esc(b.bookingNo)+
+      (b.chunaKaam ? ' • '+esc(b.chunaKaam) : '') +
+      (b.amount ? ' • '+paisa(b.amount) : '') + '</div></div>' +
+      '<span class="status '+(b.status==='done'?'done':b.status==='cancel'?'cancel':'')+'">' +
+        (STATUS[b.status] || b.status) + '</span>' +
+    '</div>' +
+    paisaLine(b) +
+    '<div class="btns">' +
+      (chalRaha
+        ? '<button class="patti-btn" onclick="pattiMeDekho(\'' +
+          esc(b.bookingNo) + '\')">📌 Patti Me Dekho</button>'
+        : '<a class="haal" href="'+haalLink+'">📦 Haal Dekho</a>') +
+      (shop._id
+        ? '<a class="dobara" style="background:'+s.color+'" href="'+dobaraLink+'">' +
+          '🔁 Dobara Bulao</a>'
+        : '') +
+    '</div></div>';
+}
+
+function pattiMeDekho(bookingNo){
+  if(!window.ServicePatti){ alert('Patti wali file nahi mili'); return; }
+  ServicePatti.yaadRakho(bookingNo, phone);
+  setTimeout(function(){ ServicePatti.kholo(); }, 700);
+}
+
+async function mereKaam(){
+  phone = document.getElementById('phone').value.trim();
+  const box = document.getElementById('listWala');
+  if(phone.length !== 10){
+    box.innerHTML = '<section class="card empty">Sahi 10 digit ka number dalo</section>';
+    return;
+  }
+  box.innerHTML = '<section class="card empty"><div class="spin"></div>' +
+    'Tumhare kaam dhund raha hai...</section>';
+
+  try{
+    const res = await fetch('/api/service-track/my/' + encodeURIComponent(phone));
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok || data.success === false) throw new Error(data.error || 'Nahi mila');
+
+    const list = data.data || [];
+    const chalRahe = list.filter(b =>
+      ['new','accept','chalu'].includes(b.status) ||
+      (b.status === 'done' && Number(b.amount||0) > Number(b.paidAmount||0)));
+    const purane = list.filter(b => !chalRahe.includes(b));
+
+    box.innerHTML =
+      (chalRahe.length
+        ? '<section class="card"><h2>🛠️ Chal Rahe Kaam ('+chalRahe.length+')</h2>' +
+          chalRahe.map(kaamCard).join('') + '</section>'
+        : '') +
+      '<section class="card"><h2>📋 Purane Kaam ('+purane.length+')</h2>' +
+      (purane.length ? purane.map(kaamCard).join('')
+        : '<div class="empty">Is number par koi purana kaam nahi hai<br>' +
+          'Pehli booking karo, phir yahan dikhegi</div>') +
+      '</section>';
+  }catch(e){
+    box.innerHTML = '<section class="card empty">❌ '+esc(e.message)+'</section>';
+  }
+}
+
+document.getElementById('phone').addEventListener('keydown', function(e){
+  if(e.key === 'Enter') mereKaam();
+});
+
+if(phone){
+  document.getElementById('phone').value = phone;
+  mereKaam();
+}
+</script>
+</body>
+</html>

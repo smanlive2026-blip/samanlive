@@ -1,5 +1,6 @@
-<!-- LOCATION: public/service/index.html - V1 - SERVICE LIST - FULL CODE -->
+<!-- LOCATION: public/service/index.html - V2 - PHASE 7 PAAS WALA - FULL CODE -->
 <!-- Customer yahan se apne area ka karigar / dukaan dhundega -->
+<!-- V2: Location se paas wala upar, doori dikhegi, range ke bahar wala alag -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -7,6 +8,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Service - Karigar Dhundo</title>
 <script src="/service/service-map.js"></script>
+<script src="/assets/js/direct-upi.js"></script>
+<script src="/service/common/patti.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
 body{background:#f1f5f9;color:#0f172a;padding-bottom:40px}
@@ -19,6 +22,9 @@ body{background:#f1f5f9;color:#0f172a;padding-bottom:40px}
 .search input{flex:1;border:none;outline:none;padding:11px 6px;font-size:15px;font-weight:700;min-width:0}
 .search .area{flex:0 0 118px;border-left:1.5px solid #e2e8f0;padding-left:11px}
 .search span{font-size:20px;padding:10px 2px}
+.loc-btn{width:100%;border:none;margin-top:11px;padding:14px;border-radius:15px;font-weight:900;font-size:15px;background:#16a34a;color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(22,163,74,.3)}
+.loc-btn:active{transform:scale(.98)}
+.loc-btn.lag-gayi{background:#dcfce7;color:#166534;box-shadow:none}
 .cats{display:flex;gap:8px;overflow:auto;padding:15px 2px 5px}
 .cat{white-space:nowrap;border:1.5px solid #e2e8f0;background:#fff;padding:10px 15px;border-radius:999px;font-weight:900;cursor:pointer}
 .cat.on{color:#fff;border-color:transparent}
@@ -29,14 +35,18 @@ body{background:#f1f5f9;color:#0f172a;padding-bottom:40px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .shop{background:#fff;border-radius:20px;padding:17px;box-shadow:0 6px 18px rgba(15,23,42,.06);cursor:pointer}
 .shop:active{transform:scale(.985)}
+.shop.door{opacity:.72}
 .shop-top{display:flex;gap:12px;align-items:center}
-.avatar{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:30px;flex-shrink:0}
+.avatar{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:30px;flex-shrink:0;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
 .shop b{font-size:17px;line-height:1.3;display:block}
 .shop .sub{font-size:12px;color:#64748b;font-weight:700;margin-top:3px;line-height:1.5}
 .tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
 .tag{font-size:11px;font-weight:900;padding:5px 9px;border-radius:999px;background:#f1f5f9}
 .tag.khula{background:#dcfce7;color:#166534}.tag.band{background:#fee2e2;color:#991b1b}
 .tag.rate{background:#fef3c7;color:#92400e}
+.tag.doori{background:#dbeafe;color:#1e40af}
+.tag.door-tag{background:#fee2e2;color:#991b1b}
 .shop .btns{display:flex;gap:8px;margin-top:14px}
 .shop .btns a,.shop .btns button{flex:1;text-align:center;text-decoration:none;border:none;padding:12px;border-radius:13px;font-weight:900;cursor:pointer;font-size:14px}
 .call{background:#dcfce7;color:#0f172a}.book{color:#fff}
@@ -61,6 +71,11 @@ body{background:#f1f5f9;color:#0f172a;padding-bottom:40px}
     <input id="area" class="area" placeholder="📍 Area" oninput="khojBadlo()">
   </div>
 
+  <button class="loc-btn" id="locBtn" onclick="locationLo()">
+    📍 Mere Paas Wale Dikhao
+  </button>
+    <a href="/service/my-booking.html" style="display:block;text-align:center;margin-top:10px;padding:14px;border-radius:15px;font-weight:900;background:#fff;color:#0f172a;text-decoration:none;box-shadow:0 6px 18px rgba(15,23,42,.06)">📦 Mere Purane Kaam Dekho</a>
+  <a href="/service/my-booking.html" style="display:block;text-align:center;margin-top:10px;padding:14px;border-radius:15px;font-weight:900;background:#fff;color:#0f172a;text-decoration:none;box-shadow:0 6px 18px rgba(15,23,42,.06)">📦 Mere Purane Kaam Dekho</a>
   <nav class="cats" id="cats"></nav>
   <nav class="types" id="types"></nav>
   <div id="listWala">
@@ -75,9 +90,33 @@ const p = new URLSearchParams(location.search);
 let chuniCategory = p.get('category') || 'sab';
 let chunaType = p.get('type') || '';
 let timer = null;
+let meriLat = null, meriLng = null;
 
 function paisa(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
 function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function dooriNaam(km){
+  if(km === null || km === undefined) return '';
+  if(km < 1) return Math.round(km * 1000) + ' meter door';
+  return km.toFixed(1) + ' km door';
+}
+
+function locationLo(){
+  const btn = document.getElementById('locBtn');
+  if(!navigator.geolocation){
+    btn.textContent = '❌ Phone me location nahi hai, area likh ke dhundo';
+    return;
+  }
+  btn.textContent = '📍 Location dhund raha hai...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    meriLat = pos.coords.latitude;
+    meriLng = pos.coords.longitude;
+    btn.classList.add('lag-gayi');
+    btn.textContent = '✅ Paas wale upar dikh rahe hain';
+    loadKaro();
+  }, function(){
+    btn.textContent = '❌ Location ki permission do, phir dabao';
+  }, { enableHighAccuracy:true, timeout:10000 });
+}
 
 function catsBanao(){
   const cats = [{id:'sab',name:'Sab',icon:'🌟',color:'#0f172a'}]
@@ -104,18 +143,30 @@ function khojBadlo(){ clearTimeout(timer); timer=setTimeout(loadKaro, 400); }
 function shopCard(shop){
   const s = window.serviceDhundo(shop.type) || {icon:'🛠️',color:'#475569',name:shop.type,bookingLabel:'Book Karo'};
   const link = '/service/customer-view.html?type='+shop.type+'&shopId='+shop._id;
-  return '<article class="shop" onclick="location.href=\''+link+'\'">'+
+  const photo = shop.logo || shop.ownerPhoto || shop.photo;
+  const khula = shop.abhiKhulaHai !== undefined ? shop.abhiKhulaHai : shop.open;
+  const rangeKeBahar = shop.dooriKm !== null && shop.dooriKm !== undefined &&
+    shop.rangeKm && shop.dooriKm > shop.rangeKm;
+
+  return '<article class="shop '+(rangeKeBahar?'door':'')+'" onclick="location.href=\''+link+'\'">'+
     '<div class="shop-top">'+
-      '<div class="avatar" style="background:'+s.color+'22">'+s.icon+'</div>'+
-      '<div><b>'+esc(shop.name)+'</b>'+
-      '<div class="sub">'+esc(s.name)+(shop.area?' • 📍 '+esc(shop.area):'')+'</div></div>'+
+      '<div class="avatar" style="background:'+s.color+'22">'+
+        (photo ? '<img src="'+esc(photo)+'">' : s.icon) + '</div>'+
+      '<div><b>'+esc(shop.name)+(shop.verified?' ✅':'')+'</b>'+
+      '<div class="sub">'+esc(s.name)+(shop.area?' • 📍 '+esc(shop.area):'')+
+      (shop.experienceSaal?' • '+shop.experienceSaal+' saal ka kaam':'')+'</div></div>'+
     '</div>'+
     '<div class="tags">'+
-      '<span class="tag '+(shop.open?'khula':'band')+'">'+(shop.open?'🟢 Abhi Khula':'🔴 Abhi Band')+'</span>'+
+      (shop.dooriKm !== null && shop.dooriKm !== undefined
+        ? '<span class="tag doori">📍 '+dooriNaam(shop.dooriKm)+'</span>' : '')+
+      (rangeKeBahar
+        ? '<span class="tag door-tag">⚠️ Itni door nahi aata</span>' : '')+
+      '<span class="tag '+(khula?'khula':'band')+'">'+(khula?'🟢 Abhi Khula':'🔴 Abhi Band')+'</span>'+
       '<span class="tag">'+(shop.worker?'👨‍🔧 Karigar':'🏪 Dukaan')+'</span>'+
       (shop.rate?'<span class="tag rate">'+paisa(shop.rate)+' se shuru</span>':'')+
-      (shop.rating?'<span class="tag">⭐ '+shop.rating+'</span>':'')+
+      (shop.rating?'<span class="tag">⭐ '+shop.rating+' ('+(shop.totalReview||0)+')</span>':'')+
       (shop.totalKaam?'<span class="tag">'+shop.totalKaam+' kaam kiya</span>':'')+
+      (shop.visitCharge?'<span class="tag">Ghar aane ka '+paisa(shop.visitCharge)+'</span>':'')+
     '</div>'+
     '<div class="btns">'+
       '<a class="call" href="tel:'+esc(shop.phone)+'" onclick="event.stopPropagation()">📞 Call</a>'+
@@ -131,6 +182,7 @@ async function loadKaro(){
   else if(chuniCategory!=='sab') q.set('category', chuniCategory);
   if(area) q.set('area', area);
   if(khoj) q.set('search', khoj);
+  if(meriLat !== null){ q.set('lat', meriLat); q.set('lng', meriLng); }
 
   try{
     const res = await fetch('/api/service/list?' + q.toString());
@@ -139,7 +191,8 @@ async function loadKaro(){
 
     const list = data.data || [];
     document.getElementById('listWala').innerHTML =
-      '<div class="count">'+list.length+' service wale mile</div>' +
+      '<div class="count">'+list.length+' service wale mile'+
+      (meriLat !== null ? ' • paas wala upar hai' : '')+'</div>' +
       (list.length
         ? '<section class="grid">'+list.map(shopCard).join('')+'</section>'
         : '<div class="empty">Yahan abhi koi service wala nahi hai 😕<br>'+

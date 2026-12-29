@@ -1,7 +1,6 @@
-// LOCATION: public/service/common/track.js - V1 - PHASE 3 TRACKING - FULL CODE
+// LOCATION: public/service/common/track.js - V3 - PHASE 6 UPI PAISA - FULL CODE
 // Customer apni booking ka haal dekhega. Har 15 second me khud badlega.
-// Customer page me: <script src="/service/common/track.js"></script>
-// Phir: ServiceTrack.dikhao(bookingNo, phone, S.color)
+// V2: Cancel ka button. V3: UPI se paisa dene ka button.
 
 (function () {
   var bookingNo = '', phone = '', rang = '#0f172a', timer = null, chuneStar = 5;
@@ -42,6 +41,52 @@
         '<div><b style="opacity:' + (hoGaya || chalu ? '1' : '.45') + '">' + s[2] + '</b>' +
         '<div class="small">' + s[3] + '</div></div></div>';
     }).join('');
+  }
+
+  function paisaHtml(b, shop) {
+    if (b.status !== 'done' || !b.amount) return '';
+    if (b.paisaHoGaya) {
+      return '<div style="margin-top:14px;text-align:center;padding:13px;' +
+        'background:#dcfce7;border-radius:13px;font-weight:900;color:#166534">' +
+        '✅ Paisa mil gaya, dhanyavaad</div>';
+    }
+    if (b.paisaDiyaBola) {
+      return '<div style="margin-top:14px;text-align:center;padding:13px;' +
+        'background:#fef3c7;border-radius:13px;font-weight:900;color:#92400e">' +
+        '⏳ Tumne paisa de diya bola hai<br>' +
+        '<span style="font-weight:700;font-size:12px">Karigar bank me dekh ke pakka karega</span></div>';
+    }
+    var upiLink = shop.upiId
+      ? 'upi://pay?pa=' + encodeURIComponent(shop.upiId) +
+        '&pn=' + encodeURIComponent(shop.upiName || shop.name || 'Payment') +
+        '&am=' + Number(b.paisaBaki || b.amount) +
+        '&cu=INR&tn=' + encodeURIComponent('Booking ' + b.bookingNo)
+      : '';
+    return '<div style="margin-top:16px;border-top:1px solid #f1f5f9;padding-top:14px">' +
+      '<div style="display:flex;justify-content:space-between;font-weight:900">' +
+      '<span>Paisa dena hai</span><span>' + paisa(b.paisaBaki || b.amount) + '</span></div>' +
+      (upiLink
+        ? '<a href="' + upiLink + '" style="display:block;text-align:center;' +
+          'text-decoration:none;margin-top:12px;padding:15px;border-radius:14px;' +
+          'font-weight:900;font-size:16px;background:#16a34a;color:#fff">' +
+          '💳 UPI Se Paisa Do</a>' +
+          '<div class="small" style="text-align:center;margin-top:7px">UPI: <b>' +
+          esc(shop.upiId) + '</b>' +
+          (shop.upiName ? ' (' + esc(shop.upiName) + ')' : '') + '</div>'
+        : '<div class="small" style="margin-top:9px">Karigar ne UPI nahi diya hai, ' +
+          'paisa haath me de do</div>') +
+      '<button type="button" class="btn" style="background:' + rang + '" ' +
+      'onclick="ServiceTrack.paisaDiya()">✅ Paisa De Diya</button>' +
+      '<div class="small" style="text-align:center;margin-top:7px">' +
+      'Paisa dene ke baad ye dabana, karigar ko khabar jayegi</div></div>';
+  }
+
+  function cancelHtml(b) {
+    if (!b.cancelHoSaktaHai) return '';
+    return '<button type="button" onclick="ServiceTrack.cancelKaro()" ' +
+      'style="width:100%;margin-top:14px;border:1.5px solid #fecaca;background:#fff;' +
+      'color:#dc2626;padding:13px;border-radius:13px;font-weight:900;cursor:pointer">' +
+      '❌ Booking Cancel Karni Hai</button>';
   }
 
   function reviewHtml(b) {
@@ -96,14 +141,13 @@
           '" target="_blank" style="flex:1;text-align:center;text-decoration:none;' +
           'padding:13px;border-radius:13px;font-weight:900;background:#22c55e;' +
           'color:#fff">WhatsApp</a></div>' : '') +
-        (b.status === 'done' && shop.upiId
-          ? '<div class="small" style="margin-top:12px;text-align:center">' +
-            'Paisa dena hai to UPI: <b>' + esc(shop.upiId) + '</b>' +
-            (shop.upiName ? ' (' + esc(shop.upiName) + ')' : '') + '</div>' : '') +
+        paisaHtml(b, shop) +
+        cancelHtml(b) +
         reviewHtml(b) +
         '</section>';
 
-      if (b.status === 'done' || b.status === 'cancel') band();
+      if (b.status === 'cancel') band();
+      if (b.status === 'done' && b.paisaHoGaya && b.reviewHoGaya) band();
     } catch (e) {
       box.innerHTML = '<section class="card"><h2>📦 Meri Booking</h2>' +
         '<div class="small">❌ ' + esc(e.message) + '</div></section>';
@@ -121,6 +165,43 @@
     band();
     laao();
     timer = setInterval(laao, 15000);
+  }
+
+  async function paisaDiya() {
+    if (!confirm('Pakka paisa de diya hai?')) return;
+    try {
+      var res = await fetch('/api/service-payment/' +
+        encodeURIComponent(bookingNo) + '/diya', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: phone })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok || data.success === false) {
+        throw new Error(data.error || 'Khabar nahi gayi');
+      }
+      alert('✅ ' + data.message);
+      laao();
+    } catch (e) { alert('❌ ' + e.message); }
+  }
+
+  async function cancelKaro() {
+    if (!confirm('Pakka booking cancel karni hai?')) return;
+    var wajah = prompt('Wajah kya hai? (likhna zaroori nahi hai)') || '';
+    try {
+      var res = await fetch('/api/service-track/' +
+        encodeURIComponent(bookingNo) + '/cancel', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: phone, wajah: wajah.trim() })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok || data.success === false) {
+        throw new Error(data.error || 'Cancel nahi hui');
+      }
+      alert('✅ Booking cancel ho gayi');
+      laao();
+    } catch (e) { alert('❌ ' + e.message); }
   }
 
   function starChuno(n) {
@@ -152,6 +233,7 @@
   }
 
   window.ServiceTrack = {
-    dikhao: dikhao, starChuno: starChuno, reviewBhejo: reviewBhejo
+    dikhao: dikhao, starChuno: starChuno, reviewBhejo: reviewBhejo,
+    cancelKaro: cancelKaro, paisaDiya: paisaDiya
   };
 })();
