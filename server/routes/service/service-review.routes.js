@@ -1,7 +1,8 @@
-// LOCATION: server/routes/service/service-review.routes.js - V1 - PHASE 2 - FULL CODE
+// LOCATION: server/routes/service/service-review.routes.js - V2 - BOOKING NO FIX - FULL CODE
 // server.js me ye line jodni hai:
 // app.use('/api/service-review', require('./routes/service/service-review.routes'));
 // Review sirf pura hue kaam par, ek booking par ek hi baar.
+// V2: Booking number se bhi review chalega, customer ke paas wahi hota hai.
 
 const express = require('express');
 const router = express.Router();
@@ -36,6 +37,7 @@ async function ratingGino(shopId) {
 // 1. REVIEW DO (CUSTOMER, LOGIN NAHI CHAHIYE)
 //    POST /api/service-review
 //    Body: { bookingId, phone, star, baat }
+//    bookingId me booking number bhi chalega
 //    Phone wahi hona chahiye jo booking me diya tha
 // =====================================================
 router.post('/', async (req, res) => {
@@ -55,7 +57,12 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const booking = await ServiceBooking.findById(bookingId);
+    const booking = await ServiceBooking.findOne({
+      $or: [
+        { bookingNo: String(bookingId).trim().toUpperCase() },
+        ...(String(bookingId).length === 24 ? [{ _id: bookingId }] : [])
+      ]
+    });
     if (!booking) {
       return res.status(404).json({ success: false, error: 'Booking nahi mili' });
     }
@@ -70,7 +77,7 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const pehleSe = await ServiceReview.findOne({ bookingId });
+    const pehleSe = await ServiceReview.findOne({ bookingId: booking._id });
     if (pehleSe) {
       return res.status(400).json({
         success: false, error: 'Is kaam ka review de chuke ho'
@@ -96,7 +103,31 @@ router.post('/', async (req, res) => {
 });
 
 // =====================================================
-// 2. DUKAAN KE REVIEW DEKHO (PUBLIC)
+// 2. MERI BOOKING KA REVIEW HUA YA NAHI
+//    GET /api/service-review/booking/:bookingId
+//    Ye wala upar rakha hai taaki shopId wale se na takraye
+// =====================================================
+router.get('/booking/:bookingId', async (req, res) => {
+  try {
+    const booking = await ServiceBooking.findOne({
+      $or: [
+        { bookingNo: String(req.params.bookingId).trim().toUpperCase() },
+        ...(String(req.params.bookingId).length === 24
+          ? [{ _id: req.params.bookingId }] : [])
+      ]
+    }).lean();
+    if (!booking) {
+      return res.json({ success: true, reviewHoGaya: false, data: null });
+    }
+    const review = await ServiceReview.findOne({
+      bookingId: booking._id
+    }).lean();
+    res.json({ success: true, reviewHoGaya: !!review, data: review || null });
+  } catch (err) { galti(res, err); }
+});
+
+// =====================================================
+// 3. DUKAAN KE REVIEW DEKHO (PUBLIC)
 //    GET /api/service-review/:shopId
 // =====================================================
 router.get('/:shopId', async (req, res) => {
@@ -119,7 +150,7 @@ router.get('/:shopId', async (req, res) => {
 });
 
 // =====================================================
-// 3. KARIGAR KA JAWAB (SIRF MALIK)
+// 4. KARIGAR KA JAWAB (SIRF MALIK)
 //    PATCH /api/service-review/:reviewId/jawab
 // =====================================================
 router.patch('/:reviewId/jawab', authenticateToken, async (req, res) => {
@@ -138,19 +169,6 @@ router.patch('/:reviewId/jawab', authenticateToken, async (req, res) => {
     review.jawabAt = new Date();
     await review.save();
     res.json({ success: true, message: 'Jawab lag gaya', data: review });
-  } catch (err) { galti(res, err); }
-});
-
-// =====================================================
-// 4. MERI BOOKING KA REVIEW HUA YA NAHI
-//    GET /api/service-review/booking/:bookingId
-// =====================================================
-router.get('/booking/:bookingId', async (req, res) => {
-  try {
-    const review = await ServiceReview.findOne({
-      bookingId: req.params.bookingId
-    }).lean();
-    res.json({ success: true, reviewHoGaya: !!review, data: review || null });
   } catch (err) { galti(res, err); }
 });
 

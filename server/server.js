@@ -409,6 +409,7 @@ app.use('/api/service', require('./routes/service/service.routes'));
 app.use('/api/service-photo', require('./routes/service/service-photo.routes'));
 app.use('/api/service-profile', require('./routes/service/service-profile.routes'));
 app.use('/api/service-review', require('./routes/service/service-review.routes'));
+app.use('/api/service-track', require('./routes/service/service-track.routes'));
 app.use('/api/admin/service', require('./routes/service/service-admin.routes'));
 app.use('/api/modules', require('./routes/module/module.routes'));
 

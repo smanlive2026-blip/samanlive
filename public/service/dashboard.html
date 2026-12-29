@@ -1,6 +1,7 @@
-<!-- LOCATION: public/service/dashboard.html - V3 - PHASE 1 PHOTO PEHCHAN LOCATION TIMING - FULL CODE -->
+<!-- LOCATION: public/service/dashboard.html - V4 - PHASE 2 REVIEW TAB - FULL CODE -->
 <!-- Phone me kuch save nahi hota, sab server se aata hai -->
 <!-- V3: 4 naye tab - Photo, Pehchan, Location, Timing -->
+<!-- V4: Review tab, karigar customer ko jawab de payega -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -8,6 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Service Dashboard</title>
 <script src="/service/service-map.js"></script>
+<script src="/service/common/review-dashboard.js"></script>
 <script src="/shop-templates/common/core/auth-core.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
@@ -125,7 +127,7 @@ const TAB_NAAM = {booking:'📋 Booking',kaam:'🛠️ Kaam',bill:'🧾 Bill',fi
   student:'🎓 Student',batch:'👥 Batch',fees:'💵 Fees',document:'📄 Document',
   calendar:'🗓️ Calendar',advance:'💳 Advance',
   photo:'🖼️ Photo',pehchan:'🪪 Pehchan',location:'📍 Location',timing:'🕒 Timing',
-  setting:'⚙️ Setting'};
+  review:'⭐ Review',setting:'⚙️ Setting'};
 const FIELD_NAAM = {problem:'Kya kharab / kya kaam hai',address:'Pata',time:'Samay',
   vehicleNo:'Gaadi number',device:'Kaunsi cheez hai',serviceName:'Kaunsi service',
   person:'Kitne log',patientName:'Mariz ka naam',age:'Umar',item:'Kya chahiye',
@@ -135,7 +137,7 @@ const FIELD_NAAM = {problem:'Kya kharab / kya kaam hai',address:'Pata',time:'Sam
 const DIN = [['mon','Somvaar'],['tue','Mangal'],['wed','Budh'],['thu','Guru'],
   ['fri','Shukra'],['sat','Shani'],['sun','Ravivaar']];
 
-let allTabs = [...S.tabs, 'photo','pehchan','location','timing','setting'];
+let allTabs = [...S.tabs, 'photo','pehchan','location','timing','review','setting'];
 let lastTab = allTabs.length - 1;
 
 function getToken(){
@@ -181,10 +183,11 @@ async function loadKaro(){
     bookings = bookRes.data || [];
     kulKamai = bookRes.kulKamai || 0;
     S = window.serviceDhundo(shop.type) || S;
-    allTabs = [...S.tabs, 'photo','pehchan','location','timing','setting'];
+    allTabs = [...S.tabs, 'photo','pehchan','location','timing','review','setting'];
     lastTab = allTabs.length - 1;
     if(activeTab > lastTab) activeTab = 0;
-    headerBanao(); statsBanao(); tabsBanao(); panelBanao();
+    headerBanao(); statsBanao(); tabsBanao();
+    if(allTabs[activeTab] !== 'review') panelBanao();
   }catch(e){
     document.getElementById('shopName').textContent = S.name;
     document.getElementById('shopSub').textContent = e.message;
@@ -204,7 +207,8 @@ function headerBanao(){
   document.getElementById('shopName').textContent = shop.name;
   document.getElementById('shopSub').textContent =
     S.name + ' • ' + S.categoryName + (shop.area ? ' • 📍 ' + shop.area : '') +
-    (shop.rate ? ' • Rate ' + paisa(shop.rate) + ' se shuru' : '');
+    (shop.rate ? ' • Rate ' + paisa(shop.rate) + ' se shuru' : '') +
+    (shop.rating ? ' • ⭐ ' + shop.rating + ' (' + (shop.totalReview||0) + ')' : '');
   document.getElementById('openToggle').classList.toggle('on', !!shop.open);
   document.getElementById('openText').textContent =
     shop.open ? (S.worker ? 'Main Khali Hu, Kaam Milega' : 'Dukaan Khuli Hai') : 'Abhi Band Hai';
@@ -262,6 +266,14 @@ function panelBanao(){
   const tab = allTabs[activeTab];
   const el = document.getElementById('panel');
   if(!shop) return;
+
+  if(tab === 'review'){
+    if(window.ServiceReviewDashboard)
+      ServiceReviewDashboard.dikhao(SHOP_ID, S.color, getToken);
+    else
+      el.innerHTML = '<div class="card empty">Review wali file nahi mili<br>public/service/common/review-dashboard.js banao</div>';
+    return;
+  }
 
   if(tab === 'photo'){
     const gal = shop.gallery || [];
