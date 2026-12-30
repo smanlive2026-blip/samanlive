@@ -1,14 +1,18 @@
-// LOCATION: server/routes/service/service-payment.routes.js - V2 - ADVANCE + BAKI - FULL CODE
+// LOCATION: server/routes/service/service-payment.routes.js - V3 - WALLET HISAAB - FULL CODE
 // server.js me ye line jodni hai:
 // app.use('/api/service-payment', require('./routes/service/service-payment.routes'));
-// V2: Advance pehle, baki baad me. Hotel jaisa: customer UTR dega,
-//     karigar bank dekh ke pakka karega, paisa judta jayega.
+// V2: Advance pehle, baki baad me.
+// V3: Paisa pakka hote hi wallet me hisaab jud jayega.
+//     Paisa seedha karigar ki UPI par gaya hai, isliye balance nahi badhega,
+//     warna payout se dohra paisa mil jayega. Sirf record banta hai.
 
 const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../../middleware/authenticateToken');
 const { ServiceShop, ServiceBooking } =
   require('../../models/service/ServiceShop');
+const WalletEntry = require('../../models/wallet/WalletEntry');
+const paisa = require('../../utils/wallet');
 
 function galti(res, err) {
   console.error(err);
@@ -18,7 +22,6 @@ function phoneSaaf(p) {
   return String(p || '').replace(/\D/g, '').slice(-10);
 }
 
-// Abhi kitna dena hai aur kis ka hai
 function abhiDenaHai(booking) {
   const diya = Number(booking.paidAmount || 0);
   const advance = Number(booking.advanceAmount || 0);
@@ -34,10 +37,41 @@ function abhiDenaHai(booking) {
   return { kisKa: '', rakam: 0 };
 }
 
+// Wallet me hisaab likho. Balance nahi badhega, paisa pehle hi mil chuka hai.
+async function walletHisaab(booking, shop, aaya, kisKa) {
+  try {
+    const w = await paisa.walletLaao('service', booking.shopId, {
+      ownerName: shop.name || '', phone: shop.phone || '',
+      upiId: shop.upiId || '', upiName: shop.upiName || ''
+    });
+    await WalletEntry.create({
+      walletId: w._id,
+      ownerType: 'service',
+      ownerId: booking.shopId,
+      type: 'credit',
+      amount: aaya,
+      reason: kisKa === 'advance' ? 'advance' : 'baki',
+      title: kisKa === 'advance' ? 'Advance mila' : 'Baki paisa mila',
+      note: 'Customer ne seedha tumhari UPI par diya',
+      sourceType: 'service',
+      sourceId: String(booking._id),
+      sourceNo: booking.bookingNo,
+      balanceAfter: w.balance,
+      holdAfter: w.holdBalance,
+      chabi: 'service:' + booking.bookingNo + ':' + kisKa + ':' +
+        booking.paidAmount
+    });
+    // Kul aaya wala hisaab badha do, balance nahi
+    const Wallet = require('../../models/wallet/Wallet');
+    await Wallet.findByIdAndUpdate(w._id, { $inc: { totalAaya: aaya } });
+  } catch (e) {
+    // Wallet fail ho to paisa pakka hona nahi rukega
+    console.log('Wallet hisaab warn:', e.message);
+  }
+}
+
 // =====================================================
 // 1. CUSTOMER: PAISA DE DIYA
-//    PATCH /api/service-payment/:bookingNo/diya
-//    Body: { phone, utr }
 // =====================================================
 router.patch('/:bookingNo/diya', async (req, res) => {
   try {
@@ -84,8 +118,6 @@ router.patch('/:bookingNo/diya', async (req, res) => {
 
 // =====================================================
 // 2. KARIGAR: PAISA MIL GAYA, PAKKA
-//    PATCH /api/service-payment/booking/:bookingId/pakka
-//    Paisa purane me jud jayega, advance aur baki alag alag
 // =====================================================
 router.patch('/booking/:bookingId/pakka', authenticateToken, async (req, res) => {
   try {
@@ -108,6 +140,8 @@ router.patch('/booking/:bookingId/pakka', authenticateToken, async (req, res) =>
         success: false, error: 'Kitna paisa aaya, wo likho'
       });
     }
+    const kisKa = booking.paisaKisKa ||
+      (booking.status === 'done' ? 'baki' : 'advance');
 
     booking.paidAmount = Number(booking.paidAmount || 0) + aaya;
     if (booking.amount > 0) {
@@ -120,6 +154,8 @@ router.patch('/booking/:bookingId/pakka', authenticateToken, async (req, res) =>
     booking.paisaPakkaAt = new Date();
     await booking.save();
 
+    await walletHisaab(booking, shop, aaya, kisKa);
+
     res.json({
       success: true, message: 'Paisa hisaab me jud gaya',
       data: { paidAmount: booking.paidAmount }
@@ -129,7 +165,6 @@ router.patch('/booking/:bookingId/pakka', authenticateToken, async (req, res) =>
 
 // =====================================================
 // 3. KARIGAR: PAISA NAHI AAYA
-//    PATCH /api/service-payment/booking/:bookingId/nahi-aaya
 // =====================================================
 router.patch('/booking/:bookingId/nahi-aaya', authenticateToken, async (req, res) => {
   try {
@@ -156,8 +191,6 @@ router.patch('/booking/:bookingId/nahi-aaya', authenticateToken, async (req, res
 
 // =====================================================
 // 4. KARIGAR KA HISAAB
-//    GET /api/service-payment/hisaab/:shopId
-//    Advance check wala bhi yahi dikhega
 // =====================================================
 router.get('/hisaab/:shopId', authenticateToken, async (req, res) => {
   try {

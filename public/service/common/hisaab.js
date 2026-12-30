@@ -1,7 +1,7 @@
-// LOCATION: public/service/common/hisaab.js - V2 - ADVANCE + UTR - FULL CODE
+// LOCATION: public/service/common/hisaab.js - V3 - WALLET DABBA - FULL CODE
 // Dashboard me: <script src="/service/common/hisaab.js"></script>
-// Paisa tab khulte hi hisaab khud jud jayega. Dashboard badalna nahi padega.
-// V2: Advance aur baki alag dikhega, UTR dikhega, khud taaza hoga.
+// V2: Advance aur baki alag, UTR dikhega.
+// V3: Upar wallet ka dabba, dabate hi wallet page khulega.
 
 (function () {
   var p = new URLSearchParams(location.search);
@@ -72,7 +72,31 @@
       await shopDhundo();
       var d = await api('/api/service-payment/hisaab/' + shopId);
 
-      box.innerHTML = '<h2>🧾 Asli Hisaab</h2>' +
+      // Wallet ka haal, na mile to bhi hisaab dikhega
+      var wallet = null;
+      try {
+        wallet = (await api('/api/wallet/my?ownerType=service&ownerId=' +
+          shopId)).data;
+      } catch (e) {}
+
+      box.innerHTML =
+        (wallet
+          ? '<a href="/common/wallet/index.html?ownerType=service&ownerId=' +
+            shopId + '" style="display:block;text-decoration:none;' +
+            'background:linear-gradient(135deg,#16a34a,#0f172a);color:#fff;' +
+            'border-radius:18px;padding:17px;margin-bottom:16px">' +
+            '<div style="font-size:11px;font-weight:900;opacity:.85;' +
+            'text-transform:uppercase">💰 Mera Wallet</div>' +
+            '<div style="font-size:30px;font-weight:900;margin:4px 0">' +
+            paisa(wallet.totalAaya) + '</div>' +
+            '<div style="font-size:12px;font-weight:700;opacity:.93">' +
+            'Ab tak mila paisa' +
+            (wallet.holdBalance > 0
+              ? ' • 🔒 ' + paisa(wallet.holdBalance) + ' ruka hai' : '') +
+            '<br>Pura hisaab dekhne ke liye dabao →</div></a>'
+          : '') +
+
+        '<h2>🧾 Asli Hisaab</h2>' +
         '<div class="bar-row"><span>Kaam</span>' +
         '<div class="bar"><i style="width:100%;background:#0f172a"></i></div>' +
         '<span>' + paisa(d.kulKaam) + '</span></div>' +
@@ -103,7 +127,8 @@
             Number(b.amount || 0) + ',\'' + (b.kisKa || '') + '\')">' +
             '✅ Mil Gaya</button>' +
             '<button style="background:#fee2e2" ' +
-            'onclick="ServiceHisaab.nahiAaya(\'' + b._id + '\')">❌ Nahi Aaya</button>' +
+            'onclick="ServiceHisaab.nahiAaya(\'' + b._id + '\')">' +
+            '❌ Nahi Aaya</button>' +
             '</div></div>';
         }).join('')
         : '<div class="empty">Koi check baki nahi hai</div>') +
@@ -167,7 +192,6 @@
     new MutationObserver(function () { setTimeout(dikhao, 60); })
       .observe(panel, { childList: true });
     setInterval(dikhao, 4000);
-    // Paisa tab khula ho to naya advance khud dikh jaye
     setInterval(function () {
       if (!paisaTabKhula() || chalRaha) return;
       var box = document.getElementById('hisaabBox');
