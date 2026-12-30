@@ -1,0 +1,311 @@
+<!-- LOCATION: public/product-manager/product-dashboard.html - V1 - PM DASHBOARD - FULL CODE -->
+<!-- Kholo: /product-manager/product-dashboard.html?pmId=PM_ID -->
+<!-- PM ka kaam: company jodo, product chadhao, haal dekho. -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product Manager</title>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:44px}
+.hero{background:linear-gradient(135deg,#7c3aed,#0f172a);color:#fff;padding:24px 18px 30px;border-radius:0 0 30px 30px}
+.hero small{font-size:12px;font-weight:900;opacity:.88;text-transform:uppercase;letter-spacing:.7px}
+.hero h1{font-size:30px;margin:5px 0 3px}
+.hero p{font-size:13px;font-weight:600;opacity:.94;line-height:1.6}
+.wrap{max-width:680px;margin:-16px auto 0;padding:0 12px}
+.ginti{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.ginti div{background:#fff;border-radius:16px;padding:13px 6px;text-align:center;box-shadow:0 7px 22px rgba(15,23,42,.07)}
+.ginti b{font-size:22px;display:block}
+.ginti span{font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase}
+.tabs{display:flex;gap:8px;margin:16px 0 4px}
+.tabs button{flex:1;padding:13px 4px;border:none;border-radius:14px;font-weight:900;background:#fff;color:#475569;cursor:pointer;font-size:13px}
+.tabs button.on{background:#7c3aed;color:#fff}
+.card{background:#fff;border-radius:20px;padding:17px;margin-top:13px;box-shadow:0 7px 22px rgba(15,23,42,.07)}
+.card h2{font-size:17px;margin-bottom:4px}
+.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.65}
+label{font-size:11px;font-weight:900;color:#64748b;text-transform:uppercase;display:block;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:13px;border:1.5px solid #e2e8f0;border-radius:13px;font-weight:700;font-size:15px;background:#fff}
+.do{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:none;padding:15px;border-radius:15px;font-weight:900;color:#fff;cursor:pointer;width:100%;font-size:16px;margin-top:16px;background:#7c3aed}
+.btn:disabled{opacity:.55}
+.item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #f1f5f9;align-items:center}
+.item:last-child{border:none}
+.item img{width:54px;height:54px;border-radius:14px;object-fit:cover;background:#f1f5f9;flex-shrink:0}
+.item .icon{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:27px;flex-shrink:0}
+.item b{font-size:15px;display:block;line-height:1.35}
+.haal{margin-left:auto;text-align:right;flex-shrink:0}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:900}
+.pending{background:#fef3c7;color:#92400e}
+.approved,.area_set{background:#dbeafe;color:#1d4ed8}
+.assigned{background:#dcfce7;color:#166534}
+.rejected{background:#fee2e2;color:#991b1b}
+.sold_out{background:#e2e8f0;color:#475569}
+.daam{font-weight:900;font-size:15px;margin-top:4px}
+.empty{text-align:center;padding:34px 16px;color:#94a3b8;font-weight:900;line-height:1.8}
+.spin{width:38px;height:38px;border:5px solid #e2e8f0;border-top-color:#7c3aed;border-radius:50%;margin:0 auto 12px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.chhupa{display:none}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <small>📦 Product Manager</small>
+  <h1>Company Se Saman Lao</h1>
+  <p>Sasta aur achha product chadhao, executive faisla karega</p>
+</header>
+
+<main class="wrap">
+  <div class="ginti">
+    <div><b id="gPending">0</b><span>Dekhna Baki</span></div>
+    <div><b id="gApproved">0</b><span>Approve</span></div>
+    <div><b id="gAssigned">0</b><span>Dukaan Me</span></div>
+    <div><b id="gRejected">0</b><span>Reject</span></div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabProduct" class="on" onclick="tabKholo('product')">📦 Mere Product</button>
+    <button id="tabChadhao" onclick="tabKholo('chadhao')">➕ Chadhao</button>
+    <button id="tabCompany" onclick="tabKholo('company')">🏭 Company</button>
+  </div>
+
+  <!-- MERE PRODUCT -->
+  <section id="panel-product" class="card">
+    <h2>Mere Product</h2>
+    <p class="small">Kaunsa kahan atka hai, sab yahan dikhega</p>
+    <div id="productList"><div class="empty"><div class="spin"></div>aa raha hai...</div></div>
+  </section>
+
+  <!-- PRODUCT CHADHAO -->
+  <section id="panel-chadhao" class="card chhupa">
+    <h2>➕ Product Chadhao</h2>
+    <p class="small">Company se jo daam mila hai wahi likho, jhooth mat likho</p>
+
+    <label>Company *</label>
+    <select id="pCompany"></select>
+    <p class="small">Company nahi hai to pehle 🏭 Company tab me jodo</p>
+
+    <label>Product ka naam *</label>
+    <input id="pName" placeholder="Jaise - Sarso Tel">
+    <div class="do">
+      <div><label>Brand</label><input id="pBrand" placeholder="Jaise - Fortune"></div>
+      <div><label>Category</label>
+        <select id="pCategory">
+          <option>Kirana</option><option>Dawai</option><option>Kapda</option>
+          <option>Khana</option><option>Ghar Ka Saman</option>
+          <option>Electronics</option><option>General</option>
+        </select></div>
+    </div>
+    <div class="do">
+      <div><label>Capacity</label><input id="pCapacity" placeholder="1 litre, 500 gram"></div>
+      <div><label>Kis dukaan ke liye</label>
+        <select id="pShopType">
+          <option value="kirana">Kirana</option>
+          <option value="medical">Dawai</option>
+          <option value="cloth">Kapda</option>
+          <option value="general">Sab dukaan</option>
+        </select></div>
+    </div>
+    <div class="do">
+      <div><label>Company ka daam ₹ *</label><input id="pBasePrice" type="number" placeholder="80"></div>
+      <div><label>MRP ₹</label><input id="pMrp" type="number" placeholder="120"></div>
+    </div>
+    <div class="do">
+      <div><label>Customer ko kitne me mile</label><input id="pSuggested" type="number" placeholder="100"></div>
+      <div><label>Kam se kam order</label><input id="pMinOrder" type="number" placeholder="10"></div>
+    </div>
+    <div class="do">
+      <div><label>Company ke paas stock</label><input id="pCompanyStock" type="number" placeholder="500"></div>
+      <div><label>Expiry</label><input id="pExpiry" type="date"></div>
+    </div>
+    <label>Photo ka link</label>
+    <input id="pPhoto" placeholder="Photo ka link dalo">
+    <label>Product ke baare me</label>
+    <textarea id="pDesc" rows="2" placeholder="Khaas baat likho, sasta kyun hai"></textarea>
+
+    <button class="btn" id="chadhaoBtn" onclick="productChadhao()">Executive Ko Bhejo</button>
+  </section>
+
+  <!-- COMPANY -->
+  <section id="panel-company" class="card chhupa">
+    <h2>🏭 Meri Company</h2>
+    <div id="companyList"><div class="empty"><div class="spin"></div>aa raha hai...</div></div>
+
+    <h2 style="margin-top:22px">➕ Nayi Company Jodo</h2>
+    <label>Company ka naam *</label>
+    <input id="cName" placeholder="Jaise - Sharma Foods">
+    <div class="do">
+      <div><label>Brand</label><input id="cBrand"></div>
+      <div><label>Kya banati hai</label><input id="cKya" placeholder="Tel, aata..."></div>
+    </div>
+    <div class="do">
+      <div><label>Baat karne wala</label><input id="cContactName"></div>
+      <div><label>Uska number</label><input id="cContactPhone" maxlength="10" inputmode="numeric"></div>
+    </div>
+    <div class="do">
+      <div><label>Sheher</label><input id="cCity"></div>
+      <div><label>GST</label><input id="cGst"></div>
+    </div>
+    <div class="do">
+      <div><label>Paisa kitne din me</label><input id="cPaisaDin" type="number" placeholder="0 = pehle paisa"></div>
+      <div><label>Saman kitne din me</label><input id="cSamanDin" type="number" placeholder="3"></div>
+    </div>
+    <button class="btn" id="companyBtn" onclick="companyJodo()">Company Jodo</button>
+  </section>
+</main>
+
+<script>
+var p=new URLSearchParams(location.search);
+var PM_ID=p.get('pmId')||localStorage.getItem('pmId')||'';
+if(PM_ID) localStorage.setItem('pmId',PM_ID);
+
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function paisa(n){return '₹'+Number(n||0).toLocaleString('en-IN');}
+function val(id){return document.getElementById(id).value.trim();}
+async function api(url,opt){
+  opt=opt||{};
+  opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
+  var res=await fetch(url,opt);
+  var data=await res.json().catch(function(){return {};});
+  if(!res.ok||data.success===false) throw new Error(data.error||'Nahi hua');
+  return data;
+}
+function tabKholo(naam){
+  ['product','chadhao','company'].forEach(function(t){
+    document.getElementById('panel-'+t).classList.toggle('chhupa',t!==naam);
+    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1))
+      .classList.toggle('on',t===naam);
+  });
+}
+
+var HAAL={
+  pending:'⏳ Executive dekhega', approved:'✅ Approve hua',
+  area_set:'🗺️ Area tay hua', assigned:'🏪 Dukaan me laga',
+  rejected:'❌ Reject hua', sold_out:'📭 Khatm ho gaya'
+};
+
+async function productLaao(){
+  var box=document.getElementById('productList');
+  if(!PM_ID){box.innerHTML='<div class="empty">PM ID nahi mili<br>Dashboard se kholo</div>';return;}
+  try{
+    var d=await api('/api/pm/product?pmId='+PM_ID);
+    document.getElementById('gPending').textContent=d.haal.pending;
+    document.getElementById('gApproved').textContent=d.haal.approved+d.haal.area_set;
+    document.getElementById('gAssigned').textContent=d.haal.assigned;
+    document.getElementById('gRejected').textContent=d.haal.rejected;
+
+    box.innerHTML=d.data.length?d.data.map(function(x){
+      return '<div class="item">'+
+        (x.thumbnail?'<img src="'+esc(x.thumbnail)+'">'
+          :'<div class="icon" style="background:#ede9fe">📦</div>')+
+        '<div style="flex:1;min-width:0"><b>'+esc(x.name)+
+          (x.capacity?' • '+esc(x.capacity):'')+'</b>'+
+          '<div class="small">'+esc(x.companyName||'')+
+          (x.brand?' • '+esc(x.brand):'')+
+          (x.mrp?'<br>MRP '+paisa(x.mrp):'')+
+          (x.finalPrice?'<br>Customer ko '+paisa(x.finalPrice):'')+
+          (x.rejectionReason?'<br>❌ '+esc(x.rejectionReason):'')+
+          (x.executiveNote?'<br>💬 '+esc(x.executiveNote):'')+
+          '</div></div>'+
+        '<div class="haal"><span class="badge '+x.status+'">'+
+          HAAL[x.status]+'</span>'+
+          '<div class="daam">'+paisa(x.basePrice)+'</div>'+
+          '<div class="small">company daam</div></div>'+
+      '</div>';
+    }).join('')
+    :'<div class="empty">Abhi koi product nahi chadhaya<br>➕ Chadhao tab se shuru karo</div>';
+  }catch(e){
+    box.innerHTML='<div class="empty">❌ '+esc(e.message)+'</div>';
+  }
+}
+
+async function companyLaao(){
+  var box=document.getElementById('companyList');
+  if(!PM_ID) return;
+  try{
+    var d=await api('/api/pm/company?pmId='+PM_ID);
+    box.innerHTML=d.data.length?d.data.map(function(c){
+      return '<div class="item">'+
+        '<div class="icon" style="background:#ffedd5">🏭</div>'+
+        '<div style="flex:1;min-width:0"><b>'+esc(c.name)+'</b>'+
+        '<div class="small">'+esc(c.kyaBanatiHai||'')+
+        (c.city?' • '+esc(c.city):'')+
+        (c.contactName?'<br>'+esc(c.contactName)+' '+esc(c.contactPhone):'')+
+        '<br>'+c.productGinti+' product chadhaye</div></div>'+
+        (c.contactPhone
+          ?'<a href="https://wa.me/91'+esc(c.contactPhone)+'" target="_blank" '+
+           'style="text-decoration:none;background:#dcfce7;padding:9px 12px;'+
+           'border-radius:11px;font-weight:900;font-size:13px">WhatsApp</a>'
+          :'')+
+      '</div>';
+    }).join('')
+    :'<div class="empty">Abhi koi company nahi jodi</div>';
+
+    document.getElementById('pCompany').innerHTML=d.data.length
+      ?d.data.map(function(c){
+          return '<option value="'+c._id+'">'+esc(c.name)+'</option>';
+        }).join('')
+      :'<option value="">Pehle company jodo</option>';
+  }catch(e){
+    box.innerHTML='<div class="empty">❌ '+esc(e.message)+'</div>';
+  }
+}
+
+async function companyJodo(){
+  if(!val('cName')){alert('Company ka naam likho');return;}
+  var btn=document.getElementById('companyBtn');
+  btn.disabled=true;btn.textContent='Jod raha hai...';
+  try{
+    var d=await api('/api/pm/company',{method:'POST',body:JSON.stringify({
+      productManagerId:PM_ID, name:val('cName'), brand:val('cBrand'),
+      kyaBanatiHai:val('cKya'), contactName:val('cContactName'),
+      contactPhone:val('cContactPhone'), city:val('cCity'), gst:val('cGst'),
+      paisaKitneDinMe:Number(val('cPaisaDin')||0),
+      samanKitneDinMe:Number(val('cSamanDin')||0)
+    })});
+    alert('✅ '+d.message);
+    ['cName','cBrand','cKya','cContactName','cContactPhone','cCity','cGst',
+     'cPaisaDin','cSamanDin'].forEach(function(id){
+       document.getElementById(id).value='';});
+    companyLaao();
+  }catch(e){alert('❌ '+e.message);}
+  btn.disabled=false;btn.textContent='Company Jodo';
+}
+
+async function productChadhao(){
+  if(!val('pCompany')){alert('Pehle company jodo');tabKholo('company');return;}
+  if(!val('pName')){alert('Product ka naam likho');return;}
+  if(!Number(val('pBasePrice'))){alert('Company ka daam likho');return;}
+  var btn=document.getElementById('chadhaoBtn');
+  btn.disabled=true;btn.textContent='Bhej raha hai...';
+  try{
+    var d=await api('/api/pm/product',{method:'POST',body:JSON.stringify({
+      productManagerId:PM_ID, companyId:val('pCompany'),
+      name:val('pName'), brand:val('pBrand'), category:val('pCategory'),
+      capacity:val('pCapacity'), shopType:val('pShopType'),
+      basePrice:Number(val('pBasePrice')), mrp:Number(val('pMrp')||0),
+      suggestedPrice:Number(val('pSuggested')||0),
+      kamSeKamOrder:Number(val('pMinOrder')||1),
+      companyStock:Number(val('pCompanyStock')||0),
+      stock:Number(val('pCompanyStock')||1),
+      expiryDate:val('pExpiry')||undefined,
+      thumbnail:val('pPhoto'), description:val('pDesc')
+    })});
+    alert('✅ '+d.message);
+    ['pName','pBrand','pCapacity','pBasePrice','pMrp','pSuggested',
+     'pMinOrder','pCompanyStock','pPhoto','pDesc'].forEach(function(id){
+       document.getElementById(id).value='';});
+    productLaao();companyLaao();tabKholo('product');
+  }catch(e){alert('❌ '+e.message);}
+  btn.disabled=false;btn.textContent='Executive Ko Bhejo';
+}
+
+productLaao();
+companyLaao();
+</script>
+</body>
+</html>
