@@ -1,8 +1,10 @@
-<!-- LOCATION: public/khata/index.html - V2 - KHATA PAGE - FULL CODE -->
-<!-- Niche ke Delivery button ki jagah ye khulega. -->
+<!-- LOCATION: public/khata/index.html - V3 - DASHBOARD LINK THEEK - FULL CODE -->
 <!-- Sirf kaam ki cheez: delivery, order, bill, payment, wallet, dashboard. -->
 <!-- Profile aur Explore ko haath nahi lagaya gaya hai. -->
-<!-- V2: Dukaan, manager, executive, My Home ke dashboard bhi apne aap aayenge. -->
+<!-- V2: Dukaan, manager, executive, My Home ke dashboard bhi aayenge. -->
+<!-- V3: Status wala hisaab profile jaisa kiya. Service aur delivery me -->
+<!--     'active' hota hai, hotel me isLive. Pehle link # par atak raha tha. -->
+<!--     SehatLive ke dashboard bhi jud gaye. -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -31,6 +33,7 @@ h2{font-size:15px;margin:20px 4px 10px;color:#57534e;text-transform:uppercase;le
 .dash .teer{margin-left:auto;font-size:20px;color:#d6d3d1;font-weight:900}
 .live{color:#16a34a!important}
 .pending{color:#b45309!important}
+.band{color:#dc2626!important}
 .empty{background:#fff;border-radius:19px;padding:26px 16px;text-align:center;color:#a8a29e;font-weight:800;line-height:1.8;box-shadow:0 7px 22px rgba(120,53,15,.08)}
 .empty a{color:#b45309}
 .spin{width:36px;height:36px;border:5px solid #e7e5e4;border-top-color:#b45309;border-radius:50%;margin:0 auto 11px;animation:g .8s linear infinite}
@@ -89,13 +92,18 @@ function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function getToken(){
   try{
-    if(window.AuthCore && window.AuthCore.getToken)
-      return window.AuthCore.getToken() || '';
+    if(window.AuthCore && window.AuthCore.getToken){
+      var t=window.AuthCore.getToken()||''; if(t) return t;
+    }
   }catch(e){}
   if(window.USER_TOKEN) return window.USER_TOKEN;
   try{
     var m=document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
-    if(m) return decodeURIComponent(m[1]);
+    if(m){ window.USER_TOKEN=decodeURIComponent(m[1]); return window.USER_TOKEN; }
+  }catch(e){}
+  try{
+    if(window.name && window.name.indexOf('SL_TOKEN=')===0)
+      return window.name.replace('SL_TOKEN=','');
   }catch(e){}
   return localStorage.getItem('token') || '';
 }
@@ -122,48 +130,104 @@ async function dashboardLaao(){
   }
   var html='';
 
-  // Hotel
+  // Hotel - profile jaisa: link hamesha khulta hai, isLive se haal pata chalta hai
   try{
     var hotel=await api('/api/hotel/my');
     (hotel.data||[]).forEach(function(h){
-      var live=h.status==='approved'||h.status==='live'||h.isApproved;
-      html+=card('🍽️','#ffedd5',h.name||'Mera Hotel',
-        live?'🟢 Live hai • Dashboard kholo':'⏳ Admin approve karega',
-        live?'live':'pending',
-        live?'/hotellive/dashboard/?hotelId='+h._id:'#');
+      html+=card('🍽️','#ffedd5',
+        (h.hotelName||h.name||'Mera Hotel')+' - HotelLive',
+        (h.isLive?'🟢 Live hai':'🔴 Live nahi hai - Admin live karega')+
+          ' • Dashboard kholo',
+        h.isLive?'live':'pending',
+        '/hotellive/dashboard/?hotelId='+h._id);
     });
   }catch(e){}
 
-  // Service
+  // Service - status 'active' ya 'approved' ho tab khulta hai
   try{
     var service=await api('/api/service/my');
     (service.data||[]).forEach(function(s){
-      var live=s.status==='approved'||s.status==='live'||s.isApproved;
-      html+=card('🛠️','#dbeafe',s.name||'Meri Service',
-        live?'🟢 Live hai • Dashboard kholo':'⏳ Admin approve karega',
-        live?'live':'pending',
-        live?'/service/dashboard.html?type='+
-          encodeURIComponent(s.type||'')+'&shopId='+s._id:'#');
+      var typeNaam=String(s.type||'service').replace(/-/g,' ')
+        .replace(/\b\w/g,function(c){return c.toUpperCase();});
+      var naam=(s.name||'Meri Service')+' - '+typeNaam;
+      if(s.status==='active'||s.status==='approved'){
+        html+=card('🛠️','#dbeafe',naam,
+          '🟢 Live hai • Dashboard kholo','live',
+          '/service/dashboard.html?type='+
+            encodeURIComponent(s.type||'')+'&shopId='+s._id);
+      }else if(s.status==='block'){
+        html+=card('🛠️','#fee2e2',naam,
+          '🔴 Admin ne band kiya hai','band','javascript:void(0)');
+      }else{
+        html+=card('🛠️','#fef3c7',naam,
+          '⏳ Admin approve karega','pending','javascript:void(0)');
+      }
     });
   }catch(e){}
 
-  // Delivery partner
+  // Delivery partner - status 'active' ho tab khulta hai
   try{
     var delivery=await api('/api/delivery/my');
-    var boy=delivery.data||delivery.boy||null;
+    var boy=delivery.data||null;
     if(boy){
-      var live=boy.status==='approved'||boy.status==='live'||boy.isApproved;
-      html+=card('🛵','#dcfce7','Delivery Partner',
-        live?'🟢 '+(boy.totalDelivery||0)+' deliveries • Dashboard kholo'
-            :'⏳ Admin approve karega',
-        live?'live':'pending',
-        live?'/delivery/dashboard.html':'#');
+      var naam=(boy.name||'Delivery Partner')+
+        (boy.city?' - '+boy.city:'');
+      if(boy.status==='active'){
+        html+=card('🛵','#dcfce7',naam,
+          (boy.online?'🟢 Online':'🔴 Offline')+' • '+
+            (boy.totalDelivery||0)+' deliveries • Dashboard kholo',
+          'live','/delivery/dashboard.html');
+      }else if(boy.status==='block'||boy.status==='band'){
+        html+=card('🛵','#fee2e2',naam,
+          '🔴 Account band hai','band','javascript:void(0)');
+      }else{
+        html+=card('🛵','#fef3c7',naam,
+          '⏳ Admin approve karega','pending','javascript:void(0)');
+      }
     }
   }catch(e){}
 
-  // Dukaan, manager aur baaki business request wale dashboard
+  // Dukaan, manager, SehatLive - auth/me ke business se
   try{
     var me=await api('/api/auth/me');
+    var business=me.business||{};
+
+    // SehatLive
+    var SEHAT={
+      hospital:{icon:'🏥',link:'/hospital/dashboard/hospital-dashboard.html?hospitalId='},
+      clinic:{icon:'🩺',link:'/hospital/dashboard/clinic-dashboard.html?clinicId='},
+      doctor:{icon:'👨‍⚕️',link:'/hospital/dashboard/doctor-dashboard.html?doctorId='},
+      lab:{icon:'🧪',link:'/hospital/dashboard/lab-dashboard.html?labId='},
+      pharmacy:{icon:'💊',link:'/hospital/dashboard/medical-dashboard.html?medicalId='},
+      medical:{icon:'💊',link:'/hospital/dashboard/medical-dashboard.html?medicalId='},
+      diagnostics:{icon:'🧪',link:'/hospital/dashboard/lab-dashboard.html?labId='},
+      ambulance:{icon:'🚑',link:'/hospital/dashboard/ambulance-dashboard.html?ambulanceId='},
+      blood:{icon:'🩸',link:'/hospital/dashboard/blood-dashboard.html?bloodId='}
+    };
+    var sehatList=[];
+    function sehatJodo(arr,kind){
+      (arr||[]).forEach(function(x){
+        sehatList.push({
+          _id:x._id||x.hospitalId||x.shopId||'',
+          name:x.name||x.shopName||'Mera SehatLive',
+          kind:x.kind||kind, status:x.status||'approved'
+        });
+      });
+    }
+    sehatJodo(business.hospitals,'hospital');
+    sehatJodo(business.clinics,'clinic');
+    sehatJodo(business.pharmacies,'pharmacy');
+    sehatJodo(business.labs,'lab');
+    sehatJodo(business.doctors,'doctor');
+    sehatJodo(business.ambulances,'ambulance');
+    sehatList.forEach(function(x){
+      var k=SEHAT[x.kind];
+      if(!k||!x._id) return;
+      html+=card(k.icon,'#dcfce7',x.name,
+        '🟢 SehatLive • Dashboard kholo','live',k.link+x._id);
+    });
+
+    // Business request wale: dukaan, manager, executive, My Home
     var phone=String((me.user&&me.user.phone)||me.phone||'')
       .replace(/\D/g,'').slice(-10);
     if(phone){
@@ -178,13 +242,13 @@ async function dashboardLaao(){
       (req.data||[]).forEach(function(r){
         var role=ROLE[r.role];
         if(!role) return;
-        var live=r.status==='approved';
         if(r.status==='rejected') return;
+        var live=r.status==='approved';
         html+=card(role.icon,role.bg,
           r.name||role.naam,
           live?'🟢 '+role.naam+' • Dashboard kholo':'⏳ Admin approve karega',
           live?'live':'pending',
-          live?role.link:'#');
+          live?role.link:'javascript:void(0)');
       });
     }
   }catch(e){}

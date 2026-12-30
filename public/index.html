@@ -1,263 +1,344 @@
-<!-- LOCATION: public/khata/index.html - V3 - DASHBOARD LINK THEEK - FULL CODE -->
-<!-- Sirf kaam ki cheez: delivery, order, bill, payment, wallet, dashboard. -->
-<!-- Profile aur Explore ko haath nahi lagaya gaya hai. -->
-<!-- V2: Dukaan, manager, executive, My Home ke dashboard bhi aayenge. -->
-<!-- V3: Status wala hisaab profile jaisa kiya. Service aur delivery me -->
-<!--     'active' hota hai, hotel me isLive. Pehle link # par atak raha tha. -->
-<!--     SehatLive ke dashboard bhi jud gaye. -->
+<!-- LOCATION: public/index.html - V4 - DELIVERY KI JAGAH KHATA BUTTON - FULL CODE -->
+<!-- V3: Delivery button customer tracking par jata tha. -->
+<!-- V4: Usi jagah Khata hai. Delivery tracking Khata ke andar pehla dabba hai. -->
+<!-- Profile, Local Market, Explore, SehatLive ko haath nahi lagaya gaya. -->
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Khata</title>
-<script src="/shop-templates/common/core/auth-core.js"></script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
-body{background:#f8f5ee;color:#1c1917;padding-bottom:44px}
-.hero{background:linear-gradient(135deg,#b45309,#78350f);color:#fff;padding:24px 18px 32px;border-radius:0 0 30px 30px}
-.hero small{font-size:12px;font-weight:900;opacity:.88;text-transform:uppercase;letter-spacing:.7px}
-.hero h1{font-size:34px;margin:5px 0 3px}
-.hero p{font-size:13px;font-weight:600;opacity:.94;line-height:1.6}
-.wrap{max-width:640px;margin:-16px auto 0;padding:0 12px}
-h2{font-size:15px;margin:20px 4px 10px;color:#57534e;text-transform:uppercase;letter-spacing:.5px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.dabba{background:#fff;border-radius:19px;padding:17px 14px;text-decoration:none;color:#1c1917;box-shadow:0 7px 22px rgba(120,53,15,.08);display:block}
-.dabba .icon{font-size:30px;display:block;margin-bottom:9px}
-.dabba b{font-size:15px;display:block;line-height:1.35}
-.dabba span{font-size:12px;color:#78716c;font-weight:600;line-height:1.55;display:block;margin-top:3px}
-.dash{background:#fff;border-radius:19px;padding:16px;margin-top:11px;text-decoration:none;color:#1c1917;box-shadow:0 7px 22px rgba(120,53,15,.08);display:flex;gap:13px;align-items:center}
-.dash .icon{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:26px;flex-shrink:0}
-.dash b{font-size:15px;display:block}
-.dash span{font-size:12px;color:#78716c;font-weight:700;line-height:1.55;display:block;margin-top:2px}
-.dash .teer{margin-left:auto;font-size:20px;color:#d6d3d1;font-weight:900}
-.live{color:#16a34a!important}
-.pending{color:#b45309!important}
-.band{color:#dc2626!important}
-.empty{background:#fff;border-radius:19px;padding:26px 16px;text-align:center;color:#a8a29e;font-weight:800;line-height:1.8;box-shadow:0 7px 22px rgba(120,53,15,.08)}
-.empty a{color:#b45309}
-.spin{width:36px;height:36px;border:5px solid #e7e5e4;border-top-color:#b45309;border-radius:50%;margin:0 auto 11px;animation:g .8s linear infinite}
-@keyframes g{to{transform:rotate(360deg)}}
-.back{display:block;text-align:center;margin-top:22px;font-weight:900;color:#1c1917;text-decoration:none}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAMANLIVE</title>
+    <link rel="stylesheet" href="/assets/css/main.css?v=7">
+    <script src="/assets/js/shop-template-map.js"></script>
+    <style>
+      #loginModal input:focus{outline:none;border-color:#0f172a;box-shadow:0 0 0 3px rgba(15,23,42,.1)}
+      .nearby-shops-section{margin-top:16px}
+      .nearby-shops-section h3{font-size:16px;font-weight:900;margin-bottom:4px}
+      .nearby-shops-sub{font-size:11px;color:#64748b;font-weight:600;margin-bottom:12px}
+      /* SEHATLIVE - Trending Card - Main App me - Hamesha dikhega */
+      .sehatlive-section{margin-top:16px}
+      .sehatlive-section h3{font-size:16px;font-weight:900;margin-bottom:4px}
+      .sehatlive-section p{font-size:11px;color:#64748b;font-weight:600;margin-bottom:10px}
+      .sehatlive-card{background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff;border-radius:18px;padding:16px;cursor:pointer;display:flex;gap:12px;align-items:center}
+      .sehatlive-card:active{transform:scale(.98)}
+      .sehatlive-card .sl-ic{width:52px;height:52px;background:#fff;border-radius:14px;display:grid;place-items:center;font-size:28px;flex-shrink:0}
+      .sehatlive-card h4{font-size:16px;margin:0}
+      .sehatlive-card p{font-size:12px;opacity:.9;margin:4px 0 0 !important;line-height:1.4;color:#fff !important;font-weight:600}
+      .sehatlive-card .sl-tag{margin-top:8px;font-size:11px;font-weight:900;color:#166534;background:#fff;display:inline-block;padding:5px 9px;border-radius:999px}
+      /* ===== MOBILE FIX - Sirf mobile pe chalega, laptop pe kuch nahi badlega ===== */
+      @media (max-width: 600px) {
+        .top-header{ padding: 6px 6px !important; gap: 6px !important; flex-wrap: nowrap !important; background: #fff !important; }
+        .header-logo{ width: 36px !important; height: 36px !important; }
+        .search-box-modern input{ height: 40px !important; font-size: 13px !important; padding: 0 82px 0 36px !important; }
+        .search-icon{ left: 12px !important; font-size: 16px !important; }
+        .search-btn-modern{ width: 32px !important; height: 32px !important; right: 40px !important; font-size: 14px !important; }
+        .scanner-btn-inline{ width: 32px !important; height: 32px !important; right: 3px !important; font-size: 16px !important; }
+        .cart-btn-mobile{ padding: 8px 10px !important; font-size: 16px !important; border-radius: 10px !important; }
+        .header-banner{ height: 128px !important; }
+        .container{ padding: 0 8px !important; }
+        .category-row{ margin-left: -8px !important; margin-right: -8px !important; padding-left: 8px !important; padding-right: 8px !important; }
+        .category-chips{ gap: 10px !important; padding: 0 8px 8px 2px !important; scroll-snap-type: x mandatory; }
+        .category-chip{ min-width: 76px !important; scroll-snap-align: start; }
+        body{ padding-bottom: 78px !important; }
+        .bottom-nav{ padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) 4px !important; }
+        .nav-btn{ font-size: 9px !important; gap: 2px !important; }
+        .nav-btn .nav-icon{ font-size: 20px !important; }
+        .nav-center{ top: -8px !important; }
+        .nav-center-hex{ width: 54px !important; height: 54px !important; font-size: 9px !important; border-radius: 14px !important; }
+        .footer-container{ grid-template-columns: 1fr !important; gap: 18px !important; }
+        .footer{ padding: 24px 14px 14px !important; }
+      }
+    </style>
 </head>
 <body>
+    <div class="video-bg"></div>
+    <div class="video-overlay"></div>
 
-<header class="hero">
-  <small>📒 Khata</small>
-  <h1>Mera Hisab-Kitab</h1>
-  <p>Delivery, bill, payment aur tumhare dashboard, sab ek jagah</p>
-</header>
+    <header class="top-header">
+        <img id="headerLogoImg" src="/assets/images/samanlive-logo.png" alt="Logo" class="header-logo">
+        <div class="search-box-modern">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search products, shops...">
+            <button class="search-btn-modern" onclick="performSearch()">→</button>
+            <button class="scanner-btn-inline" onclick="openQRScanner()">📷</button>
+        </div>
+        <button class="cart-btn-mobile" onclick="location.href='/shop-templates/common/cart/cart.html'" style="position:relative;background:#0f172a;color:#fff;border:none;padding:10px 13px;border-radius:12px;font-weight:800;cursor:pointer;flex-shrink:0">
+            🛒 <span data-cart-count style="display:none;position:absolute;top:-7px;right:-7px;background:#ef4444;color:#fff;min-width:20px;height:20px;border-radius:50%;place-items:center;font-size:11px;font-weight:900;padding:0 5px">0</span>
+        </button>
+    </header>
 
-<main class="wrap">
+    <header class="header-banner" id="mainHeaderBanner">
+        <div class="banner-overlay"></div>
+    </header>
 
-  <h2>Mera Saman</h2>
-  <div class="grid">
-    <a class="dabba" href="/delivery/">
-      <span class="icon">🛵</span><b>Meri Delivery</b>
-      <span>Saman kahan pahuncha, tracking aur OTP</span>
-    </a>
-    <a class="dabba" href="/profile/orders.html">
-      <span class="icon">📦</span><b>Mere Order</b>
-      <span>Jo mangwaya tha, uska pura record</span>
-    </a>
-  </div>
+    <main class="container">
+        <section class="category-row">
+            <div class="category-chips" id="categoryChips"></div>
+        </section>
 
-  <h2>Paisa</h2>
-  <div class="grid">
-    <a class="dabba" href="/profile/bills.html">
-      <span class="icon">🧾</span><b>Mere Bill</b>
-      <span>Har kharid ka bill yahan milega</span>
-    </a>
-    <a class="dabba" href="/profile/payments.html">
-      <span class="icon">💳</span><b>Payment History</b>
-      <span>Paisa kab gaya, kab aaya</span>
-    </a>
-    <a class="dabba" href="/common/wallet/index.html">
-      <span class="icon">💰</span><b>Mera Wallet</b>
-      <span>Wallet ka paisa aur hisaab</span>
-    </a>
-  </div>
+        <section class="history-section">
+            <h3>History</h3>
+            <div class="history-scroll" id="historyProducts"></div>
+        </section>
 
-  <h2>Mere Dashboard</h2>
-  <div id="dashboardBox">
-    <div class="empty"><div class="spin"></div>Check kar raha hai...</div>
-  </div>
+        <section class="ad-product-section">
+            <h3>Advertisement</h3>
+            <div class="ad-product-scroll" id="adminAdContainer"></div>
+        </section>
 
-  <a class="back" href="/">← Home Jao</a>
-</main>
+        <section class="nearby-product-section">
+            <h3>Nearby Product</h3>
+            <div class="nearby-product-list" id="nearbyProductsRepeat"></div>
+        </section>
 
-<script>
-function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
-  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function getToken(){
-  try{
-    if(window.AuthCore && window.AuthCore.getToken){
-      var t=window.AuthCore.getToken()||''; if(t) return t;
+        <section class="nearby-shops-section">
+            <h3>Nearby Shops</h3>
+            <p class="nearby-shops-sub">Tere Circle me aane wali dukaan - Jitni door hai, utna hi dikhega</p>
+            <div id="nearbyShopsGrid"></div>
+        </section>
+
+        <!-- SEHATLIVE - TRENDING - NAYA - Hamesha dikhega, sabko dikhega -->
+        <section class="sehatlive-section">
+            <h3>🔥 Trending - SehatLive</h3>
+            <p>Sehat ka sab kuch, Ek hi jagah - Hospital, Clinic, Lab, Dawai</p>
+            <div class="sehatlive-card" onclick="location.href='/hospital/'">
+                <div class="sl-ic">🏥</div>
+                <div style="flex:1;min-width:0">
+                    <h4>SehatLive - Hospital, Clinic, Lab, Dawai</h4>
+                    <p>Appointment Book karo, Dawai Order karo, Test Book karo - Sab Ek Jagah.</p>
+                    <span class="sl-tag">🔥 Trending - SehatLive Kholo ›</span>
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
+                <button onclick="location.href='/hospital/search.html?type=hospital'" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer">🏥 Hospital</button>
+                <button onclick="location.href='/hospital/search.html?type=doctor'" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer">👨‍⚕️ Doctor</button>
+                <button onclick="location.href='/hospital/pharmacy.html'" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer">💊 Dawai</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- BOTTOM NAV - ORDER: 1 Profile, 2 Khata, 3 Local Market, 4 Explore, 5 SehatLive -->
+    <!-- Khata me delivery tracking, order, bill, payment, wallet aur -->
+    <!-- approve hue dashboard ke link apne aap aate hain. -->
+    <!-- Delivery partner banne wala kaam Profile me hai, yahan nahi -->
+    <footer class="bottom-nav">
+        <button class="nav-btn" onclick="goToProfilePage()">
+            <img id="navProfilePic" src="/assets/images/samanlive-logo.png" class="nav-avatar">
+            <span>Profile</span>
+        </button>
+        <button class="nav-btn" onclick="location.href='/khata/'">
+         <span class="nav-icon">📒</span>
+         <span>Khata</span>
+        </button>
+        <button class="nav-btn nav-center" onclick="window.location.href='/nearby-shops.html'">
+            <div class="nav-center-hex">Local<br>Market</div>
+        </button>
+                <button class="nav-btn" onclick="location.href='/modules/'">
+            <span class="nav-icon">🧭</span>
+            <span>Explore</span>
+        </button>
+        <button class="nav-btn" onclick="location.href='/sehatlive.html'">
+        <span class="nav-icon">🏥</span>
+        <span>SehatLive</span>
+         </button>
+    </footer>
+
+    <div style="display:none">
+        <div id="shopsContent"></div>
+        <div id="topProductsContent"></div>
+        <div id="serviceGrid"></div>
+        <div id="topAdsContainer"></div>
+        <div id="campaignContainer"></div>
+        <div id="videosContent"></div>
+    </div>
+
+    <footer class="footer" id="dynamicFooter">
+        <div class="footer-container">
+            <div class="footer-col">
+                <h3 class="footer-logo" id="footerLogo">SAMAN LIVE</h3>
+                <p id="footerAbout">Best deals platform in your city</p>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul id="footerLinksList"></ul>
+            </div>
+            <div class="footer-col">
+                <h4>Follow Us</h4>
+                <div class="social-links" id="footerSocial"></div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p id="footerText">© 2026 SAMAN LIVE. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <div id="loginModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);z-index:9999;place-items:center;padding:16px">
+      <div style="background:#fff;width:100%;max-width:380px;border-radius:20px;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.3);font-family:Outfit,sans-serif">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <b style="font-size:18px;font-weight:900">Login to SAMANLIVE</b>
+          <button onclick="closeLoginModal()" style="width:32px;height:32px;border:none;background:#f1f5f9;border-radius:50%;font-weight:900;cursor:pointer">✕</button>
+        </div>
+        <p style="font-size:13px;color:#64748b;font-weight:600;margin-bottom:16px;line-height:1.4">Phone se login karo - My Addresses, Orders, Wishlist sab chalega. Dairy ka delivery address bhi yahi se shop owner ko jayega.</p>
+        <label style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase">Name *</label>
+        <input id="loginName" placeholder="Apna naam likho" style="width:100%;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:6px 0 12px 0;font-weight:600;box-sizing:border-box">
+        <label style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase">Phone * (10 digit)</label>
+        <input id="loginPhone" placeholder="93162XXXXX" maxlength="10" inputmode="numeric" style="width:100%;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:6px 0 12px 0;font-weight:600;box-sizing:border-box">
+        <button id="loginBtn" onclick="doLogin()" style="width:100%;background:#0f172a;color:#fff;border:none;padding:14px;border-radius:12px;font-weight:900;cursor:pointer">🔓 Login - Continue</button>
+        <small style="display:block;text-align:center;margin-top:12px;color:#94a3b8;font-size:11px;font-weight:600;line-height:1.4">No OTP needed - Direct login.<br>Yehi ID se dairy order ka address shop owner ko jayega.</small>
+      </div>
+    </div>
+
+    <script src="/shop-templates/common/core/auth-core.js"></script>
+    <script src="/shop-templates/common/profile/profile-core.js"></script>
+    <script src="/shop-templates/common/core/user-core.js"></script>
+    <script src="/shop-templates/common/core/api-core.js"></script>
+    <script src="/shop-templates/common/core/storage-core.js"></script>
+    <script src="/assets/js/location.core.js"></script>
+    <script src="/shop-templates/common/products/product-manager.js?v=20"></script>
+    <script src="/shop-templates/common/cart/cart-core.js"></script>
+    <script src="/shop-templates/common/cart/cart-count.js"></script>
+    <script src="/assets/js/role-hierarchy.js"></script>
+    <script src="/assets/js/app.js?v=8"></script>
+    <script src="/assets/js/nearby-shops.js"></script>
+
+    <script>
+    // FIX: Token ab isi file me Cookie me save hoga - AuthCore V7 ho ya V8, farak nahi padega
+    // Pehle Token sirf RAM me jata tha, Reload hote hi udd jata tha, isliye baar-baar Login mangta tha
+    function _slSetCookie(name, value, days){
+      try{
+        var d = new Date();
+        d.setTime(d.getTime() + (days || 7) * 24 * 60 * 60 * 1000);
+        document.cookie = name + '=' + encodeURIComponent(value || '') + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax';
+      }catch(e){}
     }
-  }catch(e){}
-  if(window.USER_TOKEN) return window.USER_TOKEN;
-  try{
-    var m=document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
-    if(m){ window.USER_TOKEN=decodeURIComponent(m[1]); return window.USER_TOKEN; }
-  }catch(e){}
-  try{
-    if(window.name && window.name.indexOf('SL_TOKEN=')===0)
-      return window.name.replace('SL_TOKEN=','');
-  }catch(e){}
-  return localStorage.getItem('token') || '';
-}
-async function api(url){
-  var res=await fetch(url,{headers:{'Authorization':'Bearer '+getToken()}});
-  var data=await res.json().catch(function(){return {};});
-  if(!res.ok || data.success===false) throw new Error(data.error||'Nahi hua');
-  return data;
-}
-function card(icon,bg,naam,haal,haalClass,link){
-  return '<a class="dash" href="'+link+'">' +
-    '<div class="icon" style="background:'+bg+'">'+icon+'</div>' +
-    '<div style="flex:1;min-width:0"><b>'+esc(naam)+'</b>' +
-    '<span class="'+(haalClass||'')+'">'+esc(haal)+'</span></div>' +
-    '<div class="teer">›</div></a>';
-}
-
-async function dashboardLaao(){
-  var box=document.getElementById('dashboardBox');
-  if(!getToken()){
-    box.innerHTML='<div class="empty">Pehle login karo, ' +
-      'phir tumhare dashboard yahan dikhenge</div>';
-    return;
-  }
-  var html='';
-
-  // Hotel - profile jaisa: link hamesha khulta hai, isLive se haal pata chalta hai
-  try{
-    var hotel=await api('/api/hotel/my');
-    (hotel.data||[]).forEach(function(h){
-      html+=card('🍽️','#ffedd5',
-        (h.hotelName||h.name||'Mera Hotel')+' - HotelLive',
-        (h.isLive?'🟢 Live hai':'🔴 Live nahi hai - Admin live karega')+
-          ' • Dashboard kholo',
-        h.isLive?'live':'pending',
-        '/hotellive/dashboard/?hotelId='+h._id);
-    });
-  }catch(e){}
-
-  // Service - status 'active' ya 'approved' ho tab khulta hai
-  try{
-    var service=await api('/api/service/my');
-    (service.data||[]).forEach(function(s){
-      var typeNaam=String(s.type||'service').replace(/-/g,' ')
-        .replace(/\b\w/g,function(c){return c.toUpperCase();});
-      var naam=(s.name||'Meri Service')+' - '+typeNaam;
-      if(s.status==='active'||s.status==='approved'){
-        html+=card('🛠️','#dbeafe',naam,
-          '🟢 Live hai • Dashboard kholo','live',
-          '/service/dashboard.html?type='+
-            encodeURIComponent(s.type||'')+'&shopId='+s._id);
-      }else if(s.status==='block'){
-        html+=card('🛠️','#fee2e2',naam,
-          '🔴 Admin ne band kiya hai','band','javascript:void(0)');
-      }else{
-        html+=card('🛠️','#fef3c7',naam,
-          '⏳ Admin approve karega','pending','javascript:void(0)');
-      }
-    });
-  }catch(e){}
-
-  // Delivery partner - status 'active' ho tab khulta hai
-  try{
-    var delivery=await api('/api/delivery/my');
-    var boy=delivery.data||null;
-    if(boy){
-      var naam=(boy.name||'Delivery Partner')+
-        (boy.city?' - '+boy.city:'');
-      if(boy.status==='active'){
-        html+=card('🛵','#dcfce7',naam,
-          (boy.online?'🟢 Online':'🔴 Offline')+' • '+
-            (boy.totalDelivery||0)+' deliveries • Dashboard kholo',
-          'live','/delivery/dashboard.html');
-      }else if(boy.status==='block'||boy.status==='band'){
-        html+=card('🛵','#fee2e2',naam,
-          '🔴 Account band hai','band','javascript:void(0)');
-      }else{
-        html+=card('🛵','#fef3c7',naam,
-          '⏳ Admin approve karega','pending','javascript:void(0)');
-      }
+    function _slGetCookie(name){
+      try{
+        var parts = document.cookie.split(';');
+        for(var i = 0; i < parts.length; i++){
+          var p = parts[i].trim();
+          if(p.indexOf(name + '=') === 0) return decodeURIComponent(p.substring(name.length + 1));
+        }
+      }catch(e){}
+      return '';
     }
-  }catch(e){}
-
-  // Dukaan, manager, SehatLive - auth/me ke business se
-  try{
-    var me=await api('/api/auth/me');
-    var business=me.business||{};
-
-    // SehatLive
-    var SEHAT={
-      hospital:{icon:'🏥',link:'/hospital/dashboard/hospital-dashboard.html?hospitalId='},
-      clinic:{icon:'🩺',link:'/hospital/dashboard/clinic-dashboard.html?clinicId='},
-      doctor:{icon:'👨‍⚕️',link:'/hospital/dashboard/doctor-dashboard.html?doctorId='},
-      lab:{icon:'🧪',link:'/hospital/dashboard/lab-dashboard.html?labId='},
-      pharmacy:{icon:'💊',link:'/hospital/dashboard/medical-dashboard.html?medicalId='},
-      medical:{icon:'💊',link:'/hospital/dashboard/medical-dashboard.html?medicalId='},
-      diagnostics:{icon:'🧪',link:'/hospital/dashboard/lab-dashboard.html?labId='},
-      ambulance:{icon:'🚑',link:'/hospital/dashboard/ambulance-dashboard.html?ambulanceId='},
-      blood:{icon:'🩸',link:'/hospital/dashboard/blood-dashboard.html?bloodId='}
-    };
-    var sehatList=[];
-    function sehatJodo(arr,kind){
-      (arr||[]).forEach(function(x){
-        sehatList.push({
-          _id:x._id||x.hospitalId||x.shopId||'',
-          name:x.name||x.shopName||'Mera SehatLive',
-          kind:x.kind||kind, status:x.status||'approved'
+    // AUTH V2 - SINGLE AUTH: Token + User + Business - teeno yahin se save honge
+    // Business = { shops:[], manager:null, productManager:null, delivery:null, requests:[], roles:[] }
+    // Yehi se Profile ko pata chalega - Meri Dukaan hai, Manager hai, PM hai ya kuch nahi hai
+    function _slSaveLogin(token, user, business){
+      if(!token) return;
+      window.USER_TOKEN = token;
+      _slSetCookie('SL_TOKEN', token, 7);
+      try{ window.name = 'SL_TOKEN=' + token; }catch(e){}
+      if(user){
+        if(user._id){ window.USER_ID = user._id; _slSetCookie('SL_UID', user._id, 7); }
+        if(user.role){ window.USER_ROLE = user.role; _slSetCookie('SL_ROLE', user.role, 7); }
+        if(user.name) window.USER_NAME = user.name;
+        if(user.phone) window.USER_PHONE = user.phone;
+        window.currentUser = user;
+        window.__GUEST_ID = 'user_' + user._id;
+      }
+      try{ if(window.AuthCore && window.AuthCore.setToken) window.AuthCore.setToken(token); }catch(e){}
+      try{ if(window.AuthCore && window.AuthCore.setUser && user) window.AuthCore.setUser(user); }catch(e){}
+      try{ if(window.AuthCore && window.AuthCore.setUserId && user && user._id) window.AuthCore.setUserId(user._id); }catch(e){}
+      try{ if(window.AuthCore && window.AuthCore.setRole && user && user.role) window.AuthCore.setRole(user.role); }catch(e){}
+      // BUSINESS SAVE - V2 NEW: Server se jo business aaya, wo yahin save hoga - fekna nahi hai
+      try{ if(business && window.AuthCore && window.AuthCore.setBusiness) window.AuthCore.setBusiness(business); }catch(e){}
+      try{ if(business) window.__SAMAN_BUSINESS__ = business; }catch(e){}
+    }
+    function getAppToken(){
+      try{ if(window.AuthCore && window.AuthCore.getToken){ var t = window.AuthCore.getToken() || ''; if(t) return t; } }catch(e){}
+      if(window.USER_TOKEN) return window.USER_TOKEN;
+      var c = _slGetCookie('SL_TOKEN');
+      if(c){ window.USER_TOKEN = c; return c; }
+      try{
+        if(window.name && window.name.indexOf('SL_TOKEN=') === 0) return window.name.replace('SL_TOKEN=', '');
+      }catch(e){}
+      return '';
+    }
+    function openLoginModal(){
+      document.getElementById('loginModal').style.display='grid';
+      setTimeout(()=>{ document.getElementById('loginPhone').focus(); }, 100);
+    }
+    function closeLoginModal(){
+      document.getElementById('loginModal').style.display='none';
+    }
+    async function doLogin(){
+      const name = document.getElementById('loginName').value.trim();
+      let phone = document.getElementById('loginPhone').value.trim().replace(/\D/g,'').slice(-10);
+      if(!name){ alert('Name dalo be'); return; }
+      if(phone.length!==10){ alert('10 digit phone dalo'); return; }
+      const btn = document.getElementById('loginBtn');
+      const old = btn.innerText; btn.innerText='Logging...'; btn.disabled=true;
+      try{
+        const res = await fetch('/api/auth/login-phone', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ phone, name })
         });
-      });
+        const data = await res.json();
+        if(data.success && data.token){
+          // FIX: Token isi file se Cookie me save karo, AuthCore pe bharosa mat karo
+          // V2: Business bhi saath me bhejo - warna Profile ko pata hi nahi chalega Shop / Manager / PM hai
+          _slSaveLogin(data.token, data.user, data.business);
+          window.USER_ID = data.user._id;
+          window.USER_NAME = data.user.name;
+          window.USER_PHONE = data.user.phone;
+          window.USER_ROLE = data.user.role || 'customer';
+          window.currentUser = data.user;
+          window.__GUEST_ID = 'user_' + data.user._id;
+          closeLoginModal();
+          alert('✅ Login ho gaya: ' + data.user.name + '\nAb Profile > My Addresses me address add karo');
+          // FIX: Login ke baad Reload mat maro - Reload hi Token uda raha tha
+          // Seedha usi jagah jao jahan se aaye the, ya Profile pe jao
+          if(window._redirectAfterLogin){
+            var go = window._redirectAfterLogin;
+            window._redirectAfterLogin = null;
+            location.href = go;
+          } else {
+            location.href = '/profile.html';
+          }
+        }else{
+          alert('Login fail: ' + (data.error||data.message||'Unknown'));
+        }
+      }catch(e){
+        alert('Login error: ' + e.message + '\nServer check kar - /api/auth/login-phone chal raha hai kya?');
+      }finally{
+        btn.innerText=old; btn.disabled=false;
+      }
     }
-    sehatJodo(business.hospitals,'hospital');
-    sehatJodo(business.clinics,'clinic');
-    sehatJodo(business.pharmacies,'pharmacy');
-    sehatJodo(business.labs,'lab');
-    sehatJodo(business.doctors,'doctor');
-    sehatJodo(business.ambulances,'ambulance');
-    sehatList.forEach(function(x){
-      var k=SEHAT[x.kind];
-      if(!k||!x._id) return;
-      html+=card(k.icon,'#dcfce7',x.name,
-        '🟢 SehatLive • Dashboard kholo','live',k.link+x._id);
-    });
-
-    // Business request wale: dukaan, manager, executive, My Home
-    var phone=String((me.user&&me.user.phone)||me.phone||'')
-      .replace(/\D/g,'').slice(-10);
-    if(phone){
-      var req=await api('/api/business/my-requests?phone='+phone);
-      var ROLE={
-        shop_owner:{icon:'🏪',bg:'#dbeafe',naam:'Meri Dukaan',link:'/area-manager.html'},
-        area_manager:{icon:'🗺️',bg:'#dcfce7',naam:'Area Manager',link:'/area-manager.html'},
-        product_manager:{icon:'📦',bg:'#ffedd5',naam:'Product Manager',link:'/product-manager/dashboard.html'},
-        executive:{icon:'👑',bg:'#ede9fe',naam:'Executive',link:'/executive/dashboard.html'},
-        myhome:{icon:'🏠',bg:'#ffedd5',naam:'My Home',link:'/myhome/dashboard.html'}
-      };
-      (req.data||[]).forEach(function(r){
-        var role=ROLE[r.role];
-        if(!role) return;
-        if(r.status==='rejected') return;
-        var live=r.status==='approved';
-        html+=card(role.icon,role.bg,
-          r.name||role.naam,
-          live?'🟢 '+role.naam+' • Dashboard kholo':'⏳ Admin approve karega',
-          live?'live':'pending',
-          live?role.link:'javascript:void(0)');
-      });
+    const _origGoToProfile = window.goToProfilePage;
+    window.goToProfilePage = function(){
+      const token = getAppToken();
+      if(!token){
+        window._redirectAfterLogin = '/profile.html';
+        openLoginModal();
+        return;
+      }
+      location.href = '/profile.html';
     }
-  }catch(e){}
-
-  box.innerHTML=html ||
-    '<div class="empty">Abhi tumhara koi dashboard nahi hai<br>' +
-    '<a href="/business.html">Dukaan, hotel ya service shuru karo →</a></div>';
-}
-dashboardLaao();
-</script>
+    window.requireLoginForCheckout = function(redirectUrl){
+      const token = getAppToken();
+      if(!token){
+        window._redirectAfterLogin = redirectUrl || location.href;
+        openLoginModal();
+        return false;
+      }
+      return true;
+    }
+    document.getElementById('loginPhone')?.addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+    document.getElementById('loginName')?.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('loginPhone').focus(); });
+    document.getElementById('loginModal')?.addEventListener('click', e=>{ if(e.target.id==='loginModal') closeLoginModal(); });
+    // AUTH V2 - ?login=1 aaya toh modal khud khul jayega - PM / Area / Dashboard se requireLogin() yahin bhejega
+    (function(){
+      try{
+        var p = new URLSearchParams(location.search);
+        if(p.get('login') === '1'){
+          var red = p.get('redirect') || '';
+          if(red) window._redirectAfterLogin = decodeURIComponent(red);
+          openLoginModal();
+        }
+      }catch(e){}
+    })();
+    </script>
 </body>
 </html>
