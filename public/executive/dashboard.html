@@ -1,249 +1,240 @@
-<!-- LOCATION: public/executive/product-dashboard.html - V1 - EXECUTIVE FAISLA - FULL CODE -->
-<!-- Tulna karo, sasta chuno, daam pakka karo, area tay karo. -->
+<!-- LOCATION: public/executive/dashboard.html - V24 UNIFIED PROFILE + PRODUCT LINK - FULL CODE - NO CUT -->
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Executive - Product</title>
-<script src="/shop-templates/common/core/auth-core.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Executive Dashboard - SAMANLIVE</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
-body{background:#f1f5f9;color:#0f172a;padding-bottom:44px}
-.hero{background:linear-gradient(135deg,#b45309,#0f172a);color:#fff;padding:24px 18px 30px;border-radius:0 0 30px 30px}
-.hero small{font-size:12px;font-weight:900;opacity:.88;text-transform:uppercase;letter-spacing:.7px}
-.hero h1{font-size:30px;margin:5px 0 3px}
-.hero p{font-size:13px;font-weight:600;opacity:.94;line-height:1.6}
-.wrap{max-width:720px;margin:-16px auto 0;padding:0 12px}
-.ginti{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.ginti div{background:#fff;border-radius:16px;padding:13px 6px;text-align:center;box-shadow:0 7px 22px rgba(15,23,42,.07)}
-.ginti b{font-size:22px;display:block}
-.ginti span{font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase}
-.tabs{display:flex;gap:8px;margin:16px 0 4px}
-.tabs button{flex:1;padding:13px 4px;border:none;border-radius:14px;font-weight:900;background:#fff;color:#475569;cursor:pointer;font-size:13px}
-.tabs button.on{background:#b45309;color:#fff}
-.card{background:#fff;border-radius:20px;padding:17px;margin-top:13px;box-shadow:0 7px 22px rgba(15,23,42,.07)}
-.card h2{font-size:17px}
-.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.65}
-.item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #f1f5f9}
-.item:last-child{border:none}
-.item img{width:58px;height:58px;border-radius:14px;object-fit:cover;background:#f1f5f9;flex-shrink:0}
-.item .icon{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font-size:28px;flex-shrink:0;background:#ffedd5}
-.item b{font-size:15px;display:block;line-height:1.35}
-.sasta{border:2px solid #16a34a;border-radius:16px;padding:12px;margin:10px 0;background:#f0fdf4}
-.sasta-tag{background:#16a34a;color:#fff;font-size:11px;font-weight:900;padding:4px 10px;border-radius:999px;display:inline-block;margin-bottom:8px}
-.daam{font-weight:900;font-size:19px;color:#b45309}
-.actions{display:flex;gap:8px;margin-top:11px}
-.actions button{flex:1;padding:12px 4px;border:none;border-radius:12px;font-weight:900;cursor:pointer;font-size:14px}
-.haan{background:#16a34a;color:#fff}
-.na{background:#fee2e2;color:#991b1b}
-.area{background:#dbeafe;color:#1d4ed8}
-.empty{text-align:center;padding:34px 16px;color:#94a3b8;font-weight:900;line-height:1.8}
-.spin{width:38px;height:38px;border:5px solid #e2e8f0;border-top-color:#b45309;border-radius:50%;margin:0 auto 12px;animation:g .8s linear infinite}
-@keyframes g{to{transform:rotate(360deg)}}
-.chhupa{display:none}
-.badge{display:inline-block;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:900}
-.approved,.area_set{background:#dbeafe;color:#1d4ed8}
-.assigned{background:#dcfce7;color:#166534}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+body{background:#f8fafc;color:#0f172a}
+.topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;flex-wrap:wrap;gap:10px}
+.topbar b{font-size:18px;font-weight:900}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;text-decoration:none;color:#0f172a}
+.btn-primary{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.btn-product{background:#b45309;color:#fff;border-color:#b45309}
+.btn-danger{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.kpi{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px}
+.kpi small{font-size:11px;font-weight:800;letter-spacing:.6px;opacity:.5}
+.kpi h2{font-size:26px;font-weight:900;margin-top:6px}
+.profile-box{display:flex;gap:16px;align-items:flex-start}
+.avatar-wrap{position:relative;width:110px;height:110px;flex-shrink:0}
+.avatar-wrap img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #ede9fe;background:#f5f3ff}
+.avatar-wrap .cam{position:absolute;bottom:4px;right:4px;width:32px;height:32px;border-radius:50%;background:#7c3aed;color:#fff;display:grid;place-items:center;cursor:pointer;border:2px solid #fff;font-size:13px}
+.input{width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;margin-top:6px;outline:none}
+.input:focus{border-color:#7c3aed}
+.label{font-size:11px;font-weight:800;letter-spacing:.4px;opacity:.6}
+.badge{display:inline-flex;gap:6px;align-items:center;background:#dcfce7;color:#15803d;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800}
+.badge.pending{background:#fef9c3;color:#854d0e}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0;font-size:11px;opacity:.6}
+.table td{padding:10px;border-bottom:1px solid #f1f5f9}
+@media(max-width:800px){.grid-2,.grid-3{grid-template-columns:1fr}.profile-box{flex-direction:column}}
 </style>
 </head>
 <body>
 
-<header class="hero">
-  <small>👑 Executive</small>
-  <h1>Product Ka Faisla</h1>
-  <p>Tulna karo, sasta chuno, daam aur area pakka karo</p>
-</header>
+<div class="topbar">
+  <div><b>👑 Executive Dashboard</b><div style="font-size:11px;color:#64748b">Kingmaker - Approve Shops & Managers</div></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <a class="btn btn-product" href="/executive/product-dashboard.html">📦 Product Ka Faisla</a>
+    <span id="execTopName" style="font-size:13px;font-weight:700"></span>
+    <img id="execTopPhoto" src="/assets/default-avatar.png" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #ede9fe">
+    <button class="btn btn-danger" onclick="execLogout()">Logout</button>
+  </div>
+</div>
 
-<main class="wrap">
-  <div class="ginti">
-    <div><b id="gPending">0</b><span>Dekhna Baki</span></div>
-    <div><b id="gApproved">0</b><span>Approve</span></div>
-    <div><b id="gArea">0</b><span>Area Tay</span></div>
-    <div><b id="gAssigned">0</b><span>Dukaan Me</span></div>
+<div class="wrap">
+  <div class="grid-3">
+    <div class="kpi"><small>TOTAL ASSIGNED</small><h2 id="kpiAssigned">0</h2><span style="font-size:11px;color:#64748b">Shops + Managers</span></div>
+    <div class="kpi"><small>WALLET BALANCE</small><h2>₹<span id="kpiWallet">0</span></h2><span style="font-size:11px;color:#64748b">Total Earning ₹<span id="kpiEarning">0</span></span></div>
+    <div class="kpi"><small>PENDING APPROVAL</small><h2 id="kpiPending">0</h2><span style="font-size:11px;color:#64748b">Approve karna hai</span></div>
   </div>
 
-  <div class="tabs">
-    <button id="tabPending" class="on" onclick="tabKholo('pending')">⏳ Dekhna Baki</button>
-    <button id="tabApproved" onclick="tabKholo('approved')">✅ Approve Hue</button>
-  </div>
+  <!-- PROFILE - PHOTO + DETAILS - CLOUDINARY -->
+  <div class="card">
+    <h3 style="font-size:16px;font-weight:900"><i class="fa fa-user-circle"></i> My Profile - Photo Cloudinary se jayegi</h3>
+    <p style="font-size:12px;color:#64748b;margin-top:4px">Yahan se photo badlo toh sab jagah - Admin Panel, Area Manager list, sab me wahi photo dikhegi</p>
 
-  <section id="panel-pending">
-    <div id="pendingList"><div class="card"><div class="empty">
-      <div class="spin"></div>aa raha hai...</div></div></div>
-  </section>
-
-  <section id="panel-approved" class="chhupa">
-    <div class="card">
-      <h2>Approve Hue, Area Tay Karo</h2>
-      <p class="small">Area tay hote hi area manager ko dikhega</p>
-      <div id="approvedList"><div class="empty">
-        <div class="spin"></div>aa raha hai...</div></div>
+    <div class="profile-box" style="margin-top:16px">
+      <div class="avatar-wrap">
+        <img id="execPhoto" src="/assets/default-avatar.png" alt="Executive Photo">
+        <div class="cam" onclick="document.getElementById('execPhotoInput').click()"><i class="fa fa-camera"></i></div>
+        <input type="file" id="execPhotoInput" hidden accept="image/*">
+      </div>
+      <div style="flex:1">
+        <div class="grid-2">
+          <div><span class="label">FULL NAME *</span><input id="execName" class="input" placeholder="Executive Name"></div>
+          <div><span class="label">PHONE *</span><input id="execPhone" class="input" placeholder="9876543210" maxlength="10"></div>
+        </div>
+        <div class="grid-2">
+          <div><span class="label">EMAIL</span><input id="execEmail" class="input" placeholder="exec@samanlive.in"></div>
+          <div><span class="label">ASSIGNED AREAS</span><input id="execAreas" class="input" placeholder="Naliya, Bhuj - comma se alag"></div>
+        </div>
+        <div style="margin-top:10px">
+          <span class="label">ASSIGNED SHOP TYPES</span>
+          <input id="execShopTypes" class="input" placeholder="kirana, patanjali - khaali matlab sab types">
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="saveExecBtn" onclick="saveExecutiveProfile()"><i class="fa fa-save"></i> Save Profile</button>
+          <button class="btn" onclick="document.getElementById('execPhotoInput').click()"><i class="fa fa-camera"></i> Change Photo</button>
+          <span id="execMsg" style="font-size:12px;color:#64748b"></span>
+          <span id="execStatus" class="badge">● ACTIVE</span>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:8px">Photo 5MB se chhoti, JPG / PNG / WEBP. Upload hote hi Cloudinary URL save hoga - DB me base64 nahi jayega.</div>
+      </div>
     </div>
-  </section>
-</main>
+  </div>
 
+  <!-- PENDING LIST -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="font-size:15px;font-weight:900">⏳ Pending Approvals</h3>
+      <button class="btn" onclick="loadExecData()"><i class="fa fa-sync"></i> Refresh</button>
+    </div>
+    <div id="pendingList" style="margin-top:12px;font-size:13px;color:#64748b">Loading...</div>
+  </div>
+
+  <!-- MY MANAGERS / SHOPS -->
+  <div class="card">
+    <h3 style="font-size:15px;font-weight:900">📋 My Assigned Shops</h3>
+    <div id="myShopsList" style="margin-top:12px;font-size:13px;color:#64748b">Loading...</div>
+  </div>
+</div>
+
+<script src="/shop-templates/common/profile/profile-core.js"></script>
 <script>
-function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
-  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function paisa(n){return '₹'+Number(n||0).toLocaleString('en-IN');}
-async function api(url,opt){
-  opt=opt||{};
-  opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
-  var res=await fetch(url,opt);
-  var data=await res.json().catch(function(){return {};});
-  if(!res.ok||data.success===false) throw new Error(data.error||'Nahi hua');
-  return data;
-}
-function tabKholo(naam){
-  ['pending','approved'].forEach(function(t){
-    document.getElementById('panel-'+t).classList.toggle('chhupa',t!==naam);
-    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1))
-      .classList.toggle('on',t===naam);
-  });
-}
+let EXEC_ID = localStorage.getItem('executiveId') || new URLSearchParams(location.search).get('executiveId') || '';
+let EXEC_DATA = null;
 
-function productCard(x,sastaHai){
-  var pm=x.productManagerId||{};
-  return '<div class="'+(sastaHai?'sasta':'')+'">'+
-    (sastaHai?'<span class="sasta-tag">🏆 SABSE SASTA</span>':'')+
-    '<div class="item" style="border:none;padding:4px 0">'+
-      (x.thumbnail?'<img src="'+esc(x.thumbnail)+'">'
-        :'<div class="icon">📦</div>')+
-      '<div style="flex:1;min-width:0"><b>'+esc(x.name)+
-        (x.capacity?' • '+esc(x.capacity):'')+'</b>'+
-        '<div class="small">🏭 '+esc(x.companyName||'Company nahi likhi')+
-        (x.brand?' • '+esc(x.brand):'')+
-        '<br>PM: '+esc(pm.name||'')+' '+esc(pm.phone||'')+
-        (x.mrp?'<br>MRP '+paisa(x.mrp):'')+
-        (x.suggestedPrice?' • PM bol raha hai customer ko '+
-          paisa(x.suggestedPrice):'')+
-        '<br>Company stock '+Number(x.companyStock||0)+
-        ' • Kam se kam order '+Number(x.kamSeKamOrder||1)+
-        (x.description?'<br>'+esc(x.description):'')+
-        '</div></div>'+
-      '<div style="text-align:right;flex-shrink:0">'+
-        '<div class="daam">'+paisa(x.basePrice)+'</div>'+
-        '<div class="small">company daam</div></div>'+
-    '</div>'+
-    '<div class="actions">'+
-      '<button class="haan" onclick="approveKaro(\''+x._id+'\','+
-        Number(x.basePrice)+','+Number(x.suggestedPrice||0)+','+
-        Number(x.mrp||0)+')">✅ Approve</button>'+
-      '<button class="na" onclick="rejectKaro(\''+x._id+'\')">❌ Reject</button>'+
-    '</div></div>';
-}
-
-async function pendingLaao(){
-  var box=document.getElementById('pendingList');
-  try{
-    var d=await api('/api/executive-product/pending');
-    box.innerHTML=d.groups.length?d.groups.map(function(g){
-      return '<div class="card"><h2>'+esc(g.product[0].name)+
-        (g.kitne>1?' <span class="small">('+g.kitne+
-          ' company se aaya hai, tulna karo)</span>':'')+'</h2>'+
-        g.product.map(function(x,i){
-          return productCard(x,g.kitne>1&&i===0);
-        }).join('')+'</div>';
-    }).join('')
-    :'<div class="card"><div class="empty">🎉 Koi product dekhna baki nahi hai</div></div>';
-  }catch(e){
-    box.innerHTML='<div class="card"><div class="empty">❌ '+
-      esc(e.message)+'</div></div>';
+async function initExec(){
+  if(!EXEC_ID){
+    const token = localStorage.getItem('executiveToken') || '';
+    if(!token){ document.body.innerHTML = '<div style="padding:40px">Login karo pehle - <a href="/">Home</a></div>'; return; }
+  } else {
+    localStorage.setItem('executiveId', EXEC_ID);
   }
-}
 
-async function approvedLaao(){
-  var box=document.getElementById('approvedList');
-  try{
-    var d=await api('/api/executive-product/all');
-    document.getElementById('gPending').textContent=d.haal.pending;
-    document.getElementById('gApproved').textContent=d.haal.approved;
-    document.getElementById('gArea').textContent=d.haal.area_set;
-    document.getElementById('gAssigned').textContent=d.haal.assigned;
-
-    var list=d.data.filter(function(x){
-      return x.status==='approved'||x.status==='area_set';
+  const input = document.getElementById('execPhotoInput');
+  if(input){
+    input.addEventListener('change', async () => {
+      const r = await window.UnifiedProfile.handleFileInput(input, {
+        role: 'executive',
+        previewSelector: '#execPhoto, #execTopPhoto',
+        msgId: 'execMsg',
+        btnId: 'saveExecBtn'
+      });
+      if(r && r.success){
+        EXEC_DATA = EXEC_DATA || {};
+        EXEC_DATA.photo = r.url;
+        document.getElementById('execMsg').textContent = '✅ Photo save ho gayi - Cloudinary URL: ' + r.url.slice(0,60) + '...';
+      }
     });
-    box.innerHTML=list.length?list.map(function(x){
-      return '<div class="item">'+
-        (x.thumbnail?'<img src="'+esc(x.thumbnail)+'">'
-          :'<div class="icon">📦</div>')+
-        '<div style="flex:1;min-width:0"><b>'+esc(x.name)+
-          (x.capacity?' • '+esc(x.capacity):'')+'</b>'+
-          '<div class="small">🏭 '+esc(x.companyName||'')+
-          '<br>Company '+paisa(x.basePrice)+' → Dukaan '+
-          paisa(x.shopPrice)+' → Customer '+paisa(x.finalPrice)+
-          (x.assignedTo&&x.assignedTo.areaName
-            ?'<br>🗺️ Area: '+esc(x.assignedTo.areaName):'')+
-          '</div>'+
-          '<div class="actions"><button class="area" '+
-          'onclick="areaTayKaro(\''+x._id+'\')">'+
-          (x.status==='area_set'?'🗺️ Area Badlo':'🗺️ Area Tay Karo')+
-          '</button></div></div>'+
-        '<span class="badge '+x.status+'">'+
-          (x.status==='area_set'?'Area tay':'Approve')+'</span>'+
-      '</div>';
-    }).join('')
-    :'<div class="empty">Abhi koi approve nahi hua</div>';
-  }catch(e){
-    box.innerHTML='<div class="empty">❌ '+esc(e.message)+'</div>';
   }
+
+  await loadExecData();
 }
 
-async function approveKaro(id,basePrice,suggested,mrp){
-  var andaza=suggested||mrp||Math.round(basePrice*1.25);
-  var finalPrice=prompt(
-    'Company daam '+paisa(basePrice)+' hai.\n'+
-    'Customer ko kitne me milega ₹ me?',andaza);
-  if(finalPrice===null) return;
-  var shopPrice=prompt(
-    'Dukaan ko kitne me jayega ₹ me?\n'+
-    'Khali chhodo to beech ka aadha dukaan ko milega','');
-  if(shopPrice===null) return;
+async function loadExecData(){
   try{
-    var d=await api('/api/executive-product/'+id+'/approve',{
-      method:'PATCH',
-      body:JSON.stringify({
-        finalPrice:Number(finalPrice),
-        shopPrice:Number(shopPrice||0)
-      })
-    });
-    alert('✅ '+d.message);
-    pendingLaao();approvedLaao();
-  }catch(e){alert('❌ '+e.message);}
+    const token = localStorage.getItem('executiveToken') || '';
+    try{
+      const prof = await window.UnifiedProfile.loadMyProfile();
+      if(prof && prof.success && prof.user){
+        EXEC_DATA = prof.user;
+        fillExecForm(prof.user);
+      }
+    }catch(e){}
+
+    if(!EXEC_DATA && EXEC_ID){
+      const res = await fetch(`/api/executive/${EXEC_ID}`, { headers: { 'Authorization': 'Bearer ' + token } }).then(r=>r.json()).catch(()=>null);
+      if(res && (res.executive || res.data)){
+        const ex = res.executive || res.data;
+        EXEC_DATA = ex;
+        fillExecForm(ex);
+      }
+    }
+
+    const stats = await fetch(`/api/executive/dashboard?executiveId=${EXEC_ID}`, { headers: { 'Authorization': 'Bearer ' + token } }).then(r=>r.json()).catch(()=>null);
+    if(stats){
+      document.getElementById('kpiAssigned').textContent = stats.totalAssigned || stats.assigned || 0;
+      document.getElementById('kpiWallet').textContent = stats.walletBalance || 0;
+      document.getElementById('kpiEarning').textContent = stats.totalEarning || 0;
+      document.getElementById('kpiPending').textContent = (stats.pending || []).length || 0;
+      renderPending(stats.pending || []);
+      renderShops(stats.shops || []);
+    }
+  }catch(e){ console.log('exec load warn', e.message); }
 }
 
-async function rejectKaro(id){
-  var wajah=prompt('Reject kyun kar rahe ho? PM ko ye dikhega.\n'+
-    'Jaise - Daam zyada hai, dusri company ₹70 me de rahi hai');
-  if(!wajah) return;
+function fillExecForm(u){
+  if(!u) return;
+  document.getElementById('execName').value = u.name || '';
+  document.getElementById('execPhone').value = u.phone || '';
+  document.getElementById('execEmail').value = u.email || '';
+  document.getElementById('execAreas').value = Array.isArray(u.assignedAreas) ? u.assignedAreas.join(', ') : (u.assignedAreas || '');
+  document.getElementById('execShopTypes').value = Array.isArray(u.assignedShopTypes) ? u.assignedShopTypes.join(', ') : (u.assignedShopTypes || '');
+  document.getElementById('execTopName').textContent = u.name || '';
+  const pic = u.profilePic || u.avatar || u.photo || '';
+  if(pic){
+    document.getElementById('execPhoto').src = pic;
+    document.getElementById('execTopPhoto').src = pic;
+    localStorage.setItem('executivePhoto', pic);
+  }
+  const st = document.getElementById('execStatus');
+  if(u.isActive === false){ st.textContent = '● INACTIVE'; st.className = 'badge pending'; }
+}
+
+async function saveExecutiveProfile(){
+  const msg = document.getElementById('execMsg');
+  msg.textContent = 'Saving...'; msg.style.color = '#64748b';
+  const payload = {
+    executiveId: EXEC_ID,
+    name: document.getElementById('execName').value.trim(),
+    phone: document.getElementById('execPhone').value.trim(),
+    email: document.getElementById('execEmail').value.trim(),
+    assignedAreas: document.getElementById('execAreas').value.split(',').map(s=>s.trim()).filter(Boolean),
+    assignedShopTypes: document.getElementById('execShopTypes').value.split(',').map(s=>s.trim()).filter(Boolean)
+  };
+  if(!payload.name || !payload.phone){ msg.textContent = 'Name aur Phone chahiye'; msg.style.color = 'red'; return; }
   try{
-    var d=await api('/api/executive-product/'+id+'/reject',{
-      method:'PATCH',body:JSON.stringify({wajah:wajah})
-    });
-    alert('✅ '+d.message);
-    pendingLaao();approvedLaao();
-  }catch(e){alert('❌ '+e.message);}
+    const token = localStorage.getItem('executiveToken') || '';
+    const res = await fetch(`/api/executive/${EXEC_ID}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify(payload)
+    }).then(r=>r.json());
+    if(res.success || res.executive){ msg.textContent = '✅ Profile Saved!'; msg.style.color = 'green'; }
+    else { msg.textContent = 'Error: ' + (res.error || res.message || 'fail'); msg.style.color = 'red'; }
+  }catch(e){ msg.textContent = 'Error: ' + e.message; msg.style.color = 'red'; }
 }
 
-async function areaTayKaro(id){
-  var areaName=prompt('Kaun se area me jayega?\nJaise - Naliya, Bhuj, Adipur');
-  if(!areaName) return;
-  var kitna=prompt('Kitna saman us area me jayega?','');
-  if(kitna===null) return;
-  try{
-    var d=await api('/api/executive-product/'+id+'/area',{
-      method:'PATCH',
-      body:JSON.stringify({areaName:areaName,kitna:Number(kitna||0)})
-    });
-    alert('✅ '+d.message);
-    approvedLaao();
-  }catch(e){alert('❌ '+e.message);}
+function renderPending(list){
+  const box = document.getElementById('pendingList');
+  if(!list || list.length === 0){ box.innerHTML = 'Koi pending nahi hai 🎉'; return; }
+  box.innerHTML = '<table class="table"><tr><th>Name</th><th>Type</th><th>Action</th></tr>' + list.map((p,i) => `<tr><td>${p.name || p.shopName || 'Shop ' + (i+1)}</td><td>${p.shopType || p.type || ''}</td><td><button class="btn btn-primary" onclick="approveItem('${p._id || p.id}','${p.kind || 'shop'}')">Approve</button></td></tr>`).join('') + '</table>';
 }
+function renderShops(list){
+  const box = document.getElementById('myShopsList');
+  if(!list || list.length === 0){ box.innerHTML = 'Abhi koi shop assign nahi hai'; return; }
+  box.innerHTML = '<table class="table"><tr><th>Shop</th><th>Area</th><th>Status</th></tr>' + list.map(s => `<tr><td>${s.shopName || s.name}</td><td>${s.area || ''}</td><td>${s.isActive ? 'Active' : 'Pending'}</td></tr>`).join('') + '</table>';
+}
+async function approveItem(id, kind){
+  if(!confirm('Approve karna hai?')) return;
+  const token = localStorage.getItem('executiveToken') || '';
+  const res = await fetch(`/api/executive/approve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ id, kind, executiveId: EXEC_ID }) }).then(r=>r.json()).catch(()=>({}));
+  alert(res.success ? '✅ Approved!' : 'Error: ' + (res.error || 'fail'));
+  loadExecData();
+}
+function execLogout(){ localStorage.removeItem('executiveToken'); localStorage.removeItem('executiveId'); location.href = '/'; }
 
-pendingLaao();
-approvedLaao();
+window.addEventListener('DOMContentLoaded', initExec);
 </script>
 </body>
 </html>

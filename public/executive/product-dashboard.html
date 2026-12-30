@@ -1,0 +1,249 @@
+<!-- LOCATION: public/executive/product-dashboard.html - V1 - EXECUTIVE FAISLA - FULL CODE -->
+<!-- Tulna karo, sasta chuno, daam pakka karo, area tay karo. -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Executive - Product</title>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:44px}
+.hero{background:linear-gradient(135deg,#b45309,#0f172a);color:#fff;padding:24px 18px 30px;border-radius:0 0 30px 30px}
+.hero small{font-size:12px;font-weight:900;opacity:.88;text-transform:uppercase;letter-spacing:.7px}
+.hero h1{font-size:30px;margin:5px 0 3px}
+.hero p{font-size:13px;font-weight:600;opacity:.94;line-height:1.6}
+.wrap{max-width:720px;margin:-16px auto 0;padding:0 12px}
+.ginti{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.ginti div{background:#fff;border-radius:16px;padding:13px 6px;text-align:center;box-shadow:0 7px 22px rgba(15,23,42,.07)}
+.ginti b{font-size:22px;display:block}
+.ginti span{font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase}
+.tabs{display:flex;gap:8px;margin:16px 0 4px}
+.tabs button{flex:1;padding:13px 4px;border:none;border-radius:14px;font-weight:900;background:#fff;color:#475569;cursor:pointer;font-size:13px}
+.tabs button.on{background:#b45309;color:#fff}
+.card{background:#fff;border-radius:20px;padding:17px;margin-top:13px;box-shadow:0 7px 22px rgba(15,23,42,.07)}
+.card h2{font-size:17px}
+.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.65}
+.item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #f1f5f9}
+.item:last-child{border:none}
+.item img{width:58px;height:58px;border-radius:14px;object-fit:cover;background:#f1f5f9;flex-shrink:0}
+.item .icon{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font-size:28px;flex-shrink:0;background:#ffedd5}
+.item b{font-size:15px;display:block;line-height:1.35}
+.sasta{border:2px solid #16a34a;border-radius:16px;padding:12px;margin:10px 0;background:#f0fdf4}
+.sasta-tag{background:#16a34a;color:#fff;font-size:11px;font-weight:900;padding:4px 10px;border-radius:999px;display:inline-block;margin-bottom:8px}
+.daam{font-weight:900;font-size:19px;color:#b45309}
+.actions{display:flex;gap:8px;margin-top:11px}
+.actions button{flex:1;padding:12px 4px;border:none;border-radius:12px;font-weight:900;cursor:pointer;font-size:14px}
+.haan{background:#16a34a;color:#fff}
+.na{background:#fee2e2;color:#991b1b}
+.area{background:#dbeafe;color:#1d4ed8}
+.empty{text-align:center;padding:34px 16px;color:#94a3b8;font-weight:900;line-height:1.8}
+.spin{width:38px;height:38px;border:5px solid #e2e8f0;border-top-color:#b45309;border-radius:50%;margin:0 auto 12px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.chhupa{display:none}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:900}
+.approved,.area_set{background:#dbeafe;color:#1d4ed8}
+.assigned{background:#dcfce7;color:#166534}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <small>👑 Executive</small>
+  <h1>Product Ka Faisla</h1>
+  <p>Tulna karo, sasta chuno, daam aur area pakka karo</p>
+</header>
+
+<main class="wrap">
+  <div class="ginti">
+    <div><b id="gPending">0</b><span>Dekhna Baki</span></div>
+    <div><b id="gApproved">0</b><span>Approve</span></div>
+    <div><b id="gArea">0</b><span>Area Tay</span></div>
+    <div><b id="gAssigned">0</b><span>Dukaan Me</span></div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabPending" class="on" onclick="tabKholo('pending')">⏳ Dekhna Baki</button>
+    <button id="tabApproved" onclick="tabKholo('approved')">✅ Approve Hue</button>
+  </div>
+
+  <section id="panel-pending">
+    <div id="pendingList"><div class="card"><div class="empty">
+      <div class="spin"></div>aa raha hai...</div></div></div>
+  </section>
+
+  <section id="panel-approved" class="chhupa">
+    <div class="card">
+      <h2>Approve Hue, Area Tay Karo</h2>
+      <p class="small">Area tay hote hi area manager ko dikhega</p>
+      <div id="approvedList"><div class="empty">
+        <div class="spin"></div>aa raha hai...</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function paisa(n){return '₹'+Number(n||0).toLocaleString('en-IN');}
+async function api(url,opt){
+  opt=opt||{};
+  opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
+  var res=await fetch(url,opt);
+  var data=await res.json().catch(function(){return {};});
+  if(!res.ok||data.success===false) throw new Error(data.error||'Nahi hua');
+  return data;
+}
+function tabKholo(naam){
+  ['pending','approved'].forEach(function(t){
+    document.getElementById('panel-'+t).classList.toggle('chhupa',t!==naam);
+    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1))
+      .classList.toggle('on',t===naam);
+  });
+}
+
+function productCard(x,sastaHai){
+  var pm=x.productManagerId||{};
+  return '<div class="'+(sastaHai?'sasta':'')+'">'+
+    (sastaHai?'<span class="sasta-tag">🏆 SABSE SASTA</span>':'')+
+    '<div class="item" style="border:none;padding:4px 0">'+
+      (x.thumbnail?'<img src="'+esc(x.thumbnail)+'">'
+        :'<div class="icon">📦</div>')+
+      '<div style="flex:1;min-width:0"><b>'+esc(x.name)+
+        (x.capacity?' • '+esc(x.capacity):'')+'</b>'+
+        '<div class="small">🏭 '+esc(x.companyName||'Company nahi likhi')+
+        (x.brand?' • '+esc(x.brand):'')+
+        '<br>PM: '+esc(pm.name||'')+' '+esc(pm.phone||'')+
+        (x.mrp?'<br>MRP '+paisa(x.mrp):'')+
+        (x.suggestedPrice?' • PM bol raha hai customer ko '+
+          paisa(x.suggestedPrice):'')+
+        '<br>Company stock '+Number(x.companyStock||0)+
+        ' • Kam se kam order '+Number(x.kamSeKamOrder||1)+
+        (x.description?'<br>'+esc(x.description):'')+
+        '</div></div>'+
+      '<div style="text-align:right;flex-shrink:0">'+
+        '<div class="daam">'+paisa(x.basePrice)+'</div>'+
+        '<div class="small">company daam</div></div>'+
+    '</div>'+
+    '<div class="actions">'+
+      '<button class="haan" onclick="approveKaro(\''+x._id+'\','+
+        Number(x.basePrice)+','+Number(x.suggestedPrice||0)+','+
+        Number(x.mrp||0)+')">✅ Approve</button>'+
+      '<button class="na" onclick="rejectKaro(\''+x._id+'\')">❌ Reject</button>'+
+    '</div></div>';
+}
+
+async function pendingLaao(){
+  var box=document.getElementById('pendingList');
+  try{
+    var d=await api('/api/executive-product/pending');
+    box.innerHTML=d.groups.length?d.groups.map(function(g){
+      return '<div class="card"><h2>'+esc(g.product[0].name)+
+        (g.kitne>1?' <span class="small">('+g.kitne+
+          ' company se aaya hai, tulna karo)</span>':'')+'</h2>'+
+        g.product.map(function(x,i){
+          return productCard(x,g.kitne>1&&i===0);
+        }).join('')+'</div>';
+    }).join('')
+    :'<div class="card"><div class="empty">🎉 Koi product dekhna baki nahi hai</div></div>';
+  }catch(e){
+    box.innerHTML='<div class="card"><div class="empty">❌ '+
+      esc(e.message)+'</div></div>';
+  }
+}
+
+async function approvedLaao(){
+  var box=document.getElementById('approvedList');
+  try{
+    var d=await api('/api/executive-product/all');
+    document.getElementById('gPending').textContent=d.haal.pending;
+    document.getElementById('gApproved').textContent=d.haal.approved;
+    document.getElementById('gArea').textContent=d.haal.area_set;
+    document.getElementById('gAssigned').textContent=d.haal.assigned;
+
+    var list=d.data.filter(function(x){
+      return x.status==='approved'||x.status==='area_set';
+    });
+    box.innerHTML=list.length?list.map(function(x){
+      return '<div class="item">'+
+        (x.thumbnail?'<img src="'+esc(x.thumbnail)+'">'
+          :'<div class="icon">📦</div>')+
+        '<div style="flex:1;min-width:0"><b>'+esc(x.name)+
+          (x.capacity?' • '+esc(x.capacity):'')+'</b>'+
+          '<div class="small">🏭 '+esc(x.companyName||'')+
+          '<br>Company '+paisa(x.basePrice)+' → Dukaan '+
+          paisa(x.shopPrice)+' → Customer '+paisa(x.finalPrice)+
+          (x.assignedTo&&x.assignedTo.areaName
+            ?'<br>🗺️ Area: '+esc(x.assignedTo.areaName):'')+
+          '</div>'+
+          '<div class="actions"><button class="area" '+
+          'onclick="areaTayKaro(\''+x._id+'\')">'+
+          (x.status==='area_set'?'🗺️ Area Badlo':'🗺️ Area Tay Karo')+
+          '</button></div></div>'+
+        '<span class="badge '+x.status+'">'+
+          (x.status==='area_set'?'Area tay':'Approve')+'</span>'+
+      '</div>';
+    }).join('')
+    :'<div class="empty">Abhi koi approve nahi hua</div>';
+  }catch(e){
+    box.innerHTML='<div class="empty">❌ '+esc(e.message)+'</div>';
+  }
+}
+
+async function approveKaro(id,basePrice,suggested,mrp){
+  var andaza=suggested||mrp||Math.round(basePrice*1.25);
+  var finalPrice=prompt(
+    'Company daam '+paisa(basePrice)+' hai.\n'+
+    'Customer ko kitne me milega ₹ me?',andaza);
+  if(finalPrice===null) return;
+  var shopPrice=prompt(
+    'Dukaan ko kitne me jayega ₹ me?\n'+
+    'Khali chhodo to beech ka aadha dukaan ko milega','');
+  if(shopPrice===null) return;
+  try{
+    var d=await api('/api/executive-product/'+id+'/approve',{
+      method:'PATCH',
+      body:JSON.stringify({
+        finalPrice:Number(finalPrice),
+        shopPrice:Number(shopPrice||0)
+      })
+    });
+    alert('✅ '+d.message);
+    pendingLaao();approvedLaao();
+  }catch(e){alert('❌ '+e.message);}
+}
+
+async function rejectKaro(id){
+  var wajah=prompt('Reject kyun kar rahe ho? PM ko ye dikhega.\n'+
+    'Jaise - Daam zyada hai, dusri company ₹70 me de rahi hai');
+  if(!wajah) return;
+  try{
+    var d=await api('/api/executive-product/'+id+'/reject',{
+      method:'PATCH',body:JSON.stringify({wajah:wajah})
+    });
+    alert('✅ '+d.message);
+    pendingLaao();approvedLaao();
+  }catch(e){alert('❌ '+e.message);}
+}
+
+async function areaTayKaro(id){
+  var areaName=prompt('Kaun se area me jayega?\nJaise - Naliya, Bhuj, Adipur');
+  if(!areaName) return;
+  var kitna=prompt('Kitna saman us area me jayega?','');
+  if(kitna===null) return;
+  try{
+    var d=await api('/api/executive-product/'+id+'/area',{
+      method:'PATCH',
+      body:JSON.stringify({areaName:areaName,kitna:Number(kitna||0)})
+    });
+    alert('✅ '+d.message);
+    approvedLaao();
+  }catch(e){alert('❌ '+e.message);}
+}
+
+pendingLaao();
+approvedLaao();
+</script>
+</body>
+</html>
