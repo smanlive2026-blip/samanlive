@@ -1,4 +1,7 @@
-<!-- LOCATION: public/index.html - V3 - DELIVERY BUTTON CUSTOMER TRACKING PAR - FULL CODE -->
+<!-- LOCATION: public/index.html - V4 - DELIVERY KI JAGAH KHATA BUTTON - FULL CODE -->
+<!-- V3: Delivery button customer tracking par jata tha. -->
+<!-- V4: Usi jagah Khata hai. Delivery tracking Khata ke andar pehla dabba hai. -->
+<!-- Profile, Local Market, Explore, SehatLive ko haath nahi lagaya gaya. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -114,17 +117,18 @@
         </section>
     </main>
 
-    <!-- BOTTOM NAV - ORDER: 1 Profile, 2 Delivery, 3 Local Market, 4 Explore, 5 SehatLive -->
-    <!-- Delivery button CUSTOMER ke liye hai: uska mangwaya saman, flow aur OTP dikhega -->
+    <!-- BOTTOM NAV - ORDER: 1 Profile, 2 Khata, 3 Local Market, 4 Explore, 5 SehatLive -->
+    <!-- Khata me delivery tracking, order, bill, payment, wallet aur -->
+    <!-- approve hue dashboard ke link apne aap aate hain. -->
     <!-- Delivery partner banne wala kaam Profile me hai, yahan nahi -->
     <footer class="bottom-nav">
         <button class="nav-btn" onclick="goToProfilePage()">
             <img id="navProfilePic" src="/assets/images/samanlive-logo.png" class="nav-avatar">
             <span>Profile</span>
         </button>
-        <button class="nav-btn" onclick="location.href='/delivery/'">
-         <span class="nav-icon">🛵</span>
-         <span>Delivery</span>
+        <button class="nav-btn" onclick="location.href='/khata/'">
+         <span class="nav-icon">📒</span>
+         <span>Khata</span>
         </button>
         <button class="nav-btn nav-center" onclick="window.location.href='/nearby-shops.html'">
             <div class="nav-center-hex">Local<br>Market</div>

@@ -1,0 +1,199 @@
+<!-- LOCATION: public/khata/index.html - V2 - KHATA PAGE - FULL CODE -->
+<!-- Niche ke Delivery button ki jagah ye khulega. -->
+<!-- Sirf kaam ki cheez: delivery, order, bill, payment, wallet, dashboard. -->
+<!-- Profile aur Explore ko haath nahi lagaya gaya hai. -->
+<!-- V2: Dukaan, manager, executive, My Home ke dashboard bhi apne aap aayenge. -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khata</title>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f8f5ee;color:#1c1917;padding-bottom:44px}
+.hero{background:linear-gradient(135deg,#b45309,#78350f);color:#fff;padding:24px 18px 32px;border-radius:0 0 30px 30px}
+.hero small{font-size:12px;font-weight:900;opacity:.88;text-transform:uppercase;letter-spacing:.7px}
+.hero h1{font-size:34px;margin:5px 0 3px}
+.hero p{font-size:13px;font-weight:600;opacity:.94;line-height:1.6}
+.wrap{max-width:640px;margin:-16px auto 0;padding:0 12px}
+h2{font-size:15px;margin:20px 4px 10px;color:#57534e;text-transform:uppercase;letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.dabba{background:#fff;border-radius:19px;padding:17px 14px;text-decoration:none;color:#1c1917;box-shadow:0 7px 22px rgba(120,53,15,.08);display:block}
+.dabba .icon{font-size:30px;display:block;margin-bottom:9px}
+.dabba b{font-size:15px;display:block;line-height:1.35}
+.dabba span{font-size:12px;color:#78716c;font-weight:600;line-height:1.55;display:block;margin-top:3px}
+.dash{background:#fff;border-radius:19px;padding:16px;margin-top:11px;text-decoration:none;color:#1c1917;box-shadow:0 7px 22px rgba(120,53,15,.08);display:flex;gap:13px;align-items:center}
+.dash .icon{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:26px;flex-shrink:0}
+.dash b{font-size:15px;display:block}
+.dash span{font-size:12px;color:#78716c;font-weight:700;line-height:1.55;display:block;margin-top:2px}
+.dash .teer{margin-left:auto;font-size:20px;color:#d6d3d1;font-weight:900}
+.live{color:#16a34a!important}
+.pending{color:#b45309!important}
+.empty{background:#fff;border-radius:19px;padding:26px 16px;text-align:center;color:#a8a29e;font-weight:800;line-height:1.8;box-shadow:0 7px 22px rgba(120,53,15,.08)}
+.empty a{color:#b45309}
+.spin{width:36px;height:36px;border:5px solid #e7e5e4;border-top-color:#b45309;border-radius:50%;margin:0 auto 11px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.back{display:block;text-align:center;margin-top:22px;font-weight:900;color:#1c1917;text-decoration:none}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <small>📒 Khata</small>
+  <h1>Mera Hisab-Kitab</h1>
+  <p>Delivery, bill, payment aur tumhare dashboard, sab ek jagah</p>
+</header>
+
+<main class="wrap">
+
+  <h2>Mera Saman</h2>
+  <div class="grid">
+    <a class="dabba" href="/delivery/">
+      <span class="icon">🛵</span><b>Meri Delivery</b>
+      <span>Saman kahan pahuncha, tracking aur OTP</span>
+    </a>
+    <a class="dabba" href="/profile/orders.html">
+      <span class="icon">📦</span><b>Mere Order</b>
+      <span>Jo mangwaya tha, uska pura record</span>
+    </a>
+  </div>
+
+  <h2>Paisa</h2>
+  <div class="grid">
+    <a class="dabba" href="/profile/bills.html">
+      <span class="icon">🧾</span><b>Mere Bill</b>
+      <span>Har kharid ka bill yahan milega</span>
+    </a>
+    <a class="dabba" href="/profile/payments.html">
+      <span class="icon">💳</span><b>Payment History</b>
+      <span>Paisa kab gaya, kab aaya</span>
+    </a>
+    <a class="dabba" href="/common/wallet/index.html">
+      <span class="icon">💰</span><b>Mera Wallet</b>
+      <span>Wallet ka paisa aur hisaab</span>
+    </a>
+  </div>
+
+  <h2>Mere Dashboard</h2>
+  <div id="dashboardBox">
+    <div class="empty"><div class="spin"></div>Check kar raha hai...</div>
+  </div>
+
+  <a class="back" href="/">← Home Jao</a>
+</main>
+
+<script>
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getToken(){
+  try{
+    if(window.AuthCore && window.AuthCore.getToken)
+      return window.AuthCore.getToken() || '';
+  }catch(e){}
+  if(window.USER_TOKEN) return window.USER_TOKEN;
+  try{
+    var m=document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return localStorage.getItem('token') || '';
+}
+async function api(url){
+  var res=await fetch(url,{headers:{'Authorization':'Bearer '+getToken()}});
+  var data=await res.json().catch(function(){return {};});
+  if(!res.ok || data.success===false) throw new Error(data.error||'Nahi hua');
+  return data;
+}
+function card(icon,bg,naam,haal,haalClass,link){
+  return '<a class="dash" href="'+link+'">' +
+    '<div class="icon" style="background:'+bg+'">'+icon+'</div>' +
+    '<div style="flex:1;min-width:0"><b>'+esc(naam)+'</b>' +
+    '<span class="'+(haalClass||'')+'">'+esc(haal)+'</span></div>' +
+    '<div class="teer">›</div></a>';
+}
+
+async function dashboardLaao(){
+  var box=document.getElementById('dashboardBox');
+  if(!getToken()){
+    box.innerHTML='<div class="empty">Pehle login karo, ' +
+      'phir tumhare dashboard yahan dikhenge</div>';
+    return;
+  }
+  var html='';
+
+  // Hotel
+  try{
+    var hotel=await api('/api/hotel/my');
+    (hotel.data||[]).forEach(function(h){
+      var live=h.status==='approved'||h.status==='live'||h.isApproved;
+      html+=card('🍽️','#ffedd5',h.name||'Mera Hotel',
+        live?'🟢 Live hai • Dashboard kholo':'⏳ Admin approve karega',
+        live?'live':'pending',
+        live?'/hotellive/dashboard/?hotelId='+h._id:'#');
+    });
+  }catch(e){}
+
+  // Service
+  try{
+    var service=await api('/api/service/my');
+    (service.data||[]).forEach(function(s){
+      var live=s.status==='approved'||s.status==='live'||s.isApproved;
+      html+=card('🛠️','#dbeafe',s.name||'Meri Service',
+        live?'🟢 Live hai • Dashboard kholo':'⏳ Admin approve karega',
+        live?'live':'pending',
+        live?'/service/dashboard.html?type='+
+          encodeURIComponent(s.type||'')+'&shopId='+s._id:'#');
+    });
+  }catch(e){}
+
+  // Delivery partner
+  try{
+    var delivery=await api('/api/delivery/my');
+    var boy=delivery.data||delivery.boy||null;
+    if(boy){
+      var live=boy.status==='approved'||boy.status==='live'||boy.isApproved;
+      html+=card('🛵','#dcfce7','Delivery Partner',
+        live?'🟢 '+(boy.totalDelivery||0)+' deliveries • Dashboard kholo'
+            :'⏳ Admin approve karega',
+        live?'live':'pending',
+        live?'/delivery/dashboard.html':'#');
+    }
+  }catch(e){}
+
+  // Dukaan, manager aur baaki business request wale dashboard
+  try{
+    var me=await api('/api/auth/me');
+    var phone=String((me.user&&me.user.phone)||me.phone||'')
+      .replace(/\D/g,'').slice(-10);
+    if(phone){
+      var req=await api('/api/business/my-requests?phone='+phone);
+      var ROLE={
+        shop_owner:{icon:'🏪',bg:'#dbeafe',naam:'Meri Dukaan',link:'/area-manager.html'},
+        area_manager:{icon:'🗺️',bg:'#dcfce7',naam:'Area Manager',link:'/area-manager.html'},
+        product_manager:{icon:'📦',bg:'#ffedd5',naam:'Product Manager',link:'/product-manager/dashboard.html'},
+        executive:{icon:'👑',bg:'#ede9fe',naam:'Executive',link:'/executive/dashboard.html'},
+        myhome:{icon:'🏠',bg:'#ffedd5',naam:'My Home',link:'/myhome/dashboard.html'}
+      };
+      (req.data||[]).forEach(function(r){
+        var role=ROLE[r.role];
+        if(!role) return;
+        var live=r.status==='approved';
+        if(r.status==='rejected') return;
+        html+=card(role.icon,role.bg,
+          r.name||role.naam,
+          live?'🟢 '+role.naam+' • Dashboard kholo':'⏳ Admin approve karega',
+          live?'live':'pending',
+          live?role.link:'#');
+      });
+    }
+  }catch(e){}
+
+  box.innerHTML=html ||
+    '<div class="empty">Abhi tumhara koi dashboard nahi hai<br>' +
+    '<a href="/business.html">Dukaan, hotel ya service shuru karo →</a></div>';
+}
+dashboardLaao();
+</script>
+</body>
+</html>
