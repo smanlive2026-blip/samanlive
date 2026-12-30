@@ -154,7 +154,7 @@ mongoose.connection.on('error', err => console.error('❌ 【entity-MongoDB¦can
 mongoose.connection.on('disconnected', () => { dbPromise = null; console.log('⚠️ 【entity-MongoDB¦canonical_name=MongoDB】 Disconnected'); });
 
 // ==================== IMPORTS ====================
-const deliveryManagerRoutes = require('./routes/deliveryManager');
+//const deliveryManagerRoutes = require('./routes/deliveryManager');
 const orderRoutes = require('./routes/orders');
 const fruitItemRoutes = require('./routes/fruit-item');
 const acharRoutes = require('./routes/shops/achar-route');
@@ -380,7 +380,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/areaManagerRoutes'));
 app.use('/api', require('./routes/managerShopCreate'));
-app.use('/api', deliveryManagerRoutes);
+//app.use('/api', deliveryManagerRoutes);
 app.use('/api', require('./routes/adminRoutes'));
 app.use('/api', require('./routes/areaRoutes'));
 app.use('/api', require('./routes/stats'));
@@ -404,6 +404,7 @@ app.use('/api/hotel/staff',   require('./routes/hotel/staff.routes'));
 app.use('/api/hotel/report',  require('./routes/hotel/report.routes'));
 app.use('/api/hotel/booking', require('./routes/hotel/booking.routes'));
 app.use('/api/hotel/review',  require('./routes/hotel/review.routes'));
+app.use('/api/wallet', require('./routes/wallet/wallet.routes'));
 // service
 app.use('/api/service', require('./routes/service/service.routes'));
 app.use('/api/service-photo', require('./routes/service/service-photo.routes'));

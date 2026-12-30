@@ -1,10 +1,6 @@
-// LOCATION: server/routes/common/profile.routes.js - V27 FINAL - FULL CODE - NO CUT
+// LOCATION: server/routes/common/profile.routes.js - V28 - NAYA DELIVERY MODEL - FULL CODE
 // SUPPORT: customer + shop_owner + shop_logo + shop_cover + shop_gallery + area_manager + executive + product_manager + delivery_boy
-// FLOW: File (memory) -> Cloudinary -> URL -> Sahi Model + Media collection
-// NOTE: middleware/upload.js ko haath nahi lagaya - memoryStorage use kiya hai, Vercel safe hai
-// V27 CHANGE: 1) areaCode fallback HATA DIYA 2) PUT /update me har role me duplicate check -> 409 Hindi me 3) phone hamesha 10 digit, email/gender hamesha chhota 4) PUT /pic me base64 reject 5) E11000 -> 409
-// RULE: DB me kabhi base64 nahi jayega, sirf Cloudinary URL jayega. Update hamesha _id se, areaCode se kabhi nahi.
-// FIX V27.1: upload-avatar + upload-cover me dataURI base64 hataya - Ab upload_stream se Buf seedha Cloudinary ko jayega
+// V28: Delivery boy ab naye model me hai, purana wala band. Baaki sab waisa hi.
 const ex = require('ex'+'press');
 const router = ex.Router();
 const mongoose = require('mongoose');
@@ -160,12 +156,16 @@ function publicManager(m){
   return {
     _id: m._id, name: m.name, phone: m.phone, email: m.email || '',
     profilePic: pic, avatar: pic, photo: pic, coverPhoto: m.coverPhoto || '',
-    areaCode: m.areaCode || '', areaName: m.areaName || '', city: m.city || '', state: m.state || '',
+    areaCode: m.areaCode || m.area || '', area: m.area || '', areaName: m.areaName || '',
+    city: m.city || '', state: m.state || '',
     pincode: m.pincode || '', bucket: m.bucket || '', role: m.role || 'area-manager',
-    managerCode: m.managerCode || '', vehicleType: m.vehicleType || '', vehicleNumber: m.vehicleNumber || '',
-    isAvailable: m.isAvailable !== undefined ? m.isAvailable : true, isOnline: m.isOnline || false,
+    managerCode: m.managerCode || '', vehicleType: m.vehicleType || m.vehicle || '',
+    vehicle: m.vehicle || '', vehicleNumber: m.vehicleNumber || '',
+    isAvailable: m.isAvailable !== undefined ? m.isAvailable : true,
+    isOnline: m.isOnline || m.online || false, online: m.online || false,
     isVerified: m.isVerified || false, status: m.status, isActive: m.isActive,
-    walletBalance: m.walletBalance || 0, totalEarning: m.totalEarning || 0, totalDeliveries: m.totalDeliveries || 0,
+    walletBalance: m.walletBalance || 0, totalEarning: m.totalEarning || 0,
+    totalDeliveries: m.totalDeliveries || m.totalDelivery || 0,
     createdAt: m.createdAt
   };
 }
@@ -288,29 +288,23 @@ async function saveUrlToModel(role, field, type, url, req){
 
   if(role === 'delivery_boy'){
     const deliveryBoyId = req.body.deliveryBoyId || req.body.userId || req.body.deliveryId || '';
-    const upd = { photo: url, avatar: url, profilePic: url };
+    const upd = { photo: url };
     let saved = false;
     try{
-      const DeliveryBoy = require('../../models/DeliveryBoy');
+      const DeliveryBoy = require('../../models/delivery/DeliveryBoy');
       if(deliveryBoyId && mongoose.Types.ObjectId.isValid(deliveryBoyId)){
-        await DeliveryBoy.findByIdAndUpdate(deliveryBoyId, upd); saved = true;
-      } else if(ph){
+        const r = await DeliveryBoy.findByIdAndUpdate(deliveryBoyId, upd);
+        if(r) saved = true;
+      }
+      if(!saved && ph){
         const r = await DeliveryBoy.findOneAndUpdate({ phone: ph }, upd);
         if(r) saved = true;
       }
     }catch(e){ console.log('DeliveryBoy save warn', e.message); }
-    if(!saved){
-      try{
-        const Manager = require('../../models/Manager');
-        if(deliveryBoyId && mongoose.Types.ObjectId.isValid(deliveryBoyId)) await Manager.findByIdAndUpdate(deliveryBoyId, upd);
-        else if(ph) await Manager.findOneAndUpdate({ phone: ph }, upd);
-      }catch(e){}
-    }
-    savedTo = 'DeliveryBoy.photo + avatar + profilePic';
+    savedTo = saved ? 'DeliveryBoy.photo' : 'SKIPPED - delivery boy nahi mila';
   }
   return savedTo;
 }
-
 router.get('/me', async (req, res) => {
   try{
     const role = (req.query.role || '').toLowerCase();
@@ -360,17 +354,12 @@ router.get('/me', async (req, res) => {
 
     if(role === 'delivery_boy'){
       try{
-        const DeliveryBoy = require('../../models/DeliveryBoy');
+        const DeliveryBoy = require('../../models/delivery/DeliveryBoy');
         const did = req.query.deliveryBoyId || req.query.userId || '';
         let d = null;
         if(did && mongoose.Types.ObjectId.isValid(did)) d = await DeliveryBoy.findById(did);
         if(!d && qPhone) d = await DeliveryBoy.findOne({ phone: qPhone });
         if(d) return res.json({ success: true, role: 'delivery_boy', user: publicManager(d), deliveryBoy: publicManager(d) });
-        const Manager = require('../../models/Manager');
-        let m2 = null;
-        if(did && mongoose.Types.ObjectId.isValid(did)) m2 = await Manager.findById(did);
-        if(!m2 && qPhone) m2 = await Manager.findOne({ phone: qPhone });
-        if(m2) return res.json({ success: true, role: 'delivery_boy', user: publicManager(m2) });
       }catch(e){}
     }
 
@@ -518,31 +507,23 @@ router.put('/update', async (req, res) => {
     }
 
     if(role === 'delivery_boy'){
-      const DeliveryBoy = require('../../models/DeliveryBoy');
+      const DeliveryBoy = require('../../models/delivery/DeliveryBoy');
       const did = req.body.deliveryBoyId || req.body.userId || '';
       if(did && mongoose.Types.ObjectId.isValid(did)){
-        if(normEm){
-          const other = await DeliveryBoy.findOne({ email: normEm, _id: { $ne: did } }).lean();
-          if(other) return dupRes(res, 'email', normEm);
-        }
         if(normPh){
           const other = await DeliveryBoy.findOne({ phone: normPh, _id: { $ne: did } }).lean();
           if(other) return dupRes(res, 'phone', normPh);
         }
         const upd = {};
         if(name) upd.name = name;
-        if(normEm) upd.email = normEm;
         if(normPh) upd.phone = normPh;
         if(city) upd.city = city;
-        if(area) upd.areaCode = area;
-        if(state) upd.state = state;
-        if(pincode) upd.pincode = pincode;
-        if(normGen) upd.gender = normGen;
-        if(req.body.vehicleType) upd.vehicleType = req.body.vehicleType;
+        if(area) upd.area = area;
+        if(address) upd.address = typeof address === 'string' ? address : address.line1 || '';
+        if(req.body.vehicle) upd.vehicle = req.body.vehicle;
         if(req.body.vehicleNumber) upd.vehicleNumber = String(req.body.vehicleNumber).toUpperCase().trim();
-        if(req.body.isAvailable !== undefined) upd.isAvailable = req.body.isAvailable;
-        if(req.body.isOnline !== undefined) upd.isOnline = req.body.isOnline;
-        if(pic){ upd.photo = pic; upd.avatar = pic; upd.profilePic = pic; }
+        if(req.body.online !== undefined) upd.online = !!req.body.online;
+        if(pic) upd.photo = pic;
         const d = await DeliveryBoy.findByIdAndUpdate(did, upd, { new: true, runValidators: false });
         if(d) return res.json({ success: true, user: publicManager(d), message: 'Delivery Boy updated' });
       }
@@ -805,9 +786,9 @@ router.delete('/avatar', async (req, res) => {
       return res.json({ success: true, message: 'PM photo deleted' });
     }
     if(role === 'delivery_boy'){
-      const DeliveryBoy = require('../../models/DeliveryBoy');
+      const DeliveryBoy = require('../../models/delivery/DeliveryBoy');
       const did = req.body.deliveryBoyId || req.body.userId || '';
-      if(did && mongoose.Types.ObjectId.isValid(did)) await DeliveryBoy.findByIdAndUpdate(did, { photo: '', avatar: '', profilePic: '' });
+      if(did && mongoose.Types.ObjectId.isValid(did)) await DeliveryBoy.findByIdAndUpdate(did, { photo: '' });
       return res.json({ success: true, message: 'Delivery photo deleted' });
     }
     res.json({ success: true, message: 'Deleted' });

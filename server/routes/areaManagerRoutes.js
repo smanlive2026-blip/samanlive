@@ -1,11 +1,10 @@
 // ========================================
-// AREA MANAGER - EK HI FILE - V27 FINAL - FULL CODE - NO CUT
+// AREA MANAGER - EK HI FILE - V28 - NAYA DELIVERY MODEL - FULL CODE
 // File: server/routes/areaManagerRoutes.js
 // Mount: app.use('/api', require('./routes/areaManagerRoutes'))
-// Frontend: area-manager.html
-// Shop Create alag file me hai: managerShopCreate.js
-// CHANGE V27: 1) update-profile me phone normalize (10 digit) + email/phone duplicate check -> 409 Hindi me, 500 nahi 2) profile-photo delete me save() hataya, findByIdAndUpdate lagaya 3) create-delivery-manager me phone normalize + dono model me duplicate check + E11000 -> 409 4) delivery-managers list me loginToken leak band 5) update-location me Manager ka currentLocation geo use kiya
-// RULE: DB me kabhi base64 nahi jayega, sirf Cloudinary URL jayega. Pehchan = Phone (10 digit). Update hamesha _id se, areaCode se kabhi nahi.
+// V28: Purana delivery model nikal diya. Boy ab ek hi jagah banega,
+//      khud account banayega, admin approve karega. Dohari copy band.
+// RULE: DB me kabhi base64 nahi jayega, sirf Cloudinary URL jayega.
 // ========================================
 const express = require('express');
 const crypto = require('crypto');
@@ -17,8 +16,6 @@ const Shop = require('../models/Shop');
 const Area = require('../models/Area');
 const Module = require('../models/Module');
 
-// ========== HELPER: Normalize - V27 ==========
-// findByIdAndUpdate pe Model setter nahi chalta, isliye yahan haath se normalize karna padega - warna +91 wala phone aise hi save ho jayega
 function normPhone(v) {
     if (v === undefined || v === null) return '';
     const d = String(v).replace(/\D/g, '');
@@ -40,8 +37,6 @@ function handleDupErr(res, err) {
     return null;
 }
 
-// ========== HELPER: Base64 check - V25 ==========
-// Agar photo data:image se start hoti hai toh wo base64 hai - DB me nahi jani chahiye
 function isBase64Image(val){
   if(!val || typeof val !== 'string') return false;
   const s = val.trim();
@@ -50,16 +45,14 @@ function isBase64Image(val){
 function isCloudinaryOrHttpUrl(val){
   if(!val || typeof val !== 'string') return false;
   const s = val.trim();
-  if(s === '') return true; // empty = delete karna hai, allowed hai
+  if(s === '') return true;
   return s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/') || s.startsWith('blob:');
 }
 
-// ========== HELPER: publicManager - loginToken leak mat karo ==========
 function publicManager(m){
   if(!m) return null;
   const o = m.toObject ? m.toObject() : m;
   const pic = o.photo || o.avatar || o.profilePic || '';
-  // loginToken / password kabhi frontend ko mat bhejo - sirf delivery link ke liye alag se bhejte hai jahan jarurat hai
   delete o.loginToken;
   delete o.password;
   return {
@@ -89,7 +82,6 @@ function publicManager(m){
   };
 }
 
-// ========== AUTH - Manager Token ==========
 const authManager = async (req, res, next) => {
     try {
         const token = ((req.headers.authorization || '').replace('Bearer ', '').trim()
@@ -111,7 +103,6 @@ const authManager = async (req, res, next) => {
     }
 };
 
-// Shop filter - ek hi logic: pehle areaCode, purani shop ke liye managerCodes/controlledBy fallback
 function managerShopFilter(manager) {
     return {
         $or: [
@@ -123,7 +114,6 @@ function managerShopFilter(manager) {
     };
 }
 
-// Dashboard folder check - jiska dashboard hai wahi, nahi hai to common
 function fixShopFolder(shop) {
     const folder = shop.templateFolder || shop.folder || shop.template || shop.serviceType || shop.categoryId || 'common';
     const dashPath = path.join(__dirname, '../../public/shop-templates', folder, 'dashboard.html');
@@ -145,7 +135,6 @@ router.get('/manager/dashboard', authManager, async (req, res) => {
            ? await Module.find({ id: { $in: manager.moduleAccess }, status: true }).lean()
             : await Module.find({ status: true }).sort({ name: 1 }).lean();
 
-        // V25: Full manager bhejo - avatar / profilePic / coverPhoto / city / pincode / gender bhi
         const pub = publicManager(manager);
 
         res.json({
@@ -203,12 +192,11 @@ router.get('/manager/shops', authManager, async (req, res) => {
     }
 });
 
-// ========== 3. TOKEN VERIFY (Dashboard load ke liye) ==========
+// ========== 3. TOKEN VERIFY ==========
 router.get('/manager-by-token/:token', async (req, res) => {
     try {
         const manager = await Manager.findOne({ loginToken: req.params.token, status: true }).lean();
         if (!manager) return res.status(404).json({ success: false, error: 'Invalid token' });
-        // V25: loginToken leak mat karo
         res.json({ success: true, manager: publicManager(manager) });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
@@ -226,7 +214,7 @@ router.post('/manager/verify-token', async (req, res) => {
     }
 });
 
-// ========== 4. PROFILE UPDATE - V27 FINAL - Duplicate -> 409 Hindi, 500 nahi ==========
+// ========== 4. PROFILE UPDATE ==========
 router.put('/manager/update-profile', authManager, async (req, res) => {
     try {
         const manager = req.manager;
@@ -234,14 +222,12 @@ router.put('/manager/update-profile', authManager, async (req, res) => {
         const update = {};
 
         if (b.name !== undefined) update.name = String(b.name || '').trim();
-        // V27: Phone - normalize + duplicate check - apni hi phone dobara dalne pe duplicate mat bolna
         if (b.phone !== undefined && String(b.phone || '').trim() !== '') {
             const ph = normPhone(b.phone);
             const other = await Manager.findOne({ phone: ph, _id: { $ne: manager._id } }).lean();
             if (other) return dupError(res, 'phone', ph, other.name || other.managerCode);
             update.phone = ph;
         }
-        // V27: Email - normalize + duplicate check - apni hi email dobara dalne pe duplicate mat bolna
         if (b.email !== undefined && String(b.email || '').trim() !== '') {
             const em = normEmail(b.email);
             const other = await Manager.findOne({ email: em, _id: { $ne: manager._id } }).lean();
@@ -252,9 +238,7 @@ router.put('/manager/update-profile', authManager, async (req, res) => {
         if (b.state !== undefined) update.state = String(b.state || '').trim();
         if (b.pincode !== undefined) update.pincode = String(b.pincode || '').trim();
         if (b.address !== undefined) update.address = typeof b.address === 'string' ? b.address : (b.address?.line1 || '');
-        // V27: Male -> male, Female -> female, "" -> "" - enum fail nahi hoga
         if (b.gender !== undefined) update.gender = String(b.gender || '').toLowerCase().trim();
-        // V27: dob "" aaye toh null karo, warna Cast to Date failed -> 500
         if (b.dob !== undefined) update.dob = b.dob ? new Date(b.dob) : null;
         if (b.areaName !== undefined) update.areaName = String(b.areaName || '').trim();
         if (b.vehicleType !== undefined) update.vehicleType = b.vehicleType || 'bike';
@@ -262,7 +246,6 @@ router.put('/manager/update-profile', authManager, async (req, res) => {
         if (b.isAvailable !== undefined) update.isAvailable = !!b.isAvailable;
         if (b.isOnline !== undefined) update.isOnline = !!b.isOnline;
 
-        // PHOTO - sirf tab jab Cloudinary URL aaya ho, khali / base64 aaye toh ignore karo, purani photo mat udao
         const incomingPhoto = b.photo || b.avatar || b.profilePic || '';
         if (incomingPhoto && String(incomingPhoto).trim() !== '') {
             if (isBase64Image(incomingPhoto)) {
@@ -276,14 +259,11 @@ router.put('/manager/update-profile', authManager, async (req, res) => {
             update.avatar = pic;
             update.profilePic = pic;
         }
-        // Cover photo - alag se
         if (b.coverPhoto !== undefined && b.coverPhoto !== '') {
             if (isBase64Image(b.coverPhoto)) return res.status(400).json({ success: false, error: 'Base64 cover not allowed' });
             update.coverPhoto = String(b.coverPhoto).trim();
         }
 
-        // V27: save() MAT use karo - save() pura Model validate karta hai, wahi 500 deta tha
-        // findByIdAndUpdate + runValidators:false -> sirf bheje hue field update honge
         const updated = await Manager.findByIdAndUpdate(manager._id, { $set: update }, { new: true, runValidators: false });
         if (!updated) return res.status(404).json({ success: false, error: 'Manager not found' });
 
@@ -296,18 +276,16 @@ router.put('/manager/update-profile', authManager, async (req, res) => {
     }
 });
 
-// ========== 4B. PROFILE PHOTO DELETE - V27: save() hataya ==========
+// ========== 4B. PROFILE PHOTO DELETE ==========
 router.delete('/manager/profile-photo', authManager, async (req, res) => {
     try {
         const manager = req.manager;
-        // V27: Pehle tha manager.save() - purana data alag hua toh photo delete karte time bhi 500 aata tha
         const updated = await Manager.findByIdAndUpdate(manager._id, { $set: { photo: '', avatar: '', profilePic: '' } }, { new: true, runValidators: false });
         res.json({ success: true, manager: publicManager(updated), message: 'Photo deleted' });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
     }
 });
-
 // ========== 5. SHOP EDIT (Sirf apni shop) ==========
 router.put('/manager/shops/:id', authManager, async (req, res) => {
     try {
@@ -322,14 +300,12 @@ router.put('/manager/shops/:id', authManager, async (req, res) => {
 
         const { location, areaCode, ownerId, managerCodes, claimedBy, controlledBy, createdBy, ...rest } = req.body;
 
-        // Sirf allowed field hi update honge
         const allowed = {};
         ['shopName','icon','serviceType','categoryId','template','templateFolder','shopType','phone','contact','range','isActive','description'].forEach(k => {
             if (rest[k] !== undefined) allowed[k] = rest[k];
         });
         if (allowed.phone) allowed.phone = normPhone(allowed.phone);
 
-        // V25: Logo sync - logo bhejoge toh 4 field me jayega - pehle sirf logo me jata tha
         const logoVal = rest.logo || rest.shopLogo || rest.uploadedLogo || rest.image || '';
         if (logoVal !== undefined && logoVal !== '') {
             if (isBase64Image(logoVal)) {
@@ -341,7 +317,6 @@ router.put('/manager/shops/:id', authManager, async (req, res) => {
             allowed.image = logoVal;
         }
 
-        // V25: Banner sync
         const bannerVal = rest.banner || rest.coverPhoto || rest.cover || '';
         if (bannerVal !== undefined && bannerVal !== '') {
             if (isBase64Image(bannerVal)) {
@@ -352,7 +327,6 @@ router.put('/manager/shops/:id', authManager, async (req, res) => {
             allowed.cover = bannerVal;
         }
 
-        // V25: Owner Photo sync
         const ownerVal = rest.ownerPhotoUrl || rest.ownerPhoto || rest.ownerAvatar || '';
         if (ownerVal !== undefined && ownerVal !== '') {
             if (isBase64Image(ownerVal)) {
@@ -411,7 +385,7 @@ router.get('/manager/area-info', authManager, async (req, res) => {
     }
 });
 
-// ========== 7. MODULES (Services dropdown ke liye) ==========
+// ========== 7. MODULES ==========
 router.get('/modules', async (req, res) => {
     try {
         const modules = await Module.find({ status: true }).sort({ name: 1 }).lean();
@@ -421,7 +395,9 @@ router.get('/modules', async (req, res) => {
     }
 });
 
-// ========== 8. DELIVERY BOY CREATE - V27: Phone normalize + dono model check + loginToken leak band ==========
+// ========== 8. DELIVERY BOY CREATE ==========
+// V28: Sirf Manager me banega. Dohari copy band.
+//      Asli delivery account boy khud /delivery/create.html se banayega.
 router.post('/manager/create-delivery-manager', authManager, async (req, res) => {
     try {
         const manager = req.manager;
@@ -431,27 +407,23 @@ router.post('/manager/create-delivery-manager', authManager, async (req, res) =>
         const { name, phone, email, vehicleType, vehicleNumber, photo, avatar, profilePic, aadhaarNumber, drivingLicense } = req.body;
         if (!name || !phone) return res.status(400).json({ success: false, message: 'Name aur Phone zaruri hai' });
 
-        // V27: Phone normalize - +91 wala aur bina +91 wala same lagega
         const normPh = normPhone(phone);
         const normEm = email ? normEmail(email) : '';
 
-        // V27: Photo me base64 aaya toh reject karo
         const incomingPhoto = photo || avatar || profilePic || '';
         if (incomingPhoto && isBase64Image(incomingPhoto)) {
             return res.status(400).json({ success: false, message: 'Base64 photo not allowed - Cloudinary URL bhejo' });
         }
         const pic = incomingPhoto ? String(incomingPhoto).trim() : '';
 
-        // V27: Dono model me normalized phone se check karo - pehle raw phone se check hota tha, isliye +91 wala duplicate ban jata tha
         const exists = await Manager.findOne({ phone: normPh }).lean();
         if (exists) return res.status(409).json({ success: false, message: `Phone (${normPh}) pehle se hai - ${exists.name || exists.managerCode}` });
         try {
-          const DeliveryBoy = require('../models/DeliveryBoy');
+          const DeliveryBoy = require('../models/delivery/DeliveryBoy');
           const exists2 = await DeliveryBoy.findOne({ phone: normPh }).lean();
-          if (exists2) return res.status(409).json({ success: false, message: `Phone (${normPh}) pehle se DeliveryBoy me hai - ${exists2.name || ''}` });
+          if (exists2) return res.status(409).json({ success: false, message: `Phone (${normPh}) pehle se Delivery Boy hai - ${exists2.name || ''}` });
         } catch (e) {}
 
-        // V27: managerCode unique banao - count + time, taaki delete ke baad dobara banane pe takraye nahi
         let managerCode = '';
         for (let attempt = 0; attempt < 5; attempt++) {
             const count = await Manager.countDocuments({ role: 'delivery-manager', areaCode: manager.areaCode });
@@ -480,27 +452,6 @@ router.post('/manager/create-delivery-manager', authManager, async (req, res) =>
         });
         await dm.save();
 
-        // V27: DeliveryBoy model me bhi banado - taaki delivery-boy.html se login / profile dono jagah se mile
-        try {
-          const DeliveryBoy = require('../models/DeliveryBoy');
-          await DeliveryBoy.create({
-            name: String(name).trim(),
-            phone: normPh,
-            email: finalEmail,
-            loginToken,
-            areaCode: manager.areaCode, areaName: manager.areaName,
-            city: manager.city, state: manager.state,
-            managerId: manager._id, managerCode, parentManager: manager._id,
-            vehicleType: vehicleType || 'bike',
-            vehicleNumber: vehicleNumber ? String(vehicleNumber).toUpperCase().trim() : '',
-            drivingLicense: drivingLicense || '',
-            aadhaarNumber: aadhaarNumber || '',
-            photo: pic, avatar: pic, profilePic: pic,
-            status: true, isActive: true, isAvailable: true
-          });
-        } catch (e) { console.log('DeliveryBoy create warn - Manager me ban gaya, DeliveryBoy me nahi:', e.message); }
-
-        // V27: loginToken wapas mat bhejo response me - frontend ko link banane ke liye alag se chahiye toh wo delivery-managers list se lega
         res.json({ success: true, message: 'Delivery Boy ban gaya', manager: publicManager(dm) });
     } catch (err) {
         console.error('Create DM error:', err);
@@ -510,23 +461,22 @@ router.post('/manager/create-delivery-manager', authManager, async (req, res) =>
     }
 });
 
-// ========== 9. DELIVERY BOY LIST - V27: loginToken leak band ==========
+// ========== 9. DELIVERY BOY LIST ==========
 router.get('/manager/delivery-managers', authManager, async (req, res) => {
     try {
         const managers = await Manager.find({ role: 'delivery-manager', areaCode: req.manager.areaCode })
            .sort({ createdAt: -1 }).lean();
-        // V27: Pehle ...m me loginToken bhi aa jata tha - ab publicManager se saaf karke bhejenge
         const cleaned = managers.map(m => publicManager(m));
-        // Agar Manager me koi nahi hai toh DeliveryBoy me dhoondo - fallback
         if (cleaned.length === 0) {
           try {
-            const DeliveryBoy = require('../models/DeliveryBoy');
-            const dbs = await DeliveryBoy.find({ areaCode: req.manager.areaCode }).sort({ createdAt: -1 }).lean();
+            const DeliveryBoy = require('../models/delivery/DeliveryBoy');
+            const dbs = await DeliveryBoy.find({
+              city: new RegExp('^' + String(req.manager.city || '').trim() + '$', 'i')
+            }).sort({ createdAt: -1 }).lean();
             if (dbs.length) {
               const cleaned2 = dbs.map(m => {
-                const pic = m.photo || m.avatar || m.profilePic || '';
-                const { loginToken, password, ...rest } = m;
-                return { ...rest, photo: pic, avatar: pic, profilePic: pic, role: 'delivery-manager', managerCode: m.managerCode || '' };
+                const pic = m.photo || '';
+                return { ...m, photo: pic, avatar: pic, profilePic: pic, role: 'delivery_boy' };
               });
               return res.json({ success: true, managers: cleaned2 });
             }
@@ -538,23 +488,17 @@ router.get('/manager/delivery-managers', authManager, async (req, res) => {
     }
 });
 
-// ========== 10. DELIVERY BOY LOCATION UPDATE ==========
+// ========== 10. LOCATION UPDATE ==========
 router.post('/manager/update-location', async (req, res) => {
     try {
         const { token, lat, lng } = req.body;
         if (!token) return res.status(400).json({ success: false, error: 'Token required' });
         const la = Number(lat) || 0;
         const lo = Number(lng) || 0;
-        // V27: Pehle tha lastLat/lastLng - wo field Model me hai hi nahi, isliye update hota hi nahi tha. Ab currentLocation geo pe karenge
         await Manager.findOneAndUpdate(
             { loginToken: token },
             { $set: { currentLocation: { type: 'Point', coordinates: [lo, la] }, lastLocationUpdate: new Date() } }
         );
-        // DeliveryBoy me bhi update karo
-        try {
-          const DeliveryBoy = require('../models/DeliveryBoy');
-          await DeliveryBoy.findOneAndUpdate({ loginToken: token }, { currentLocation: { type: 'Point', coordinates: [lo, la] }, lastLocationUpdate: new Date() });
-        } catch (e) {}
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });

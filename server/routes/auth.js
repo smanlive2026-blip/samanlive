@@ -1,22 +1,7 @@
-// LOCATION: server/routes/auth.js - FULL - V9 - SINGLE AUTH - 1 LOGIN = ALL BUSINESS + SEHATLIVE
+// LOCATION: server/routes/auth.js - FULL - V10 - NAYA DELIVERY MODEL
 // RULE: Login Once - In Main App Only. One Token Only - In AuthCore.
-// RULE: login-phone Returns User + Every Business On That Phone - Shop + Manager + PM + Delivery + Request + Hospital + Clinic + Lab + Doctor + Pharmacy + Ambulance + Blood Bank
-// RULE: Product Manager / Area Manager Never Gets A Separate Token.
-// SEHATLIVE RULE: Account Created Once - From Main App Login. Business Joins Through Request.
-// SEHATLIVE RULE: Pending Hospital Never Appears In Business - Approved Only - My SehatLive Card Shows Only After Approval.
-// RULE: Dashboard Profile me dikhega - Customer ko sab kuch SehatLive me dikhega
-// FIX V4: Doctor Lookup - Pending Doctor Also Gets Dashboard Link On Profile - Only Blocked / Rejected Doctor Is Hidden
-// FIX V4: Doctor Phone Match - 9876543210 / 919876543210 / +919876543210 - All Formats Match
-// FIX V5: Doctor List - One Phone Can Hold Many Doctors For Now - All Doctors Return In doctors[] List
-// FIX V5: Old doctor Field Kept As First Doctor - Old Pages Will Not Break
-// FIX V6: Ambulance List - One Owner Can Hold Many Ambulances - All Return In ambulances[] List
-// FIX V6: Pending Ambulance Also Gets Dashboard Link - Owner Fills Photo + Rate While Waiting For Approval
-// FIX V6: Old ambulance Field Kept As First Approved Ambulance - Old Pages Will Not Break
-// FIX V7: Login - Purana account +91 / 91 / 0 wale format me pada ho toh bhi mil jayega
-// FIX V7: Nakli email banana band - Wahi takra ke "Already Registered" wala jhootha error de raha tha
-// FIX V8: ABHI KE LIYE - Kuch bhi daalo, login ho jayega - Number galat ho, naam khali ho, koi rok nahi
-// FIX V9: userId bhej diya - Database me userId par purani unique rok thi, null ja raha tha aur takra jata tha
-// NOTE: One Phone = One Doctor Rule Will Be Applied Later After Project Completion
+// RULE: login-phone Returns User + Every Business On That Phone
+// V10: Delivery boy ab naye model me dhundega, purana wala band ho raha hai
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
@@ -26,16 +11,13 @@ const router = express.Router();
 function normPhone(p) {
   return String(p || '').replace(/\D/g, '').slice(-10);
 }
-// Phone stored in any format must match - plain / 91 prefix / +91 prefix
 function phoneVariants(phone) {
   return [phone, '91' + phone, '+91' + phone];
 }
-// FIX V9: Har account ka alag userId - Khali gaya toh null takra jata hai
 function makeUserId() {
   return 'SL' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
 }
 
-// Every Business On One Phone - This Is The Profile Hub
 async function getBusinessForPhone(phone) {
   const out = {
     shops: [], manager: null, productManager: null, delivery: null, executive: null,
@@ -60,9 +42,10 @@ async function getBusinessForPhone(phone) {
     if (pm) { out.productManager = { _id: pm._id, name: pm.name || '', company: pm.companyName || pm.company || '', status: pm.status || '', role: 'product_manager' }; out.roles.push('product_manager'); }
   } catch (e) {}
   try {
-    const DeliveryBoy = require('../models/DeliveryBoy');
+    // V10: Naya delivery model
+    const DeliveryBoy = require('../models/delivery/DeliveryBoy');
     const d = await DeliveryBoy.findOne({ phone: phone }).lean().catch(() => null);
-    if (d) { out.delivery = { _id: d._id, name: d.name || '', area: d.area || '', status: d.status || '', role: 'delivery_boy' }; out.roles.push('delivery_boy'); }
+    if (d) { out.delivery = { _id: d._id, name: d.name || '', area: d.area || '', city: d.city || '', status: d.status || '', role: 'delivery_boy' }; out.roles.push('delivery_boy'); }
   } catch (e) {}
   try {
     const BusinessRequest = require('../models/BusinessRequest');
@@ -77,9 +60,6 @@ async function getBusinessForPhone(phone) {
   } catch (e) {}
 
   // ================= SEHATLIVE - START =================
-  // RULE: Approved Hospital / Clinic / Lab / Pharmacy / Blood Bank Only
-  // RULE: Doctor + Ambulance Are Different - Pending Also Gets Dashboard Link - Only Blocked / Rejected Is Hidden
-  // RULE: Phone Is The Identity - Search By ownerPhone / phone Both
   try {
     const Hospital = require('../models/hospital/Hospital');
     const hosp = await Hospital.find({ $or: [{ ownerPhone: phone }, { phone: phone }], status: 'approved' }).lean().catch(() => []);
@@ -99,18 +79,13 @@ async function getBusinessForPhone(phone) {
   } catch (e) {}
   try {
     const Doctor = require('../models/hospital/Doctor');
-    // FIX V5: findOne removed - find() brings every doctor on this phone, newest first
     const docs = await Doctor.find({ phone: { $in: phoneVariants(phone) }, status: { $nin: ['blocked', 'rejected'] } }).sort({ createdAt: -1 }).lean().catch(() => []);
     out.doctors = (docs || []).map((doc) => ({ _id: doc._id, name: doc.name || '', specialization: doc.specialization || 'General', city: doc.city || '', area: doc.area || '', phone: doc.phone || '', status: doc.status || '', fees: doc.fees || 0, photo: doc.photo || '' }));
-    // Old field kept - first doctor - old pages using business.doctor will keep working
     out.doctor = out.doctors.length ? out.doctors[0] : null;
     if (out.doctors.length) out.roles.push('doctor');
   } catch (e) {}
   try {
     const Ambulance = require('../models/hospital/Ambulance');
-    // FIX V6: findOne removed - One owner can hold many ambulances, all of them return
-    // FIX V6: Pending also returns - Owner opens Dashboard and fills photo + rate before approval
-    // FIX V6: Driver phone OR owner phone - Driver login and owner login both reach the same vehicle
     const ambs = await Ambulance.find({
       $or: [
         { driverPhone: { $in: phoneVariants(phone) } },
@@ -125,7 +100,6 @@ async function getBusinessForPhone(phone) {
       phone: a.driverPhone || '', status: a.status || '',
       isAvailable: a.isAvailable, dutyStatus: a.dutyStatus || ''
     }));
-    // Old field kept - first approved ambulance - old pages using business.ambulance will keep working
     out.ambulance = out.ambulances.find((a) => a.status === 'approved') || out.ambulances[0] || null;
     if (out.ambulances.length) out.roles.push('ambulance');
   } catch (e) {}
@@ -139,14 +113,11 @@ async function getBusinessForPhone(phone) {
   return out;
 }
 
-// POST /api/auth/login-phone - PUBLIC - Login From Main App Only
-// FIX V8: ABHI KE LIYE - Kuch bhi daalo, login ho jayega - Koi rok nahi hai
 router.post('/login-phone', async (req, res) => {
   try {
     var rawPhone = String((req.body && req.body.phone) || '').trim();
     var name = String((req.body && req.body.name) || '').trim() || 'Guest';
     var digits = rawPhone.replace(/\D/g, '');
-    // 10 digit se zyada hai toh aakhri 10, kam hai toh jaisa hai waisa hi chalega
     var phone = digits.length >= 10 ? digits.slice(-10) : (rawPhone || ('guest' + Date.now()));
 
     let user = await User.findOne({
@@ -160,13 +131,11 @@ router.post('/login-phone', async (req, res) => {
       try {
         user = await User.create({
           phone: phone, name: name,
-          // FIX V9: userId bhejna zaroori hai - Khali gaya toh null takra jata hai
           userId: makeUserId(),
           password: 'OTP_LOGIN_' + Date.now(), avatar: '',
           status: 'active', isVerified: true, loginCount: 1, lastLogin: new Date()
         });
       } catch (e) {
-        // Takra gaya matlab account hai hi - Usko utha ke login karwa do, error mat do
         user = await User.findOne({
           $or: [{ phone: phone }, { email: phone + '@samanlive.local' }]
         }).catch(() => null);
@@ -174,7 +143,6 @@ router.post('/login-phone', async (req, res) => {
       }
     }
 
-    // FIX V9: Purane account ka userId khali hai toh bhar do
     if (!user.userId) user.userId = makeUserId();
     user.name = name;
     user.loginCount = (user.loginCount || 0) + 1;
@@ -223,7 +191,6 @@ router.post('/login-phone', async (req, res) => {
   }
 });
 
-// GET /api/auth/me - PROTECTED - Business Returns On Refresh Also
 router.get('/me', authenticateToken, async (req, res) => {
   try {
     const phone = normPhone(req.user.phone) || req.user.phone;

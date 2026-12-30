@@ -11,8 +11,8 @@ const ALLOWED_ROUTE_FILES = [
   'common-core.routes.js','auth.js','shop-toggle.js','upload.js','code-export.routes.js',
   'cart.routes.js','checkout.routes.js','customer-orders.routes.js',
   'wishlist.js','reviews.routes.js','track.js','share.routes.js','legal.routes.js',
-  'orders.routes.js','inventory.routes.js','banner.routes.js','delivery.routes.js',
-  'analytics.routes.js','finance.routes.js','wallet.routes.js','marketing.routes.js',
+  'orders.routes.js','inventory.routes.js','banner.routes.js',
+  'analytics.routes.js','finance.routes.js','marketing.routes.js',
   'notifications.routes.js','profile.routes.js','settings.routes.js','staff.routes.js',
   'subscription.routes.js','support.routes.js','live.routes.js','ai.routes.js','seo.routes.js','pwa.routes.js'
 ];

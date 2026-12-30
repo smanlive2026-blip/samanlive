@@ -1,16 +1,12 @@
-// LOCATION: server/routes/common/checkout.routes.js - V8 WORLD CLASS - SUPPLIER ROLE FIXED - GUEST + WALLET + COMMISSION + SOCKET
-// FIX 12: Order delivered hote hi Wallet credit hoga - Pehle Wallet me paisa aata hi nahi tha, kyunki credit wala code hi nahi tha.
-// FIX 12: Double credit nahi hoga - Pehle check karega is order pe pehle credit hua ya nahi.
-// FIX 3: place me deliveryBoyId + deliveryCharge save hoga - Pehle save hi nahi hota tha, isliye Delivery Boy ko paisa kabhi nahi jata tha.
-// FIX 4: Area Manager ka commission sahi User ID pe jayega - Pehle Area ID pe ja raha tha, jo galat khata tha.
+// LOCATION: server/routes/common/checkout.routes.js - V9 - WALLET CLEAR - FULL CODE
+// V9: Purana wallet nikal diya. Shop baad me banega tab naya wallet judega.
+//     Order, status, socket, stock sab waisa hi hai.
 const express = require('express');
 const router = express.Router();
 const Order = require('../../models/Order');
 const User = require('../../models/User');
 const WorldProduct = require('../../models/WorldProduct');
-const WalletTransaction = require('../../models/WalletTransaction');
 
-// ========== HELPERS ==========
 async function getUserByBuyerId(buyerId){
   if(!buyerId) return null;
   if(buyerId.startsWith('guest_')) return null;
@@ -45,130 +41,7 @@ function normalizeBuyerRole(role){
   return role;
 }
 
-// FIX 12: Model me paymentMethod enum hai - wallet / COD / UPI / card / bank / cash - cod / upi nahi chalega
-function normalizePaymentMethod(pm){
-  var m = String(pm || 'COD').toLowerCase().trim();
-  if (m === 'cod' || m === 'cash_on_delivery' || m === 'cash') return 'COD';
-  if (m === 'upi') return 'UPI';
-  if (m === 'card') return 'card';
-  if (m === 'bank') return 'bank';
-  if (m === 'wallet') return 'wallet';
-  return 'COD';
-}
-
-// FIX 12 + FIX 4: Delivered hote hi Wallet credit - Shop + Area Manager + Delivery Boy - Double kabhi nahi
-async function creditWalletOnDelivered(order){
-  try {
-    var orderKey = String(order._id || order.orderId || '');
-    var orderLabel = order.orderId || orderKey;
-    var total = Number(order.totalAmount || order.total || 0) || 0;
-    var commission = Number(order.commissionAmount || 0) || 0;
-    var shopEarning = Number(order.supplierEarning || 0);
-    if (!shopEarning && total > 0) shopEarning = total - commission;
-    if (shopEarning < 0) shopEarning = 0;
-    var pm = normalizePaymentMethod(order.paymentMode || order.paymentMethod);
-    var shopIdStr = String(order.shopId || order.supplierShopId || order.supplierId || '');
-    var areaIdStr = String(order.areaId || order.buyerAreaId || '');
-
-    // 1. Shop ko earning - total - commission
-    if (shopEarning > 0 && shopIdStr) {
-      var alreadyShop = await WalletTransaction.findOne({ orderId: orderKey, ownerType: 'shop', reason: 'order_earning' }).lean();
-      if (!alreadyShop) {
-        await WalletTransaction.addTransaction({
-          ownerType: 'shop',
-          ownerId: shopIdStr,
-          type: 'credit',
-          amount: shopEarning,
-          reason: 'order_earning',
-          title: 'Order Earning',
-          description: 'Order ' + orderLabel + ' delivered - +Rs.' + shopEarning,
-          orderId: orderKey,
-          paymentMethod: pm,
-          shopId: shopIdStr,
-          areaId: areaIdStr,
-          createdBy: 'system',
-          createdByRole: 'system'
-        });
-      }
-    }
-
-    // 2. Area Manager ko commission - FIX 4: Area ID pe nahi, Manager ke User ID pe
-    if (commission > 0 && areaIdStr) {
-      var alreadyAM = await WalletTransaction.findOne({ orderId: orderKey, ownerType: 'area_manager', reason: 'commission' }).lean();
-      if (!alreadyAM) {
-        // Area ID se Manager ka User ID nikalo - Area ID khud Manager nahi hota
-        var managerUserId = '';
-        try {
-          // 1. AreaManager Model hai toh usse nikalo
-          var AreaManager = null;
-          try { AreaManager = require('../../models/AreaManager'); } catch (e) { AreaManager = null; }
-          if (AreaManager) {
-            var am = await AreaManager.findOne({ $or: [{ areaId: areaIdStr }, { _id: areaIdStr }] }).lean().catch(()=>null);
-            if (am) managerUserId = String(am.userId || am.managerId || am._id || '');
-          }
-          // 2. AreaManager nahi mila toh User me dhoondo - jiska areaId ye hai aur role area_manager hai
-          if (!managerUserId) {
-            var mu = await User.findOne({ $or: [{ areaId: areaIdStr }, { buyerAreaId: areaIdStr }], role: 'area_manager' }).lean().catch(()=>null);
-            if (mu) managerUserId = String(mu._id || '');
-          }
-          // 3. Dono me nahi mila toh Area ID pe paisa mat bhejo - Galat khate me jayega
-        } catch (e) { managerUserId = ''; }
-
-        if (managerUserId) {
-          await WalletTransaction.addTransaction({
-            ownerType: 'area_manager',
-            ownerId: managerUserId, // SAHI - Ab Manager ke User ID pe jayega
-            type: 'credit',
-            amount: commission,
-            reason: 'commission',
-            title: 'Commission',
-            description: 'Order ' + orderLabel + ' commission - +Rs.' + commission,
-            orderId: orderKey,
-            paymentMethod: pm,
-            shopId: shopIdStr,
-            areaId: areaIdStr,
-            createdBy: 'system',
-            createdByRole: 'system'
-          });
-        } else {
-          console.log('[Wallet] Area Manager nahi mila, commission credit nahi hua - areaId:', areaIdStr);
-        }
-      }
-    }
-
-    // 3. Delivery Boy ko delivery earning - Agar deliveryBoyId + deliveryCharge hai toh
-    var deliveryBoyId = String(order.deliveryBoyId || order.deliveryBoy || order.assignedDeliveryBoyId || '');
-    var deliveryCharge = Number(order.deliveryCharge || order.deliveryFee || 0) || 0;
-    if (deliveryBoyId && deliveryCharge > 0) {
-      var boyEarning = Math.round(deliveryCharge * 0.8);
-      if (boyEarning > 0) {
-        var alreadyBoy = await WalletTransaction.findOne({ orderId: orderKey, ownerType: 'delivery_boy', reason: 'delivery_earning' }).lean();
-        if (!alreadyBoy) {
-          await WalletTransaction.addTransaction({
-            ownerType: 'delivery_boy',
-            ownerId: deliveryBoyId,
-            type: 'credit',
-            amount: boyEarning,
-            reason: 'delivery_earning',
-            title: 'Delivery Earning',
-            description: 'Order ' + orderLabel + ' delivery - +Rs.' + boyEarning,
-            orderId: orderKey,
-            paymentMethod: pm,
-            shopId: shopIdStr,
-            areaId: areaIdStr,
-            createdBy: 'system',
-            createdByRole: 'system'
-          });
-        }
-      }
-    }
-  } catch (e) {
-    // Wallet fail hone pe Order fail nahi hoga - Order delivered hi rahega
-    console.log('[Wallet] delivered credit fail - Order toh delivered hai, Wallet baad me sync hoga:', e.message);
-  }
-}
-
-// ========== PLACE ORDER - MAIN ==========
+// ========== PLACE ORDER ==========
 router.post('/:shopId/place', async (req, res) => {
   try{
     const paramShopId = req.params.shopId;
@@ -179,17 +52,13 @@ router.post('/:shopId/place', async (req, res) => {
       commissionAmount, addressId, addressText, deliveryAddress,
       paymentMethod, paymentMode, isBulkOrder,
       gstInvoiceNeeded, gstNumber,
-      // FIX 3: Delivery Boy ka data bhi nikal lo - Pehle nikalte hi nahi the
       deliveryBoyId, deliveryCharge, deliveryFee
     } = req.body;
 
-    // ---- VALIDATION: items ----
     if(!items || !Array.isArray(items) || items.length===0){
       return res.status(400).json({ success: false, message: 'Cart khali hai - items missing' });
     }
 
-    // ---- FIX 1: supplierId / shopId default ----
-    // Screenshot wala bug yahi tha - supplierId khali ja raha tha
     let finalShopId = paramShopId || supplierId || items[0]?.shopId || '';
     let finalSupplierId = supplierId || paramShopId || items[0]?.shopId || items[0]?.ownerId || finalShopId;
     let finalSupplierRole = normalizeSupplierRole(supplierRole || items[0]?.ownerRole || items[0]?.shopOwnerRole || 'shop_owner');
@@ -202,18 +71,15 @@ router.post('/:shopId/place', async (req, res) => {
       finalSupplierId = finalShopId;
     }
 
-    // ---- FIX 2: buyerId / buyerRole default ----
     let headerBuyerId = req.headers['x-buyer-id'] || req.headers['x-buyerid'] || '';
     let finalBuyerId = buyerId || headerBuyerId || '';
     if(!finalBuyerId){
       finalBuyerId = 'guest_' + Date.now() + '_' + Math.random().toString(36).substr(2,5);
     }
-    let finalBuyerRole = normalizeBuyerRole(buyerRole || headerBuyerId?.startsWith('user_') ? 'customer' : 'customer');
-    // Agar buyerId user_ se start hai to customer
+    let finalBuyerRole = normalizeBuyerRole(buyerRole || 'customer');
     if(finalBuyerId.startsWith('user_') && finalBuyerRole==='guest') finalBuyerRole = 'customer';
     if(finalBuyerId.startsWith('guest_') && finalBuyerRole!=='guest') finalBuyerRole = 'guest';
 
-    // ---- FIX 3: amounts ----
     let calcTotal = Number(totalAmount || total || 0);
     if(!calcTotal || calcTotal===0){
       calcTotal = items.reduce((s,i)=> s + (Number(i.price||0) * Number(i.qty||i.quantity||1)), 0);
@@ -221,10 +87,9 @@ router.post('/:shopId/place', async (req, res) => {
     let calcSubtotal = Number(subtotal || calcTotal);
     let calcCommission = Number(commissionAmount || 0);
     if(!calcCommission && finalSupplierRole!=='admin'){
-      calcCommission = Math.round(calcTotal * 0.05); // 5% commission
+      calcCommission = Math.round(calcTotal * 0.05);
     }
 
-    // ---- FIX 4: delivery address ----
     let finalDeliveryAddress = deliveryAddress || {};
     if(typeof finalDeliveryAddress === 'string'){
       finalDeliveryAddress = { full: finalDeliveryAddress, fullAddress: finalDeliveryAddress };
@@ -237,7 +102,6 @@ router.post('/:shopId/place', async (req, res) => {
       finalDeliveryAddress.full = addressText || 'Local Delivery';
     }
 
-    // Agar logged user hai aur addressId hai to DB se address nikalo
     if(finalBuyerId && addressId && !String(addressId).startsWith('local_')){
       try{
         const user = await getUserByBuyerId(finalBuyerId);
@@ -265,17 +129,13 @@ router.post('/:shopId/place', async (req, res) => {
       }
     }
 
-    // ---- FINAL ORDER ID ----
     const orderId = 'ORD-' + Date.now() + '-' + Math.random().toString(36).substr(2,4).toUpperCase();
 
-    // ---- CREATE ORDER ----
     const orderDoc = {
       orderId: orderId,
-      // Backward compat
       shopId: finalShopId,
       userId: finalBuyerId,
       userKey: finalBuyerId,
-      // New hierarchy fields - REQUIRED
       buyerId: finalBuyerId,
       buyerRole: finalBuyerRole,
       buyerShopId: buyerShopId || null,
@@ -286,7 +146,6 @@ router.post('/:shopId/place', async (req, res) => {
       shopType: req.body.shopType || items[0]?.shopType || 'general',
       areaId: buyerAreaId || null,
       isBulkOrder: !!isBulkOrder || finalBuyerRole!=='customer',
-      // Items
       items: items.map(it=>({
         productId: String(it.productId || it._id || ''),
         name: it.name || it.title || 'Product',
@@ -312,10 +171,9 @@ router.post('/:shopId/place', async (req, res) => {
       paymentMode: paymentMode || paymentMethod || 'cod',
       orderStatus: 'placed',
       status: 'placed',
-      paymentStatus: (paymentMode==='cod' || paymentMethod==='cod') ? 'pending' : 'pending',
+      paymentStatus: 'pending',
       gstInvoiceNeeded: !!gstInvoiceNeeded,
       gstNumber: gstNumber || null,
-      // FIX 3: Delivery Boy ka field Order me save hoga, tabhi delivered pe credit hoga
       deliveryBoyId: deliveryBoyId || null,
       deliveryCharge: Number(deliveryCharge || deliveryFee || 0) || 0,
       deliveryFee: Number(deliveryFee || deliveryCharge || 0) || 0,
@@ -324,19 +182,16 @@ router.post('/:shopId/place', async (req, res) => {
 
     const order = await Order.create(orderDoc);
 
-    // ---- SOCKET EMIT - SHOP DASHBOARD PE LIVE NOTIFICATION ----
     try{
       if(global.io){
         global.io.to(`shop:${finalShopId}`).emit('new-order', order);
         global.io.to(`shop:${finalSupplierId}`).emit('new-order', order);
         global.io.emit('new-order-global', { shopId: finalShopId, orderId: order.orderId });
-        console.log(`🔔 Socket emitted new-order to shop:${finalShopId} & shop:${finalSupplierId}`);
       }
     }catch(e){
       console.log('Socket emit fail', e.message);
     }
 
-    // ---- STOCK REDUCE (optional - low priority) ----
     try{
       for(let it of items){
         if(it.productId){
@@ -345,13 +200,13 @@ router.post('/:shopId/place', async (req, res) => {
       }
     }catch(e){}
 
-    console.log(`✅ ORDER PLACED WORLD CLASS: ${orderId} buyer=${finalBuyerId}(${finalBuyerRole}) supplier=${finalSupplierId}(${finalSupplierRole}) total=₹${calcTotal}`);
+    console.log(`✅ ORDER PLACED: ${orderId} buyer=${finalBuyerId}(${finalBuyerRole}) supplier=${finalSupplierId}(${finalSupplierRole}) total=₹${calcTotal}`);
 
     return res.json({
       success: true,
       orderId: order.orderId,
       order: order,
-      message: 'Order placed successfully - supplierRole fixed'
+      message: 'Order placed successfully'
     });
 
   }catch(e){
@@ -369,14 +224,13 @@ router.post('/:shopId/place', async (req, res) => {
   }
 });
 
-// ========== MY ORDERS (CUSTOMER) ==========
+// ========== MY ORDERS ==========
 router.get('/orders/my', async (req, res) => {
   try{
     let buyerId = req.headers['x-buyer-id'] || req.query.buyerId || req.user?._id || '';
     if(!buyerId){
       return res.json({ success: true, orders: [], message: 'buyerId missing' });
     }
-    // guest_xxx aur user_xxx dono try karo
     const buyerIds = [buyerId];
     if(buyerId.startsWith('user_')) buyerIds.push(buyerId.replace('user_',''));
     if(buyerId.startsWith('guest_')) buyerIds.push(buyerId.replace('guest_',''));
@@ -397,7 +251,7 @@ router.get('/orders/my', async (req, res) => {
   }
 });
 
-// ========== SHOP ORDERS (SHOP OWNER) ==========
+// ========== SHOP ORDERS ==========
 router.get('/orders/shop/:shopId', async (req, res) => {
   try{
     const shopId = req.params.shopId;
@@ -426,7 +280,7 @@ router.get('/order/:orderId', async (req, res) => {
   }
 });
 
-// ========== UPDATE ORDER STATUS (SHOP OWNER) ==========
+// ========== UPDATE ORDER STATUS ==========
 router.put('/order/:orderId/status', async (req, res) => {
   try{
     const { status, orderStatus } = req.body;
@@ -441,12 +295,6 @@ router.put('/order/:orderId/status', async (req, res) => {
       { new: true }
     );
     if(!order) return res.status(404).json({ success: false, message: 'Order not found' });
-
-    // FIX 12: Delivered hote hi Wallet credit hoga - Pehle Wallet me paisa aata hi nahi tha
-    // Pehle wali status delivered thi toh dobara credit nahi hoga - already check andar hai
-    if (finalStatus === 'delivered') {
-      await creditWalletOnDelivered(order);
-    }
 
     if(global.io){
       global.io.to(`shop:${order.shopId}`).emit('order-status-updated', order);

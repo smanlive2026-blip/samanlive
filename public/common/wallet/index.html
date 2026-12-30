@@ -1,0 +1,207 @@
+<!-- LOCATION: public/common/wallet/index.html - V1 - EK WALLET PAGE SABKE LIYE - FULL CODE -->
+<!-- Customer: /common/wallet/index.html -->
+<!-- Karigar:  /common/wallet/index.html?ownerType=service&ownerId=SHOP_ID -->
+<!-- Delivery: /common/wallet/index.html?ownerType=delivery&ownerId=BOY_ID -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mera Wallet</title>
+<script src="/shop-templates/common/core/auth-core.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:40px}
+.hero{background:linear-gradient(135deg,#16a34a,#0f172a);color:#fff;padding:24px 18px 34px;border-radius:0 0 30px 30px}
+.hero small{font-size:12px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.6px}
+.hero h1{font-size:42px;margin:6px 0 2px}
+.hero p{font-size:13px;font-weight:600;opacity:.93;line-height:1.6}
+.wrap{max-width:640px;margin:-18px auto 0;padding:0 12px}
+.card{background:#fff;border-radius:20px;padding:17px;margin-top:13px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+.card h2{font-size:17px;margin-bottom:12px}
+.hold{background:#fef3c7;border:1.5px solid #fde68a;border-radius:16px;padding:15px;margin-top:13px}
+.hold b{font-size:20px;color:#92400e}
+.hold p{font-size:12px;font-weight:700;color:#92400e;line-height:1.6;margin-top:4px}
+label{font-size:11px;font-weight:900;color:#64748b;text-transform:uppercase;display:block;margin:11px 0 6px}
+input{width:100%;padding:13px;border:1.5px solid #e2e8f0;border-radius:13px;font-weight:700;font-size:15px}
+.btn{border:none;padding:15px;border-radius:15px;font-weight:900;color:#fff;cursor:pointer;width:100%;font-size:16px;margin-top:13px;background:#16a34a}
+.btn.kaala{background:#0f172a}
+.btn:disabled{opacity:.55}
+.entry{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #f1f5f9}
+.entry:last-child{border:none}
+.icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.entry b{font-size:14px;display:block;line-height:1.4}
+.small{font-size:12px;color:#64748b;font-weight:600;line-height:1.6}
+.rakam{margin-left:auto;text-align:right;font-weight:900;white-space:nowrap}
+.rakam span{display:block;font-size:11px;color:#94a3b8;font-weight:700}
+.aaya{color:#16a34a}.gaya{color:#dc2626}.ruka{color:#b45309}
+.empty{text-align:center;padding:36px 16px;color:#94a3b8;font-weight:900;line-height:1.8}
+.spin{width:40px;height:40px;border:5px solid #e2e8f0;border-top-color:#16a34a;border-radius:50%;margin:0 auto 13px;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.back{display:block;text-align:center;margin-top:18px;font-weight:900;color:#0f172a;text-decoration:none}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <small>💰 Mera Wallet</small>
+  <h1 id="balance">₹0</h1>
+  <p id="heroSub">Nikal sakne wala paisa</p>
+</header>
+
+<main class="wrap">
+  <div id="holdBox"></div>
+
+  <section class="card">
+    <h2>🏦 Paisa Nikalo</h2>
+    <label>Apni UPI ID</label>
+    <input id="upiId" placeholder="jaise 9876543210@paytm">
+    <button class="btn kaala" onclick="upiLagao()">UPI Save Karo</button>
+    <label>Kitna nikalna hai</label>
+    <input id="rakam" type="number" placeholder="Kam se kam ₹100">
+    <button class="btn" id="payoutBtn" onclick="paisaNikalo()">Paisa Nikalo</button>
+    <p class="small" style="text-align:center;margin-top:10px">
+      Paisa tumhari UPI par bheja jayega
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>🧾 Paisa Ka Hisaab</h2>
+    <div id="hisaab"><div class="empty"><div class="spin"></div>aa raha hai...</div></div>
+  </section>
+
+  <a class="back" href="javascript:history.back()">← Wapas Jao</a>
+</main>
+
+<script>
+const p = new URLSearchParams(location.search);
+const OWNER_TYPE = p.get('ownerType') || 'customer';
+const OWNER_ID = p.get('ownerId') || '';
+
+function paisa(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
+function esc(x){ return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function tareekh(d){
+  return new Date(d).toLocaleDateString('hi-IN',
+    {day:'numeric',month:'short'}) + ', ' +
+    new Date(d).toLocaleTimeString('hi-IN',{hour:'numeric',minute:'2-digit'});
+}
+function getToken(){
+  try{
+    if(window.AuthCore && window.AuthCore.getToken)
+      return window.AuthCore.getToken() || '';
+  }catch(e){}
+  if(window.USER_TOKEN) return window.USER_TOKEN;
+  try{
+    const m = document.cookie.match(/(?:^|; )SL_TOKEN=([^;]*)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return localStorage.getItem('token') || '';
+}
+async function api(url, opt){
+  opt = opt || {};
+  opt.headers = Object.assign(
+    {'Content-Type':'application/json','Authorization':'Bearer ' + getToken()},
+    opt.headers || {});
+  const res = await fetch(url, opt);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok || data.success === false)
+    throw new Error(data.error || 'Nahi hua');
+  return data;
+}
+function query(){
+  return '?ownerType=' + encodeURIComponent(OWNER_TYPE) +
+    (OWNER_ID ? '&ownerId=' + encodeURIComponent(OWNER_ID) : '');
+}
+
+const NAAM = {
+  advance:'💳 Advance aaya', baki:'🧾 Baki paisa aaya',
+  kaam_earning:'🛠️ Kaam ki kamai', delivery_earning:'🛵 Delivery ki kamai',
+  commission:'🤝 Commission', refund:'↩️ Paisa wapas',
+  cashback:'🎁 Cashback', recharge:'➕ Wallet me dala',
+  wallet_payment:'💸 Wallet se diya', payout:'🏦 Paisa nikala',
+  adjust:'✏️ Theek kiya gaya'
+};
+
+function entryCard(e){
+  const rang = e.type === 'credit' || e.type === 'release' ? 'aaya'
+    : e.type === 'hold' ? 'ruka' : 'gaya';
+  const nishan = e.type === 'credit' || e.type === 'release' ? '+'
+    : e.type === 'hold' ? '🔒' : '-';
+  const icon = e.type === 'hold' ? '🔒'
+    : e.type === 'release' ? '🔓'
+    : e.type === 'credit' ? '⬇️' : '⬆️';
+  const bg = rang === 'aaya' ? '#dcfce7' : rang === 'ruka' ? '#fef3c7' : '#fee2e2';
+
+  return '<div class="entry">' +
+    '<div class="icon" style="background:' + bg + '">' + icon + '</div>' +
+    '<div style="flex:1;min-width:0"><b>' +
+      esc(e.title || NAAM[e.reason] || e.reason) + '</b>' +
+      '<div class="small">' + tareekh(e.createdAt) +
+      (e.sourceNo ? ' • ' + esc(e.sourceNo) : '') +
+      (e.status === 'pending' ? '<br>⏳ Bhejna baki hai' : '') +
+      (e.status === 'cancel' ? '<br>❌ Nahi hua' : '') +
+      (e.note ? '<br>' + esc(e.note) : '') + '</div></div>' +
+    '<div class="rakam ' + rang + '">' + nishan + paisa(e.amount) +
+      '<span>Balance ' + paisa(e.balanceAfter) + '</span></div>' +
+  '</div>';
+}
+
+async function loadKaro(){
+  try{
+    const d = (await api('/api/wallet/my' + query())).data;
+    document.getElementById('balance').textContent = paisa(d.balance);
+    document.getElementById('heroSub').textContent =
+      'Nikal sakne wala paisa • Kul aaya ' + paisa(d.totalAaya) +
+      ' • Nikala ' + paisa(d.totalPayout);
+    if(d.upiId) document.getElementById('upiId').value = d.upiId;
+
+    document.getElementById('holdBox').innerHTML = d.holdBalance > 0
+      ? '<div class="hold"><b>🔒 ' + paisa(d.holdBalance) + ' ruka hai</b>' +
+        '<p>Ye advance ka paisa hai. Kaam pura hote hi wallet me aa jayega, ' +
+        'tab nikal payega.</p></div>'
+      : '';
+
+    document.getElementById('hisaab').innerHTML = d.hisaab.length
+      ? d.hisaab.map(entryCard).join('')
+      : '<div class="empty">Abhi koi paisa aaya gaya nahi hai</div>';
+  }catch(e){
+    document.getElementById('hisaab').innerHTML =
+      '<div class="empty">❌ ' + esc(e.message) +
+      '<br>Pehle login karo, phir wallet khulega</div>';
+  }
+}
+
+async function upiLagao(){
+  const upiId = document.getElementById('upiId').value.trim();
+  if(!upiId.includes('@')){ alert('Sahi UPI ID likho'); return; }
+  try{
+    await api('/api/wallet/upi', {
+      method:'PUT',
+      body: JSON.stringify({ownerType:OWNER_TYPE, ownerId:OWNER_ID, upiId})
+    });
+    alert('✅ UPI lag gayi');
+  }catch(e){ alert('❌ ' + e.message); }
+}
+
+async function paisaNikalo(){
+  const amount = Number(document.getElementById('rakam').value || 0);
+  if(amount < 100){ alert('Kam se kam ₹100 nikal sakta hai'); return; }
+  if(!confirm(paisa(amount) + ' nikalna hai?')) return;
+  const btn = document.getElementById('payoutBtn');
+  btn.disabled = true; btn.textContent = 'Bhej raha hai...';
+  try{
+    const d = await api('/api/wallet/payout', {
+      method:'POST',
+      body: JSON.stringify({ownerType:OWNER_TYPE, ownerId:OWNER_ID, amount})
+    });
+    alert('✅ ' + d.message);
+    document.getElementById('rakam').value = '';
+    loadKaro();
+  }catch(e){ alert('❌ ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Paisa Nikalo';
+}
+
+loadKaro();
+</script>
+</body>
+</html>
