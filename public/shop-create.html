@@ -1,0 +1,259 @@
+<!-- LOCATION: public/shop-create.html - V1 - CUSTOMER APNE MAIN ACCOUNT SE DUKAAN BANAYEGA - FULL CODE -->
+<!-- Location main profile se aayegi, usi se area manager judenge -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meri Dukaan Banao | SAMANLIVE</title>
+<script src="/shop-templates/common/hybrid/hybrid-map.js"></script>
+<script src="/shop-templates/common/product/product-map.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--brand:#16a34a;--soft:#f0fdf4}
+body{background:#f8fafc;color:var(--ink)}
+.top{height:60px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:20}
+.logo{font-weight:800}.logo span{color:var(--brand)}
+.top a{font-size:13px;font-weight:700;color:var(--muted);text-decoration:none}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 70px}
+.hero{border-radius:20px;padding:26px;background:var(--brand);color:#fff}
+.hero h1{font-size:26px;font-weight:800}
+.hero p{font-size:14px;opacity:.9;margin-top:6px;line-height:1.6}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:16px}
+.card h3{font-size:16px;font-weight:800}
+.card .sub{font-size:13px;color:var(--muted);margin:4px 0 16px;line-height:1.6}
+label{font-size:12px;font-weight:700;color:#334155;display:block;margin:14px 0 7px}
+input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;font-size:15px;outline:none}
+input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:340px;overflow:auto;padding:2px}
+.type{border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer}
+.type .icon{font-size:26px;display:block}
+.type b{font-size:12px;display:block;margin-top:6px;line-height:1.3}
+.type.chuna{border-color:var(--brand);background:var(--soft)}
+.btn{width:100%;border:none;background:var(--brand);color:#fff;padding:16px;border-radius:13px;font-weight:800;font-size:16px;cursor:pointer;margin-top:18px}
+.btn:disabled{opacity:.55}
+.btn-halka{background:#fff;color:var(--ink);border:1px solid var(--line);padding:13px;font-size:14px;margin-top:0}
+.manager{display:flex;gap:13px;align-items:center;padding:13px 0;border-bottom:1px solid #f1f5f9}
+.manager:last-child{border-bottom:none}
+.manager img,.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--soft);flex-shrink:0}
+.avatar{display:grid;place-items:center;font-size:20px}
+.manager b{display:block;font-size:14px}
+.manager span{font-size:12px;color:var(--muted)}
+.manager .call{margin-left:auto;display:flex;gap:8px}
+.manager .call a{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;text-decoration:none;font-size:17px}
+.khali{text-align:center;color:var(--muted);font-size:13px;padding:18px 8px;line-height:1.7}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:13px 15px;font-size:13px;line-height:1.65;margin-top:14px}
+.safal{display:none;text-align:center}
+.safal .bada{font-size:52px}
+.safal h2{font-size:22px;margin:10px 0 6px}
+.safal p{color:var(--muted);font-size:14px;line-height:1.7}
+@media(max-width:640px){.types{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo">SAMAN<span>LIVE</span></div>
+  <a href="/profile.html">Mera Account</a>
+</header>
+
+<main class="wrap" id="formWrap">
+  <div class="hero">
+    <h1>🏪 Meri Dukaan Banao</h1>
+    <p>Apne isi account se dukaan banegi. Location se tumhare area ke
+       manager jud jayenge, product chahiye ho to unhi se mang sakoge.</p>
+  </div>
+
+  <div class="card">
+    <h3>1. Dukaan kis type ki hai?</h3>
+    <p class="sub">Jo kaam karte ho wahi chuno, dashboard usi hisab ka milega</p>
+    <input id="khoj" placeholder="Type khojo, jaise kirana, salon" oninput="typeDikhao()">
+    <div class="types" id="typeList" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <h3>2. Dukaan ki jaankari</h3>
+    <p class="sub">Naam aur number, bas</p>
+    <label>Dukaan ka naam *</label>
+    <input id="shopName" placeholder="Jaise: Sharma Kirana Store">
+    <div class="grid2">
+      <div><label>Malik ka naam</label><input id="ownerName" placeholder="Tumhara naam"></div>
+      <div><label>Mobile number</label><input id="phone" maxlength="10" placeholder="10 digit"></div>
+    </div>
+    <label>Pata</label>
+    <input id="line1" placeholder="Dukaan / gali / road">
+    <div class="grid2">
+      <div><label>Sheher</label><input id="city" placeholder="Sheher"></div>
+      <div><label>Area</label><input id="area" placeholder="Mohalla / area"></div>
+    </div>
+    <label>Pincode</label>
+    <input id="pincode" maxlength="6" placeholder="6 digit">
+  </div>
+
+  <div class="card">
+    <h3>3. Tumhare area ke manager</h3>
+    <p class="sub" id="managerSub">Location lete hi dikh jayenge ki kaun judega</p>
+    <button class="btn btn-halka" id="locBtn" onclick="locationLo()">📍 Meri Location Lo</button>
+    <div id="managerList"></div>
+    <div class="note">Ye location tumhare main profile me bhi save ho jayegi.
+      Ek jagah bharo, har jagah kaam aayegi.</div>
+  </div>
+
+  <button class="btn" id="banaoBtn" onclick="banao()">✅ Dukaan Bana Do</button>
+  <p class="khali">Banne ke baad saman dal sakoge. Grahak ko tab dikhegi
+     jab area manager ya admin approve karega.</p>
+</main>
+
+<main class="wrap safal" id="safalWrap">
+  <div class="card">
+    <div class="bada">🎉</div>
+    <h2>Dukaan ban gayi</h2>
+    <p id="safalMsg"></p>
+    <div id="safalManager" style="text-align:left;margin-top:10px"></div>
+    <button class="btn" id="dashBtn">Dashboard Kholo, Saman Dalo →</button>
+    <button class="btn btn-halka" style="margin-top:10px"
+      onclick="location.href='/profile.html'">Mere Account Par Jao</button>
+  </div>
+</main>
+
+<script>
+var CHUNA = '';
+var LAT = 0, LNG = 0;
+
+function token(){
+  try{ if(window.AuthCore && AuthCore.getToken()) return AuthCore.getToken(); }catch(e){}
+  return localStorage.getItem('userToken') || localStorage.getItem('TOKEN')
+      || localStorage.getItem('token') || '';
+}
+function esc(x){ return String(x||'').replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+async function api(url, opt){
+  opt = opt || {};
+  opt.headers = Object.assign({'Content-Type':'application/json',
+    'Authorization':'Bearer ' + token()}, opt.headers || {});
+  var res = await fetch(url, opt);
+  var d = await res.json().catch(function(){ return {}; });
+  if(!res.ok || d.success === false) throw new Error(d.error || 'Kuch gadbad ho gayi');
+  return d;
+}
+
+function saareType(){
+  var list = [];
+  if(window.HYBRID_SHOPS) Object.keys(HYBRID_SHOPS).forEach(function(k){
+    list.push({ id:k, name:HYBRID_SHOPS[k].name, icon:HYBRID_SHOPS[k].icon });
+  });
+  if(window.PRODUCT_SHOPS) Object.keys(PRODUCT_SHOPS).forEach(function(k){
+    list.push({ id:k, name:PRODUCT_SHOPS[k].name, icon:PRODUCT_SHOPS[k].icon });
+  });
+  return list;
+}
+function typeDikhao(){
+  var khoj = document.getElementById('khoj').value.trim().toLowerCase();
+  var list = saareType().filter(function(t){
+    return !khoj || t.name.toLowerCase().indexOf(khoj) > -1 || t.id.indexOf(khoj) > -1;
+  });
+  document.getElementById('typeList').innerHTML = list.map(function(t){
+    return '<div class="type' + (CHUNA===t.id ? ' chuna' : '') +
+      '" onclick="typeChuno(\'' + t.id + '\')">' +
+      '<span class="icon">' + t.icon + '</span><b>' + esc(t.name) + '</b></div>';
+  }).join('') || '<div class="khali">Ye type nahi mila</div>';
+}
+function typeChuno(id){ CHUNA = id; typeDikhao(); }
+
+function managerDikhao(box, managers){
+  if(!managers || !managers.length){
+    box.innerHTML = '<div class="khali">Is area me abhi koi manager nahi hai.<br>' +
+      'Dukaan phir bhi banegi, admin approve karega. Manager aate hi apne aap jud jayega.</div>';
+    return;
+  }
+  box.innerHTML = managers.map(function(m){
+    return '<div class="manager">' +
+      (m.photo ? '<img src="' + esc(m.photo) + '">' : '<div class="avatar">👤</div>') +
+      '<div><b>' + esc(m.name) + '</b><span>' +
+        esc(m.areaName || m.city || 'Area Manager') + '</span></div>' +
+      '<div class="call">' +
+        (m.phone ? '<a href="tel:' + esc(m.phone) + '">📞</a>' +
+                   '<a href="https://wa.me/91' + esc(m.phone) + '" target="_blank">💬</a>' : '') +
+      '</div></div>';
+  }).join('');
+}
+
+async function managerLaao(){
+  var box = document.getElementById('managerList');
+  box.innerHTML = '<div class="khali">Dhundh raha hu...</div>';
+  try{
+    var d = await api('/api/shop-apply/my-area-managers?lat=' + LAT + '&lng=' + LNG);
+    if(d.area){
+      document.getElementById('managerSub').textContent =
+        'Tumhara area: ' + d.area.areaName + ', ' + d.area.city +
+        ' (' + d.dooriKm + ' km) — ye manager tumhari dukaan se judenge';
+      if(!document.getElementById('city').value)
+        document.getElementById('city').value = d.area.city || '';
+      if(!document.getElementById('area').value)
+        document.getElementById('area').value = d.area.areaName || '';
+    } else {
+      document.getElementById('managerSub').textContent = d.message || '';
+    }
+    managerDikhao(box, d.managers);
+  }catch(e){
+    box.innerHTML = '<div class="khali">' + esc(e.message) + '</div>';
+  }
+}
+
+function locationLo(){
+  var btn = document.getElementById('locBtn');
+  if(!navigator.geolocation){ alert('Is phone me location nahi mil rahi'); return; }
+  btn.disabled = true; btn.textContent = '📍 Location le raha hu...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    LAT = pos.coords.latitude; LNG = pos.coords.longitude;
+    btn.disabled = false; btn.textContent = '✅ Location mil gayi, dobara lo';
+    managerLaao();
+  }, function(){
+    btn.disabled = false; btn.textContent = '📍 Meri Location Lo';
+    alert('Location ki permission do, usi se tumhara area manager judega');
+  }, { enableHighAccuracy:true, timeout:15000 });
+}
+
+async function banao(){
+ if(!token()){ alert('Pehle login karo'); location.href = '/?login=1&red=' + encodeURIComponent('/shop-create.html'); return; }
+  var shopName = document.getElementById('shopName').value.trim();
+  if(!CHUNA){ alert('Pehle dukaan ki type chuno'); return; }
+  if(!shopName){ alert('Dukaan ka naam dalo'); return; }
+  if(!LAT || !LNG){ alert('Location lo, usi se area manager judega'); locationLo(); return; }
+
+  var btn = document.getElementById('banaoBtn');
+  btn.disabled = true; btn.textContent = 'Ban rahi hai...';
+  try{
+    var d = await api('/api/shop-apply/create', { method:'POST', body:JSON.stringify({
+      shopName: shopName, shopType: CHUNA,
+      ownerName: document.getElementById('ownerName').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      line1: document.getElementById('line1').value.trim(),
+      city: document.getElementById('city').value.trim(),
+      area: document.getElementById('area').value.trim(),
+      pincode: document.getElementById('pincode').value.trim(),
+      lat: LAT, lng: LNG
+    })});
+    localStorage.setItem('shopId', d.shop._id);
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('safalWrap').style.display = 'block';
+    document.getElementById('safalMsg').textContent = d.message;
+    managerDikhao(document.getElementById('safalManager'), d.managers);
+    document.getElementById('dashBtn').onclick = function(){
+      location.href = d.dashboardLink;
+    };
+    window.scrollTo(0,0);
+  }catch(e){
+    alert(e.message);
+    btn.disabled = false; btn.textContent = '✅ Dukaan Bana Do';
+  }
+}
+
+typeDikhao();
+// Profile me location pehle se hai to manager apne aap dikh jayenge
+if(token()) managerLaao();
+</script>
+</body>
+</html>

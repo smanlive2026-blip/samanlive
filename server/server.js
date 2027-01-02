@@ -409,6 +409,7 @@ app.use('/api/hotel/staff',   require('./routes/hotel/staff.routes'));
 app.use('/api/hotel/report',  require('./routes/hotel/report.routes'));
 app.use('/api/hotel/booking', require('./routes/hotel/booking.routes'));
 app.use('/api/hotel/review',  require('./routes/hotel/review.routes'));
+app.use('/api/shop-apply', require('./routes/shopApply.routes'));
 app.use('/api/wallet', require('./routes/wallet/wallet.routes'));
 // service
 app.use('/api/service', require('./routes/service/service.routes'));
