@@ -1,6 +1,8 @@
-// LOCATION: server/routes/shopApply.routes.js - V1 - CUSTOMER KHUD SHOP BANAYEGA - FULL CODE
+// LOCATION: server/routes/shopApply.routes.js - V2 - CUSTOMER KHUD SHOP BANAYEGA - FULL CODE
 // FLOW: Main profile ki location -> paas wala Area -> us area ke SAARE manager judenge
 //       -> shop pending rahegi -> un manageron me se koi bhi ya admin approve kare -> live
+// TYPE: SHOP-TYPE.md ke hisab se - 30 sirf product, 32 dono wali
+//       7 sirf service wali yahan nahi aayengi, wo service system me hain
 // MOUNT: app.use('/api/shop-apply', require('./routes/shopApply.routes'))
 const express = require('express');
 const router = express.Router();
@@ -10,11 +12,14 @@ const Area = require('../models/Area');
 const Manager = require('../models/Manager');
 const { authenticateToken } = require('../middleware/authenticateToken');
 
-// Dono wali dukaan hybrid dashboard par, sirf product wali product par
-var HYBRID = ['salon','beauty','spa','gym','yoga','clinic','dental','ayurveda','vet-clinic',
-  'mobile','electronics','computer','ac-service','electrician','plumber','carpenter','painter',
-  'auto','bike-service','tailor','laundry','photo-studio','optical','jewellery','watch-shop',
-  'footwear','furniture','hardware','paint-shop','sanitary','tiles','nursery'];
+// DONO WALI (32) - saman bhi, kaam bhi. Booking service system me jayegi.
+var HYBRID = ['mobile','electronics','auto','battery','watch-shop',
+  'optical','jewellery','vet-shop','bakery','halwai','pizza','dairy','chakki',
+  'paint-shop','hardware','sanitary','tiles','door-shop','cloth','suit-shop',
+  'tripal-shop','footwear','mochi','furniture','charpai-shop','mattress-shop',
+  'salon','beauty','flower','decoration-shop','nursery','krishi'];
+
+// SIRF PRODUCT WALI (30) - sirf saman, kaam nahi
 var PRODUCT = ['kirana','patanjali','grocery-sweet','pansari','sabji','fruit','meat','juice',
   'tea','thela','achar-shop','child-clothes','kids-wear','winter-wear','saree-shop',
   'fabric-shop','kambal-shop','mat-shop','purse','bartan','plastic','ply-board','brick',
