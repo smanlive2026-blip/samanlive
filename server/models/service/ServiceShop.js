@@ -1,18 +1,18 @@
-// LOCATION: server/models/service/ServiceShop.js - V5 - ADVANCE - FULL CODE
+// LOCATION: server/models/service/ServiceShop.js - V6 HYBRID LINK - FULL CODE
+// V6: shopId aur hybridType joda - dono wali dukaan ke liye
 // V3: Booking number me next() wali galti theek ki thi.
 // V4: Phase 1 ke 15 system ki jagah jodi hai - logo, banner, malik photo,
 // gallery, location, range, area list, timing, chhutti, experience,
 // bhasha, verification, GST, WhatsApp, UPI.
 // V5: Advance ki setting aur booking par advance ka hisaab.
 // Purani dukaan band nahi hogi, naye khane khaali rahenge.
-// Service ka dukaan (shop-templates) se koi lena dena nahi hai.
 const mongoose = require('mongoose');
 
 // ---------- Rate list ka ek kaam ----------
 const rateSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   price: { type: Number, required: true, min: 0 },
-  time: { type: String, trim: true, default: '' },       // kitna samay lagega
+  time: { type: String, trim: true, default: '' },
   photo: { type: String, default: '' }
 }, { _id: true });
 
@@ -35,6 +35,13 @@ const serviceShopSchema = new mongoose.Schema({
   // Malik kaun hai
   ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
 
+  // ===== V6 HYBRID - DONO WALI DUKAAN =====
+  // shopId = product wali dukaan se taar, khali matlab sirf service wala
+  // hybridType = mobile, bakery, paint-shop jaisa naam
+  shopId: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', default: null, index: true },
+  hybridType: { type: String, trim: true, default: '' },
+  // ===== V6 END =====
+
   // Map file se aayega: plumber, salon, general-mistri...
   type: { type: String, required: true, trim: true, index: true },
   category: { type: String, trim: true, index: true },
@@ -51,7 +58,7 @@ const serviceShopSchema = new mongoose.Schema({
   about: { type: String, trim: true, default: '' },
 
   // ===== PHASE 1: PHOTO =====
-  photo: { type: String, default: '' },        // purana wala, hatana nahi
+  photo: { type: String, default: '' },
   logo: { type: String, default: '' },
   banner: { type: String, default: '' },
   ownerPhoto: { type: String, default: '' },
@@ -65,9 +72,6 @@ const serviceShopSchema = new mongoose.Schema({
   upiName: { type: String, trim: true, default: '' },
 
   // ===== ADVANCE KI SETTING =====
-  // nahi = advance nahi chahiye
-  // fix = itne rupaye pehle do, jaise 200
-  // percent = kul rakam ka itna hissa pehle, jaise 50
   advanceType: {
     type: String,
     enum: ['nahi', 'fix', 'percent'],
@@ -77,7 +81,7 @@ const serviceShopSchema = new mongoose.Schema({
 
   // Kagaz wala bharosa, admin dekhega
   verification: {
-    docType: { type: String, trim: true, default: '' },   // aadhaar, licence, shop-act
+    docType: { type: String, trim: true, default: '' },
     docPhoto: { type: String, default: '' },
     docNumber: { type: String, trim: true, default: '' },
     status: {
@@ -106,7 +110,7 @@ const serviceShopSchema = new mongoose.Schema({
     sat: { type: dinTimingSchema, default: () => ({}) },
     sun: { type: dinTimingSchema, default: () => ({ band: true }) }
   },
-  chhuttiTareekh: { type: [String], default: [] },  // '2026-01-26' aise
+  chhuttiTareekh: { type: [String], default: [] },
 
   // Bharosa wali cheezein
   rating: { type: Number, default: 0, min: 0, max: 5 },
@@ -117,7 +121,7 @@ const serviceShopSchema = new mongoose.Schema({
   // ===== PHASE 1: JAGAH AUR RANGE =====
   location: {
     type: { type: String, enum: ['Point'], default: 'Point' },
-    coordinates: { type: [Number], default: [0, 0] } // [longitude, latitude]
+    coordinates: { type: [Number], default: [0, 0] }
   },
   locationNaam: { type: String, trim: true, default: '' },
   rangeKm: { type: Number, default: 5, min: 1, max: 100 },
@@ -218,7 +222,6 @@ const serviceBookingSchema = new mongoose.Schema({
 serviceBookingSchema.index({ shopId: 1, status: 1, createdAt: -1 });
 
 // Booking number apne aap bane: SRV + samay + 4 ank
-// next() wala purana tareeka nahi chalega, naye Mongoose me toot-ta hai
 serviceBookingSchema.pre('validate', function () {
   if (!this.bookingNo) {
     this.bookingNo = 'SRV' + Date.now().toString(36).toUpperCase() +

@@ -1,0 +1,230 @@
+<!-- LOCATION: public/shop-templates/common/product/customer-view.html -->
+<!-- V1 - SIRF PRODUCT WALI DUKAAN KA GRAHAK PAGE - FULL CODE -->
+<!-- Kholo: /shop-templates/common/product/customer-view.html?type=kirana&shopId=SHOP_ID -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dukaan | SAMANLIVE</title>
+<script src="/shop-templates/common/product/product-map.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--brand:#16a34a;--soft:#f0fdf4}
+body{background:#f8fafc;color:var(--ink)}
+.top{height:60px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:20}
+.logo{font-weight:800;font-size:16px}
+.logo span{color:var(--brand)}
+.call{font-size:13px;font-weight:700;color:var(--muted);text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 18px 90px}
+.hero{border-radius:22px;padding:30px;color:#fff;background:var(--brand);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.hero h1{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.hero p{font-size:14px;opacity:.9;margin-top:6px;font-weight:500}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{background:rgba(255,255,255,.18);padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700}
+.hero-icon{font-size:64px;line-height:1}
+.search{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-size:15px;outline:none;margin:18px 0 14px;background:#fff}
+.search:focus{border-color:var(--brand)}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.cat{border:1px solid var(--line);background:#fff;padding:9px 15px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer}
+.cat.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card img,.thumb{width:100%;height:130px;object-fit:cover;background:var(--soft)}
+.thumb{display:grid;place-items:center;font-size:42px}
+.card-body{padding:14px}
+.card b{font-size:14px;display:block;line-height:1.35}
+.card small{font-size:12px;color:var(--muted)}
+.daam{display:flex;align-items:baseline;gap:8px;margin:10px 0;flex-wrap:wrap}
+.daam b{font-size:17px}
+.daam s{font-size:12px;color:var(--muted)}
+.daam em{font-size:11px;color:#15803d;font-style:normal;font-weight:800}
+.add{width:100%;border:none;background:var(--brand);color:#fff;padding:11px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer}
+.add:disabled{background:#cbd5e1;cursor:not-allowed}
+.ginti{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:10px;padding:5px}
+.ginti button{width:34px;height:34px;border:none;background:#fff;border-radius:8px;font-size:17px;font-weight:800;cursor:pointer;color:var(--brand)}
+.ginti b{font-size:15px}
+.empty{background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;padding:52px 20px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.tokri{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:15px 20px;display:none;justify-content:space-between;align-items:center;z-index:30}
+.tokri button{border:none;background:#fff;color:var(--ink);padding:11px 20px;border-radius:10px;font-weight:800;cursor:pointer}
+@media(max-width:800px){
+ .grid{grid-template-columns:1fr 1fr}
+ .hero h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo">SAMAN<span>LIVE</span></div>
+  <a class="call" id="callBtn" href="#">📞 Call Karo</a>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1 id="shopName">Dukaan</h1>
+      <p id="shopTag"></p>
+      <div class="meta">
+        <span class="pill" id="openPill">● Khula Hai</span>
+        <span class="pill" id="areaPill">📍 Area</span>
+        <span class="pill">⭐ Nayi Dukaan</span>
+      </div>
+    </div>
+    <div class="hero-icon" id="shopIcon">🏪</div>
+  </div>
+
+  <input class="search" id="khoj" placeholder="Saman khojo" oninput="productDikhao()">
+  <div class="cats" id="catList"></div>
+  <div id="productList"><div class="empty">Loading</div></div>
+</main>
+
+<div class="tokri" id="tokri">
+  <div>
+    <b id="tokriGinti">0 saman</b>
+    <div id="tokriDaam" style="font-size:12px;opacity:.8">₹0</div>
+  </div>
+  <button onclick="orderKaro()">Order Karo →</button>
+</div>
+
+<script>
+var q=new URLSearchParams(location.search);
+var TYPE=q.get('type')||'kirana';
+var SHOP_ID=q.get('shopId')||'';
+var S=window.productShop(TYPE);
+var SAB=[];
+var TOKRI={};
+var CHUNI_CAT='sab';
+
+if(!S){
+  document.body.innerHTML='<div style="padding:40px;font-family:sans-serif">'+
+    '<h2>Ye dukaan product wali list me nahi hai: '+TYPE+'</h2>'+
+    '<p>Dono wali hai to hybrid wala page kholo</p></div>';
+  throw new Error('galat type');
+}
+
+document.documentElement.style.setProperty('--brand',S.color);
+document.documentElement.style.setProperty('--soft',S.soft);
+document.title=S.name+' | SAMANLIVE';
+document.getElementById('shopName').textContent=S.name;
+document.getElementById('shopTag').textContent=S.tagline;
+document.getElementById('shopIcon').textContent=S.icon;
+document.getElementById('khoj').placeholder=S.productLabel+' khojo';
+
+document.getElementById('catList').innerHTML=
+  '<button class="cat on" onclick="catChuno(this,\'sab\')">Sab</button>'+
+  S.categories.map(function(c){
+    return '<button class="cat" onclick="catChuno(this,\''+c+'\')">'+c+'</button>';
+  }).join('');
+
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function paisa(n){return '₹'+Number(n||0).toLocaleString('en-IN');}
+
+function catChuno(btn,cat){
+  CHUNI_CAT=cat;
+  document.querySelectorAll('.cat').forEach(function(b){
+    b.classList.toggle('on',b===btn);
+  });
+  productDikhao();
+}
+
+function productDikhao(){
+  var box=document.getElementById('productList');
+  var khoj=document.getElementById('khoj').value.trim().toLowerCase();
+  var list=SAB.filter(function(x){
+    var catOk=CHUNI_CAT==='sab'||x.category===CHUNI_CAT;
+    var khojOk=!khoj||String(x.name||'').toLowerCase().indexOf(khoj)>-1;
+    return catOk&&khojOk;
+  });
+  if(!list.length){
+    box.innerHTML='<div class="empty"><b>Abhi saman nahi dala hai</b>'+
+      '<p>Dukaan wale ko bolo product jode</p></div>';
+    return;
+  }
+  box.innerHTML='<div class="grid">'+list.map(function(x){
+    var daam=Number(x.price||x.finalPrice||0);
+    var mrp=Number(x.mrp||0);
+    var bachat=mrp>daam?Math.round((mrp-daam)*100/mrp):0;
+    var ginti=TOKRI[x._id]||0;
+    var button;
+    if(Number(x.stock||0)<=0){
+      button='<button class="add" disabled>Khatam Ho Gaya</button>';
+    }else if(ginti>0){
+      button='<div class="ginti">'+
+        '<button onclick="gintiBadlo(\''+x._id+'\',-1)">−</button>'+
+        '<b>'+ginti+'</b>'+
+        '<button onclick="gintiBadlo(\''+x._id+'\',1)">+</button></div>';
+    }else{
+      button='<button class="add" onclick="gintiBadlo(\''+x._id+'\',1)">'+
+        'Tokri Me Dalo</button>';
+    }
+    return '<div class="card">'+
+      (x.thumbnail||x.image?'<img src="'+esc(x.thumbnail||x.image)+'">'
+        :'<div class="thumb">'+S.icon+'</div>')+
+      '<div class="card-body"><b>'+esc(x.name)+'</b>'+
+      '<small>'+esc(x.category||x.brand||x.capacity||'')+
+      (x.unit?' · '+esc(x.unit):'')+'</small>'+
+      '<div class="daam"><b>'+paisa(daam)+'</b>'+
+      (mrp>daam?'<s>'+paisa(mrp)+'</s><em>'+bachat+'% bachat</em>':'')+
+      '</div>'+button+'</div></div>';
+  }).join('')+'</div>';
+}
+
+async function productLaao(){
+  if(!SHOP_ID){ productDikhao(); return; }
+  try{
+    var res=await fetch('/api/shops/shops/'+SHOP_ID+'/products');
+    var d=await res.json().catch(function(){return {};});
+    SAB=d.products||d.data||[];
+  }catch(e){ SAB=[]; }
+  productDikhao();
+}
+
+async function dukaanLaao(){
+  if(!SHOP_ID) return;
+  try{
+    var res=await fetch('/api/shops/shops/'+SHOP_ID);
+    var d=await res.json().catch(function(){return {};});
+    var s=d.shop||d.data||d;
+    if(s.shopName||s.name)
+      document.getElementById('shopName').textContent=s.shopName||s.name;
+    if(s.area)
+      document.getElementById('areaPill').textContent='📍 '+s.area;
+    if(s.phone)
+      document.getElementById('callBtn').href='tel:'+s.phone;
+    if(s.isOpen===false)
+      document.getElementById('openPill').textContent='○ Band Hai';
+  }catch(e){}
+}
+
+function gintiBadlo(id,kitna){
+  TOKRI[id]=(TOKRI[id]||0)+kitna;
+  if(TOKRI[id]<=0) delete TOKRI[id];
+  productDikhao();
+  tokriDikhao();
+}
+function tokriDikhao(){
+  var ginti=0,daam=0;
+  Object.keys(TOKRI).forEach(function(k){
+    var x=SAB.find(function(p){return p._id===k;});
+    if(x){
+      ginti+=TOKRI[k];
+      daam+=TOKRI[k]*Number(x.price||x.finalPrice||0);
+    }
+  });
+  document.getElementById('tokri').style.display=ginti?'flex':'none';
+  document.getElementById('tokriGinti').textContent=ginti+' saman';
+  document.getElementById('tokriDaam').textContent=paisa(daam);
+}
+function orderKaro(){
+  alert('Order wala hissa agla hai bhai, tokri ban gayi hai');
+}
+
+dukaanLaao();
+productLaao();
+</script>
+</body>
+</html>

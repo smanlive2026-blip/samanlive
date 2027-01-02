@@ -394,6 +394,8 @@ app.use('/api/admin', require('./routes/userAdmin'));
 app.use('/api/business', require('./routes/business.routes'));
 //app.use('/api/business', require('./routes/business.routes'));
 app.use('/api/myhome', require('./routes/myhome/myhome.routes'));
+//hybride service+shop
+app.use('/api/hybrid', require('./routes/hybrid-link.routes'));
 
 //  - HOTEL SYSTEM MOUNT -
 app.use('/api/hotel/room', require('./routes/hotel/room.routes')); 

@@ -1,4 +1,5 @@
-// LOCATION: server/models/Shop.js - V27 FINAL - 50 MODES - AREA MANAGER SAFE - FULL CODE
+// LOCATION: server/models/Shop.js - V28 HYBRID LINK - FULL CODE
+// V28: serviceShopId, bechtaHai, kaamKartaHai joda - dono wali dukaan ke liye
 // CHANGE V27: 1) phone / ownerPhone / whatsapp / altPhone hamesha 10 digit (setter) 2) email chhota, areaCode / gst uppercase 3) INDEX SAFAI - shopType / businessMode pe index 1 baar, dobara mat likho 4) pre-save me normalize
 // FLOW: Shop Dashboard -> UnifiedProfile (common/profile/profile-core.js) -> /api/common/profile/upload-avatar -> Cloudinary -> Shop.logo / banner / ownerPhotoUrl me URL
 // RULE: DB me kabhi base64 nahi jayega, sirf Cloudinary URL jayega. Pehchan = Phone (10 digit).
@@ -23,6 +24,15 @@ function normUpperSetter(v) {
 
 const shopSchema = new mongoose.Schema({
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: false, default: null },
+
+    // ========== V28 HYBRID - DONO WALI DUKAAN ==========
+    // serviceShopId = service system wali dukaan se taar
+    // bechtaHai = saman bechta hai, kaamKartaHai = service bhi karta hai
+    serviceShopId: { type: mongoose.Schema.Types.ObjectId, ref: 'ServiceShop', default: null, index: true },
+    bechtaHai: { type: Boolean, default: true },
+    kaamKartaHai: { type: Boolean, default: false },
+    // ========== V28 END ==========
+
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     managerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Manager' },
 

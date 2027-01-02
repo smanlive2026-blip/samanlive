@@ -1,0 +1,400 @@
+<!-- LOCATION: public/shop-templates/common/product/dashboard.html -->
+<!-- V1 - SIRF PRODUCT BECHNE WALI DUKAAN KA DASHBOARD - FULL CODE -->
+<!-- Kholo: /shop-templates/common/product/dashboard.html?type=kirana&shopId=SHOP_ID -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard | SAMANLIVE</title>
+<script src="/shop-templates/common/product/product-map.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--brand:#16a34a;--soft:#f0fdf4}
+body{background:#f8fafc;color:var(--ink)}
+.side{position:fixed;left:0;top:0;bottom:0;width:232px;background:#fff;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;z-index:30}
+.brand{display:flex;gap:11px;align-items:center;padding:4px 8px 18px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.mark{width:42px;height:42px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.brand b{font-size:15px;display:block;line-height:1.25}
+.brand span{font-size:11px;color:var(--muted);font-weight:600}
+.nav{border:none;background:transparent;text-align:left;padding:11px 12px;border-radius:10px;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;display:flex;gap:10px;align-items:center;width:100%}
+.nav.on{background:var(--brand);color:#fff}
+.nav:hover:not(.on){background:#f1f5f9;color:var(--ink)}
+.cat-box{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.cat-box b{font-size:11px;color:var(--muted);letter-spacing:.5px;display:block;padding:0 12px 8px}
+.cat{border:none;background:transparent;text-align:left;padding:8px 12px;border-radius:8px;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;width:100%}
+.cat.on{background:var(--soft);color:var(--brand)}
+.main{margin-left:232px;padding:26px 28px 60px;max-width:1180px}
+.hero{border-radius:20px;padding:26px;color:#fff;background:var(--brand);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.hero h1{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.hero p{font-size:14px;opacity:.88;margin-top:5px;font-weight:500}
+.hero-icon{font-size:52px;line-height:1}
+.open-btn{border:none;background:#fff;color:var(--ink);padding:11px 18px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.stat small{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat h2{font-size:30px;font-weight:800;margin-top:7px;letter-spacing:-1px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.panel-head{padding:19px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.panel-head h3{font-size:16px;font-weight:800}
+.panel-head p{font-size:13px;color:var(--muted);margin-top:3px}
+.btn{border:none;background:var(--brand);color:#fff;padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn-light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.search{padding:11px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px;width:240px;outline:none}
+.search:focus{border-color:var(--brand)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:12px 24px;border-bottom:1px solid var(--line);background:#fcfcfd}
+td{padding:15px 24px;border-bottom:1px solid #f1f5f9;font-size:14px;vertical-align:middle}
+.prod{display:flex;gap:13px;align-items:center}
+.prod img,.thumb{width:46px;height:46px;border-radius:10px;object-fit:cover;background:var(--soft);flex-shrink:0}
+.thumb{display:grid;place-items:center;font-size:19px}
+.prod b{display:block}
+.prod span{font-size:12px;color:var(--muted)}
+.money{font-weight:800}
+.money span{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.badge{display:inline-flex;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--brand);white-space:nowrap}
+.badge.khatam{background:#fef2f2;color:#b91c1c}
+.badge.kam{background:#fffbeb;color:#b45309}
+.empty{text-align:center;padding:56px 20px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.form{padding:24px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field label{font-size:12px;font-weight:700;color:#334155;display:block;margin-bottom:7px}
+input,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:500;outline:none;background:#fff}
+input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--soft)}
+.foot{padding:17px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:#fcfcfd}
+.chhupa{display:none}
+@media(max-width:900px){
+ .side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+ .brand{border:none;margin:0;padding:0;flex:1}
+ .nav{width:auto;padding:9px 11px;font-size:13px}
+ .cat-box{display:none}
+ .main{margin:0;padding:16px 14px 50px}
+ .stats{grid-template-columns:1fr 1fr}
+ .grid{grid-template-columns:1fr}
+ .search{width:100%}
+ table,thead,tbody,tr,td{display:block}
+ thead{display:none}
+ td{padding:7px 18px;border:none}
+ tr{border-bottom:1px solid var(--line);padding:12px 0}
+}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand">
+    <div class="mark" id="shopIcon">🏪</div>
+    <div><b id="shopName">Dukaan</b><span id="shopTag"></span></div>
+  </div>
+  <button class="nav on" id="nav-ghar" onclick="tabKholo('ghar')">🏠 Ghar</button>
+  <button class="nav" id="nav-product" onclick="tabKholo('product')">📦 <span id="navProductLabel">Product</span></button>
+  <button class="nav" id="nav-order" onclick="tabKholo('order')">🧾 Order</button>
+  <button class="nav" id="nav-hisaab" onclick="tabKholo('hisaab')">💰 Hisaab</button>
+  <button class="nav" id="nav-profile" onclick="tabKholo('profile')">👤 Profile</button>
+
+  <div class="cat-box">
+    <b>CATEGORY</b>
+    <div id="catList"></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="hero">
+    <div>
+      <h1 id="heroName">Dukaan</h1>
+      <p id="heroTag"></p>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <div class="hero-icon" id="heroIcon">🏪</div>
+      <button class="open-btn" id="openBtn" onclick="khulaBand()">● Khula Hai</button>
+    </div>
+  </div>
+
+  <div class="stats" id="statsBox"></div>
+
+  <section id="panel-ghar" class="panel">
+    <div class="panel-head">
+      <div><h3>Aaj Ka Kaam</h3><p>Order aur stock ek jagah</p></div>
+      <button class="btn btn-light" onclick="sabLaao()">Refresh</button>
+    </div>
+    <div id="gharList"><div class="empty">Loading</div></div>
+  </section>
+
+  <section id="panel-product" class="panel chhupa">
+    <div class="panel-head">
+      <div><h3 id="productHead">Product</h3><p>Daam aur stock yahan se badlo</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input class="search" id="khoj" placeholder="Saman khojo" oninput="productDikhao()">
+        <button class="btn" onclick="formKholo()">+ Naya Jodo</button>
+      </div>
+    </div>
+    <div id="productList"><div class="empty">Loading</div></div>
+
+    <div id="productForm" class="chhupa">
+      <div class="panel-head" style="border-top:1px solid var(--line)">
+        <div><h3>Naya Product</h3><p>Photo, naam, daam. Bas itna hi.</p></div>
+      </div>
+      <div class="form">
+        <div class="grid">
+          <div class="field"><label>Naam *</label><input id="pName"></div>
+          <div class="field"><label>Photo URL</label><input id="pPhoto" placeholder="https://..."></div>
+          <div class="field"><label>Category</label><select id="pCategory"></select></div>
+          <div class="field"><label>Unit</label><select id="pUnit"></select></div>
+          <div class="field"><label>Bechne Ka Daam ₹ *</label><input id="pPrice" type="number"></div>
+          <div class="field"><label>MRP ₹</label><input id="pMrp" type="number"></div>
+          <div class="field"><label>Stock</label><input id="pStock" type="number" value="10"></div>
+        </div>
+        <div class="grid" id="pKhaas" style="margin-top:18px"></div>
+      </div>
+      <div class="foot">
+        <button class="btn btn-light" onclick="formKholo()">Band Karo</button>
+        <button class="btn" id="pBtn" onclick="productJodo()">Product Jodo</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-order" class="panel chhupa">
+    <div class="panel-head">
+      <div><h3>Order</h3><p>Grahak ka order</p></div>
+    </div>
+    <div id="orderList"><div class="empty"><b>Abhi koi order nahi</b>
+      <p>Order aayega to yahan dikhega</p></div></div>
+  </section>
+
+  <section id="panel-hisaab" class="panel chhupa">
+    <div class="panel-head">
+      <div><h3>Hisaab</h3><p>Bikri aur udhaar</p></div>
+      <a class="btn btn-light" href="/khata/">Udhaar Khata Kholo</a>
+    </div>
+    <div id="hisaabList"><div class="empty">Loading</div></div>
+  </section>
+
+  <section id="panel-profile" class="panel chhupa">
+    <div class="panel-head">
+      <div><h3>Dukaan Ki Profile</h3><p>Naam, number, timing</p></div>
+    </div>
+    <div class="form">
+      <div class="grid">
+        <div class="field"><label>Dukaan Ka Naam</label><input id="sName"></div>
+        <div class="field"><label>Phone</label><input id="sPhone" maxlength="10"></div>
+        <div class="field"><label>Area</label><input id="sArea"></div>
+        <div class="field"><label>Timing</label><input id="sTiming" placeholder="10 AM - 9 PM"></div>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn" onclick="profileSave()">Save Karo</button>
+    </div>
+  </section>
+</main>
+
+<script>
+var q=new URLSearchParams(location.search);
+var TYPE=q.get('type')||'kirana';
+var SHOP_ID=q.get('shopId')||localStorage.getItem('shopId')||'';
+var S=window.productShop(TYPE);
+var SAB=[];
+var CHUNI_CAT='sab';
+
+if(!S){
+  document.body.innerHTML='<div style="padding:40px;font-family:sans-serif">'+
+    '<h2>Ye dukaan product wali list me nahi hai: '+TYPE+'</h2>'+
+    '<p>Dono wali hai to hybrid dashboard kholo</p></div>';
+  throw new Error('galat type');
+}
+if(SHOP_ID) localStorage.setItem('shopId',SHOP_ID);
+
+document.documentElement.style.setProperty('--brand',S.color);
+document.documentElement.style.setProperty('--soft',S.soft);
+document.title=S.name+' | SAMANLIVE';
+document.getElementById('shopIcon').textContent=S.icon;
+document.getElementById('heroIcon').textContent=S.icon;
+document.getElementById('shopName').textContent=S.name;
+document.getElementById('heroName').textContent=S.name;
+document.getElementById('shopTag').textContent=S.tagline;
+document.getElementById('heroTag').textContent=S.tagline;
+document.getElementById('navProductLabel').textContent=S.productLabel;
+document.getElementById('productHead').textContent=S.productLabel;
+
+document.getElementById('statsBox').innerHTML=S.stats.map(function(x,i){
+  return '<div class="stat"><small>'+x+'</small>'+
+    '<h2 id="stat'+i+'">0</h2></div>';
+}).join('');
+
+document.getElementById('catList').innerHTML=
+  '<button class="cat on" onclick="catChuno(this,\'sab\')">Sab Saman</button>'+
+  S.categories.map(function(c){
+    return '<button class="cat" onclick="catChuno(this,\''+c+'\')">'+c+'</button>';
+  }).join('');
+
+document.getElementById('pCategory').innerHTML=S.categories.map(function(c){
+  return '<option>'+c+'</option>';
+}).join('');
+document.getElementById('pUnit').innerHTML=S.units.map(function(u){
+  return '<option>'+u+'</option>';
+}).join('');
+document.getElementById('pKhaas').innerHTML=S.productFields.map(function(f){
+  return '<div class="field"><label>'+f+'</label>'+
+    '<input class="p-khaas" data-naam="'+f+'"></div>';
+}).join('');
+
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function paisa(n){return '₹'+Number(n||0).toLocaleString('en-IN');}
+function token(){
+  return localStorage.getItem('token')||localStorage.getItem('authToken')||'';
+}
+async function api(url,opt){
+  opt=opt||{};
+  opt.headers=Object.assign({'Content-Type':'application/json',
+    'Authorization':'Bearer '+token()},opt.headers||{});
+  var res=await fetch(url,opt);
+  var data=await res.json().catch(function(){return {};});
+  if(!res.ok||data.success===false)
+    throw new Error(data.error||data.message||'Request failed');
+  return data;
+}
+function tabKholo(naam){
+  ['ghar','product','order','hisaab','profile'].forEach(function(t){
+    document.getElementById('panel-'+t).classList.toggle('chhupa',t!==naam);
+    document.getElementById('nav-'+t).classList.toggle('on',t===naam);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function catChuno(btn,cat){
+  CHUNI_CAT=cat;
+  document.querySelectorAll('.cat').forEach(function(b){
+    b.classList.toggle('on',b===btn);
+  });
+  tabKholo('product');
+  productDikhao();
+}
+var KHULA=true;
+function khulaBand(){
+  KHULA=!KHULA;
+  document.getElementById('openBtn').textContent=KHULA?'● Khula Hai':'○ Band Hai';
+}
+function formKholo(){
+  document.getElementById('productForm').classList.toggle('chhupa');
+}
+
+function productDikhao(){
+  var box=document.getElementById('productList');
+  var khoj=document.getElementById('khoj').value.trim().toLowerCase();
+  var list=SAB.filter(function(x){
+    var catOk=CHUNI_CAT==='sab'||x.category===CHUNI_CAT;
+    var khojOk=!khoj||String(x.name||'').toLowerCase().indexOf(khoj)>-1;
+    return catOk&&khojOk;
+  });
+  if(!list.length){
+    box.innerHTML='<div class="empty"><b>Abhi koi product nahi</b>'+
+      '<p>Upar Naya Jodo dabao</p></div>';
+    return;
+  }
+  box.innerHTML='<table><thead><tr><th>Product</th><th>Category</th>'+
+    '<th>Daam</th><th>Stock</th><th>Halat</th></tr></thead><tbody>'+
+    list.map(function(x){
+      var stock=Number(x.stock||0);
+      var halat=stock<=0?'<span class="badge khatam">Khatam</span>'
+        :stock<=5?'<span class="badge kam">Kam Bacha Hai</span>'
+        :'<span class="badge">Mil Raha Hai</span>';
+      return '<tr><td><div class="prod">'+
+        (x.thumbnail||x.image?'<img src="'+esc(x.thumbnail||x.image)+'">'
+          :'<div class="thumb">'+S.icon+'</div>')+
+        '<div><b>'+esc(x.name)+'</b><span>'+
+        esc(x.brand||x.capacity||'')+'</span></div></div></td>'+
+        '<td>'+esc(x.category||'-')+'</td>'+
+        '<td class="money">'+paisa(x.price||x.finalPrice)+
+        (x.mrp?'<span>MRP '+paisa(x.mrp)+'</span>':'')+'</td>'+
+        '<td class="money">'+stock+'</td>'+
+        '<td>'+halat+'</td></tr>';
+    }).join('')+'</tbody></table>';
+}
+
+async function productLaao(){
+  var box=document.getElementById('productList');
+  if(!SHOP_ID){
+    box.innerHTML='<div class="empty"><b>Shop ID nahi mili</b>'+
+      '<p>Link me shopId hona chahiye</p></div>';
+    document.getElementById('gharList').innerHTML=box.innerHTML;
+    return;
+  }
+  try{
+    var d=await api('/api/shops/shops/'+SHOP_ID+'/products');
+    SAB=d.products||d.data||[];
+    productDikhao();
+    var kam=SAB.filter(function(x){return Number(x.stock||0)<=5;}).length;
+    var el=document.getElementById('stat2');
+    if(el) el.textContent=kam;
+    document.getElementById('gharList').innerHTML=
+      '<div class="empty"><b>'+SAB.length+' product dukaan me hain</b>'+
+      '<p>'+kam+' product ka stock kam hai</p></div>';
+    document.getElementById('hisaabList').innerHTML=
+      '<div class="empty"><b>Hisaab khata se judega</b>'+
+      '<p>Upar Udhaar Khata Kholo dabao</p></div>';
+  }catch(e){
+    box.innerHTML='<div class="empty"><b>Load nahi hua</b><p>'+
+      esc(e.message)+'</p></div>';
+  }
+}
+
+async function productJodo(){
+  var naam=document.getElementById('pName').value.trim();
+  var daam=Number(document.getElementById('pPrice').value);
+  if(!naam||!daam){alert('Naam aur daam chahiye');return;}
+  if(!SHOP_ID){alert('Shop ID nahi mili');return;}
+  var khaas={};
+  document.querySelectorAll('.p-khaas').forEach(function(i){
+    if(i.value.trim()) khaas[i.dataset.naam]=i.value.trim();
+  });
+  var btn=document.getElementById('pBtn');
+  btn.disabled=true;btn.textContent='Jod Raha Hu...';
+  try{
+    await api('/api/shops/products',{method:'POST',body:JSON.stringify({
+      shopId:SHOP_ID, name:naam, price:daam,
+      mrp:Number(document.getElementById('pMrp').value||0),
+      stock:Number(document.getElementById('pStock').value||0),
+      unit:document.getElementById('pUnit').value,
+      thumbnail:document.getElementById('pPhoto').value.trim(),
+      category:document.getElementById('pCategory').value,
+      shopType:TYPE, attributes:khaas
+    })});
+    alert('Product jud gaya');
+    formKholo();productLaao();
+  }catch(e){alert(e.message);}
+  btn.disabled=false;btn.textContent='Product Jodo';
+}
+
+async function profileLaao(){
+  if(!SHOP_ID) return;
+  try{
+    var d=await api('/api/shops/shops/'+SHOP_ID);
+    var s=d.shop||d.data||d;
+    document.getElementById('sName').value=s.shopName||s.name||'';
+    document.getElementById('sPhone').value=s.phone||'';
+    document.getElementById('sArea').value=s.area||'';
+    if(s.shopName||s.name){
+      document.getElementById('shopName').textContent=s.shopName||s.name;
+      document.getElementById('heroName').textContent=s.shopName||s.name;
+    }
+  }catch(e){}
+}
+async function profileSave(){
+  if(!SHOP_ID){alert('Shop ID nahi mili');return;}
+  try{
+    await api('/api/shops/shops/'+SHOP_ID,{method:'PUT',body:JSON.stringify({
+      shopName:document.getElementById('sName').value.trim(),
+      phone:document.getElementById('sPhone').value.trim(),
+      area:document.getElementById('sArea').value.trim()
+    })});
+    alert('Save ho gaya');
+    profileLaao();
+  }catch(e){alert(e.message);}
+}
+
+function sabLaao(){ productLaao(); profileLaao(); }
+sabLaao();
+</script>
+</body>
+</html>
